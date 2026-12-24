@@ -3,8 +3,8 @@ into them: how often one reading selects the connections and constructs a
 stage, the entry that each authored pair records and the file that writes
 that entry, and the connector entry that writes a new pair.
 
-A field use is a state field of a stage occurrence at its arrival perch or at
-its continuation perch, and a selection holds every field use of the
+A variable use is a state variable of a stage occurrence at its arrival perch
+or at its continuation perch, and a selection holds every variable use of the
 trellis. A connector in the keyed form, `{from: S, to: T, fields: {a: b}}`,
 names its two stages once; a flat connector, `{S.a: T.b}`, writes the stage
 key before an endpoint where the endpoint needs it."""
@@ -17,7 +17,7 @@ import yaml
 from application_files import DURABLES
 from model_explorer_views import needs_viewer
 from stage_builders import stage_from_text
-from stage_texts import DISC_WITH_K_NEXT_TEXT, TWO_FIELDS, UNCHANGED, renamed
+from stage_texts import DISC_WITH_K_NEXT_TEXT, TWO_STATE_IDENTITY, UNCHANGED, renamed
 from trellises import (
     SIX_PERIODS,
     period_record,
@@ -45,13 +45,13 @@ from bellman.trellis import (
     written_at,
 )
 
-# a registry of three periods of the two-field stage `s`, the stage `u` that
-# carries `a` unchanged and the discounting stage `d`, whose period file holds
-# one empty connector and whose trellis file holds one empty inter-period
-# connector: `s` continues to `a` and `b`, `u` to `a` and `d` to `k_next`, and
-# all three arrive at `a`
+# a registry of three periods of the two-state identity stage `s`, the stage
+# `u` that carries `a` unchanged and the discounting stage `d`, whose period
+# file holds one empty connector and whose trellis file holds one empty
+# inter-period connector: `s` continues to `a` and `b`, `u` to `a` and `d` to
+# `k_next`, and all three arrive at `a`
 THREE_PERIOD_REGISTRY = {
-    "stages/s/s.bl": renamed(TWO_FIELDS, "s"),
+    "stages/s/s.bl": renamed(TWO_STATE_IDENTITY, "s"),
     "stages/u/u.bl": renamed(UNCHANGED, "u"),
     "stages/d/d.bl": DISC_WITH_K_NEXT_TEXT,
     "calibration/main.yml": "calibration:\n  β: 0.96\n",
@@ -65,20 +65,22 @@ THREE_PERIOD_REGISTRY = {
     ),
 }
 
-# the start of a trellis file whose one period template holds the two-field
-# stage under the keys `S` and `T`
-TWO_FIELD_PERIOD = "periods:\n  - stages: {S: {stage: two_fields.bl}, T: {stage: two_fields.bl}}\n"
+# the start of a trellis file whose one period template holds the two-state
+# identity stage under the keys `S` and `T`
+TWO_STATE_IDENTITY_PERIOD = (
+    "periods:\n  - stages: {S: {stage: two_fields.bl}, T: {stage: two_fields.bl}}\n"
+)
 
 # the stage that carries `b` unchanged: the stage that carries `a` unchanged,
-# its field renamed
+# its variable renamed
 UNCHANGED_B = re.sub(r"\ba\b", "b", UNCHANGED)
 
 
-def folder_with_two_fields(tmp_path_factory, name, trellis_text):
-    """A new folder that holds the two-field stage file and a trellis file
-    of the text `trellis_text`; answers the trellis file."""
+def folder_with_two_state_identity_stage(tmp_path_factory, name, trellis_text):
+    """A new folder that holds the stage file of the two-state identity stage
+    and a trellis file of the text `trellis_text`; answers the trellis file."""
     folder = tmp_path_factory.mktemp(name)
-    (folder / "two_fields.bl").write_text(TWO_FIELDS)
+    (folder / "two_fields.bl").write_text(TWO_STATE_IDENTITY)
     trellis_file = folder / "trellis.yml"
     trellis_file.write_text(trellis_text)
     return trellis_file
@@ -103,7 +105,7 @@ def registry_report(specified_registry):
 
 
 @pytest.fixture
-def readings(monkeypatch):
+def selections_and_constructions(monkeypatch):
     """The selections of connections, by their periods, and the constructions
     of stages, by the origin of the stage text, made while a test runs."""
     selections, constructions = [], []
@@ -140,10 +142,10 @@ def registry_with_written_entry(registry_folder, written_entry_texts):
 
 @pytest.fixture(scope="module")
 def repeated_period_folder(tmp_path_factory):
-    """A folder of the two-field stage file, a period file whose connector
-    maps `b` to `q`, not a field, and a trellis file repeating that period."""
+    """A folder of the two-state identity stage file, a period file mapping
+    `b` to `q`, which is not a variable, and a trellis file repeating it."""
     folder = tmp_path_factory.mktemp("repeated")
-    (folder / "two_fields.bl").write_text(TWO_FIELDS, encoding="utf-8")
+    (folder / "two_fields.bl").write_text(TWO_STATE_IDENTITY, encoding="utf-8")
     period = {
         "stages": {key: {"stage": "two_fields.bl"} for key in ("S", "T")},
         "connectors": [{"from": "S", "to": "T", "fields": {"a": "b", "b": "q"}}],
@@ -158,8 +160,7 @@ def repeated_period_folder(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def repeated_period_report(repeated_period_folder):
-    """The connection report of that trellis, restricted to its second
-    period, `periods[1]`."""
+    """The connection report of that trellis, restricted to `periods[1]`."""
     trellis = elaborate_trellis(load_trellis(repeated_period_folder / "trellis.yml"))
     return connection_report(trellis, periods=[1])
 
@@ -167,9 +168,9 @@ def repeated_period_report(repeated_period_folder):
 # each spelling of the two crossed pairs of the two stages under the row's
 # `keys`, the source first, in a trellis of three periods made from one
 # template, as a connector of the period or as the inter-period connector;
-# what the pair of the source's field `a` in the earliest period records, its
-# address and the address, the key and the value of its entry in the expanded
-# trellis; and the file and the address that write that entry
+# what the pair of the source's variable `a` in the earliest period records,
+# its address and the address, the key and the value of its entry in the
+# expanded trellis; and the file and the address that write that entry
 CROSSED_PAIR_SPELLINGS = [
     pytest.param(
         {
@@ -235,7 +236,7 @@ def spelled_pair(request, tmp_path_factory):
     its selection and the pair of the source's `a` in the earliest period."""
     row = request.param
     folder = tmp_path_factory.mktemp("spelling")
-    (folder / "two_fields.bl").write_text(TWO_FIELDS, encoding="utf-8")
+    (folder / "two_fields.bl").write_text(TWO_STATE_IDENTITY, encoding="utf-8")
     period_text = yaml.safe_dump(
         {
             "stages": {key: {"stage": "two_fields.bl"} for key in row["keys"]},
@@ -334,8 +335,8 @@ def proposed_report(inferred_trellis, replacing_entry):
 
 @pytest.fixture(scope="module")
 def appended_file(inferred_folder, replacing_entry):
-    """A copy of the trellis file, beside it, with the replacing entry
-    appended at the entry's address."""
+    """A new file beside the trellis file, holding the text of the trellis
+    file with the replacing entry appended at the entry's address."""
     text = (inferred_folder / "trellis.yml").read_text()
     path = inferred_folder / "appended.yml"
     path.write_text(append_to_sequence(text, replacing_entry.address, replacing_entry.text))
@@ -373,10 +374,11 @@ def extendable_trellis(request, tmp_path_factory):
     """A trellis file of two periods whose connector maps `S`'s `a` to `T`'s
     `b`, with the row, the file and its elaborated trellis."""
     connector = request.param[0]
-    trellis_file = folder_with_two_fields(
+    trellis_file = folder_with_two_state_identity_stage(
         tmp_path_factory,
         "extended",
-        TWO_FIELD_PERIOD + f"    connectors: [{connector}]\n    repeat: 2\ninter_connectors: []\n",
+        TWO_STATE_IDENTITY_PERIOD
+        + f"    connectors: [{connector}]\n    repeat: 2\ninter_connectors: []\n",
     )
     return {
         "row": request.param,
@@ -391,20 +393,20 @@ def extended_trellis(extendable_trellis):
     `T`'s `a` is appended to its connector."""
     entry = connector_entry(extendable_trellis["trellis"], (0, "S", "b"), (0, "T", "a"))
     text = extendable_trellis["trellis_file"].read_text()
-    for field, arrival in yaml.safe_load(entry.text).items():
-        text = append_to_mapping(text, entry.address, field, arrival)
+    for continuation, arrival in yaml.safe_load(entry.text).items():
+        text = append_to_mapping(text, entry.address, continuation, arrival)
     path = extendable_trellis["trellis_file"].with_name("extended.yml")
     path.write_text(text)
     return elaborate_trellis(load_trellis(path))
 
 
 # an entry from `S` that maps `a` to `T.b` and `b` to `q`, which names no
-# field, written as a flat connector of the period, in the keyed form, or as
-# the inter-period connector; the continuation field asked for, the address
-# of the entry, the connectors that the entry stands among, `periods` for the
-# connectors of each period or `inter_connectors`, and what the trellis holds
-# there, and the number of unresolved endpoints
-ENTRIES_WITH_A_FAILED_TARGET = [
+# variable, written as a flat connector of the period, in the keyed form, or
+# as the inter-period connector; the continuation variable asked for, the
+# address of the entry, the connectors that the entry stands among,
+# `periods` for the connectors of each period or `inter_connectors`, and
+# what the trellis holds there, and the number of unresolved endpoints
+ENTRIES_WITH_AN_UNRESOLVED_TARGET = [
     pytest.param(
         {
             "written": "    connectors: [{S.a: T.b, S.b: q}]\n"
@@ -444,13 +446,13 @@ ENTRIES_WITH_A_FAILED_TARGET = [
 ]
 
 
-@pytest.fixture(scope="module", params=ENTRIES_WITH_A_FAILED_TARGET)
-def failed_target_trellis(request, tmp_path_factory):
+@pytest.fixture(scope="module", params=ENTRIES_WITH_AN_UNRESOLVED_TARGET)
+def unresolved_target_trellis(request, tmp_path_factory):
     """The row, the trellis file of the row, its text, its trellis and the
     connection report of that trellis."""
     row = request.param
-    text = TWO_FIELD_PERIOD + row["written"]
-    trellis_file = folder_with_two_fields(tmp_path_factory, "failed", text)
+    text = TWO_STATE_IDENTITY_PERIOD + row["written"]
+    trellis_file = folder_with_two_state_identity_stage(tmp_path_factory, "failed", text)
     trellis = elaborate_trellis(load_trellis(trellis_file))
     return {
         "row": row,
@@ -471,11 +473,11 @@ def ambiguous_key_trellis(request, tmp_path_factory):
     written in the connector of the period or in the inter-period connector."""
     between, address = request.param
     connector = "{S.a: T.b, b: q}"
-    text = TWO_FIELD_PERIOD + (
+    text = TWO_STATE_IDENTITY_PERIOD + (
         f"    connectors: {'[]' if between else '[' + connector + ']'}\n    repeat: 2\n"
         f"inter_connectors: {'[' + connector + ']' if between else '[]'}\n"
     )
-    trellis_file = folder_with_two_fields(tmp_path_factory, "ambiguous", text)
+    trellis_file = folder_with_two_state_identity_stage(tmp_path_factory, "ambiguous", text)
     trellis = elaborate_trellis(load_trellis(trellis_file))
     return {
         "h": int(between),
@@ -523,8 +525,8 @@ def port_cons_vfi_trellis_without_connectors(tmp_path_factory):
 # The connector entry of a new pair
 
 
-# each pair of fields of the registry's trellis, written `(period, stage key,
-# field)`, and its connector entry: the file that holds the entry, its
+# each pair of variables of the registry's trellis, written `(period, stage
+# key, name)`, and its connector entry: the file that holds the entry, its
 # address, the periods it reaches, its text, and the reason where no text is
 # written
 CONNECTOR_ENTRIES = [
@@ -642,11 +644,11 @@ def test_a_connector_entry_may_replace_an_inferred_pair_and_no_authored_one(
         )
 
 
-def test_a_connector_entry_given_a_selection_reuses_its_field_uses(
+def test_a_connector_entry_given_a_selection_reuses_its_variable_uses(
     inferred_trellis, inferred_selection, monkeypatch
 ):
     def unexpected(*args, **kwargs):
-        pytest.fail("the connector entry reads the field uses from the selection given")
+        pytest.fail("the connector entry reads the variable uses from the selection given")
 
     monkeypatch.setattr("bellman.factory.connections._uses", unexpected)
     monkeypatch.setattr("bellman.factory.connections._Types", unexpected)
@@ -706,20 +708,22 @@ def test_a_connector_extended_by_a_second_coordinate_certifies_the_route_of_each
     assert connection_report(extended_trellis).counts["certified"] == 2
 
 
-def test_a_connector_entry_for_a_field_of_an_entry_whose_target_fails_answers_source_authored(
-    failed_target_trellis,
+def test_a_connector_entry_for_a_variable_whose_target_is_unresolved_answers_source_authored(
+    unresolved_target_trellis,
 ):
-    row = failed_target_trellis["row"]
-    rules = [item.rule for item in failed_target_trellis["before"].diagnostics]
+    row = unresolved_target_trellis["row"]
+    rules = [item.rule for item in unresolved_target_trellis["before"].diagnostics]
     assert rules.count("endpoint-unresolved") == row["unresolved"]
-    entry = connector_entry(failed_target_trellis["trellis"], row["writing"], (0, "T", "a"))
+    entry = connector_entry(unresolved_target_trellis["trellis"], row["writing"], (0, "T", "a"))
     # no new entry replaces the authored one
     assert (entry.address, entry.reason) == (row["address"], "source-authored")
 
 
-def test_a_connector_whose_target_fails_stays_in_the_trellis_as_written(failed_target_trellis):
-    row, trellis = failed_target_trellis["row"], failed_target_trellis["trellis"]
-    rules = [item.rule for item in failed_target_trellis["before"].diagnostics]
+def test_a_connector_whose_target_is_unresolved_stays_in_the_trellis_as_written(
+    unresolved_target_trellis,
+):
+    row, trellis = unresolved_target_trellis["row"], unresolved_target_trellis["trellis"]
+    rules = [item.rule for item in unresolved_target_trellis["before"].diagnostics]
     assert rules.count("endpoint-unresolved") == row["unresolved"]
     sides = {
         "periods": [period["connectors"] for period in trellis["periods"]],
@@ -729,13 +733,15 @@ def test_a_connector_whose_target_fails_stays_in_the_trellis_as_written(failed_t
 
 
 def test_a_connector_entry_changes_neither_the_trellis_file_nor_the_diagnostics(
-    failed_target_trellis,
+    unresolved_target_trellis,
 ):
-    row, trellis = failed_target_trellis["row"], failed_target_trellis["trellis"]
+    row, trellis = unresolved_target_trellis["row"], unresolved_target_trellis["trellis"]
     connector_entry(trellis, row["writing"], (0, "T", "a"))
-    assert failed_target_trellis["trellis_file"].read_text() == failed_target_trellis["text"]
+    assert (
+        unresolved_target_trellis["trellis_file"].read_text() == unresolved_target_trellis["text"]
+    )
     after = connection_report(trellis).diagnostics
-    assert after == failed_target_trellis["before"].diagnostics
+    assert after == unresolved_target_trellis["before"].diagnostics
 
 
 def test_a_connector_entry_beside_an_ambiguous_key_writes_the_qualified_key(
@@ -776,7 +782,7 @@ def test_a_qualified_key_appended_beside_an_ambiguous_key_is_selected(
     )
 
 
-def test_a_join_by_equal_names_bars_a_second_line_from_its_continuation_field_alone(
+def test_a_join_by_equal_names_bars_a_second_line_from_its_continuation_but_not_into_its_arrival(
     port_cons_vfi_trellis_without_connectors,
 ):
     file, trellis = port_cons_vfi_trellis_without_connectors
@@ -805,7 +811,10 @@ def test_a_join_by_equal_names_bars_a_second_line_from_its_continuation_field_al
     ("writing", "reading", "reason"),
     [
         pytest.param(
-            (2, "port", "z"), (2, "cons", "m"), "port-joined", id="a-field-that-no-stage-declares"
+            (2, "port", "z"),
+            (2, "cons", "m"),
+            "port-joined",
+            id="a-variable-that-no-stage-declares",
         ),
         pytest.param(
             (9, "disc", "a"),
@@ -820,7 +829,10 @@ def test_a_join_by_equal_names_bars_a_second_line_from_its_continuation_field_al
             (2, "disc", "a"), (3, "port", "k"), "not-adjacent", id="one-period-earlier-in-time"
         ),
         pytest.param(
-            (2, "port", "w"), (2, "port", "k"), "not-adjacent", id="the-writing-ports-own-stage"
+            (2, "port", "w"),
+            (2, "port", "k"),
+            "not-adjacent",
+            id="a-variable-of-the-writing-stage-itself",
         ),
     ],
 )
@@ -835,7 +847,9 @@ def test_connector_entry_answers_the_reason_that_no_connector_may_join_two_ports
     ("join", "taken_out", "writing", "reading", "address", "periods", "line"),
     [
         pytest.param(
-            # the joins that leave the last period of the durables model
+            # the connector of the terminal period of the durables model, which
+            # joins the continuation variables of `keeper_cons` and
+            # `adjuster_cons` to the arrival variables of `bequest`
             "{a_nxt_kp: a_bq, h_nxt_kp: h_bq, z_nxt_kp: z_bq, "
             "a_nxt_adj: a_bq, h_nxt_adj: h_bq, z_nxt_adj: z_bq}",
             " a_nxt_adj: a_bq,",
@@ -859,7 +873,7 @@ def test_connector_entry_answers_the_reason_that_no_connector_may_join_two_ports
         ),
     ],
 )
-def test_an_arrival_field_that_a_join_reaches_takes_a_further_key_of_that_join(
+def test_an_arrival_variable_that_a_join_reaches_takes_a_further_key_of_that_join(
     durables_text, join, taken_out, writing, reading, address, periods, line
 ):
     assert durables_text.count(join) == 1
@@ -945,7 +959,7 @@ def test_an_unresolved_endpoint_of_a_repeated_period_names_its_entry_in_that_per
 
 
 def test_a_route_that_two_entries_write_keeps_both_source_entries(two_state_identity_stage):
-    positive = stage_from_text(TWO_FIELDS.replace("ℝ₊", "ℝ₊₊"), "positive.bl")
+    positive = stage_from_text(TWO_STATE_IDENTITY.replace("ℝ₊", "ℝ₊₊"), "positive.bl")
     period = period_record(
         {"S": two_state_identity_stage, "T": positive}, [{"S.a": "T.a"}, {"S.b": "T.b"}]
     )
@@ -962,19 +976,19 @@ def test_a_route_that_two_entries_write_keeps_both_source_entries(two_state_iden
 
 
 @pytest.mark.parametrize(
-    "read, selections",
+    "read, selection_count",
     [
         pytest.param(elaborate_trellis, 1, id="elaborated"),
         pytest.param(specify_trellis, 2, id="specified"),
     ],
 )
 def test_elaborating_the_registry_selects_its_connections_once_and_specifying_it_twice(
-    registry_folder, readings, read, selections
+    registry_folder, selections_and_constructions, read, selection_count
 ):
     read(load_recipe(registry_folder, "spec.yml"))
     # elaborating selects on the symbolic occurrences, and specifying selects
     # again under the bound values
-    assert len(readings[0]) == selections
+    assert len(selections_and_constructions[0]) == selection_count
 
 
 @pytest.mark.parametrize(
@@ -985,23 +999,27 @@ def test_elaborating_the_registry_selects_its_connections_once_and_specifying_it
     ],
 )
 def test_a_reading_of_the_registry_constructs_each_distinct_stage_text_once(
-    registry_folder, readings, read
+    registry_folder, selections_and_constructions, read
 ):
     trellis = read(load_recipe(registry_folder, "spec.yml"))
     assert len(trellis["periods"]) == 3
-    assert sorted(Path(origin).name for origin in readings[1]) == ["d.bl", "s.bl", "u.bl"]
+    assert sorted(Path(origin).name for origin in selections_and_constructions[1]) == [
+        "d.bl",
+        "s.bl",
+        "u.bl",
+    ]
 
 
 # each query of a specified trellis that reads its connections: the view,
 # whole and restricted, the report, the drawing, the unpaired joins, the
-# unjoined fields, and a connector entry, each field written `(period, stage
-# key, field)`, whose one selection supplies the field uses for every
-# spelling that it tries
+# unjoined variables, and a connector entry, whose variables are written
+# `(period, stage key, name)`; the connector entry's one selection supplies
+# the variable uses for every spelling that it tries
 QUERIES = [
     pytest.param(to_model_explorer, id="view"),
     pytest.param(
         lambda trellis: to_model_explorer(trellis, periods=[0], unjoined=True),
-        id="restricted-view-with-unjoined-fields",
+        id="restricted-view-with-unjoined-variables",
     ),
     pytest.param(connection_report, id="report"),
     pytest.param(diagram_trellis, id="drawing"),
@@ -1017,43 +1035,45 @@ QUERIES = [
 @needs_viewer
 @pytest.mark.parametrize("query", QUERIES)
 def test_each_query_of_a_specified_trellis_selects_its_connections_once(
-    specified_registry, readings, query
+    specified_registry, selections_and_constructions, query
 ):
     query(specified_registry)
-    assert len(readings[0]) == 1
+    assert len(selections_and_constructions[0]) == 1
 
 
 @needs_viewer
 @pytest.mark.parametrize("query", QUERIES)
 def test_no_query_of_a_specified_trellis_constructs_a_stage_again(
-    specified_registry, readings, query
+    specified_registry, selections_and_constructions, query
 ):
     query(specified_registry)
-    assert readings[1] == []
+    assert selections_and_constructions[1] == []
 
 
 @needs_viewer
 def test_a_query_given_the_selection_of_the_trellis_reuses_it_without_selecting_again(
-    specified_registry, registry_report, readings
+    specified_registry, registry_report, selections_and_constructions
 ):
     selection = registry_report.selection
     restricted = connection_report(specified_registry, periods=[0], selection=selection)
     assert restricted.selection is selection
     to_model_explorer(specified_registry, periods=[0], unjoined=True, selection=selection)
     unpaired_joins(specified_registry, periods=[0], selection=selection)
-    assert readings[0] == []
+    assert selections_and_constructions[0] == []
 
 
-def test_a_report_given_a_selection_takes_the_state_fields_from_it(
+def test_a_report_given_a_selection_takes_the_state_variables_from_it(
     specified_registry, registry_report, monkeypatch
 ):
     monkeypatch.setattr(
         "bellman.factory.joins.variables",
-        lambda stage: pytest.fail("a supplied selection already holds the state fields"),
+        lambda stage: pytest.fail("a supplied selection already holds the state variables"),
     )
     restricted = connection_report(
         specified_registry, periods=[0], selection=registry_report.selection
     )
     assert restricted.unjoined["exterior"]["writing"] == tuple(
-        field for field in registry_report.unjoined["exterior"]["writing"] if field[0] == 0
+        variable
+        for variable in registry_report.unjoined["exterior"]["writing"]
+        if variable[0] == 0
     )

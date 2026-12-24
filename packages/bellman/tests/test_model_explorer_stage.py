@@ -65,9 +65,9 @@ from bellman.stage.pieces import drawing_arguments
 # the colors of the view, each with its token in the stylesheet of Bellman
 # Workbench
 WHITE = "#FFFFFF"  # --bf-face
-FIRST_ICE = "#EDF7FC"  # --bl-ice, the first step of the ice
-SECOND_ICE = "#C5E5F1"  # --bl-ice-2, the second step of the ice
-THIRD_ICE = "#91BED7"  # --bl-ice-3, the third step of the ice
+LIGHTEST_BLUE = "#EDF7FC"  # --bl-ice, the lightest blue
+SECOND_BLUE = "#C5E5F1"  # --bl-ice-2, the second blue
+THIRD_BLUE = "#91BED7"  # --bl-ice-3, the third blue, the darkest
 NAVY = "#172A52"  # --bl-navy
 ULTRAMARINE = "#214EDA"  # --bl-ultramarine
 ORANGE_LINE = "#C45C1D"  # --bf-accent-line, the orange of a line
@@ -183,8 +183,8 @@ def forward_only():
 
 @pytest.fixture(scope="module")
 def cons_without_grid_line():
-    """The consumption stage bound with its methods file less the line
-    `[id=grid]`, the coordinate function m_d[>] of the endogenous grid."""
+    """The consumption stage methodized by its methods file less the grid line
+    `[id=grid]`, which gives m_d[>], the cash on hand at each saving."""
     addition = "\n".join(
         line for line in CONS_METHODS.read_text().splitlines() if "[id=grid]" not in line
     )
@@ -208,11 +208,15 @@ def initial_diagram(view_of):
             blocks=blocks,
             sorts={str(identity): sort for identity, sort in drawn_sorts(hypergraph).items()},
             names=drawing_arguments(stage, hypergraph)["wire_names"],
-            # the block that writes each field, and the fields that the blocks
-            # read
-            written={str(ob.identity): block.name for block in blocks for ob in block.cod.inside},
-            read={str(ob.identity) for block in blocks for ob in block.dom.inside},
-            fields=[node for node in graph.nodes if attributes(node).get("kind") == "field"],
+            # the block that writes each variable, and the variables that the
+            # blocks read
+            written={
+                str(wire.identity): block.name for block in blocks for wire in block.cod.inside
+            },
+            read={str(wire.identity) for block in blocks for wire in block.dom.inside},
+            variable_nodes=[
+                node for node in graph.nodes if attributes(node).get("kind") == "field"
+            ],
             block_nodes=[node for node in graph.nodes if attributes(node).get("kind") == "block"],
         )
 
@@ -236,8 +240,8 @@ def backward_graph_with_short_labels(cons_methodized_without_calibration, model_
 
 @pytest.fixture(scope="module")
 def cons_drawing(cons):
-    """The DOT source of the drawing of the backward builders graph of
-    `cons`."""
+    """The source of the drawing of the backward builders graph of `cons`, in
+    DOT, the language of the program Graphviz, which lays out the drawing."""
     return cons.builder.bwd.diagram().source
 
 
@@ -402,19 +406,21 @@ def test_each_port_of_an_edge_shows_a_label_a_type_and_the_perch_and_the_role_of
     wires = wire_table(cons_methodized_without_calibration)
     for _, output, input_ in ports_at_edges(graph):
         item = output if end == "output port" else input_
-        attrs = attributes(item)
+        shown = attributes(item)
         # `__tensor_tag` is the row that holds the label by which the viewer
         # names a port
-        assert "__tensor_tag" in attrs and attrs["__tensor_tag"]
-        assert "type" in attrs
-        # a wire at a perch names it, and a wire at none, the result of an
-        # operation, writes no empty row
+        assert "__tensor_tag" in shown and shown["__tensor_tag"]
+        assert "type" in shown
+        # the port of a wire at a perch names that perch in its row `perch`,
+        # and the port of a wire at no perch, such as the result of an
+        # operator, holds no row `perch`
         identity = identities[item.id]
-        assert attrs.get("perch") == identity.perch
-        assert attrs.get("perch", "arvl") in ("arvl", "dcsn", "cntn")
-        # the role of the wire's sort, which `wire_table` records; the
-        # endogenous grid `m_d[>]` carries the role of its field, a state
-        assert attrs.get("role") == (wires.sort_of(identity).role or None)
+        assert shown.get("perch") == identity.perch
+        assert shown.get("perch", "arvl") in ("arvl", "dcsn", "cntn")
+        # the role of the wire's sort, which `wire_table` records; `m_d[>]`,
+        # the cash on hand at each saving, carries the role of its variable,
+        # a state
+        assert shown.get("role") == (wires.sort_of(identity).role or None)
 
 
 @needs_viewer
@@ -457,11 +463,11 @@ def test_the_output_port_of_an_edge_shows_its_wire_as_the_input_port_does(cons, 
     # underscores, so each port holds the wire's label under `label` as well
     # as under `__tensor_tag`
     graph = graph_named(view_of(cons), "backward")
-    fields = ("label", "perch", "type", "role")
+    rows = ("label", "perch", "type", "role")
     compared = 0
     for edge, output_port, input_port in ports_at_edges(graph):
         output, input_ = attributes(output_port), attributes(input_port)
-        assert [output.get(f) for f in fields] == [input_.get(f) for f in fields], edge
+        assert [output.get(row) for row in rows] == [input_.get(row) for row in rows], edge
         assert output["label"] == input_["__tensor_tag"], edge
         compared += 1
     assert compared == sum(len(n.incomingEdges) for n in graph.nodes) > 0
@@ -496,7 +502,7 @@ def test_the_label_of_a_node_is_the_symbol_that_the_drawing_gives_its_box(
         # the name the box's card gives the law of motion the box
         # references, where it references one
         record = cons_methodized_without_calibration.builder.bwd.primitives[box.name].math
-        named = {held.identity: held.symbol for held in record.definitions}
+        named = {definition.identity: definition.symbol for definition in record.definitions}
         law = next((named[ref] for ref in box.data if getattr(ref, "kind", None) == "g"), None)
         mark = " · " + attributes(node).get("method", "")
         assert node.label.removesuffix(mark) == box_symbol(box, aggregations, law), box.name
@@ -514,8 +520,8 @@ def test_the_label_of_a_port_is_the_label_that_the_drawing_gives_its_wire(
     hypergraph = graph_of(
         cons_methodized_without_calibration, "builders", "backward", grain="primitive"
     )
-    # the names the drawing is given, from the one function that gives
-    # them, and the sorts it reads itself
+    # the names of the wires that `drawing_arguments` gives the drawing, and
+    # the sorts that the drawing reads from the hypergraph itself
     names = drawing_arguments(cons_methodized_without_calibration, hypergraph)["wire_names"]
     sorts = drawn_sorts(hypergraph)
     for box in operator_boxes(cons_methodized_without_calibration, "backward"):
@@ -526,9 +532,9 @@ def test_the_label_of_a_port_is_the_label_that_the_drawing_gives_its_wire(
             else (box.cod.inside, node.outputsMetadata)
         )
         ports = {m.id: attributes(m) for m in items}
-        for ob in wires:
-            label = wire_label(sorts[ob.identity], names.get(ob.identity))
-            assert ports[str(ob.identity)]["__tensor_tag"] == label
+        for wire in wires:
+            label = wire_label(sorts[wire.identity], names.get(wire.identity))
+            assert ports[str(wire.identity)]["__tensor_tag"] == label
 
 
 @needs_viewer
@@ -587,7 +593,7 @@ def test_each_node_of_methodized_cons_is_labeled_by_the_symbol_of_its_box(
 
 @needs_viewer
 @pytest.mark.parametrize("name", stage_rows(*CORPUS))
-def test_no_label_of_a_node_holds_the_words_at_the_output_or_a_law_written_out_at_a_policy(
+def test_no_label_of_a_node_holds_the_words_at_the_output_or_arguments_written_out_at_a_policy(
     name, request, view_of
 ):
     for graph in view_of(request.getfixturevalue(name)).graphs:
@@ -597,14 +603,17 @@ def test_no_label_of_a_node_holds_the_words_at_the_output_or_a_law_written_out_a
 
 
 @needs_viewer
-def test_an_identification_that_reads_no_coordinate_function_shows_the_drawings_symbol(
+def test_the_identification_of_cons_without_its_grid_line_shows_the_drawings_symbol(
     cons_without_grid_line, view_of
 ):
-    # without that line the identification reads no state wire and
-    # references the aggregator of the policy builder, and no law of motion;
-    # no graph of the view is refused: no node holds the row `refusal`
-    held = [node for graph in view_of(cons_without_grid_line).graphs for node in graph.nodes]
-    assert not any("refusal" in attributes(node) for node in held)
+    # without that line the identification reads no state wire, references
+    # the aggregator of the policy builder and references no law of motion
+    #
+    # no node holds the row `refusal`, so no graph of the view is refused
+    nodes_of_the_view = [
+        node for graph in view_of(cons_without_grid_line).graphs for node in graph.nodes
+    ]
+    assert not any("refusal" in attributes(node) for node in nodes_of_the_view)
     source = cons_without_grid_line.builder.bwd.primitives.diagram().source
     # the label of the box's DOT statement, which stands before its tooltip
     drawn = re.search(r'\[label="([^"]*)" tooltip="policy\.identification:Pullback — ', source)
@@ -637,7 +646,7 @@ def test_the_backward_initial_diagram_of_a_stage_with_no_backward_block_is_empty
 
 
 @needs_viewer
-def test_the_forward_initial_diagram_holds_each_state_in_its_perch_and_the_blocks_outside(
+def test_the_forward_initial_diagram_holds_each_state_in_its_perch_layer_and_no_block_in_a_layer(
     forward_only, view_of
 ):
     forward_initial = graph_named(view_of(forward_only), "forward initial diagram")
@@ -659,7 +668,8 @@ def test_the_node_of_a_refused_initial_diagram_has_the_id_and_the_label_of_the_d
         _refused_label("backward", unbuilt, "initial"),
         {"refusal": str(unbuilt)},
     )
-    # the id and the label name the diagram as the documentation names it
+    # the id and the label name the diagram as the public page on the initial
+    # diagrams names it
     assert [n.id for n in refused.nodes] == ["backward initial diagram:refused"]
     assert refused.nodes[0].label == "backward initial diagram refused (not-constructed)"
 
@@ -711,7 +721,9 @@ def test_the_label_of_a_refused_graph_names_the_graph_and_the_rule_of_the_refusa
         ),
     ],
 )
-def test_the_writers_of_the_wires_refuse_a_wire_with_two_writers_or_with_none(boxes, message):
+def test_the_function_that_finds_the_writer_of_each_wire_refuses_a_wire_with_two_writers_or_none(
+    boxes, message
+):
     # the view would otherwise lose an edge without saying so
     with pytest.raises(ValueError, match=message):
         _writers(box_record("graph"), boxes)
@@ -733,9 +745,11 @@ def test_each_branch_measure_of_a_branching_decision_builder_is_given_to_outputs
         if box_identity(box).block == "dcsn_to_cntn"
     ]
     assert decision_boxes
-    written = {str(ob.identity) for box in decision_boxes for ob in box.cod.inside}
+    written = {str(wire.identity) for box in decision_boxes for wire in box.cod.inside}
     assert len(written) == 2  # one measure for each branch, work and retire
     assert written <= {port for ports in outputs_of.values() for port in ports}
+    # `BOUNDARY_IDS` holds the ids of the nodes `Inputs` and `Outputs`, in
+    # that order
     given = {edge.targetNodeInputId for edge in nodes[BOUNDARY_IDS[1]].incomingEdges}
     assert written <= given
 
@@ -765,6 +779,8 @@ def test_a_node_has_an_ultramarine_border_where_it_writes_its_builders_outputs_a
     backward = graph_named(view_of(sa_savings), "backward")
     # the builder a node stands in, the first part of its namespace
     builders = {node.id: node.namespace.split("/")[0] for node in backward.nodes}
+    # `BOUNDARY_IDS` holds the ids of the nodes `Inputs` and `Outputs`, in
+    # that order
     output_writers = {
         edge.sourceNodeId
         for node in backward.nodes
@@ -799,15 +815,17 @@ def test_each_layer_is_laid_out_from_top_to_bottom_in_the_colors_of_its_level(sa
     # each entry: the layout, the fill, the border and the label; the layout
     # 0 is from top to bottom, the viewer's `LayoutDirection.TOP_BOTTOM`
     assert applied == {
-        "cntn_to_dcsn": (0, SECOND_ICE, NAVY, NAVY),
-        "cntn_to_dcsn/ambiguity_ce": (0, THIRD_ICE, NAVY, NAVY),
-        "cntn_to_dcsn/risk_ce": (0, THIRD_ICE, NAVY, NAVY),
-        "policy": (0, SECOND_ICE, NAVY, NAVY),
+        "cntn_to_dcsn": (0, SECOND_BLUE, NAVY, NAVY),
+        "cntn_to_dcsn/ambiguity_ce": (0, THIRD_BLUE, NAVY, NAVY),
+        "cntn_to_dcsn/risk_ce": (0, THIRD_BLUE, NAVY, NAVY),
+        "policy": (0, SECOND_BLUE, NAVY, NAVY),
     }
 
 
 @needs_viewer
-def test_a_configuration_lays_out_the_root_of_a_builders_graph(sa_savings, view_of):
+def test_a_configuration_lays_out_the_root_of_a_builders_graph_from_top_to_bottom(
+    sa_savings, view_of
+):
     # the root is laid out so that Bellman Workbench gives it the layout of the
     # layers
     configs = graph_named(view_of(sa_savings), "backward").groupNodeConfigs
@@ -822,14 +840,22 @@ def test_the_files_of_a_bound_stage_and_of_a_trellis_use_seven_colors(
 ):
     written = {
         value
-        for view, folder in (
+        for stage_or_trellis, folder in (
             (cons_methodized_without_calibration, "stage"),
             (bound_port_cons_trellis, "trellis"),
         )
-        for path in write_model_explorer(view, tmp_path / folder)
+        for path in write_model_explorer(stage_or_trellis, tmp_path / folder)
         for value in color_values(path)
     }
-    assert written == {WHITE, FIRST_ICE, SECOND_ICE, THIRD_ICE, NAVY, ULTRAMARINE, ORANGE_LINE}
+    assert written == {
+        WHITE,
+        LIGHTEST_BLUE,
+        SECOND_BLUE,
+        THIRD_BLUE,
+        NAVY,
+        ULTRAMARINE,
+        ORANGE_LINE,
+    }
 
 
 @needs_viewer
@@ -863,37 +889,39 @@ def test_each_direction_reads_the_perches_in_its_own_order():
 
 @needs_viewer
 @pytest.mark.parametrize(("name", "direction"), INITIAL_ROWS)
-def test_the_nodes_of_an_initial_diagram_are_its_fields_by_perch_and_then_its_blocks(
+def test_the_nodes_of_an_initial_diagram_are_its_variables_by_perch_and_then_its_blocks(
     name, direction, request, initial_diagram
 ):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
-    # a field that no block writes is one the diagram takes, and a field that
-    # no block reads is one it gives
+    # a variable that no block writes is one the diagram takes, and a
+    # variable that no block reads is one it gives
     assert not {n.id for n in diagram.graph.nodes} & set(BOUNDARY_IDS)
     # the wires inside the blocks' bubbles, which `drawn_sorts` reads as
     # well, give no node
-    taken = [str(ob.identity) for ob in diagram.hypergraph.dom.inside]
+    taken = [str(wire.identity) for wire in diagram.hypergraph.dom.inside]
     assert (
-        {n.id for n in diagram.fields} == set(taken) | set(diagram.written) <= set(diagram.sorts)
+        {n.id for n in diagram.variable_nodes}
+        == set(taken) | set(diagram.written)
+        <= set(diagram.sorts)
     )
     assert [n.id for n in diagram.block_nodes] == [b.name for b in diagram.blocks]
     assert [n.id for n in diagram.graph.nodes] == [
-        n.id for n in diagram.fields + diagram.block_nodes
+        n.id for n in diagram.variable_nodes + diagram.block_nodes
     ]
-    perches = [n.namespace for n in diagram.fields]
+    perches = [n.namespace for n in diagram.variable_nodes]
     order = [p for p in PERCH_ORDER[direction] if p in perches] + [""]
     assert perches == sorted(perches, key=order.index)
 
 
 @needs_viewer
 @pytest.mark.parametrize(("name", "direction"), INITIAL_ROWS)
-def test_the_layers_of_an_initial_diagram_are_its_perches_with_fields_empty_and_left_to_right(
+def test_an_initial_diagram_has_a_layer_with_no_row_for_each_perch_with_a_variable_left_to_right(
     name, direction, request, initial_diagram
 ):
     from model_explorer import graph_builder
 
     diagram = initial_diagram(request.getfixturevalue(name), direction)
-    perches = [n.namespace for n in diagram.fields]
+    perches = [n.namespace for n in diagram.variable_nodes]
     order = [p for p in PERCH_ORDER[direction] if p in perches] + [""]
     assert list(diagram.graph.groupNodeAttributes) == [p for p in order if p]
     assert all(shown == {} for shown in diagram.graph.groupNodeAttributes.values())
@@ -904,11 +932,11 @@ def test_the_layers_of_an_initial_diagram_are_its_perches_with_fields_empty_and_
 
 @needs_viewer
 @pytest.mark.parametrize(("name", "direction"), INITIAL_ROWS)
-def test_a_field_is_a_node_in_the_layer_of_its_perch_labeled_as_drawn_with_its_fields_table_rows(
+def test_a_variable_is_a_node_in_its_perch_layer_labeled_as_drawn_with_its_declaration_table_rows(
     name, direction, request, initial_diagram
 ):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
-    for node in diagram.fields:
+    for node in diagram.variable_nodes:
         sort = diagram.sorts[node.id]
         perch = sort.identity.perch
         assert node.namespace == (perch if perch in ("arvl", "dcsn", "cntn") else "")
@@ -926,11 +954,11 @@ def test_a_field_is_a_node_in_the_layer_of_its_perch_labeled_as_drawn_with_its_f
 
 @needs_viewer
 @pytest.mark.parametrize(("name", "direction"), INITIAL_ROWS)
-def test_a_field_has_an_edge_from_the_block_that_writes_it_and_a_port_where_a_block_reads_it(
+def test_a_variable_has_an_edge_from_the_block_that_writes_it_and_a_port_where_a_block_reads_it(
     name, direction, request, initial_diagram
 ):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
-    for node in diagram.fields:
+    for node in diagram.variable_nodes:
         if node.id in diagram.written:
             assert [
                 (e.sourceNodeId, e.sourceNodeOutputId, e.targetNodeInputId)
@@ -946,11 +974,11 @@ def test_a_field_has_an_edge_from_the_block_that_writes_it_and_a_port_where_a_bl
 
 @needs_viewer
 @pytest.mark.parametrize(("name", "direction"), INITIAL_ROWS)
-def test_the_ports_of_a_field_show_only_its_label_perch_role_and_set(
+def test_the_ports_of_a_variable_show_only_its_label_perch_role_and_set(
     name, direction, request, initial_diagram
 ):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
-    for node in diagram.fields:
+    for node in diagram.variable_nodes:
         for port in node.inputsMetadata + node.outputsMetadata:
             assert set(attributes(port)) <= {"__tensor_tag", "label", "perch", "role", "set"}
 
@@ -961,7 +989,7 @@ def test_every_node_of_an_initial_diagram_is_white_with_a_navy_border(
     name, direction, request, initial_diagram
 ):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
-    for node in diagram.fields:
+    for node in diagram.variable_nodes:
         assert node.style == NODE_STYLE
         assert node.style.backgroundColor == PALETTE["--bf-face"]
     for node in diagram.block_nodes:
@@ -970,7 +998,7 @@ def test_every_node_of_an_initial_diagram_is_white_with_a_navy_border(
 
 @needs_viewer
 @pytest.mark.parametrize(("name", "direction"), INITIAL_ROWS)
-def test_a_block_is_a_node_outside_the_layers_named_by_it_with_the_ports_and_edges_of_its_header(
+def test_a_block_is_a_node_outside_the_layers_labeled_by_its_id_with_ports_and_edges_of_its_header(
     name, direction, request, initial_diagram
 ):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
@@ -978,8 +1006,8 @@ def test_a_block_is_a_node_outside_the_layers_named_by_it_with_the_ports_and_edg
     for box in diagram.blocks:
         node = nodes[box.name]
         assert (node.label, node.namespace) == (box.name, "")
-        reads = [str(ob.identity) for ob in box.dom.inside]
-        writes = [str(ob.identity) for ob in box.cod.inside]
+        reads = [str(wire.identity) for wire in box.dom.inside]
+        writes = [str(wire.identity) for wire in box.cod.inside]
         assert [m.id for m in node.inputsMetadata] == reads
         assert [m.id for m in node.outputsMetadata] == writes
         assert [
@@ -991,7 +1019,9 @@ def test_a_block_is_a_node_outside_the_layers_named_by_it_with_the_ports_and_edg
 @pytest.mark.parametrize(
     ("name", "direction"), direction_rows("cons_methodized_without_calibration")
 )
-def test_no_block_of_an_initial_diagram_shows_a_method(name, direction, request, initial_diagram):
+def test_no_block_of_an_initial_diagram_shows_a_method_or_a_handler(
+    name, direction, request, initial_diagram
+):
     diagram = initial_diagram(request.getfixturevalue(name), direction)
     nodes = {n.id: n for n in diagram.graph.nodes}
     for box in diagram.blocks:
@@ -1054,7 +1084,7 @@ def test_a_perch_overlay_holds_every_edge_whose_wire_stands_at_its_perch(
 
 
 @needs_viewer
-def test_an_edge_of_a_perch_overlay_has_no_label(cons_overlays):
+def test_no_edge_of_a_perch_overlay_has_a_label(cons_overlays):
     # each overlay holds edges
     assert all(overlay.edges for overlay in cons_overlays)
     # the viewer draws an overlay edge as a straight line between two nodes
@@ -1140,6 +1170,8 @@ def test_layers_to_open_names_the_builders_of_a_stage_at_depth_one(
 def test_layers_to_open_reads_a_written_graph_file_as_it_reads_the_view(cons, view_of, tmp_path):
     graph_path, _ = write_model_explorer(cons, tmp_path)
     document = json.loads(graph_path.read_text(encoding="utf-8"))
+    # the arguments: the view or the document of its graph file, the graph
+    # and the depth
     assert layers_to_open(document, "backward", 1) == layers_to_open(view_of(cons), "backward", 1)
 
 
@@ -1245,7 +1277,7 @@ def test_the_symbol_of_an_evaluation_is_the_labels_of_its_output_ports(name, req
     ]
     assert evaluations  # the graph holds an evaluation
     for box in evaluations:
-        ports = [port_label(sources, ob.identity) for ob in box.cod.inside]
+        ports = [port_label(sources, wire.identity) for wire in box.cod.inside]
         named = ", ".join(ports[:2])
         if len(ports) > 2:
             named += f" and {len(ports) - 2} more"

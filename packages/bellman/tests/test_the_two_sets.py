@@ -132,7 +132,7 @@ def test_two_conftest_files_that_import_the_hooks_add_the_option_once(pytester):
         ),
     ],
 )
-def test_with_two_conftest_files_a_run_writes_one_line_and_skips_marked_cases_unless_complete(
+def test_with_two_conftest_files_a_run_names_its_set_once_and_skips_marked_cases_unless_complete(
     pytester, options, outcomes, first_line, skipped
 ):
     write_project_of_two_folders(pytester)

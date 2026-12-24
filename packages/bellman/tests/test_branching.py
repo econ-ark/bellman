@@ -1,6 +1,6 @@
 """Branching stages and branches that a shock selects: their kinds, laws of
-motion, sections, kernels and cards, the conservation of mass, and the
-refusals of malformed branches."""
+motion, the sections of each law of motion at its labels, kernels and cards,
+the conservation of mass, and the refusals of malformed branches."""
 
 from pathlib import Path
 
@@ -36,7 +36,7 @@ CAGETTI_DE_NARDI_EXAMPLE = BRANCHING_EXAMPLES_FOLDER / "examples/cagetti-denardi
 
 def cells(lines):
     """The lines of each entry above its short line in the `Operations` section
-    `lines`, whose first line is its heading, flattened."""
+    `lines`, whose first line is its heading, joined without white space."""
     kept, row = [], True
     for line in lines[1:]:
         body = line.strip()
@@ -49,8 +49,8 @@ def cells(lines):
     return flat("\n".join(kept))
 
 
-# the two cards of tenure whose rows carry a strict mark of expected failure,
-# as the example page draws them: the title, the keys of the operations, and
+# the two cards of `tenure` whose rows carry a strict mark of expected failure,
+# as the example page shows them: the title, the keys of the operators, and
 # the maps and composites that the `out:` of an entry prints
 CARDS = {
     ("backward", "cntn_to_dcsn"): (
@@ -69,8 +69,8 @@ CARDS = {
 }
 
 
-class DrawnCards(dict):
-    """The cards of `CARDS` as the example page of tenure draws them, each
+class CardsShownOnThePage(dict):
+    """The cards of `CARDS` as the example page of `tenure` shows them, each
     read from the page when a test first asks for it."""
 
     def __missing__(self, key):
@@ -78,14 +78,14 @@ class DrawnCards(dict):
         return self[key]
 
 
-DRAWN = DrawnCards()
+CARDS_SHOWN_ON_THE_PAGE = CardsShownOnThePage()
 
 
 CARDS_KNOWN_FAILURES = {
     ("backward", "cntn_to_dcsn"): pytest.mark.xfail(
         strict=True,
         reason="The test expects the printed card of the decision builder `cntn_to_dcsn` of "
-        "`tenure` to state what the example page draws. The page was written for an earlier "
+        "`tenure` to state what the example page shows. The page was written for an earlier "
         "`tenure.bl`, which stated the derivatives 𝑑𝑉 in this block: its signature lists those "
         "derivatives and neither the ages `age_kp[>]` and `age_adj[>]` that the builder now "
         "takes in nor the age `age` that it now writes, its sections `Where`, `Operations`, "
@@ -98,7 +98,7 @@ CARDS_KNOWN_FAILURES = {
     ("backward", "policy"): pytest.mark.xfail(
         strict=True,
         reason="The test expects the printed card of the policy builder of `tenure` to state "
-        "what the example page draws. The page was written for an earlier `tenure.bl`: its "
+        "what the example page shows. The page was written for an earlier `tenure.bl`: its "
         "signature does not list the ages `age_kp[>]` and `age_adj[>]` that the builder now "
         "takes in, its sections `Where`, `Operations` and `Definitions referenced` were written "
         "before the law read those ages, and its section `Source` cites the line "
@@ -109,9 +109,9 @@ CARDS_KNOWN_FAILURES = {
 
 
 # the five stages of the Cagetti–De Nardi model and of the childbearing model
-# of de la Croix and Pommeret (2021) whose branches a shock selects: the fields
-# that the nested block of each branch writes, and the tuple of the sections of
-# the law of motion indexed by the shock s
+# of de la Croix and Pommeret (2021) whose branches a shock selects, which this
+# file calls draws: the variables that the nested block of each branch writes,
+# and the tuple of the sections of the law of motion indexed by the shock s
 BRANCHES_OF_DRAWS = {
     "retiree_death": (
         {"survive": ("a_rd_rt",), "die": ("a_rd_yc", "y_rd_yc", "θ_rd_yc")},
@@ -137,8 +137,8 @@ BRANCHES_OF_DRAWS = {
 
 
 # the values of β, η and π_o of the derivation by hand on the example page of
-# the Cagetti–De Nardi model; the five other parameters take values in their
-# declared sets, which no line of the decision builder reads
+# the Cagetti–De Nardi model; the five other parameters, which no line of the
+# decision builder reads, take values in their declared sets
 DERIVATION_VALUES = {
     "β": 0.95,
     "η": 0.5,
@@ -151,7 +151,8 @@ DERIVATION_VALUES = {
 }
 
 
-DOBRESCU = f"{COPIED_FILES_FOLDER}/dobrescu-etal-2018/"
+# the folder `dobrescu-etal-2018` of copies of stage files kept with the tests
+DOBRESCU_ETAL_2018_FOLDER = f"{COPIED_FILES_FOLDER}/dobrescu-etal-2018/"
 
 
 CAGETTI_DE_NARDI_STAGES = "applications/cagetti-denardi-2006/declaration/stages/"
@@ -159,8 +160,13 @@ CAGETTI_DE_NARDI_STAGES = "applications/cagetti-denardi-2006/declaration/stages/
 
 # the stage files that the package refuses when it elaborates them: the path,
 # the rule, the address and the phrases of the refusal
-REFUSED = [
-    (DOBRESCU + name, "branch-tuple-mismatch", "cntn_to_dcsn.value", ("policy.choice", "no tuple"))
+REFUSED_BRANCHING_STAGE_FILES = [
+    (
+        DOBRESCU_ETAL_2018_FOLDER + name,
+        "branch-tuple-mismatch",
+        "cntn_to_dcsn.value",
+        ("policy.choice", "no tuple"),
+    )
     for name in ("plan_choice.bl", "contrib.bl", "invest.bl")
 ] + [
     (
@@ -178,7 +184,7 @@ REFUSED = [
 
 # the forms that a branching block may not take, each a change of the
 # package's example of a branching block: the case, the changes, the rule,
-# the address (None where the parse refuses and names the address in the
+# the address (None where the parser refuses and names the address in the
 # message) and the phrases of the refusal
 BRANCHING_REFUSALS = [
     (
@@ -203,7 +209,7 @@ BRANCHING_REFUSALS = [
         ("{retire, work}", "order"),
     ),
     (
-        "a field written by two branches",
+        "a variable written by two branches",
         (
             (
                 "[label=retire, () -> (a_r : ℝ₊) : !cntn]",
@@ -262,18 +268,19 @@ BRANCHING_REFUSALS = [
 ]
 
 
-POLICY = (
+POLICY_BLOCK = (
     "[id=policy, (V_y[>], V_o[>]) : !cntn -> (c : ℝ₊ @ !ctrl) : !dcsn] {\n"
     "    c = argmax_{c}(E_{s}((V_y[>], V_o[>])[s]))  :: [id=choice]\n}\n"
 )
 
 
-# the forms that a branch a shock selects may not take, each a change of the
-# package's example of a draw: the case, the changes, the rule, the address
-# and the phrases of the refusal; a top-level item is addressed by its
-# position among the top-level items of the file, so the law at line 4 is the
-# address `4`, as the catalogue's example of `distribution-edge` is `3`, and
-# the position in the file stands in the message
+# the forms that a branch that a shock selects may not take, each a change of
+# the package's example of a draw: the case, the changes, the rule, the
+# address and the phrases of the refusal; a top-level item is addressed by its
+# position among the top-level items of the file, so the distribution at
+# line 4 is the address `4`, as the example of `distribution-edge` in the
+# catalogue of refusals is `3`, and the position in the file stands in the
+# message
 SHOCK_REFUSALS = [
     (
         "the label shock not listed",
@@ -361,7 +368,7 @@ SHOCK_REFUSALS = [
     ),
     (
         "a policy block beside the draw",
-        (("[id=dcsn_to_arvl", POLICY + "[id=dcsn_to_arvl"),),
+        (("[id=dcsn_to_arvl", POLICY_BLOCK + "[id=dcsn_to_arvl"),),
         "not-constructed",
         "dcsn_to_cntn",
         ("the shock 's' selects", "chooses 'c'"),
@@ -391,7 +398,7 @@ def cagetti_de_nardi_example():
 @pytest.fixture(scope="module")
 def example_draw():
     """The stage of the package's example of a branch that a shock selects:
-    the shock s takes the labels young and old with the weights π and 1 − π."""
+    the shock s takes the labels `young` and `old` with weights π and 1 − π."""
     return stage_from_text(SHOCK_BRANCHING)
 
 
@@ -405,21 +412,21 @@ def bernoulli_draw():
 @pytest.fixture(scope="module")
 def branching_example():
     """The stage of the package's example of a branching block, in which each
-    branch line writes into the set of its field."""
+    branch line writes into the set of its variable."""
     return stage_from_text(branching_text())
 
 
 @pytest.fixture(scope="module")
 def branching_with_a_line_outside_its_set():
     """The package's example of a branching block whose line of the branch
-    work writes a_d − 1, which can lie outside the set ℝ₊ of its field."""
+    `work` writes a_d − 1, which can lie outside the set ℝ₊ of its variable."""
     return stage_from_text(branching_text(("a_w = a_d ", "a_w = a_d - 1 ")))
 
 
 @pytest.fixture(scope="module")
 def branching_with_one_id_twice():
     """The package's example of a branching block in which the line of each
-    branch carries the one id assets."""
+    branch carries the id `assets`."""
     return stage_from_text(
         branching_text(("[id=working]", "[id=assets]"), ("[id=retiring]", "[id=assets]"))
     )
@@ -514,7 +521,7 @@ def test_the_label_shock_is_an_input_of_the_forward_block_and_not_of_cntn_to_dcs
         ),
     ],
 )
-def test_the_decision_builder_takes_each_branch_value_on_the_fields_of_its_branch(
+def test_the_decision_builder_takes_each_branch_value_on_the_variables_of_its_branch(
     name, lines, request
 ):
     signature = request.getfixturevalue(name).builder.bwd["cntn_to_dcsn"].signature()
@@ -528,25 +535,25 @@ def test_the_decision_builder_takes_each_branch_value_on_the_fields_of_its_branc
     [pytest.param(key, marks=CARDS_KNOWN_FAILURES.get(key, ())) for key in CARDS],
     ids=lambda key: key[1],
 )
-def test_the_decision_and_policy_cards_of_tenure_state_what_the_example_draws(tenure, key):
+def test_the_decision_and_policy_cards_of_tenure_state_what_the_example_page_shows(tenure, key):
     direction, name = key
     builder = {"backward": tenure.builder.bwd, "forward": tenure.builder.fwd}[direction][name]
-    card, example = str(builder), DRAWN[key]
+    card, example = str(builder), CARDS_SHOWN_ON_THE_PAGE[key]
     _, keys, fragments = CARDS[key]
     assert [str(k) for k in builder.primitives.list()] == keys
     # the signature as a set of lines without white space, since the order of
     # the header and the columns may differ; the `out` line of the policy
     # builder must hold the type of 𝑑, and it is then left out of both sets
-    drawn_lines = {flat(line) for line in card_section_lines(example, "Signature")[1:]}
+    lines_shown_on_the_page = {flat(line) for line in card_section_lines(example, "Signature")[1:]}
     printed_lines = {flat(line) for line in card_section_lines(card, "Signature")[1:]}
     if name == "policy":
         out = next(line for line in printed_lines if line.startswith("out"))
         assert "𝑑:ℝ₊×ℝ₊₊×ℝ₊₊→{keep,adjust}" in out
-        drawn_lines, printed_lines = (
-            drawn_lines - {flat("out 𝑑 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}")},
+        lines_shown_on_the_page, printed_lines = (
+            lines_shown_on_the_page - {flat("out 𝑑 : ℝ₊ × ℝ₊₊ × ℝ₊₊ → {keep, adjust}")},
             printed_lines - {out},
         )
-    assert printed_lines == drawn_lines
+    assert printed_lines == lines_shown_on_the_page
     for heading in ("At", "Where", "Conditions", "Source", "Definitions referenced"):
         assert flat("\n".join(card_section_lines(card, heading))) == flat(
             "\n".join(card_section_lines(example, heading))
@@ -560,7 +567,7 @@ def test_the_decision_and_policy_cards_of_tenure_state_what_the_example_draws(te
     assert report["unparsed"] == [] and report["over_width"] == []
 
 
-def test_the_card_of_the_forward_builder_of_tenure_states_what_the_example_page_draws(tenure):
+def test_the_card_of_the_forward_builder_of_tenure_states_what_the_example_page_shows(tenure):
     builder = tenure.builder.fwd["dcsn_to_cntn"]
     card = str(builder)
     example = card_shown_on_the_page(TENURE_EXAMPLE, "STAGE tenure / FORWARD BUILDER dcsn_to_cntn")
@@ -583,7 +590,7 @@ def test_the_card_of_the_forward_builder_of_tenure_states_what_the_example_page_
     assert flat("μ_keep≻, μ_adjust≻") in cells(card_section_lines(card, "Operations"))
 
 
-def test_every_sheet_of_tenure_reads_back_within_the_width_of_a_card(tenure):
+def test_every_sheet_of_tenure_reads_back_within_78_columns(tenure):
     report = parse_every_sheet(tenure)
     assert report["sheets"] > 0
     assert report["unparsed"] == [] and report["over_width"] == []
@@ -618,16 +625,16 @@ def test_every_sheet_of_tenure_reads_back_within_the_width_of_a_card(tenure):
         ),
     ],
 )
-def test_each_card_of_a_cagetti_de_nardi_stage_states_what_the_example_page_draws(
+def test_each_card_of_a_cagetti_de_nardi_stage_states_what_the_example_page_shows(
     name, heading, cagetti_de_nardi_example, request
 ):
-    # the example page draws three cards of a stage that chooses and two of a
+    # the example page shows three cards of a stage that chooses and two of a
     # stage whose branch a shock selects
     titles = [line for line in cagetti_de_nardi_example if line.startswith(f"STAGE {name} / ")]
     assert len(titles) == (3 if name.endswith("_choice") else 2)
     stage = request.getfixturevalue(name)
-    word, builder = heading.split(" BUILDER ")
-    graph = stage.builder.fwd if word == "FORWARD" else stage.builder.bwd
+    direction_word, builder = heading.split(" BUILDER ")
+    graph = stage.builder.fwd if direction_word == "FORWARD" else stage.builder.bwd
     assert (
         differing_card_sections(
             graph[builder],
@@ -791,14 +798,14 @@ def test_the_kernel_of_an_operator_of_tenure_that_is_no_pullback_holds_no_sectio
     assert graph.primitives[key].kernel.section is None
 
 
-def test_a_measure_on_one_branch_carries_the_label_in_its_field():
+def test_a_measure_on_one_branch_carries_the_label_in_its_identity():
     keep = Identity("measure", stage="s", perch="cntn", field="keep")
     assert str(keep) == "s:measure:cntn:keep" and keep != Identity(
         "measure", stage="s", perch="cntn"
     )
 
 
-def test_a_nested_line_without_an_id_keeps_its_own_term_under_its_position(tenure):
+def test_a_nested_line_without_an_id_keeps_its_own_equation_under_its_position(tenure):
     assert to_source(tenure.definitions["dcsn_to_cntn.keep.3"].record.equations[0]) == "z_kp = z_d"
 
 
@@ -823,7 +830,7 @@ def test_a_nested_line_without_an_id_keeps_its_own_term_under_its_position(tenur
         ),
     ],
 )
-def test_the_definitions_address_each_line_of_a_nested_block_under_its_label(
+def test_the_definitions_table_addresses_each_line_of_a_nested_block_under_its_label(
     name, addresses, request
 ):
     table = request.getfixturevalue(name).definitions
@@ -866,19 +873,19 @@ def test_the_forward_builder_of_tenure_holds_no_branch_at_any_grain(label, grain
 
 
 # the range condition of a branch line: the value that the line writes lies in
-# the set of its field
+# the set of its variable
 @pytest.mark.parametrize(
     ("name", "status"),
     [
         pytest.param(
             "branching_example",
             "established",
-            id="each branch line writes into the set of its field",
+            id="each branch line writes into the set of its variable",
         ),
         pytest.param(
             "branching_with_a_line_outside_its_set",
             "required",
-            id="a branch line can write outside the set of its field",
+            id="a branch line can write outside the set of its variable",
         ),
     ],
 )
@@ -889,7 +896,7 @@ def test_the_conservation_of_mass_follows_the_range_conditions_of_the_branch_lin
     assert [item.status for item in mass_conservation(stage)] == [status]
 
 
-def test_the_forward_card_prints_the_range_condition_of_a_branch_line_and_no_mass(
+def test_the_forward_card_prints_the_range_condition_of_a_branch_line_and_no_condition_on_the_mass(
     branching_with_a_line_outside_its_set,
 ):
     shifted = branching_with_a_line_outside_its_set
@@ -905,7 +912,7 @@ def test_the_forward_card_prints_the_range_condition_of_a_branch_line_and_no_mas
         pytest.param((("(π, 1 - π)", "(0.5, 0.5)"),), "established", id="numbers that sum to one"),
     ],
 )
-def test_the_conservation_of_mass_of_a_draw_on_its_law_follows_whether_its_weights_are_numbers(
+def test_mass_conservation_of_a_draw_names_its_distribution_and_is_required_for_parameter_weights(
     changes, status
 ):
     stage = stage_from_text(changed(SHOCK_BRANCHING, *changes))
@@ -914,16 +921,18 @@ def test_the_conservation_of_mass_of_a_draw_on_its_law_follows_whether_its_weigh
     ]
 
 
-def test_weights_of_a_draw_that_do_not_sum_to_one_are_refused_at_calibration():
-    two = stage_from_text(
+def test_weights_of_a_draw_that_do_not_sum_to_one_are_refused_at_parameterization():
+    two_weight_stage = stage_from_text(
         changed(SHOCK_BRANCHING, ("π : [0,1]", "p : [0,1]\nq : [0,1]"), ("(π, 1 - π)", "(p, q)"))
     )
     with pytest.raises(ConstructionError) as refused:
-        two.bind({"p": 0.3, "q": 0.6})
+        two_weight_stage.bind({"p": 0.3, "q": 0.6})
     assert refused.value.rule == "distribution-domain" and "not to one" in str(refused.value)
 
 
-def test_the_forward_builders_graph_ends_at_the_branch_measures(tenure):
+def test_the_outputs_of_the_forward_builders_graph_of_tenure_are_the_measures_of_its_two_branches(
+    tenure,
+):
     assert [wire.name for wire in tenure.builder.fwd.signature().outputs] == [
         "μ_keep≻",
         "μ_adjust≻",
@@ -933,13 +942,15 @@ def test_the_forward_builders_graph_ends_at_the_branch_measures(tenure):
 def test_the_kernel_of_an_aggregation_takes_a_coordinate_that_the_law_of_its_shock_reads(
     fecundity,
 ):
-    held = fecundity.builder.bwd["cntn_to_dcsn"].primitives["Aggregation"].kernel
+    aggregation_kernel = fecundity.builder.bwd["cntn_to_dcsn"].primitives["Aggregation"].kernel
     # the law of the shock reads age_fecd, and the value reads no a_fecd
-    assert held.arguments == ("V_mth≻", "V_chl≻", "a_fecd", "age_fecd")
-    assert held["V"].arguments == ("V_mth≻", "V_chl≻", "age_fecd")
+    assert aggregation_kernel.arguments == ("V_mth≻", "V_chl≻", "a_fecd", "age_fecd")
+    assert aggregation_kernel["V"].arguments == ("V_mth≻", "V_chl≻", "age_fecd")
 
 
-@pytest.mark.parametrize("case", REFUSED, ids=lambda case: Path(case[0]).name)
+@pytest.mark.parametrize(
+    "case", REFUSED_BRANCHING_STAGE_FILES, ids=lambda case: Path(case[0]).name
+)
 def test_a_stage_file_of_a_branching_form_that_the_package_does_not_construct_is_refused(case):
     path, rule, address, words = case
     with pytest.raises(ConstructionError) as refused:
@@ -962,7 +973,7 @@ def test_a_malformed_branching_block_is_refused_under_its_rule(case):
 
 
 @pytest.mark.parametrize("case", SHOCK_REFUSALS, ids=lambda case: case[0])
-def test_a_malformed_branch_a_shock_selects_is_refused_under_its_rule(case):
+def test_a_malformed_branch_that_a_shock_selects_is_refused_under_its_rule(case):
     _, changes, rule, address, words = case
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(changed(SHOCK_BRANCHING, *changes))

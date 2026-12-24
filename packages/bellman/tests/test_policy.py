@@ -16,10 +16,9 @@ from snapshot.record import (
     ELABORATED_FILES,
     compared_suffixes,
     recording_path,
-    stage_printed_text,
     term_text,
 )
-from stage_builders import methodized_by, stage_from_text
+from stage_builders import methodized_by, read_only_printed_text, stage_from_text
 from stage_texts import ARGMAX_DOC_LINE, CONS_RISKY_ASSET_PORT_TEXT
 from two_sets import one_row_by_default
 
@@ -36,7 +35,7 @@ from bellman.typing.typed_expressions import format_expression, free_identities
 NOT_A_KIND_OF_OPERATION = re.compile(r"\b(?:Selection|Inversion|Solution)")
 
 
-# the header of a block, whose id names the builder its lines fold to
+# the header of a block, whose id names the builder that its lines form
 BLOCK_HEADER = re.compile(r"^\[id=(?P<block>[^,\]\s]+)")
 
 
@@ -77,7 +76,7 @@ def files_with_an_argmax_line():
     """The stage files that elaborate and write an argmax line, operative or
     marked `!doc`, in the order of `ELABORATED_FILES`."""
     # each of these files has a policy block, and the others have none
-    return [src for src in ELABORATED_FILES if argmax_lines(src)]
+    return [stage_file for stage_file in ELABORATED_FILES if argmax_lines(stage_file)]
 
 
 def pytest_generate_tests(metafunc):
@@ -127,9 +126,11 @@ def printed_outputs(stage):
 
 @pytest.fixture(scope="module")
 def application_outputs(read_only_stage_from_file):
-    """`application_outputs(src)`: the `printed_outputs` of the stage of the
-    stage file `src`, computed once for each file."""
-    return functools.cache(lambda src: tuple(printed_outputs(read_only_stage_from_file(src))))
+    """`application_outputs(stage_file)`: the `printed_outputs` of the stage
+    of the stage file `stage_file`, computed once for each file."""
+    return functools.cache(
+        lambda stage_file: tuple(printed_outputs(read_only_stage_from_file(stage_file)))
+    )
 
 
 def holds_the_optimality_obligation(value):
@@ -145,28 +146,30 @@ def holds_the_optimality_obligation(value):
 
 
 @pytest.mark.parametrize(
-    "src",
+    "stage_file",
     one_row_by_default(FILES_WITH_AN_OPERATIVE_ARGMAX, default=FILES_WITH_AN_OPERATIVE_ARGMAX[3]),
     ids=stage_file_id,
 )
-def test_argmax_lines_finds_a_line_not_marked_doc_in_each_of_five_maximizing_files(src):
-    lines = argmax_lines(src)
+def test_argmax_lines_reports_a_line_not_marked_doc_in_each_of_five_maximizing_files(stage_file):
+    lines = argmax_lines(stage_file)
     assert any(not doc for _, _, _, doc in lines)
 
 
-@pytest.mark.parametrize("src", one_row_by_default(STAGE_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(STAGE_FILES), ids=stage_file_id)
 def test_no_recording_parsed_term_or_printed_text_writes_selection_inversion_or_solution(
-    parsed_source, read_only_stage_from_file, src
+    parsed_source, stage_file
 ):
     texts = {
-        recording_path(src, suffix).name: recording_path(src, suffix).read_text(encoding="utf-8")
-        for suffix in compared_suffixes(src)
+        recording_path(stage_file, suffix).name: recording_path(stage_file, suffix).read_text(
+            encoding="utf-8"
+        )
+        for suffix in compared_suffixes(stage_file)
     }
     # the tests store the digests alone of the parsed term of every stage
     # file and of the printed text of a stage file outside the corpus stages
-    texts["the parsed term"] = term_text(parsed_source(src).term)
-    if src in ELABORATED_FILES and src not in CORPUS_STAGE_FILES:
-        texts["the printed text"] = stage_printed_text(read_only_stage_from_file(src))
+    texts["the parsed term"] = term_text(parsed_source(stage_file).term)
+    if stage_file in ELABORATED_FILES and stage_file not in CORPUS_STAGE_FILES:
+        texts["the printed text"] = read_only_printed_text(stage_file)
     assert [name for name, text in texts.items() if NOT_A_KIND_OF_OPERATION.search(text)] == []
 
 
@@ -230,10 +233,11 @@ def test_the_policy_card_prints_the_property_of_an_argmax_under_its_row(cons_arg
     assert flat("⟂ m_d − 𝑐∼(m_d) ≥ 0") in flat(card)
 
 
-def test_the_property_of_an_argmax_is_no_box_and_no_method_place(cons_argmax):
+def test_the_property_of_an_argmax_is_no_box_and_no_task(cons_argmax):
     backward = cons_argmax.builder.bwd
     policy = cons_argmax.builder.policy
-    # the property stands on the stage: its card prints it under the Argmax row
+    # the property stands on the stage, and the card of the policy builder
+    # prints it
     assert flat("optimality.euler: 𝑑𝑢(𝑐∼(m_d))") in flat(str(policy))
     grains = (
         backward.primitives,
@@ -243,12 +247,13 @@ def test_the_property_of_an_argmax_is_no_box_and_no_method_place(cons_argmax):
         cons_argmax.initial.backward.primitives,
     )
     addresses = [str(key) for grain in grains for key in grain.list()]
-    places = [row["address"] for row in cons_argmax.tasks()]
-    assert [address for address in addresses + places if "euler" in address] == []
+    task_addresses = [row["address"] for row in cons_argmax.tasks()]
+    assert [address for address in addresses + task_addresses if "euler" in address] == []
 
 
 def test_a_method_typed_at_the_property_of_an_argmax_is_refused(cons_argmax):
-    # the property stands on the stage: its card prints it under the Argmax row
+    # the property stands on the stage, and the card of the policy builder
+    # prints it
     assert flat("optimality.euler: 𝑑𝑢(𝑐∼(m_d))") in flat(str(cons_argmax.builder.policy))
     with pytest.raises(ConstructionError) as refused:
         methodized_by(cons_argmax, "policy.optimality.euler.method : !root_find\n")
@@ -301,29 +306,29 @@ def test_the_inverse_euler_row_of_cons_keeps_its_clause(cons_methodized):
         ("adjuster_cons_with_egm_lines", "policy.choice.solve", "valuemax", False),
     ],
     ids=[
-        "egm-at-the-policy-builder-of-cons_candidate",
+        "egm-at-the-policy-builder-of-cons_with_egm_lines",
         "egm-at-the-argmax-of-cons_argmax",
         "egm-at-the-policy-builder-of-port",
         "root_find-at-the-argmax-of-cons_argmax",
-        "root_find-at-the-joint-solve-of-adjuster_cons",
+        "root_find-at-the-form-solve-of-adjuster_cons",
         "valuemax-at-cntn_to_dcsn-of-cons_argmax",
         "valuemax-at-the-policy-builder-of-cons_argmax",
         "valuemax-at-dcsn_to_arvl-of-cons_argmax",
         "valuemax-at-cntn_to_dcsn-of-adjuster_cons",
         "egm-at-the-policy-builder-of-adjuster_cons",
-        "refused-egm-at-the-evaluation-of-cons_candidate",
-        "refused-vfi-at-the-argmax-of-sa_savings",
+        "refused-egm-at-the-evaluation-of-cons_with_egm_lines",
+        "refused-valuemax-at-the-argmax-of-sa_savings",
         "refused-root_find-at-the-policy-builder-of-cons_argmax",
-        "refused-vfi-at-the-joint-solve-of-adjuster_cons",
+        "refused-valuemax-at-the-form-solve-of-adjuster_cons",
     ],
 )
-def test_methodize_admits_a_method_word_only_at_a_place_of_its_kind(
+def test_methodize_admits_a_method_word_only_at_a_task_of_its_kind(
     request, name, target, word, admitted
 ):
     stage = request.getfixturevalue(name)
     if admitted:
-        bound = methodized_by(stage, f"{target}.method : !{word}\n")
-        assert bound.methods[target].word == "!" + word
+        methodized = methodized_by(stage, f"{target}.method : !{word}\n")
+        assert methodized.methods[target].word == "!" + word
         return
     with pytest.raises(ConstructionError) as refused:
         methodized_by(stage, f"{target}.method : !{word}\n")
@@ -339,16 +344,16 @@ def test_methodize_admits_a_method_word_only_at_a_place_of_its_kind(
         ("port", "policy"),
     ],
     ids=[
-        "the-policy-builder-of-cons_candidate",
+        "the-policy-builder-of-cons_with_egm_lines",
         "the-argmax-of-cons_argmax",
         "the-policy-builder-of-port",
     ],
 )
 def test_binding_egm_leaves_the_operations_of_the_policy_builder_unchanged(request, name, target):
     stage = request.getfixturevalue(name)
-    bound = methodized_by(stage, f"{target}.method : !egm\n")
-    assert bound.methods[target].word == "!egm"
-    assert [str(key) for key in bound.builder.policy.list()] == [
+    methodized = methodized_by(stage, f"{target}.method : !egm\n")
+    assert methodized.methods[target].word == "!egm"
+    assert [str(key) for key in methodized.builder.policy.list()] == [
         str(key) for key in stage.builder.policy.list()
     ]
 
@@ -387,9 +392,9 @@ def test_the_first_order_condition_of_a_portfolio_choice_reads_the_pullback(risk
     backward = risky_portfolio.builder.bwd
     pullback = backward["policy", "Pullback"].math
     aggregation = backward["policy", "foc:Aggregation:1"].math
-    foc = backward["policy", "foc:Expectation:1"].math
+    expectation = backward["policy", "foc:Expectation:1"].math
     assert aggregation.inputs[0].identity in {wire.identity for wire in pullback.outputs}
-    assert foc.inputs[0].identity == aggregation.outputs[0].identity
+    assert expectation.inputs[0].identity == aggregation.outputs[0].identity
 
 
 @pytest.mark.parametrize(
@@ -414,7 +419,7 @@ def test_a_policy_kernel_of_a_portfolio_choice_reads_the_share_and_gives_its_val
     )
 
 
-def test_the_pullback_at_the_policy_and_the_pullback_at_no_policy_differ_in_type(
+def test_the_pullbacks_of_the_decision_builder_and_of_the_policy_builder_differ_in_type(
     risky_portfolio,
 ):
     decision = risky_portfolio.builder.bwd["cntn_to_dcsn", "Pullback"].math
@@ -447,8 +452,9 @@ def test_the_listing_of_the_policy_builder_of_cons_begins_with_the_inverse_euler
 def test_the_decision_policy_is_a_function_of_the_decision_state_where_the_candidates_are_nodes(
     benhabib_stage,
 ):
-    # the methods file beside the stage file marks the two candidate lines of
-    # the endogenous grid method `!node`
+    # `benhabib_stage` is read from the stage file of the model of Benhabib,
+    # Bisin and Luo (2019); the methods file beside the stage file marks the
+    # two candidate lines of the endogenous grid method `!node`
     methods = ROOT / "applications/benhabib-2019/declaration/stages/benhabib_bellman/methods.bl"
     policy = methodize(benhabib_stage, methods).dcsn["c"].func.math
     assert str(policy).splitlines()[0] == "𝑐∼ : (m : Xm) → ℝ₊,  𝑐∼(m) ∈ Γ_c(m)"
@@ -471,8 +477,8 @@ def test_the_state_choice_measure_reads_the_policy_by_identity(cons):
 
 @pytest.fixture(scope="module")
 def cons_without_the_doc_line(cons_with_egm_lines_text):
-    """The stage of `cons` with explicit policy lines and with its `!doc`
-    line removed."""
+    """The stage `cons` with the lines of the endogenous grid method, and
+    without its documentation line, the line marked `!doc`."""
     return stage_from_text(
         cons_with_egm_lines_text.replace(ARGMAX_DOC_LINE, ""), "without_documentation.bl"
     )
@@ -516,7 +522,9 @@ PERCH_MARK_AND_COMMA = re.compile(r"[≺≻],[^\s]")
 
 
 @pytest.mark.parametrize("name", ["cons", "port"])
-def test_no_printed_surface_names_the_law_at_the_policy_by_a_perch_mark_and_a_comma(request, name):
+def test_no_printed_or_drawn_text_names_the_law_at_the_policy_by_a_perch_mark_and_a_comma(
+    request, name
+):
     stage = request.getfixturevalue(name)
     texts = [text for _, text, _ in PrintedStage(stage)]
     for graph in (stage.builder.bwd, stage.builder.fwd):
@@ -610,7 +618,7 @@ def test_the_policy_builder_holds_its_doc_line_with_its_source(cons_with_egm_lin
     ],
     ids=["cons", "port", "adjuster_cons_with_egm_lines"],
 )
-def test_the_doc_statement_writes_the_maximization_at_the_constructed_output(
+def test_the_doc_statement_writes_the_policy_in_the_argmax_with_the_value_at_the_law_of_motion(
     request, name, statement
 ):
     [declared] = request.getfixturevalue(name).builder.bwd["policy"].math.doc
@@ -765,10 +773,10 @@ def test_a_grid_line_is_accepted_only_where_the_solved_law_of_motion_gives_it(
 def test_a_law_of_motion_that_is_not_affine_in_the_decision_state_is_not_solved():
     changes = (changed_grid_line("a + 5*c[>]"), (INVERSE_EULER_LAW, "    a = m*m - c\n"))
     assert [line for line, _ in changes if INVERSE_EULER.count(line) != 1] == []
-    unsolved = stage_from_text(with_changes(INVERSE_EULER, changes))
-    # the grid line is not checked, and no kind of condition is added in the
-    # place of the check
-    assert {item.condition for item in unsolved.obligations()} == {
+    unsolved_stage = stage_from_text(with_changes(INVERSE_EULER, changes))
+    # the grid line is not checked, and no condition is added in place of the
+    # check
+    assert {item.condition for item in unsolved_stage.obligations()} == {
         item.condition for item in stage_from_text(INVERSE_EULER).obligations()
     }
 

@@ -2,8 +2,11 @@
 definition and the order of evaluation, the branch that a definition by cases
 chooses, infinite values and the declared sets that hold them, the conditions
 that such values give, the kernels that compute the values, the natural
-borrowing limit of the buffer-stock model, and the definitions table, the
-sheet and a card that print derived parameters."""
+borrowing limit in the buffer-stock stage of the tests, and the definitions
+listing, the sheet and a card that print derived parameters.
+
+The perfect-foresight stage of these tests is the one of
+`bellman.refusal_examples`."""
 
 import functools
 import json
@@ -78,8 +81,8 @@ INTEGER_BRANCHES = "h0 := if Γ < R then 2 else 3\nh := h0^(-1)"
 
 
 # the same two branches under arithmetic that is exact in integers and rounds
-# in floats: (h0^60 + 1) - h0^60 is 1 in integers and 0 in floats, and
-# calibration, whose value of h0 is a float, gives h the value 1/(1 - Γ/R)
+# in floats: (h0^60 + 1) - h0^60 is 1 in integers and 0 in floats, and the
+# calibrated stage, whose value of h0 is a float, gives h the value 1/(1 - Γ/R)
 EXACT_INTEGERS = "h0 := if Γ < R then 2 else 3\nh := (h0^60 + 1) - h0^60 + 1/(1 - Γ/R)"
 
 
@@ -111,7 +114,7 @@ def condition_of_the_definition(stage, name):
 @pytest.fixture(scope="module")
 def cached_perfect_foresight_stage():
     """`cached_perfect_foresight_stage(*lines, changes=())`: the stage that
-    `perfect_foresight_stage` makes, which a test copies before binding."""
+    `perfect_foresight_stage` makes, made once for each set of arguments."""
     return functools.cache(perfect_foresight_stage)
 
 
@@ -130,7 +133,7 @@ def human_wealth_stage(cached_perfect_foresight_stage):
 
 
 @pytest.fixture(scope="module")
-def cases_with_infinity_versions(human_wealth_stage):
+def versions_of_human_wealth_by_cases(human_wealth_stage):
     """The stage of human wealth `BY_CASES`, symbolic and calibrated at a
     finite and at an infinite value, by name."""
     symbolic = human_wealth_stage(BY_CASES)
@@ -161,7 +164,7 @@ def cases_with_infinity_versions(human_wealth_stage):
             "h := if max(Γ, R) = R then min(Γ, R) else log(R)",
             {},
             1.02,
-            id="min, max and log in a test and a branch",
+            id="min, max and log in the test of the conditional and a branch",
         ),
         pytest.param(INTEGER_BRANCHES, {}, 1 / 2, id="integer branches, first branch"),
         pytest.param(
@@ -186,13 +189,13 @@ def cases_with_infinity_versions(human_wealth_stage):
         pytest.param(INTEGERS, {"N": 2, "M": 4}, 0.25, id="max of two integer parameters"),
     ],
 )
-def test_calibration_computes_human_wealth_from_its_definition_and_keeps_no_value_of_it(
+def test_parameterization_computes_human_wealth_from_its_definition_and_keeps_no_value_of_it(
     definition, change, expected, human_wealth_stage
 ):
     values = {**PERFECT_FORESIGHT_CALIBRATION, **change}
-    bound = human_wealth_stage(definition).bind(values)
-    assert bound.par["h"].value == pytest.approx(expected)
-    assert "h" not in bound.bindings.calibration
+    calibrated = human_wealth_stage(definition).bind(values)
+    assert calibrated.par["h"].value == pytest.approx(expected)
+    assert "h" not in calibrated.bindings.calibration
 
 
 # θ_min = 0.3 and ξ_u = 0.1, and 1 - Γ/R is 1/52
@@ -209,13 +212,13 @@ def test_calibration_computes_human_wealth_from_its_definition_and_keeps_no_valu
         pytest.param("x := max(h, 60) - min(h, 60)", 8.0, id="min and max of human wealth"),
     ],
 )
-def test_min_and_max_take_the_least_and_the_greatest_argument_and_calibration_keeps_none(
+def test_min_and_max_take_the_least_and_greatest_argument_and_the_calibration_keeps_no_value_of_x(
     definition, expected
 ):
     stage = perfect_foresight_stage("θ_min : (0, 1]", "ξ_u : ℝ₊", definition)
-    bound = stage.bind({**PERFECT_FORESIGHT_CALIBRATION, "θ_min": 0.3, "ξ_u": 0.1})
-    assert bound.par["x"].value == pytest.approx(expected)
-    assert "x" not in bound.bindings.calibration
+    calibrated = stage.bind({**PERFECT_FORESIGHT_CALIBRATION, "θ_min": 0.3, "ξ_u": 0.1})
+    assert calibrated.par["x"].value == pytest.approx(expected)
+    assert "x" not in calibrated.bindings.calibration
 
 
 @pytest.mark.parametrize(
@@ -224,8 +227,12 @@ def test_min_and_max_take_the_least_and_the_greatest_argument_and_calibration_ke
         pytest.param("1 - h", -51.0, id="in a formula"),
         pytest.param("-h", -52.0, id="under a sign"),
         pytest.param("max(h, 60)", 60.0, id="in a call"),
-        pytest.param("if h > 60 then 1 else 0", 0.0, id="in a test"),
-        pytest.param("if Γ < R then 1 else h", 1.0, id="as the branch that the test chooses"),
+        pytest.param("if h > 60 then 1 else 0", 0.0, id="in the test of a conditional"),
+        pytest.param(
+            "if Γ < R then 1 else h",
+            1.0,
+            id="as the branch that the test of the conditional chooses",
+        ),
         pytest.param("h", 52.0, id="as the whole right side"),
     ],
 )
@@ -234,8 +241,8 @@ def test_a_definition_that_reads_an_infinite_value_has_no_value(
 ):
     change = (HUMAN_WEALTH_DEFINITION, f"{BY_CASES}\nw := {reading}")
     values = derived_parameter_stages.calibration
-    bound = derived_parameter_stages.stage(change).bind({"calibration": values})
-    assert bound.par["w"].value == pytest.approx(finite_value)
+    calibrated = derived_parameter_stages.stage(change).bind({"calibration": values})
+    assert calibrated.par["w"].value == pytest.approx(finite_value)
     with pytest.raises(ConstructionError) as refused:
         derived_parameter_stages.stage(change).bind({"calibration": {**values, "Γ": 1.04}})
     error = refused.value
@@ -252,18 +259,24 @@ def test_a_definition_that_reads_an_infinite_value_has_no_value(
 
 
 @pytest.fixture(scope="module")
-def min_bound_stage():
+def stage_with_min_in_a_bound_and_max_in_a_definition():
     """The perfect-foresight stage with a parameter b declared on a set whose
     bound calls min, and q := max(β, R) on the declared set (0, 3)."""
     return perfect_foresight_stage("b : ℝ₊₊ @ (0, min(R, 2))", "q : (0, 3) := max(β, R)")
 
 
-def test_a_bound_that_calls_min_is_decided_at_calibration(min_bound_stage):
+def test_a_bound_that_calls_min_is_decided_at_parameterization(
+    stage_with_min_in_a_bound_and_max_in_a_definition,
+):
     values = {**PERFECT_FORESIGHT_CALIBRATION, "b": 1.0}
-    assert undecided_memberships(min_bound_stage.bind(values)) == []
+    assert (
+        undecided_memberships(stage_with_min_in_a_bound_and_max_in_a_definition.bind(values)) == []
+    )
     assert (
         "the condition b < min(R, 2) of the declared set at R = 1.04"
-        in calibration_refusal_sentence(min_bound_stage, {**values, "b": 1.5})
+        in calibration_refusal_sentence(
+            stage_with_min_in_a_bound_and_max_in_a_definition, {**values, "b": 1.5}
+        )
     )
 
 
@@ -276,9 +289,9 @@ def test_a_bound_that_calls_min_is_decided_at_calibration(min_bound_stage):
     ],
 )
 def test_a_definition_with_an_infinite_branch_owns_the_condition_of_a_value_in_its_set(
-    version, status, cases_with_infinity_versions
+    version, status, versions_of_human_wealth_by_cases
 ):
-    owned = condition_of_the_definition(cases_with_infinity_versions[version], "h")
+    owned = condition_of_the_definition(versions_of_human_wealth_by_cases[version], "h")
     assert (owned.condition, owned.status) == ("arithmetic-definedness", status)
     assert owned.explanation == (
         f"The derived parameter h, defined as `{HUMAN_WEALTH_RIGHT_SIDE_BY_CASES}`, must have a "
@@ -304,9 +317,7 @@ def test_a_definition_with_an_infinite_branch_owns_the_condition_of_a_value_in_i
 def test_the_record_of_a_definition_by_cases_prints_its_infinite_value_with_its_set(
     definition, printed, human_wealth_stage
 ):
-    infinite = human_wealth_stage(definition).bind(
-        {**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04}
-    )
+    infinite = human_wealth_stage(definition).bind({**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04})
     assert str(infinite.par["h"]) == printed
 
 
@@ -328,9 +339,7 @@ def test_the_record_of_a_definition_by_cases_prints_its_infinite_value_with_its_
 def test_the_card_of_a_calibrated_definition_prints_an_infinite_value_as_infinity(
     definition, phrases, human_wealth_stage
 ):
-    infinite = human_wealth_stage(definition).bind(
-        {**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04}
-    )
+    infinite = human_wealth_stage(definition).bind({**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04})
     card = str(infinite.definitions["perfect_foresight:derived:h"].math)
     assert [phrase for phrase in phrases if phrase not in card] == []
 
@@ -340,7 +349,7 @@ DEBT = "debt : ℝ₊ @ [0, h)"
 
 
 # human wealth declared on ℝ_{+∞}, the real numbers with positive infinity
-# added, with no definition
+# adjoined, with no definition
 H_DECLARED = "h : ℝ_{+∞}"
 
 
@@ -358,6 +367,8 @@ DEBT_ON_THE_REALS = "debt : ℝ @ [0, h)"
         pytest.param(
             H_DECLARED, {"h": math.inf, "debt": 1e6}, math.inf, None, id="admitted, declared"
         ),
+        # in floating point 1/(1 - 1.02/1.04) is 51.999…, which the sentence
+        # prints in full
         pytest.param(
             BY_CASES,
             {"debt": 60.0},
@@ -375,9 +386,9 @@ def test_an_endpoint_that_is_the_bare_name_of_a_parameter_reads_as_its_value_fin
     )
     values = {**PERFECT_FORESIGHT_CALIBRATION, **change}
     if phrases is None:
-        bound = stage.bind(values)
-        assert bound.par["h"].value == pytest.approx(expected)
-        assert undecided_memberships(bound) == []
+        calibrated = stage.bind(values)
+        assert calibrated.par["h"].value == pytest.approx(expected)
+        assert undecided_memberships(calibrated) == []
     else:
         sentence = calibration_refusal_sentence(stage, values)
         assert [phrase for phrase in phrases if phrase not in sentence] == []
@@ -426,14 +437,15 @@ def test_an_interval_whose_lower_endpoint_is_the_infinity_holds_no_number(lines,
 
 
 @pytest.fixture(scope="module")
-def sets_of_numbers():
+def stage_with_two_named_sets():
     """The perfect-foresight stage with T declared on the extended reals, a
     named set of extended reals and a named interval."""
     return perfect_foresight_stage("T : ℝ̄", "Xe := {x : ℝ̄ | x >= 0}", "Xr := [0, inf)")
 
 
 # each form of a set, a name for it, and whether it holds the infinity and
-# the negative infinity, None where neither procedure decides
+# the negative infinity, None where neither `membership` nor
+# `predicate_value` decides
 INFINITIES_HELD = (
     ("ℝ", "the reals", (False, False)),
     ("ℝ₊₊", "the positive reals", (False, False)),
@@ -478,15 +490,15 @@ INFINITIES_HELD = (
     ],
 )
 def test_membership_and_the_value_of_a_condition_give_one_answer_at_an_infinity_or_a_number(
-    written, value, answer, sets_of_numbers
+    written, value, answer, stage_with_two_named_sets
 ):
     at = {**PERFECT_FORESIGHT_CALIBRATION, "T": math.inf}
-    setexpr = declared_set_of(f"x : {written}")
-    definitions = {key: held.record for key, held in sets_of_numbers.definitions.items()}
-    judged = membership(sets_of_numbers, definitions, setexpr, value, at)[0]
+    declared_set = declared_set_of(f"x : {written}")
+    definitions = {key: held.record for key, held in stage_with_two_named_sets.definitions.items()}
+    judged = membership(stage_with_two_named_sets, definitions, declared_set, value, at)[0]
     assert (judged if judged in (True, False) else None) is answer
-    predicate = Member(terms.Sym(terms.Constant("w")), setexpr)
-    named = declared_set_terms(sets_of_numbers)
+    predicate = Member(terms.Sym(terms.Constant("w")), declared_set)
+    named = declared_set_terms(stage_with_two_named_sets)
     assert predicate_value(predicate, {**at, "w": value}, named).value is answer
 
 
@@ -507,14 +519,14 @@ INFINITE_HUMAN_WEALTH = (
 # the declared set of debt is ℝ₊ @ (0, bound), and ℝ @ (-inf, -h) for the
 # bound -h, which lies below zero
 @pytest.mark.parametrize(
-    "bound, declared, definition, at_infinity, supplies",
+    "bound, declared, definition, at_infinity, infinite_value_words",
     [
         pytest.param(
             bound,
             f"ℝ @ (-inf, {bound})" if bound == "-h" else f"ℝ₊ @ (0, {bound})",
             definition,
             at_infinity,
-            supplies,
+            infinite_value_words,
             id=f"{words}, {kind}",
         )
         for bound, words in (
@@ -524,11 +536,11 @@ INFINITE_HUMAN_WEALTH = (
             ("max(h, 1)", "max of h and one"),
             ("-h", "minus h"),
         )
-        for kind, definition, at_infinity, _, supplies in INFINITE_HUMAN_WEALTH
+        for kind, definition, at_infinity, _, infinite_value_words in INFINITE_HUMAN_WEALTH
     ],
 )
 def test_a_bound_that_computes_with_a_name_valued_at_an_infinity_has_no_value(
-    bound, declared, definition, at_infinity, supplies
+    bound, declared, definition, at_infinity, infinite_value_words
 ):
     stage = perfect_foresight_stage(
         f"debt : {declared}", changes=((HUMAN_WEALTH_DEFINITION, definition),)
@@ -538,7 +550,8 @@ def test_a_bound_that_computes_with_a_name_valued_at_an_infinity_has_no_value(
     )
     phrases = (
         "parameter 'debt'",
-        f"the bound `{bound}` of the declared set {declared} has no value at {supplies}: the "
+        f"the bound `{bound}` of the declared set {declared} has no value at "
+        f"{infinite_value_words}: the "
         "value inf of h is no finite number; a declared set is defined at the values only where "
         "each of its bounds has a value; ",
     )
@@ -556,7 +569,7 @@ def test_a_bound_that_computes_with_a_name_valued_at_an_infinity_has_no_value(
         for kind, definition, at_infinity, at_finite, _ in INFINITE_HUMAN_WEALTH
     ],
 )
-def test_a_bound_that_computes_with_the_written_infinity_is_refused_with_advice_at_any_calibration(
+def test_a_bound_that_computes_with_inf_is_refused_with_advice_whether_h_is_infinite_or_finite(
     bound, definition, at_infinity, at_finite
 ):
     declared = f"ℝ₊ @ (0, {bound})"
@@ -574,20 +587,22 @@ def test_a_bound_that_computes_with_the_written_infinity_is_refused_with_advice_
     )
     assert [phrase for phrase in phrases if phrase not in sentence] == [], sentence
     assert sentence.endswith("; write another bound"), sentence
-    finite = calibration_refusal_sentence(
+    sentence_at_a_finite_value = calibration_refusal_sentence(
         stage, {**PERFECT_FORESIGHT_CALIBRATION, **at_finite, "debt": 1.0}
     )
-    assert reason in finite and finite.endswith("; write another bound"), finite
+    assert reason in sentence_at_a_finite_value and sentence_at_a_finite_value.endswith(
+        "; write another bound"
+    ), sentence_at_a_finite_value
 
 
-def test_the_declared_set_of_a_setting_is_refused_at_configuration_where_its_bound_has_no_value(
+def test_a_value_of_a_setting_is_refused_at_settingization_where_the_bound_of_its_set_has_no_value(
     human_wealth_stage,
 ):
-    configured = methodized_by(human_wealth_stage(BY_CASES), "tol : (0, h + 1)\n").bind(
+    methodized = methodized_by(human_wealth_stage(BY_CASES), "tol : (0, h + 1)\n").bind(
         {**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04}
     )
     with pytest.raises(ConstructionError) as refused:
-        configured.bind({"tol": 0.5})
+        methodized.bind({"tol": 0.5})
     assert refused.value.rule == "setting-outside-set"
     assert "the bound `h + 1` of the declared set (0, h + 1) has no value" in refused.value.message
 
@@ -599,11 +614,11 @@ def test_a_key_inf_of_a_calibration_source_is_no_name_of_a_stage():
 
 
 def test_a_key_inf_of_a_settings_source_is_no_name_of_a_stage():
-    with_setting = methodized_by(perfect_foresight_stage(), "tol : (0, 2*inf)\n").bind(
+    methodized = methodized_by(perfect_foresight_stage(), "tol : (0, 2*inf)\n").bind(
         PERFECT_FORESIGHT_CALIBRATION
     )
     with pytest.raises(ConstructionError) as refused:
-        with_setting.bind({"tol": 0.5, "inf": 3.0})
+        methodized.bind({"tol": 0.5, "inf": 3.0})
     assert "it computes with `inf`" in refused.value.message
 
 
@@ -690,28 +705,30 @@ def test_a_line_that_reads_human_wealth_by_cases_owns_the_conditions_of_defined_
 
 
 def test_the_conditions_of_a_line_stay_required_at_an_infinite_value(resources_line_stage):
-    at_infinity = resources_line_stage(BY_CASES).bind(
-        {**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04}
-    )
+    at_infinity = resources_line_stage(BY_CASES).bind({**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04})
     assert {
         item.status for item in at_infinity.obligations() if "market_resources" in item.explanation
     } == {"required"}
 
 
-def test_a_power_of_an_infinite_value_is_refused_with_a_sentence_that_is_true_of_it():
+def test_a_power_of_an_infinite_value_is_refused_without_calling_h_greater_than_zero_false():
     power = (RESOURCES_LINE, "    m = R_n*k + h^(1/2)             :: [id=market_resources]")
-    rooted = stage_from_text(perfect_foresight_text((HUMAN_WEALTH_DEFINITION, BY_CASES), power))
-    assert rooted.bind(PERFECT_FORESIGHT_CALIBRATION).par["h"].value == (
+    stage_with_a_root_of_h = stage_from_text(
+        perfect_foresight_text((HUMAN_WEALTH_DEFINITION, BY_CASES), power)
+    )
+    assert stage_with_a_root_of_h.bind(PERFECT_FORESIGHT_CALIBRATION).par["h"].value == (
         pytest.approx(52.0)
     )
-    sentence = calibration_refusal_sentence(rooted, {**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04})
+    sentence = calibration_refusal_sentence(
+        stage_with_a_root_of_h, {**PERFECT_FORESIGHT_CALIBRATION, "Γ": 1.04}
+    )
     assert "calibration h = inf makes" in sentence and "h > 0 false" not in sentence
 
 
 @pytest.fixture(scope="module")
 def encoded_versions():
-    """Stages with their first block alone: debt bounded by human wealth by
-    cases, symbolic and at a finite and an infinite value, and min and max."""
+    """Stages with the first block alone: debt bounded by h by cases, symbolic,
+    at a finite and at an infinite h, and a stage whose h calls min and max."""
     small = perfect_foresight_stage(
         DEBT, changes=((HUMAN_WEALTH_DEFINITION, BY_CASES),), first_block_alone=True
     )
@@ -765,9 +782,7 @@ def evaluation_order_stage(derived_parameter_stages):
 def evaluation_order_calibrated(evaluation_order_stage, derived_parameter_stages):
     """`evaluation_order_stage` calibrated at the calibration of
     the perfect-foresight stage, at which ρ = 2."""
-    return evaluation_order_stage.bind(
-        {"calibration": derived_parameter_stages.calibration}
-    )
+    return evaluation_order_stage.bind({"calibration": derived_parameter_stages.calibration})
 
 
 # q = Γ/R at Γ = 1.02 and R = 1.04
@@ -777,6 +792,7 @@ Q = 1.02 / 1.04
 def test_a_derived_parameter_is_evaluated_after_the_derived_parameters_it_reads(
     evaluation_order_stage, evaluation_order_calibrated
 ):
+    # `stage.par` lists the four declared parameters β, ρ, R and Γ first
     assert list(evaluation_order_stage.par)[4:] == ["h", "q", "z", "R_n"]
     assert evaluation_order_calibrated.par["h"].value == pytest.approx(1 / (1 - Q))
 
@@ -787,7 +803,7 @@ def test_a_power_of_a_negative_base_takes_its_value_where_its_exponent_is_an_int
     assert evaluation_order_calibrated.par["z"].value == pytest.approx(Q**2)
 
 
-def test_the_definitions_table_counts_the_derived_parameters(evaluation_order_calibrated):
+def test_the_definitions_listing_counts_the_derived_parameters(evaluation_order_calibrated):
     assert "DERIVED PARAMETERS 4" in str(evaluation_order_calibrated.definitions.list())
 
 
@@ -818,7 +834,7 @@ KERNEL_VALUES = {**PERFECT_FORESIGHT_CALIBRATION, "N": 2, "M": 4}
 @pytest.fixture(scope="module")
 def consumption_kernel(human_wealth_stage):
     """`consumption_kernel(definition)`: the kernel of the consumption line of
-    the explicit policy, compiled, and its parameter values."""
+    the explicit policy, its compiled function and its parameter values."""
 
     @functools.cache
     def make(definition):
@@ -889,8 +905,8 @@ def test_the_kernel_writes_a_derived_parameter_through_its_definition(
     assert line in kernel.python
 
 
-# R = 1.04: the test of each definition by cases chooses the first branch
-# where Γ < R and the second where Γ >= R
+# R = 1.04: the test of the conditional of each definition by cases chooses
+# the first branch where Γ < R and the second where Γ >= R
 @pytest.mark.parametrize(
     "definition, change",
     [
@@ -906,13 +922,15 @@ def test_the_kernel_writes_a_derived_parameter_through_its_definition(
                 (1.05, "the second branch where growth exceeds interest"),
             )
         ],
-        # the second branch is complex at ρ = 5/2, and no warning announces it
+        # the second branch is complex at ρ = 5/2, and no warning is raised
+        # for it
         pytest.param(
             UNDEFINED, {"ρ": 2.5, "Γ": 1.02}, id="an undefined branch at 2.5, the first branch"
         ),
-        # the chosen integer branch is a float, as calibration's value is, so
-        # that arithmetic which is exact in integers gives the kernel what it
-        # gives calibration; h does not depend on the branch in floats
+        # the kernel gives the chosen integer branch as a float, as the
+        # calibrated stage does, so that arithmetic that is exact in integers
+        # gives the same value in the kernel and in the calibrated stage; in
+        # floats h does not depend on the branch
         pytest.param(
             EXACT_INTEGERS, {"Γ": 1.02}, id="integer branches in floating point, the first branch"
         ),
@@ -942,7 +960,7 @@ def test_the_compiled_kernel_gives_at_one_value_the_consumption_at_the_calibrate
         ),
     ],
 )
-def test_the_compiled_kernel_evaluates_no_branch_that_the_test_does_not_choose(
+def test_the_compiled_kernel_evaluates_no_branch_that_the_test_of_the_conditional_does_not_choose(
     definition, change, consumption_kernel, human_wealth_stage
 ):
     _, compiled, held = consumption_kernel(definition)
@@ -959,13 +977,13 @@ def test_the_compiled_kernel_evaluates_no_branch_that_the_test_does_not_choose(
         pytest.param(BY_CASES, {}, (1.02, 1.04, 1.05), id="by cases"),
         pytest.param(FINITE, {}, (1.02, 1.04, 1.05), id="a finite branch"),
         # two integer branches are selected as floats, so that the negative
-        # power of the selected value is that of calibration
+        # power of the selected value is that of the calibrated stage
         pytest.param(INTEGER_BRANCHES, {}, (1.02, 1.04, 1.05), id="integer branches"),
         pytest.param(
             EXACT_INTEGERS, {}, (1.02, 1.05, 1.02), id="integer branches in floating point"
         ),
-        # the test holds at each entry, and the second branch, chosen at
-        # none, has no real value
+        # the test of the conditional holds at each entry, and the second
+        # branch, chosen at none, has no real value
         pytest.param(UNDEFINED, {"ρ": 2.0}, (1.02, 1.03, 1.02), id="an undefined branch at 2"),
         pytest.param(UNDEFINED, {"ρ": 2.5}, (1.02, 1.03, 1.02), id="an undefined branch at 2.5"),
     ],
@@ -985,10 +1003,10 @@ def test_the_compiled_kernel_gives_at_each_entry_of_an_array_the_calibrated_cons
 
 # The lowest transitory income ξ_min is the employed floor where unemployment
 # has probability zero, and otherwise the lower of that floor and the income
-# in unemployment. The natural borrowing limit a_Nat is minus its present
-# value where Γ*ψ_min < R, and -inf otherwise. The artificial limit a_Art lies
-# above it.
-NATURAL_LIMIT = (
+# in unemployment. The natural borrowing limit a_Nat is minus the present value
+# of the lowest income where Γ*ψ_min < R, and -inf otherwise. The artificial
+# limit a_Art lies above it.
+BORROWING_LIMIT_LINES = (
     "θ_min : (0, 1]",
     "ψ_min : (0, 1]",
     "ξ_u : ℝ₊",
@@ -1000,7 +1018,12 @@ NATURAL_LIMIT = (
 
 # Γ = R = 1.03 and ψ_min = 0.8, so that the natural limit is -4 times the
 # lowest income
-LIMIT_VALUES = {**BUFFER_STOCK_BASELINE_CALIBRATION, "θ_min": 0.3, "ξ_u": 0.1, "ψ_min": 0.8}
+BORROWING_LIMIT_CALIBRATION = {
+    **BUFFER_STOCK_BASELINE_CALIBRATION,
+    "θ_min": 0.3,
+    "ξ_u": 0.1,
+    "ψ_min": 0.8,
+}
 
 
 # the buffer-stock stage with its declarations and its first block alone, in
@@ -1014,13 +1037,14 @@ STAGE_PARTS = [
 @pytest.fixture(scope="module")
 def natural_limit_stage():
     """`natural_limit_stage(first_block_alone)`: the buffer-stock stage, whole
-    or its first block, with `NATURAL_LIMIT`; unemployment may be absent."""
+    or its first block, with `BORROWING_LIMIT_LINES`; p_zero may be zero."""
 
     @functools.cache
     def make(first_block_alone):
-        absent = ZERO_DRAW_PROBABILITY_LINE.replace("(0,1)", "[0,1)")
+        zero_admitted = ZERO_DRAW_PROBABILITY_LINE.replace("(0,1)", "[0,1)")
         stated = buffer_stock_text().replace(
-            ZERO_DRAW_PROBABILITY_LINE, absent + "".join(line + "\n" for line in NATURAL_LIMIT)
+            ZERO_DRAW_PROBABILITY_LINE,
+            zero_admitted + "".join(line + "\n" for line in BORROWING_LIMIT_LINES),
         )
         text = stated
         if first_block_alone:
@@ -1034,7 +1058,9 @@ def natural_limit_stage():
     return make
 
 
-# the employed floor θ_min*(1 - p_zero*ξ_u)/(1 - p_zero) at ξ_u = 0.5
+# the employed floor θ_min*(1 - p_zero*ξ_u)/(1 - p_zero) at θ_min = 0.3,
+# ξ_u = 0.5 and p_zero = 0.005, the value of p_zero in
+# `BUFFER_STOCK_BASELINE_CALIBRATION`
 FLOOR = 0.3 * (1 - 0.005 * 0.5) / 0.995
 
 
@@ -1068,9 +1094,9 @@ def test_the_natural_borrowing_limit_is_the_negative_present_value_of_the_lowest
 ):
     assert buffer_stock_text().count(ZERO_DRAW_PROBABILITY_LINE) == 1
     stage = natural_limit_stage(first_block_alone)
-    bound = stage.bind({**LIMIT_VALUES, **change})
-    assert undecided_memberships(bound) == []
-    assert (bound.par["ξ_min"].value, bound.par["a_Nat"].value) == (
+    calibrated = stage.bind({**BORROWING_LIMIT_CALIBRATION, **change})
+    assert undecided_memberships(calibrated) == []
+    assert (calibrated.par["ξ_min"].value, calibrated.par["a_Nat"].value) == (
         pytest.approx(lowest),
         pytest.approx(limit),
     )
@@ -1099,16 +1125,16 @@ def test_the_natural_borrowing_limit_is_the_negative_present_value_of_the_lowest
         ),
     ],
 )
-def test_an_artificial_borrowing_limit_lies_above_the_natural_one(
+def test_an_artificial_limit_is_refused_below_a_finite_natural_limit_and_admitted_above_minus_inf(
     change, phrases, first_block_alone, natural_limit_stage
 ):
     assert buffer_stock_text().count(ZERO_DRAW_PROBABILITY_LINE) == 1
     stage = natural_limit_stage(first_block_alone)
-    values = {**LIMIT_VALUES, **change}
+    values = {**BORROWING_LIMIT_CALIBRATION, **change}
     if phrases is None:
-        bound = stage.bind(values)
-        assert undecided_memberships(bound) == []
-        assert bound.par["a_Nat"].value == -math.inf
+        calibrated = stage.bind(values)
+        assert undecided_memberships(calibrated) == []
+        assert calibrated.par["a_Nat"].value == -math.inf
     else:
         sentence = calibration_refusal_sentence(stage, values)
         assert [phrase for phrase in phrases if phrase not in sentence] == []
@@ -1128,7 +1154,7 @@ def test_the_encoding_of_the_buffer_stock_stage_with_its_limits_is_a_document_of
 ):
     assert buffer_stock_text().count(ZERO_DRAW_PROBABILITY_LINE) == 1
     stage = natural_limit_stage(first_block_alone)
-    version = stage if change is None else stage.bind({**LIMIT_VALUES, **change})
+    version = stage if change is None else stage.bind({**BORROWING_LIMIT_CALIBRATION, **change})
     # `json.dumps` and the validator each raise where the encoding is no valid
     # document
     document = json.dumps(version.encoding(), allow_nan=False, ensure_ascii=False)
@@ -1140,5 +1166,5 @@ def test_the_encoding_writes_an_infinite_natural_limit_as_the_float_minus_inf(
     first_block_alone, natural_limit_stage
 ):
     stage = natural_limit_stage(first_block_alone)
-    bound = stage.bind({**LIMIT_VALUES, "a_Art": -50.0, "ψ_min": 1.0})
-    assert '{"float": "-inf"}' in json.dumps(bound.encoding())
+    calibrated = stage.bind({**BORROWING_LIMIT_CALIBRATION, "a_Art": -50.0, "ψ_min": 1.0})
+    assert '{"float": "-inf"}' in json.dumps(calibrated.encoding())

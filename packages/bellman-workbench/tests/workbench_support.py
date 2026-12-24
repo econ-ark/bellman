@@ -1784,6 +1784,20 @@ def scratch_lifecycle(tmp_path) -> Path:
 
 
 @pytest.fixture(scope="session")
+def lifecycle_with_a_refused_backward_graph(tmp_path_factory) -> Path:
+    """The lifecycle registry whose portfolio stage writes no value at arrival:
+    the package refuses the backward trellis graph at each join into it."""
+    folder = lifecycle_registry(tmp_path_factory.mktemp("refused") / "lifecycle")
+    port = folder / "declaration/stages/port/port.bl"
+    text = port.read_text(encoding="utf-8")
+    # the block dcsn_to_arvl, the one block that writes the value V[<]
+    start = text.index("[id=dcsn_to_arvl")
+    end = text.index("}\n", start) + len("}\n")
+    port.write_text(text[:start] + text[end:], encoding="utf-8")
+    return folder
+
+
+@pytest.fixture(scope="session")
 def durables_folder(tmp_path_factory) -> Path:
     """A copy of `applications/durables/` named `durables`, a fresh git
     repository with one commit, made once per session; its recipe
@@ -1847,6 +1861,19 @@ def buffer_stock_application(tmp_path) -> Path:
     return repository_copy(BUFFER_STOCK_APPLICATION, tmp_path / "buffer-stock")
 
 
+def with_periods(folder: Path, periods: int) -> Path:
+    """`folder`, a copy of the durables model, its trellis cut to `periods`
+    periods for a claim that holds at every number of periods."""
+    file = folder / "declaration/trellis.yml"
+    text = file.read_text(encoding="utf-8")
+    written = "repeat: 50}"
+    count = text.count(written)
+    if count != 1:
+        raise ValueError(f"{file} holds this fragment {count} times, not once: {written!r}")
+    file.write_text(text.replace(written, f"repeat: {periods - 1}}}"), encoding="utf-8")
+    return folder
+
+
 @pytest.fixture
 def scratch_durables(tmp_path) -> Path:
     """A fresh copy of `applications/durables/` named `durables`, a fresh git
@@ -1881,11 +1908,12 @@ def without_additions(folder: Path) -> Path:
 @pytest.fixture
 def matsya_durables(tmp_path) -> Path:
     """A copy of `applications/durables/` without its additions
-    (`without_additions`), a fresh git repository with one commit, made for
+    (`without_additions`) and with a trellis of three periods
+    (`with_periods`), a fresh git repository with one commit, made for
     each test of the Matsya job that takes it."""
     target = tmp_path / "durables"
     shutil.copytree(DURABLES, target, ignore=shutil.ignore_patterns("__pycache__"))
-    return init_repository(without_additions(target))
+    return init_repository(with_periods(without_additions(target), 3))
 
 
 @pytest.fixture

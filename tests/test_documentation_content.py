@@ -7,13 +7,14 @@ import posixpath
 import re
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 from urllib.parse import unquote
 
 import pytest
 import yaml
 from application_files import ROOT, checkout_environment
-from documentation_paths import FILES_LEFT_OUT_OF_SEARCHES, FRONT_MATTER, SEARCHED_PLACES, WIKI
+from documentation_paths import FILES_LEFT_OUT_OF_SEARCHES, FRONT_MATTER, SEARCHED_PATHS, WIKI
 from printed_text import sheets_of
 from refusal_rules import rules_in_order
 from skips import require_package
@@ -22,12 +23,13 @@ from stage_builders import stage_from_text
 from bellman.stage import ElaboratedStage
 from bellman.stage.binding_verbs import calibrate, configure, methodize
 
-# the internal folder: the development repository holds a folder of notes for
-# its developers, which the public repository leaves out. The files that may
-# name a path under that folder: the instructions for agents, and the frozen
-# records of the reference of the portfolio and consumption model, written
-# when that reference was taken
-MAY_NAME_THE_INTERNAL_FOLDER = ("AGENTS.md", "applications/cons-port/reference/legacy/")
+# the internal folder: the development repository, the private repository in
+# which the project is developed, holds a folder of notes for its developers
+# that the public repository leaves out. The files that may name a path under
+# that folder: the instructions for agents, and the records of the fixed
+# numerical reference of the cons-port application, written when that reference
+# was computed
+FILES_THAT_MAY_NAME_THE_INTERNAL_FOLDER = ("AGENTS.md", "applications/cons-port/reference/legacy/")
 
 
 # each old form that no file of the scope writes, by the id of its row: its
@@ -88,9 +90,11 @@ OLD_FORMS = {
     # whose domain ends in that name pass
     "a path under the internal folder": (
         re.compile(r"\bAI" r"/(?!ALL\b)|(?<![\w./-])de" r"v/|\.\./de" r"v/"),
-        MAY_NAME_THE_INTERNAL_FOLDER,
+        FILES_THAT_MAY_NAME_THE_INTERNAL_FOLDER,
     ),
-    # among them the two pages that now stand in the folder `API/`
+    # among them 02-the-stage-object, whose content now stands in the pages of
+    # API/stage/, and syntax-API, the folder of the factory pages, whose pages
+    # now stand in API/factory/
     "a page or a folder of the documentation that no longer stands": (
         re.compile(
             r"Bellman-Term|reference/primitives\.md|docs/semantics|syntax-API"
@@ -117,9 +121,11 @@ TOP_KEY = re.compile(r"^([A-Za-z_]\w*)[ \t]*:[ \t]*(\S*)", re.MULTILINE)
 
 
 # the three operators in the order in which this file applies them, each
-# with the top-level key of the files it reads. A card of a page may show a
-# stage with its methods and no parameter values, which `stage.bind` does
-# not make and `elaborate_stage` makes from a record with a methods file
+# with the word by which `binding_sources` sorts the files it reads: the
+# metadata line `@methods: <name>` of a methods file, and the top-level key
+# of a calibration or a settings file. A card of a page may show a stage with
+# its methods and no parameter values, which `stage.bind` does not make and
+# `elaborate_stage` makes from a record with a methods file
 OPERATORS = ((methodize, "methods"), (calibrate, "calibration"), (configure, "settings"))
 
 
@@ -316,12 +322,64 @@ ORDINARY_WORDS = (
 )
 
 
-# the pages that write a name of the table in another sense only, which no
-# link can resolve: the semgraph entry names the effect handlers of Plotkin
-# and Pretnar (2009), not the numerical routine the table calls a handler; a
-# pair that no longer holds fails the test of the wiki's pages, so that the
-# list shrinks
+# the pages that write a name of the table in another sense only, so that a
+# link to the table's entry would be wrong: the semgraph entry names the
+# effect handlers of Plotkin and Pretnar (2009), not the numerical routine the
+# table calls a handler; a pair that no longer holds fails the test of the
+# wiki's pages, so that the list shrinks
 OTHER_SENSES = {("wiki/semgraph.md", "handler")}
+
+
+# the problems of the wiki's pages that are known and not yet repaired: each
+# page with the names of TERMS that it uses and neither defines nor links; a
+# repaired problem is deleted from this mapping
+RECORDED_PROBLEMS_OF_THE_WIKI = {
+    "wiki/accretion-modules.md": ("calibration", "layering step", "operator"),
+    "wiki/addition.md": ("!doc",),
+    "wiki/aggregation.md": ("calibration",),
+    "wiki/backward_builder.md": ("decision value function", "stage file"),
+    "wiki/bellman_operator.md": ("calibration",),
+    "wiki/bellman_sym_writer.md": ("parameters", "recipe", "settings", "statement"),
+    "wiki/calibration.md": ("operator", "stage occurrence"),
+    "wiki/connector.md": ("perch",),
+    "wiki/elaborated_stage.md": ("settings", "stage occurrence", "stage version"),
+    "wiki/field.md": ("builder", "forward builder", "initial diagram", "stage occurrence", "wire"),
+    "wiki/handler.md": ("stage file",),
+    "wiki/initial_algebra.md": ("wire",),
+    "wiki/judge.md": (
+        "inputs and outputs", "kernel", "parameters", "perch", "period", "recipe", "stage file",
+        "stage occurrence", "statement", "trellis",
+    ),
+    "wiki/matsya_collection.md": ("field",),
+    "wiki/matsya_handler.md": (
+        "Bellman-SYM", "builder", "parameters", "perch", "period", "recipe", "settings",
+        "stage file",
+    ),
+    "wiki/matsya_instructions.md": (
+        "builder", "parameters", "period", "settings", "stage", "stage file", "statement",
+    ),
+    "wiki/methodization.md": ("!doc", "parameters", "perch", "stage file"),
+    "wiki/methods.md": ("!doc",),
+    "wiki/operator.md": ("Bellman calculus", "statement"),
+    "wiki/parameters.md": ("stage occurrence",),
+    "wiki/period.md": ("calibration", "inputs and outputs"),
+    "wiki/prose_writer.md": (
+        "connector", "initial diagram", "kernel", "parameters", "perch", "primitive operator",
+        "recipe", "stage file", "statement", "wire",
+    ),
+    "wiki/reference-guides-matsya.md": ("builder", "parameters", "settings"),
+    "wiki/semgraph.md": ("settings", "trellis", "value statement"),
+    "wiki/signature.md": (
+        "decision value function", "forward builder", "inputs and outputs", "stage file",
+    ),
+    "wiki/spec_factory.md": ("operator",),
+    "wiki/specified_stage.md": ("stage file",),
+    "wiki/stage.md": ("calibration", "operator", "settings", "trellis"),
+    "wiki/symbolic_stage.md": ("operator", "stage version"),
+    "wiki/syntax.md": ("wire",),
+    "wiki/trellis.md": ("operator",),
+    "wiki/upsilon.md": ("initial diagram", "perch", "period"),
+}  # fmt: skip
 
 
 # a fenced block, at the margin or inside a callout
@@ -364,8 +422,8 @@ def listed_files(*places):
     """Every file under the repository paths `places`, read from the folders,
     by its path from the repository root, without the folders and files that
     the function's own list below names. The function does not read
-    `.gitignore`; its list holds, as far as it goes, what the repository's
-    `.gitignore` leaves out under these folders."""
+    `.gitignore`; its list holds part of what the repository's `.gitignore`
+    leaves out under these folders."""
     # each folder left out by its name, with the reason that .gitignore gives
     left_out_folders = {
         "__pycache__",  # the compiled modules that Python writes
@@ -419,12 +477,12 @@ def listed_files(*places):
     return sorted(name for name in found if kept(name) and (ROOT / name).is_file())
 
 
-def swept_files():
-    """The files of `SEARCHED_PLACES`, apart from those of
+def files_in_scope():
+    """The files of `SEARCHED_PATHS`, apart from those of
     `FILES_LEFT_OUT_OF_SEARCHES` and the symbolic links."""
     return [
         name
-        for name in listed_files(*SEARCHED_PLACES)
+        for name in listed_files(*SEARCHED_PATHS)
         if not name.startswith(FILES_LEFT_OUT_OF_SEARCHES) and not (ROOT / name).is_symlink()
     ]
 
@@ -448,8 +506,8 @@ def texts_of(name):
             for output in cell.get("outputs", []):
                 if "text" in output:
                     yield f"cell {number}, output", joined(output["text"])
-                for kind, value in output.get("data", {}).items():
-                    if kind.startswith("text/") or kind == "image/svg+xml":
+                for media_type, value in output.get("data", {}).items():
+                    if media_type.startswith("text/") or media_type == "image/svg+xml":
                         yield f"cell {number}, output", joined(value)
                 if "traceback" in output:
                     yield f"cell {number}, output", "\n".join(output["traceback"])
@@ -457,11 +515,11 @@ def texts_of(name):
         yield "", data.decode("utf-8", errors="replace")
 
 
-def where(name, place, number=None):
+def place_in_the_scope(name, place, number=None):
     """A place in the scope, for a report: the file, the cell of a lesson and
     the line."""
-    held = f"{name}, {place}" if place else name
-    return held if number is None else f"{held}, line {number}"
+    file_and_place = f"{name}, {place}" if place else name
+    return file_and_place if number is None else f"{file_and_place}, line {number}"
 
 
 def cards_in(text):
@@ -497,9 +555,9 @@ def stage_files():
 
 
 def binding_sources(texts, document):
-    """The calibration, methods and settings files a page or a lesson names,
-    by the top-level key each file writes (`calibration`, `methods`,
-    `settings`), each with the stage a methods file names under `stage`."""
+    """The calibration, methods and settings files that a page or a lesson
+    names, under the keys `calibration`, `methods` and `settings`, each with
+    the stage that its line `@methods: <name>` or its key `stage` names."""
     named = set()
     for _, text in texts:
         for match in BINDING_SOURCE.finditer(text):
@@ -524,17 +582,21 @@ def binding_sources(texts, document):
 
 
 def bindings_of(stage_name, sources):
-    """The bindings the operators make in their order from the named files:
-    a methods file naming the stage, then a calibration file, then a settings
-    file, which binds only after methods; each a tuple of (operator, file),
-    the empty tuple, the symbolic version, first."""
+    """The bindings that the operators make from the named files, in order: a
+    methods file that names the stage, a calibration file, and a settings file,
+    which binds only after a methods file. Each is a tuple of (operator, file)
+    pairs, and the empty tuple, the symbolic version, comes first."""
     calibrations = [None] + [path for path, _ in sources["calibration"]]
-    methods = [None] + [path for path, named in sources["methods"] if named == stage_name]
-    settings = [path for path, _ in sources["settings"]]
+    methods_files = [None] + [
+        path for path, named in sources["methods"] if named == stage_name
+    ]
+    settings_files = [path for path, _ in sources["settings"]]
     for calibration in calibrations:
-        for method in methods:
-            for setting in [None] + (settings if method else []):
-                chosen = zip([made for made, _ in OPERATORS], (method, calibration, setting))
+        for methods_file in methods_files:
+            for settings_file in [None] + (settings_files if methods_file else []):
+                chosen = zip(
+                    [made for made, _ in OPERATORS], (methods_file, calibration, settings_file)
+                )
                 yield tuple((made, path) for made, path in chosen if path is not None)
 
 
@@ -553,20 +615,20 @@ def simplified(name):
 
 def term_pattern(name):
     """A table name written outside code, as whole words with any spacing
-    between them, singular or with a plural ending; read in any case unless
-    the name holds a capital after its first letter, as `ADC` and
-    `Bellman-SYM` do. A name preceded by `#` is an Obsidian tag, and one
-    beside `/` part of a path, neither of them a use."""
+    between them, singular or with a plural ending; read in any case unless the
+    name holds a capital after its first letter, as `ADC` and `Bellman-SYM` do.
+    A name preceded by `#` is a tag of the note-taking program Obsidian, and
+    one beside `/` part of a path, neither of them a use."""
     words = r"\s+".join(re.escape(word) for word in name.split())
     flags = 0 if any(letter.isupper() for letter in name[1:]) else re.IGNORECASE
     return re.compile(rf"(?<![\w#/-]){words}(?:s|es)?(?![\w/-])", flags)
 
 
 # the names read outside code, the longest first, with their patterns
-LONGEST_FIRST = sorted(set(TERMS) - WRITTEN_IN_CODE, key=len, reverse=True)
+TERMS_LONGEST_FIRST = sorted(set(TERMS) - WRITTEN_IN_CODE, key=len, reverse=True)
 
 
-TERM_PATTERNS = {name: term_pattern(name) for name in LONGEST_FIRST}
+TERM_PATTERNS = {name: term_pattern(name) for name in TERMS_LONGEST_FIRST}
 
 
 def written(text):
@@ -577,7 +639,7 @@ def written(text):
     holds alone."""
     found = {span.strip() for span in CODE_SPAN.findall(text)} & WRITTEN_IN_CODE
     text = CODE_SPAN.sub(" ", text)
-    for name in LONGEST_FIRST:
+    for name in TERMS_LONGEST_FIRST:
         pattern = TERM_PATTERNS[name]
         if pattern.search(text):
             found.add(name)
@@ -585,7 +647,7 @@ def written(text):
     return found
 
 
-def reading(text):
+def parts_of_a_wiki_page(text):
     """(prose, bold texts, link texts, link targets) of a wiki page. The
     prose is the page without its front matter, fenced blocks, comments,
     mathematics, pictures, web addresses and markup, each link read as its
@@ -628,13 +690,13 @@ def reading(text):
 
 def reached(page, target, standing):
     """The files under `docs/` that a link of `page`, a path under `docs/`,
-    reaches: a wikilink's by its target, as roamlinks resolves it, the file of
+    reaches: a wikilink's by its target, as roamlinks finds it, the file of
     that name wherever it stands or the path a target with a folder names; a
     link's by its relative address, a folder by the files inside it. None for
     a link that needs no file, to a heading of the same page, to another site
     or to an address, and an empty set for a link that reaches nothing."""
-    kind, address = target
-    if kind == "wiki":
+    link_type, address = target
+    if link_type == "wiki":
         if not address:
             return None
         if "/" in address:
@@ -678,10 +740,9 @@ def stages_named(name, files, request):
     return stages, refused
 
 
-def cards_printed(key, stage, binding, printed):
-    """Every sheet that the version of `stage` which `binding` makes prints,
-    kept in `printed` under (key, binding); none where an operator refuses
-    the binding."""
+def sheets_printed(key, stage, binding, printed):
+    """The sheets of the version of `stage` that `binding` makes, kept in
+    `printed` by (key, binding); none if an operator refuses `binding`."""
     if (key, binding) not in printed:
         version = stage
         try:
@@ -700,46 +761,63 @@ def first_difference(card, candidates, printed):
     title that the symbolic stage prints, for the report."""
     title = card.split("\n", 1)[0]
     for key, stage in candidates:
-        for sheet in cards_printed(key, stage, (), printed):
+        for sheet in sheets_printed(key, stage, (), printed):
             if sheet.split("\n", 1)[0] != title:
                 continue
-            held, fresh = card.splitlines(), sheet.splitlines()
+            card_lines, printed_lines = card.splitlines(), sheet.splitlines()
             number = next(
                 (
                     n
-                    for n in range(max(len(held), len(fresh)))
-                    if held[n : n + 1] != fresh[n : n + 1]
+                    for n in range(max(len(card_lines), len(printed_lines)))
+                    if card_lines[n : n + 1] != printed_lines[n : n + 1]
                 ),
                 0,
             )
             return (
-                f"line {number + 1} reads {''.join(held[number : number + 1])!r} where "
-                f"the package prints {''.join(fresh[number : number + 1])!r}"
+                f"line {number + 1} reads {''.join(card_lines[number : number + 1])!r} where "
+                f"the package prints {''.join(printed_lines[number : number + 1])!r}"
             )
     return "the symbolic stage prints no card of this title"
 
 
 @pytest.fixture(scope="module")
-def swept_texts():
-    """(file, place, text) of each text of the files of `SEARCHED_PLACES` that
-    `swept_files` gives, a lesson's cells and outputs one by one."""
-    return [(name, place, text) for name in swept_files() for place, text in texts_of(name)]
+def texts_in_scope():
+    """(file, place, text) of each text of the files of `SEARCHED_PATHS` that
+    `files_in_scope` gives, a lesson's cells and outputs one by one."""
+    return [(name, place, text) for name in files_in_scope() for place, text in texts_of(name)]
 
 
 @pytest.mark.parametrize(("pattern", "allowed"), OLD_FORMS.values(), ids=OLD_FORMS)
-def test_no_page_lesson_or_application_writes_an_old_form(swept_texts, pattern, allowed):
+def test_no_page_lesson_or_application_writes_an_old_form(texts_in_scope, pattern, allowed):
     """No line of the pages, the lessons with their outputs, the applications
     or AGENTS.md writes the old form of the row, apart from the files that
     the row allows to write it."""
     # the first 120 characters of a line identify it in the report
     found = [
-        f"{where(name, place, number)}: {line.strip()[:120]}"
-        for name, place, text in swept_texts
+        f"{place_in_the_scope(name, place, number)}: {line.strip()[:120]}"
+        for name, place, text in texts_in_scope
         if not name.startswith(allowed) and pattern.search(text)
         for number, line in enumerate(text.splitlines(), 1)
         if pattern.search(line)
     ]
     assert not found, f"{len(found)} lines hold an old form:\n" + "\n".join(found)
+
+
+# the paragraph of the overview of the Workbench on the recipe in the
+# Inspector, by the words it opens with
+RECIPE_PARAGRAPH = "**The recipe in the Inspector.** "
+
+
+def test_the_workbench_overview_says_an_open_recipe_row_shows_selects_a_new_file_icon_and_slots():
+    page = (ROOT / "docs/overview/07-workbench.md").read_text(encoding="utf-8")
+    (paragraph,) = [line for line in page.splitlines() if line.startswith(RECIPE_PARAGRAPH)]
+    # a row at rest is text, and the open row draws each entry as a select
+    assert "shows a select in place of each name" in paragraph
+    # the icon stands beside the select of a slot, and a slot is a choice of
+    # the open row's select
+    assert "the icon `New file`" in paragraph
+    assert "of its kind, or a slot," in paragraph
+    assert paragraph.rstrip().endswith("."), "the paragraph does not end with a full stop"
 
 
 @pytest.mark.complete_set
@@ -754,7 +832,7 @@ def test_every_card_shown_on_a_page_or_in_a_lesson_is_one_that_the_package_print
     monkeypatch.chdir(ROOT)
     files = stage_files()
     stages_by_name, printed, faults, shown = {}, {}, [], 0
-    for name in swept_files():
+    for name in files_in_scope():
         if not name.endswith((".md", ".ipynb")):
             continue
         texts = list(texts_of(name))
@@ -772,32 +850,34 @@ def test_every_card_shown_on_a_page_or_in_a_lesson_is_one_that_the_package_print
             if not candidates:
                 if refused:
                     faults += [
-                        f"{where(name, place)}: '{title}' names the stage of {key}, "
+                        f"{place_in_the_scope(name, place)}: '{title}' names the stage of {key}, "
                         f"which the package refuses: {reason}"
                         for key, reason in refused
                     ]
                 else:
                     faults.append(
-                        f"{where(name, place)}: '{title}' names a stage that no "
+                        f"{place_in_the_scope(name, place)}: '{title}' names a stage that no "
                         "stage file and no fixture holds"
                     )
                 continue
             # a title names no bindings, so the card is compared with the
             # symbolic version and with each version that the operators
             # make, in their order, from the calibration, methods and settings
-            # files that the page names, as the parameters lesson binds `cons`
+            # files that the page names, as the lesson
+            # 04-parameters-methods-and-settings.ipynb of the folder
+            # tutorials/getting-started/ binds `cons`
             if not any(
-                card in cards_printed(key, stage, binding, printed)
+                card in sheets_printed(key, stage, binding, printed)
                 for key, stage in candidates
                 for binding in bindings_of(stage_name, sources)
             ):
                 faults.append(
-                    f"{where(name, place)}: '{title}' is not a card the package "
+                    f"{place_in_the_scope(name, place)}: '{title}' is not a card the package "
                     f"prints; {first_difference(card, candidates, printed)}"
                 )
     assert shown > 0, "no printed card was found on a page or in a lesson"
-    differ = f"{len(faults)} of {shown} cards differ from the package's:\n" + "\n".join(faults)
-    assert not faults, differ
+    message = f"{len(faults)} of {shown} cards differ from the package's:\n" + "\n".join(faults)
+    assert not faults, message
 
 
 @pytest.fixture(scope="module")
@@ -862,27 +942,7 @@ def test_the_refusals_page_of_the_built_site_holds_an_anchor_for_every_rule(
     assert [rule for rule in rules_in_order() if f'id="{rule}"' not in html] == []
 
 
-def test_the_test_of_links_from_the_calculus_into_the_language_allows_no_further_link():
-    """The two lists of `tests/test_documentation_structure.py` that allow a
-    link from a page of the calculus into a page of the language outside the
-    lines `Builds on` and `Used by`, one for the body of a page and one for
-    its intro box, are empty."""
-    from test_documentation_structure import BODY_LINKS_TODAY, BOX_LINKS_TODAY
-
-    assert (len(BODY_LINKS_TODAY), len(BOX_LINKS_TODAY)) == (0, 0)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="The test expects each page of `docs/wiki/` to define or link each name of `TERMS` "
-    "that it uses. Today several of its pages use such names without defining or linking "
-    "them.",
-)
-def test_each_wiki_page_defines_or_links_its_terms_and_reaches_only_pages_that_stand():
-    """Each page of `docs/wiki/`, its index among them, defines or links each
-    name of `TERMS` that it uses, apart from the names of `ORDINARY_WORDS`
-    and the pairs of `OTHER_SENSES`, and each of its links and wikilinks
-    reaches a file that stands under `docs/`."""
+def test_no_wiki_page_leaves_a_term_unexplained_or_a_link_broken_beyond_the_recorded_problems():
     pages = sorted(WIKI.glob("*.md"))
     # the entry of a name is the page whose file name, slug or title reads as
     # the name
@@ -900,10 +960,10 @@ def test_each_wiki_page_defines_or_links_its_terms_and_reaches_only_pages_that_s
     # sense of the table is meant is left to a person who reads the pages
     read = {name for name in TERMS if name not in ORDINARY_WORDS}
     standing = {name[len("docs/") :] for name in listed_files("docs")}
-    faults, held_senses = [], set()
+    problems, held_senses = [], set()
     for path in pages:
         page = path.relative_to(ROOT / "docs").as_posix()
-        prose, bold, link_texts, targets = reading(path.read_text(encoding="utf-8"))
+        prose, bold, link_texts, targets = parts_of_a_wiki_page(path.read_text(encoding="utf-8"))
         # a page defines a name where it writes the name in bold, the mark of
         # a term at its first use, or where the page is the name's entry; it
         # links a name where the text of one of its links holds the name, or
@@ -921,18 +981,36 @@ def test_each_wiki_page_defines_or_links_its_terms_and_reaches_only_pages_that_s
             entry = entries.get(name)
             if entry in (page, *linked_pages) or name in defined or name in linked:
                 continue
-            faults.append(f"{page}: uses '{name}' and neither defines nor links it")
+            problems.append(f"{page}: uses '{name}' and neither defines nor links it")
         # a link that reaches no file that stands, such as a link to a retired
-        # page, is a fault
-        faults.extend(
+        # page, is a problem
+        problems.extend(
             f"{page}: the link to '{address}' reaches no file that stands"
             for (_, address), files in reaches.items()
             if files == set()
         )
-    # a pair of OTHER_SENSES that its page no longer writes is a fault, so
+    # a pair of OTHER_SENSES that its page no longer writes is a problem, so
     # that the list shrinks
-    faults.extend(
+    problems.extend(
         f"{page} no longer writes '{name}'; delete the pair from OTHER_SENSES"
         for page, name in sorted(OTHER_SENSES - held_senses)
     )
-    assert not faults, f"{len(faults)} faults on the wiki's pages:\n" + "\n".join(faults)
+    # a recorded problem that no longer occurs is reported without a failure,
+    # so that a repair of a page passes before the mapping is updated
+    recorded = {
+        f"{page}: uses '{name}' and neither defines nor links it"
+        for page, names in RECORDED_PROBLEMS_OF_THE_WIKI.items()
+        for name in names
+    }
+    repaired = sorted(recorded - set(problems))
+    if repaired:
+        warnings.warn(
+            "these recorded problems no longer occur; delete them from "
+            "RECORDED_PROBLEMS_OF_THE_WIKI:\n" + "\n".join(repaired),
+            stacklevel=1,
+        )
+    unrecorded = [problem for problem in problems if problem not in recorded]
+    assert not unrecorded, (
+        f"problems of the wiki's pages beyond the recorded ones, {len(unrecorded)} in all:\n"
+        + "\n".join(unrecorded)
+    )

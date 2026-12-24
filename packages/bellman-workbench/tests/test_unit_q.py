@@ -316,13 +316,6 @@ def ends_of(drawn: dict) -> list[tuple]:
 
 
 def test_a_port_s_center_stands_on_its_wire_s_end_in_both_graphs(browser, server_on, durables_folder):
-    """Design pass 13 §1, rule 1 (A11, O-D7). In each trellis graph of the durables model at periods 0 to 2, at
-    scale 1, every cable's route begins at the center of its plug, or of the marker's mark it leaves, and ends at
-    the center of its socket, within 0.25 px, every run of every route horizontal or vertical; and in the stage
-    graph of `tenure.bl`, at scale 1, every one of its 17 lines, one for each bundle of value wires between two
-    boxes and one for each other wire (design pass 14 §1), begins and ends at the centers of its two ports, which
-    are 6-px squares with no CSS border, a writing port filled and a reading port hollow, its edge a 1-px inset
-    shadow in the port ink (Q3a item 3)."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -365,13 +358,6 @@ def test_a_port_s_center_stands_on_its_wire_s_end_in_both_graphs(browser, server
 def test_a_first_run_of_24_px_no_count_on_a_route_and_marks_of_3_px_at_the_fitted_view(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §1, rules 3 to 6 (A1, A2, A6, E8, check 21, check 24). In each trellis graph at scale 1,
-    every cable leaves its plug on a straight run of 24 px within a period and of at least 24 px between
-    periods; no count's digits stand on any route; every count is drawn, at the Mark step in ink-3, its slash in
-    the port ink; and every period frame shares one top edge. Fitted, at a scale below 0.75, no count is drawn,
-    every port's mark stands between 3 and 6 px on the screen with its border no thinner than a pixel, every
-    cable no thinner than a pixel, and the drawing's top stands 24 px below the bar and its left edge, a
-    marker's label counted, on the text edge."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -429,13 +415,6 @@ def test_a_first_run_of_24_px_no_count_on_a_route_and_marks_of_3_px_at_the_fitte
 def test_the_card_is_32_px_with_its_ports_on_the_axis_and_the_chevron_s_click_changes_the_drawing(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §2, rules 1 to 5 (B1, B3, B10, check 30). In the backward graph at scale 1, every card of
-    the durables model, its fields all joined, is 32 px high, its name's line box from (9, 3), its chevron's
-    target 24 px square from w − 28 to w − 4 and y 2 to 26, its socket's center at (0, 14), a single plug's at
-    (w, 14) and two plugs' at y 8 and 20, its strip 3 px high at y 24 from x = 9 to w − 29 in segments of
-    equal width 2 px apart, one per builder. A click on the chevron of `tenure` of periods[0] opens the
-    occurrence with every builder open, which changes the drawing; the open layer's chevron closes it back to
-    the card, drawn as before with its strip."""
     tenure = TENURE + LAYER_ID_ENDING
     context, tab = new_tab(browser)
     try:
@@ -494,9 +473,6 @@ def test_the_card_is_32_px_with_its_ports_on_the_axis_and_the_chevron_s_click_ch
 
 
 def test_the_cards_of_one_column_take_one_width(browser, server_on, durables_folder):
-    """Design pass 13 §2, rule 6 (D14, B5; Q-D25). In each trellis graph at scale 1, `keeper_cons` and
-    `adjuster_cons` of each period, one column, take one width, the widest of the two at rest, 136 px, and
-    stand on one left edge; `tenure` is 80 px and `bequest` 88."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -517,12 +493,6 @@ def test_the_cards_of_one_column_take_one_width(browser, server_on, durables_fol
 def test_the_selected_cable_s_plug_takes_the_accent_and_its_socket_keeps_the_port_ink(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §1, rule 7 (A10, A12, E7, check 36; Q-D17). In the backward graph, the cable from `tenure`
-    of periods[0] into `keeper_cons` of periods[1], hovered, draws its stroke in ice-3 and no label, its count
-    standing at its plug; selected, its stroke and its slash are 2 px in the accent, its plug is filled in the
-    accent, its socket keeps its 1-px border in the port ink around a navy hole, and its count keeps ink-3. In
-    the forward graph the hovered cable of the branch `keep` draws no label, its title beginning with `keep` (Q3a
-    item 4, amending Q-D17)."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -911,18 +881,6 @@ def forced(tab, selector: str, states: list[str]):
 def test_the_chrome_s_texts_take_the_five_type_steps_and_no_other_size(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §3 (C1 to C16; check 40). With the durables model's
-    recipe open, its trellis drawn and the card `tenure` of a period selected,
-    every text the page draws in the main bar, the folder column, the tabs'
-    row, the graph bar, the Recipe tab, Details and the status line, the
-    library's controls' own texts among them, is set in one of the styles of
-    the five type steps, Title, Head, Label, Code, Code name, Small, Code small
-    and Mark, with no letter spacing, no text transform and no slant; Codicons,
-    which hold no text, and the editor's source stand outside the regions. The
-    window and the editor draw no weight or slant a face does not hold
-    (`font-synthesis: none`). The path is Label, the Recipe's keys and Details'
-    selected name Code name, the Recipe's heads Small, Details' keys sentence
-    case and `Bound` Small."""
     styles = {style: name for name, style in TYPE_STYLES.items()}
     context, tab = new_tab(browser)
     try:
@@ -998,24 +956,6 @@ def test_the_chrome_s_texts_take_the_five_type_steps_and_no_other_size(
 def test_the_chrome_s_rows_stand_at_their_heights_and_on_its_text_edges(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §4 (D1, D2, D4, D7, D9, D11, D12; Q-D6, Q-D21). At 1600 ×
-    1000 with the durables model's recipe and its trellis drawn, the chrome
-    runs to the window's edges: the folder, text and graph columns are 170, 645
-    and 713 px and the graph's ends on the window's right edge. The main bar is
-    36 px; `Files`, the tabs' row and the graph bar are 36-px bars from y = 36,
-    their words on one baseline within 0.5 px; the strip and Details' head are
-    28 px on one top; the status line is 24 px at the window's foot; every tree
-    row is 24 px and spans its column, its twistie at 12 + 8 × its level. The
-    bars' controls are 26 px. Each Recipe row at rest has its cells' first
-    baselines on one line, its key's line 14 px and every other line 16 px, 8
-    px of padding above and below, 48 px for two entries a cell (the fix wave
-    Q3b, item 15; D21). The first
-    glyph of `Files`, of the first tab, of `Semantic graph`, of the Recipe's
-    heads, of `Details` and of the status line stands on its column's left edge
-    plus 12, and the last toggle's glyph, `Save`'s box, the problems count,
-    Details' close glyph, the strip's open-wide glyph, the status line's last
-    glyph, the Files bar's last glyph and each Recipe trash's glyph end on its
-    column's right edge minus 12, within 0.5 px."""
     context, tab = new_tab(browser)
     try:
         opened_backward(tab, server_on(durables_folder))
@@ -1116,25 +1056,6 @@ def test_the_chrome_s_rows_stand_at_their_heights_and_on_its_text_edges(
 def test_the_chrome_takes_three_line_values_and_one_mark_per_state(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §5 (E1, E3, E4, E5, E9, E10, E12, E13, E16, E17; Q-D8,
-    Q-D9, Q-D15). With the durables model's recipe and its trellis drawn: the
-    rules under the main bar, the Files bar, the strip, Details' head and the
-    Recipe's heads, above the add row and above the status line are the
-    hairline; the graph bar's two selects and the canvas's control strip take
-    the control border. The open toggles of the main bar and the pressed
-    `Types` stand in ink-1 with no ground and a 2-px accent line as their foot;
-    the active view tab has the 2-px accent line at its foot and the disabled
-    one stands at 40 percent; the Inspector's active tab has the 2-px accent
-    edge; the tree's open file is on the selection's wash from the column's
-    edge with the 3-px accent bar at x = 0. A tree row under the pointer takes
-    the hover wash in ink-1 and a toggle with the keyboard's focus the 1-px
-    accent outline. The problems count is the alarm's orange with the Codicon
-    `error`, an error standing in the model, and the main bar's mark paints
-    ink-1. The open Recipe row takes the selected mark, the selection's wash
-    and a 3-px accent bar. With `tenure` selected, Details prints its values in
-    ink-2 and its names in ink-1, and its two destructive acts are text buttons
-    with the Codicon `trash` after the rows and the fold `Legend`, under a
-    hairline, last in Details (the fix wave Q3b, item 17; D24)."""
     context, tab = new_tab(browser)
     try:
         opened_backward(tab, server_on(durables_folder))
@@ -1184,6 +1105,7 @@ def test_the_chrome_takes_three_line_values_and_one_mark_per_state(
         open_file = drawn["open"]
         assert open_file["ground"] == selected and open_file["left"] == 0, open_file
         assert open_file["bar"] == {"left": "0px", "width": "3px", "ground": accent}, open_file
+        # the model holds an error, so the problems count takes the alarm's ink
         assert drawn["count"]["ink"] == alarm and "codicon-error" in drawn["count"]["icon"], drawn[
             "count"
         ]
@@ -1509,10 +1431,6 @@ def graph_opened(tab, direction: str) -> None:
 
 
 def test_a_plug_a_cable_leaves_is_filled_in_both_graphs(browser, server_on, durables_folder):
-    """Q3a item 1 (A9, B18, E6; design pass 13 §1, rule 1). In each trellis graph of the durables model at periods 0
-    to 2, at scale 1 and at rest, every plug a cable leaves, to a card or to a marker, draws its mark filled in the
-    port ink with no edge, the plugs whose cables reach a marker among them: the two of `tenure` of periods[2] in the
-    backward graph and the one of `bequest` of periods[0] in the forward graph; no plug a cable leaves is hollow."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1526,6 +1444,9 @@ def test_a_plug_a_cable_leaves_is_filled_in_both_graphs(browser, server_on, dura
                 assert plug["fill"] == port_ink and plug["edge"] is None and plug["border"] == 0, (direction, plug)
             to_markers = {e["source"] for e in drawn["edges"] if e["toMarker"]}
             reaching = [p for p in leaving if p["handle"] in to_markers]
+            # the two plugs of tenure in periods[2] reach a marker in the
+            # backward graph, and the one plug of bequest in periods[0] in the
+            # forward graph
             assert len(reaching) == (2 if direction == "backward" else 1), (direction, sorted(to_markers))
             print(f"unit Q3a: the {direction} graph's {len(leaving)} plugs filled, {len(reaching)} of them reaching a marker")
     finally:
@@ -1533,11 +1454,6 @@ def test_a_plug_a_cable_leaves_is_filled_in_both_graphs(browser, server_on, dura
 
 
 def test_one_row_order_per_stage_and_no_two_cables_share_a_run_or_cross(browser, server_on, durables_folder):
-    """Q3a item 2 (A17, B15; amends K-D12). In each trellis graph of the durables model at periods 0 to 2 and at
-    periods 0 to 9, at scale 1: every open period stands its occurrences in the order of the recipe's `stages:`
-    list, `keeper_cons` above `adjuster_cons` in one column; a card's plugs stand in the order of the cards and the
-    markers their cables reach, the higher plug reaching the higher end; the two `outside` markers of periods[3]
-    stand in the same order; and no two edges that do not enter one socket share a run or cross."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1575,11 +1491,6 @@ def test_one_row_order_per_stage_and_no_two_cables_share_a_run_or_cross(browser,
 def test_the_edges_take_no_layout_width_and_hold_a_pixel_on_the_screen_at_every_zoom(
     browser, server_on, durables_folder
 ):
-    """Q3a item 3 (A19, B16, C18, E8, N4; design pass 13 §1, rules 1 and 3, §2, rule 3). In each trellis graph of
-    the durables model at periods 0 to 2, at the zooms 1, 0.75, 0.6, 0.5 and 0.46: no card, frame or hollow mark
-    has a CSS border, and each draws its edge as an inset shadow at least 1 px on the screen; every name that fits
-    its card at zoom 1 fits it at every zoom, its scroll width its client width; every cable's ends stand within
-    0.25 px of their ports' centers; and a card's hover holds its whole name wherever the name overflows."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1612,10 +1523,6 @@ def test_the_edges_take_no_layout_width_and_hold_a_pixel_on_the_screen_at_every_
 
 
 def test_a_cable_draws_no_label_and_its_count_stands_clear_in_every_state(browser, server_on, durables_folder):
-    """Q3a item 4 (A20, C21, E N1; amends Q-D17 and design pass 13 §1, rule 7). In each trellis graph of the
-    durables model at periods 0 to 2, at scale 1, at rest, with a cable of a branch hovered and with it selected: no
-    `.bf-cable-label` is drawn; every count is drawn in ink-3 and no route, label or end square meets its digits'
-    box; and the hovered cable's title begins with its branch, `keep`."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1658,12 +1565,6 @@ def test_a_cable_draws_no_label_and_its_count_stands_clear_in_every_state(browse
 
 
 def test_a_selected_forward_cable_draws_no_end_square_and_rings_its_movable_ports(browser, server_on, durables_folder):
-    """Q3a item 5 (A21; amends K-D23's squares for cables). In the forward trellis graph of the durables model at
-    periods 0 to 2, the cable from `tenure` of periods[0] into `keeper_cons`, selected and read at scale 1, draws no
-    `.bf-wire-end`; the mark of each end its record names movable, its plug for the writing end and its socket for
-    the reading end, takes the 2-px accent ring; nothing its edge paints meets its slash or its count; and React
-    Flow's press circle of each such end stands 16 px on the screen from the place the region writes for the end,
-    its radius 16 px, where K-D23 drew it, beside the end's unpainted anchor."""
     writer, reader = "periods[0]/tenure", "periods[0]/keeper_cons"
     context, tab = new_tab(browser)
     try:
@@ -1709,11 +1610,6 @@ def test_a_selected_forward_cable_draws_no_end_square_and_rings_its_movable_port
 
 
 def test_a_stub_bends_outside_the_frame_and_every_frame_keeps_its_left_padding(browser, server_on, durables_folder):
-    """Q3a item 6 (A22, B20; amends design pass 13 §1, rule 6's runs of 24 and 16). In each trellis graph of the
-    durables model at periods 0 to 2, at scale 1: no segment of any route runs within 2 px of a frame's border along
-    more than 2 px of it; every open frame's cards stand 8 px inside its left border; and each stub that bends
-    takes its vertical run 8 px outside its frame's border, a writing stub's first run 32 px from its plug and its
-    last 16 px into its mark, a reading stub's first run 16 px from its mark and its last 16 px into its socket."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1766,10 +1662,6 @@ def grown(drawn: dict, card: dict) -> dict:
 
 
 def test_a_card_selected_in_the_opening_view_stands_inside_the_region(browser, server_on, durables_folder):
-    """Q3a item 8 (A18, B19, D23) and item 7 (A23). In each trellis graph of the durables model at periods 0 to 2,
-    each card the opening view shows, clicked there, unfolds, and the view pans at the same scale so that the card
-    with its ring and the first runs of its cables, which hold their counts, stands inside the region less 12 px at
-    each side; the slashes of the selected card's lit cables keep the port ink."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1812,13 +1704,6 @@ def test_a_card_selected_in_the_opening_view_stands_inside_the_region(browser, s
 def test_the_opening_view_stands_on_the_text_edge_and_cuts_no_frame_near_the_region_s_sides(
     browser, server_on, durables_folder
 ):
-    """Q3a item 9 (D20, D3, D26). At the opening of each trellis graph of the durables model at periods 0 to 2, the
-    backward graph's terminal-condition label begins at the region's left plus 12 and the forward graph's
-    terminal-marker label ends at the region's right minus 12, the drawing's top 24 px below the bar; no period
-    frame's border stands within 24 px inside the region's sides. At the opening of the stage graph of `tenure.bl`,
-    no layer the region's side cuts has its border within 24 px inside that side, a layer standing whole being free
-    to end on the text edge (D20), and the highest box or wire within the region's width stands 24 px below the
-    bar."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1852,6 +1737,8 @@ def test_the_opening_view_stands_on_the_text_edge_and_cuts_no_frame_near_the_reg
         region = drawn["region"]
         layers = [b for b in drawn["boxes"] if b["open"]]
         assert layers, drawn["boxes"][:4]
+        # a layer standing whole is free to end on the text edge, so the check
+        # applies to a layer that a side of the region cuts
         for layer in layers:
             left, right = layer["screen"]["left"], layer["screen"]["right"]
             if left < region["right"] < right:
@@ -1872,10 +1759,6 @@ def test_the_opening_view_stands_on_the_text_edge_and_cuts_no_frame_near_the_reg
 
 
 def test_every_period_frame_of_periods_0_to_9_shares_one_top(browser, server_on, durables_folder):
-    """Q3a item 10 (B22, D13; design pass 13 §2, rule 8, and §1, rule 4). In each trellis graph of the durables
-    model at periods 0 to 9, at scale 1, every period's frame, open or closed, shares one top; a closed period's
-    box draws its name in the period style, Code small in ink-3 at (9, 5), its chevron's glyph centered at (W − 14,
-    14), and its reading and writing ports on its axis at y 14, two of them 12 px apart; and no arrowhead is drawn."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1908,9 +1791,6 @@ def test_every_period_frame_of_periods_0_to_9_shares_one_top(browser, server_on,
 
 
 def test_the_add_controls_draw_at_the_view_s_scale_and_keep_their_target(browser, server_on, durables_folder):
-    """Q3a item 11 (B17, C11; amends L-D5's drawn size and Q-D13). In the forward trellis graph of the durables
-    model at periods 0 to 2, fitted: the glyph of `+ Stage` and of `+ Period` stands no taller on the screen than a
-    card's name, and `+ Stage` keeps a press target of 24 px on the screen."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -1996,16 +1876,6 @@ FACE_BASELINE_JS = r"""
 def test_the_recipe_s_rows_are_48_px_and_four_stand_whole_at_the_panel_s_default_height(
     browser, server_on, durables_folder
 ):
-    """The fix wave Q3b, item 15 (D21, D28; Q-D21). At 1600 × 1000 with the
-    durables model's recipe open, the panel under the editor stands at its
-    default height, 320 px, its strip 28 px. Each of the four rows at rest,
-    in the recipe's order, is 48 px, 8 + 32 + 8: its key's line 14 px, 8 px
-    below the row's top, the trash's target of 24 px centered on that line,
-    and its cells' first baselines on one line 20 px below the row's top,
-    12 px below the key line's top as below a value's line of 16 px. The
-    four rows stand whole in the table, which does not scroll, and the table
-    ends above the add row. The trellis row's key stands on the baseline of
-    its select's words within 0.5 px."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -2015,6 +1885,9 @@ def test_the_recipe_s_rows_are_48_px_and_four_stand_whole_at_the_panel_s_default
         assert (fit["panel"]["height"], fit["strip"]["height"]) == (320, 28), fit
         rows = fit["rows"]
         assert [row["key"] for row in rows] == list(STAGE_ORDER), rows
+        # a row of 48 px holds two lines of 16 px between paddings of 8 px,
+        # and each first baseline stands 12 px below the top of the key's
+        # line, which stands 8 px below the row's top
         for row in rows:
             top, line, trash = row["box"]["top"], row["line"], row["trash"]
             assert (row["box"]["height"], line["height"], line["top"] - top) == (48, 14, 8), row
@@ -2075,21 +1948,6 @@ GRAPH_BAR_JS = r"""
 def test_the_graph_bar_keeps_one_row_with_matsya_open_and_its_name_stays_the_heading(
     browser, server_on, durables_folder
 ):
-    """The fix wave Q3b, item 16 (D22). At 1600 × 1000 with tenure.bl open and
-    Matsya's column open, as the page opens a stage file, the graph column is
-    357 px and the bar's items with `Semantic graph` do not fit its row: the
-    bar carries data-crowded and draws no name, the name's box no wider and
-    no higher than 1 px, and keeps one row of 36 px from y = 36, every item's
-    middle at 54 within 1 px, its first item on the column's text edge, and
-    the canvas begins at 72; `Semantic graph` stays the region's heading for
-    assistive technology. With Matsya folded the graph column widens, the
-    bar carries no data-crowded and draws the name on the text edge in its
-    one row. In the trellis view, with the editor column still open on
-    tenure.bl, the graph column is 483 px, and since design pass 14 §7 put
-    the kind select in the trellis's bar too (S-D18), the bar's items with
-    the name no longer fit that row: the bar is crowded, draws no name and
-    keeps its 36 px; the trellis's opening view with no file open, where the
-    column is 713 px, draws the name (`test_unit_s.py`)."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -2177,15 +2035,6 @@ def gaps(blocks: list) -> list[float]:
 def test_details_blocks_stand_8_apart_and_the_removal_row_stands_last_after_the_legend(
     browser, server_on, durables_folder
 ):
-    """The fix wave Q3b, item 17 (D24, D25; design pass 13 §§4 and 5). With
-    the card `tenure` selected in the backward trellis graph, Details holds,
-    in this order and 8 px apart, the occurrence's head, its rows, the piece
-    buttons, the fold `Legend` and the removal row, whose hairline stands 8
-    px below `Legend` and whose buttons stand 8 px below the hairline; the
-    removal row is the body's last element, a destructive act last in its
-    panel. In the stage view of tenure.bl with nothing selected, `No
-    selection`, the sheet buttons, the rows `Periods` and the fold `Legend`
-    stand 8 px apart."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -2203,6 +2052,7 @@ def test_details_blocks_stand_8_apart_and_the_removal_row_stands_last_after_the_
         ], found
         assert gaps(found["blocks"]) == [8, 8, 8, 8], found
         removal = found["blocks"][-1]
+        # the removal row's buttons stand 8 px below its hairline of 1 px
         assert found["last"] == "bl-removal-buttons" and found["buttons"] - removal[1] == 9, found
         occurrence = found
 
@@ -2271,18 +2121,6 @@ WHOLE_PIXELS_JS = r"""
 def test_the_chrome_stands_on_whole_pixels_and_on_its_right_text_edges(
     browser, server_on, durables_folder
 ):
-    """The fix wave Q3b, item 18 (D17, D27, D29). At 1600 × 1000 with tenure.bl
-    open and Matsya's column open: the main bar and Matsya's head draw their
-    hairline as an inset shadow and no border, so that each one's content is
-    its 36 px, the main bar's toggles stand from y = 5 to 31, an open
-    toggle's line of 2 px at their foot, from 29 to 31, and the actions of
-    Matsya's head on whole pixels, centered at 18; the editor's number column
-    is 36 px, the refusals' gutter and the text after it begin on whole
-    pixels, the text 8 px past the gutter; each perch table's edges stand on
-    whole pixels; the minimap's widest mark ends on the column's right text
-    edge, `Save`'s, 12 px inside the strip's right edge; and React Flow's
-    attribution ends its text on the canvas's right text edge, 12 px in, its
-    box's foot on the foot controls' foot."""
     context, tab = new_tab(browser)
     try:
         open_file(tab, server_on(durables_folder), TENURE_FILE)
@@ -2291,6 +2129,7 @@ def test_the_chrome_stands_on_whole_pixels_and_on_its_right_text_edges(
         assert tab.locator(".bl-window[data-folded-matsya]").count() == 0
         hairline = property_color(tab, "--bl-hairline")
         found = tab.evaluate(WHOLE_PIXELS_JS)
+        # no head draws a border, so that its content is its whole 36 px
         for head in found["heads"]:
             assert head["border"] == "0px" and head["box"]["height"] == 36, head
         main_bar, matsya_head = found["heads"]
@@ -2371,18 +2210,6 @@ def styled(texts: list) -> list[tuple[str, str]]:
 def test_details_heads_and_the_page_s_words_take_their_faces_and_sentence_case(
     browser, server_on, durables_folder
 ):
-    """The fix wave Q3b, item 19 (C1, C8, C12; resolves Q-I72). In the
-    backward trellis graph: a selected period's head prints `periods[0]` in
-    Code name, then its kind `Period` in Small in ink-3, and its block labels
-    read `Occurrences` and `Moved by a period typed first`; a selected card's
-    head prints its position `periods[2]` in Code small; the cable of `keep` within periods[0] heads Details
-    with `Join` in Head, prints its route's `branch` in Small and `keep` in
-    Code small, and the states `certified` and `inferred` in Small. In the
-    stage view of tenure.bl, the builder `policy` heads Details with `policy`
-    in Code name, then `Builder` in Small in ink-3, its block label
-    `Signature`; the box `policy:Evaluation` labels its rule `Rule`; and the
-    legend's name line prints `tenure` in Code small and `calibrated, methodized,
-    configured` in Small in ink-2."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -2528,20 +2355,6 @@ TYPES_ROWS_JS = r"""
 def test_the_path_the_status_line_the_lists_and_the_types_tables_take_their_faces_and_rows(
     browser, server_on, scratch_durables
 ):
-    """The fix wave Q3b, item 19 (C12, C19, C20, C22, C23). In the stage view
-    of tenure.bl at 1600 × 1000: the main bar's path names the occurrence
-    once, `durables › spec.yml › tenure › periods[0]`, every part in Label,
-    the last two marked as naming the occurrence, no path note after it, and
-    the select of the positions prints its words in ink-2 at rest and in
-    ink-1 under the pointer; the status line prints `periods[0] / tenure` in
-    Code small; the three perch tables of the Types panel stand their rows on
-    one grid of 24 px, the continuation's branches' rows on the rows of the
-    arrival's table; and the add row's placeholder `New field` is Small in
-    the placeholder's ink. In the forward trellis graph each item of the
-    stage list prints its key, its model folder and `listed` on one baseline
-    within 0.25 px; and the cable's list that a move of a join wire's reading
-    end opens is named `Join`, its foot's buttons `Cancel` and `Join`, which
-    closes with no move written."""
     context, tab = new_tab(browser)
     try:
         url = server_on(scratch_durables)
@@ -2662,21 +2475,10 @@ OVERLAY_SHADOW_JS = r"""
 
 
 def test_the_chrome_s_inks_and_states_after_the_second_review(browser, server_on, durables_folder):
-    """The fix wave Q3b, item 20 (E N2, N3, N6, N7, N8, N10c). With the
-    durables model's trellis drawn: the Inspector's context `spec.yml` is
-    ink-2; a period frame's chevron under the pointer turns ink-1 with no
-    fill, and so does a closed period's at periods 0 to 9; the restriction's
-    face stays
-    raised under the pointer, its words turning ink-1, as the select's; with
-    periods[0] selected, an item of its occurrences spans Details from edge
-    to edge and under the pointer takes the hover wash in ink-1, and with a
-    card selected a link of its rows turns ink-1 and underlined under the
-    pointer; the active box of the block under the cursor stands on the
-    selection's wash with the 3-px accent bar; a ticked stage of the form
-    `add period` stands selected, on the selection's wash with the bar; and
-    the editor's lint tooltip and a Vuetify overlay stand raised within the
-    control border, a radius of 4 px and the overlays' shadow, a Vuetify list
-    within one on its ground."""
+    # the Inspector's context is ink-2; a chevron, the restriction, a list's
+    # item and a link turn ink-1 under the pointer; the active box and a
+    # ticked stage stand on the selection's wash with the accent bar; and the
+    # lint tooltip and a Vuetify overlay stand raised
     context, tab = new_tab(browser)
     try:
         opened_backward(tab, server_on(durables_folder))

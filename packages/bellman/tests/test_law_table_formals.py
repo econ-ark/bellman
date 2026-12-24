@@ -24,7 +24,7 @@ def test_unapplied_law_keeps_its_required_index_membership():
 
 
 def _applied_law_text(index_set):
-    """`CONSUMPTION` whose block dcsn_to_cntn adds y(date[>]) to the savings,
+    """`CONSUMPTION` whose block `dcsn_to_cntn` adds y(date[>]) to the savings,
     date[>] a constant of the set `index_set` supplied at the continuation."""
     return (
         CONSUMPTION.replace("@stage: consumption", f"@stage: consumption\n{LAW}")
@@ -39,14 +39,14 @@ def _applied_law_text(index_set):
     )
 
 
-def test_applied_law_refuses_a_supplied_field_outside_the_keys_of_the_table():
+def test_applied_distribution_refuses_a_supplied_variable_outside_the_keys_of_the_table():
     text = _applied_law_text("{3, 4}")
     with pytest.raises(ConstructionError, match=r"supplied by 'date'.*not within") as refusal:
         elaborate_text(text, "applied_table_law.bl")
     assert refusal.value.rule == "family-selection"
 
 
-def test_applied_law_reads_the_entry_of_the_table_at_the_supplied_field():
+def test_applied_distribution_reads_the_entry_of_the_table_at_the_supplied_variable():
     text = _applied_law_text("{1, 2}")
     stage = configure(
         methodize(elaborate_text(text, "applied_table_law.bl"), {}).bind({"t": [5, 6]}), {}

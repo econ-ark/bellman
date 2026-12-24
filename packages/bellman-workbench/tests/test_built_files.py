@@ -46,9 +46,6 @@ def differing_files(base: Path, record: dict[str, tuple[int, str]]) -> list[str]
 
 
 def test_the_files_of_the_graphs_bundle_are_the_files_its_record_names():
-    """The seven files that js/flow/build.sh writes are the files the record
-    of js/flow/README.md names, each with the recorded size and SHA-256, and
-    elk.bundled.js is the file of the npm package elkjs 0.12.0 unchanged."""
     record = build_record(FLOW_README)
     assert len(FLOW_FILES) == 7
     assert set(record) == set(FLOW_FILES.values())
@@ -57,9 +54,6 @@ def test_the_files_of_the_graphs_bundle_are_the_files_its_record_names():
 
 
 def test_the_notices_of_the_graphs_bundle_name_every_package_of_its_lockfile():
-    """LICENSES.txt beside the bundle holds the notice of every package of
-    js/flow/package-lock.json, and the licenses of ELK and of the
-    mathematics font stand beside the files they cover."""
     lock = json.loads((WORKBENCH / "js/flow/package-lock.json").read_text(encoding="utf-8"))
     notices = (WORKBENCH / FLOW_FILES["notices"]).read_text(encoding="utf-8")
     for key, entry in lock["packages"].items():
@@ -73,10 +67,6 @@ def test_the_notices_of_the_graphs_bundle_name_every_package_of_its_lockfile():
 
 
 def test_the_files_of_the_editors_bundle_are_the_files_its_record_names():
-    """The files that js/codemirror/build.sh writes, every file of the
-    folder public/codemirror, are the files the record of
-    js/codemirror/README.md names, each with the recorded size and
-    SHA-256."""
     record = build_record(CODEMIRROR_README)
     held = {p.relative_to(WORKBENCH).as_posix() for p in CODEMIRROR.rglob("*") if p.is_file()}
     assert len(record) == 4
@@ -85,9 +75,6 @@ def test_the_files_of_the_editors_bundle_are_the_files_its_record_names():
 
 
 def test_solaras_interface_files_are_the_files_their_record_names_with_their_notices():
-    """The files of the folder solara-cdn are the files the record of
-    js/solara-cdn/README.md names, each with the recorded size and SHA-256,
-    and its LICENSES.txt holds the notice of each package they come from."""
     record = build_record(SOLARA_CDN_README)
     held = {p.relative_to(WORKBENCH).as_posix() for p in SOLARA_CDN.rglob("*") if p.is_file()}
     assert set(record) == held
@@ -98,9 +85,6 @@ def test_solaras_interface_files_are_the_files_their_record_names_with_their_not
 
 
 def test_the_runtime_fonts_are_the_files_their_record_names_with_their_licenses():
-    """The files that js/fonts/build.sh writes are the files the record of
-    js/fonts/README.md names, each with the recorded size and SHA-256, and
-    the license beside each font is the SIL Open Font License."""
     record = build_record(FONTS_README)
     assert set(record) == set(FONT_FILES.values())
     assert differing_files(WORKBENCH, record) == []
@@ -110,8 +94,6 @@ def test_the_runtime_fonts_are_the_files_their_record_names_with_their_licenses(
 
 
 def test_a_built_file_with_one_byte_changed_differs_from_its_record(tmp_path):
-    """A copy of the graph's bundle agrees with its record, and the same
-    copy with one byte changed is named as differing from it."""
     relpath = FLOW_FILES["bundle"]
     record = {relpath: build_record(FLOW_README)[relpath]}
     copy = tmp_path / relpath

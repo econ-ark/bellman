@@ -358,21 +358,13 @@ def test_a_run_by_hand_serves_the_backward_graph_on_port_8080_with_its_builders_
     assert printed == [f'The view is at {ADDRESS}.', STAND_IN_SENTENCE]
 
 
-def test_a_trellis_is_served_with_its_stage_occurrences_opened(lesson, monkeypatch):
-    """A dictionary is a trellis, and the layers opened are its stage
-    occurrences, periods[h]/<key>, each once, in the order of the nodes."""
+@pytest.mark.parametrize('mapping', [dict, types.MappingProxyType], ids=['dictionary', 'read-only-mapping'])
+def test_a_trellis_is_served_with_its_stage_occurrences_opened(lesson, monkeypatch, mapping):
+    """Any mapping is a trellis, as the package's module takes it, and the
+    layers opened are its stage occurrences, periods[h]/<key>, each once, in
+    the order of the nodes."""
     monkeypatch.delenv('BELLMAN_LESSONS_HEADLESS', raising=False)
-    lesson.checkout.explore({'periods': [], 'inter_connectors': []})
-    assert [served.layers for served in lesson.viewer.served] == [
-        ('periods[1]/port', 'periods[1]/cons', 'periods[0]/port', 'periods[0]/cons')]
-
-
-def test_a_mapping_that_is_no_dictionary_is_a_trellis_as_the_package_takes_it(lesson, monkeypatch):
-    """explore tells a trellis from a stage as the package's module does, by
-    collections.abc.Mapping: a read-only mapping of a trellis is served with
-    its stage occurrences opened."""
-    monkeypatch.delenv('BELLMAN_LESSONS_HEADLESS', raising=False)
-    lesson.checkout.explore(types.MappingProxyType({'periods': [], 'inter_connectors': []}))
+    lesson.checkout.explore(mapping({'periods': [], 'inter_connectors': []}))
     assert [served.layers for served in lesson.viewer.served] == [
         ('periods[1]/port', 'periods[1]/cons', 'periods[0]/port', 'periods[0]/cons')]
 

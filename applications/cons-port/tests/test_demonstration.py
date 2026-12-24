@@ -88,14 +88,14 @@ def stage_file(key):
     return DECLARATION / "stages" / key / f"{key}.bl"
 
 
-def test_item_1_the_three_stage_files_elaborate_and_cons_prints_the_argmax_policy_card():
+def test_the_three_stage_files_elaborate_and_cons_prints_the_argmax_policy_card():
     elaborated = {key: elaborate_stage(load_stage(str(stage_file(key)))) for key in STAGES}
     assert {key: stage.name for key, stage in elaborated.items()} == {key: key for key in STAGES}
     assert str(elaborated["cons"].dcsn.builder.policy.math) + "\n" == POLICY_CARD
 
 
 @pytest.mark.parametrize("recipe", sorted(RECIPES))
-def test_item_3_each_recipe_loads_and_names_the_folders_own_files(recipe):
+def test_each_recipe_loads_and_names_the_folders_own_files(recipe):
     syntactic = load_recipe(DECLARATION, recipe)
     connectors, inter_connectors, periods = RECIPES[recipe]
     assert len(syntactic["periods"]) == periods

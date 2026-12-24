@@ -70,16 +70,6 @@ def every_file(folder) -> dict:
 def test_item_1_the_pensions_record_lists_the_reviewed_files_and_each_choice_sends_its_text(
     tmp_path, monkeypatch
 ):
-    """The named recipe `spec.pensions.yml`, whose trellis file names two
-    period templates, with an unsaved edit of the shocks stage in the
-    editor. Without a choice nothing is prepared and the difference is
-    shown. Each of the three choices gives a record whose files and
-    fingerprints are the reviewed ones under the service's names, the
-    recipe's `trellis:` entry rewritten to `trellis.yml`; the saved version
-    sends the disk's text, the displayed text sends the buffer and leaves
-    the disk, and save writes the buffer through the guarded save and sends
-    it. The submission sends the record's texts, not the file as it later
-    stands."""
     folder = model.open_folder(pensions_two_templates(tmp_path / "durables"))
     session = session_of(folder.root)
     disk = (folder.root / SHOCKS).read_text(encoding="utf-8")
@@ -145,12 +135,11 @@ def test_item_1_the_pensions_record_lists_the_reviewed_files_and_each_choice_sen
 def test_item_2_the_durables_declaration_submission_contains_the_income_sources(
     matsya_durables,
 ):
-    """The declaration includes the fixed income functions Y and y_R;
-    the submission needs no external writer and contains no code files."""
     folder = model.open_folder(matsya_durables)
     prepared = matsya_work.prepare(folder, DURABLES, "recipe", session_of(folder.root), 1)
     assert prepared.refusals == ()
     assert prepared.record["missing"] == []
+    # wage_schedule.yml holds the fixed income functions Y and y_R
     assert "declaration/calibration/wage_schedule.yml" in {
         entry["path"] for entry in prepared.record["files"]
     }
@@ -160,10 +149,6 @@ def test_item_2_the_durables_declaration_submission_contains_the_income_sources(
 def test_item_3_an_accepted_job_survives_a_client_exit_with_a_warning_and_a_nonzero_code(
     matsya_durables, tmp_path, monkeypatch
 ):
-    """The client prints the accepted job and then its warning that the
-    service used its own key, with status 1: the request's record keeps the
-    job's identifier, the status and the warning; the record with the
-    request's delivery identifier stood before the client ran."""
     log = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
     folder = model.open_folder(matsya_durables)
@@ -172,6 +157,8 @@ def test_item_3_an_accepted_job_survives_a_client_exit_with_a_warning_and_a_nonz
         "BELLMAN_WORKBENCH_MATSYA_STUB_REQUESTS", str(folder.root / matsya_work.REQUESTS_FOLDER)
     )
     prepared = matsya_work.prepare(folder, DURABLES, "recipe", session, 1)
+    # the stand-in of the client prints the accepted job and then its warning
+    # that the service used its own key, and exits with status 1
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_WARN", "1")
     work = matsya_work.submit(folder, prepared.path, session)
     kept = json.loads((folder.root / work.path).read_text(encoding="utf-8"))
@@ -186,12 +173,6 @@ def test_item_3_an_accepted_job_survives_a_client_exit_with_a_warning_and_a_nonz
 def test_item_4_on_reopening_the_saved_identifiers_are_polled_before_a_retry_is_offered(
     matsya_durables, tmp_path, monkeypatch
 ):
-    """An accepted job, an accepted turn and a turn whose answer was lost.
-    After the module is loaded again, as on reopening the page, recovery
-    reads the three records and polls the job and the turn by their
-    identifiers before it offers anything: a retry is offered for the lost
-    turn alone, and sends its delivery identifier again, which the service
-    answers with the turn it already holds."""
     folder = model.open_folder(matsya_durables)
     session = session_of(folder.root)
     job = matsya_work.submit(
@@ -208,6 +189,7 @@ def test_item_4_on_reopening_the_saved_identifiers_are_polled_before_a_retry_is_
 
     log = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
+    # the module is loaded again, as on reopening the page
     reopened = importlib.reload(matsya_work)
     recovered = reopened.recover(folder, session)
     assert [(item.record["delivery"], item.state, item.retry) for item in recovered] == [
@@ -218,6 +200,8 @@ def test_item_4_on_reopening_the_saved_identifiers_are_polled_before_a_retry_is_
     assert sorted(stub_calls(log)) == sorted(
         [["job", "status", "job-1", "--json"], ["turn", "status", session.id, "turn-1", "--json"]]
     )
+    # the service answers the delivery identifier sent again with the turn it
+    # already holds
     again = reopened.retry(folder, next(item for item in recovered if item.retry).record)
     assert again.record["accepted"] == "turn-2"
     assert again.record["delivery"] == lost.record["delivery"]
@@ -227,11 +211,6 @@ def test_item_4_on_reopening_the_saved_identifiers_are_polled_before_a_retry_is_
 def test_item_5_a_job_of_another_session_or_service_is_refused_with_the_reason(
     scratch_durables, tmp_path, monkeypatch
 ):
-    """A job of another session is refused for discussion, download and
-    adoption with the reason, and nothing is selected or written; a session
-    whose service is not the effective one is refused before the client is
-    asked about the job; a job of the selected session on its service is
-    selected for discussion."""
     folder = model.open_folder(scratch_durables)
     session = session_of(folder.root)
     another = "0123456789abcdef" * 2
@@ -265,12 +244,6 @@ def test_item_5_a_job_of_another_session_or_service_is_refused_with_the_reason(
 def test_item_6_following_writes_nothing_and_a_download_writes_one_new_keyed_copy(
     scratch_durables,
 ):
-    """Following a job reads its state and leaves every file of the folder
-    as it was. A download writes one new copy under bellman-matsya-output/,
-    named by the job, its iteration, the source revision and the
-    configuration, and leaves economics.md; the same download again writes
-    nothing; after a further iteration a second copy is written beside the
-    first."""
     folder = model.open_folder(scratch_durables)
     session = session_of(folder.root)
     job = {"id": "job-3", "state": "converged", "session": session.id, "revision": 4,
@@ -313,13 +286,6 @@ def test_item_6_following_writes_nothing_and_a_download_writes_one_new_keyed_cop
 def test_prepare_refuses_a_file_outside_the_folder_a_missing_file_and_an_ambiguous_name(
     tmp_path, matsya_durables
 ):
-    """Part 1's three refusals, each with nothing written: a trellis file of
-    cons-port that reads the portfolio stage file of portfolio-choice,
-    outside its folder's declaration/, its records naming no addition; a
-    recipe that names a calibration file that does not exist is refused
-    with the package's sentence; and a source written without its extension
-    where both its .yml and its .yaml files stand, of which the package
-    reads the first."""
     consport = model.open_folder(applications_copy(tmp_path / "corpus"))
     # since the consolidation of 28 October 2026 the folder's trellis files
     # read its own stage files, so the test writes a file of records whose
@@ -363,10 +329,6 @@ def test_prepare_refuses_a_file_outside_the_folder_a_missing_file_and_an_ambiguo
 def test_a_download_the_client_does_not_finish_leaves_no_copy_under_its_key(
     scratch_durables, monkeypatch
 ):
-    """The client stops after the first file of a job's model folder: the
-    download is refused with the client's sentence, no copy stands under
-    the job's name and nothing is left under bellman-matsya-output/; the
-    same download once the client finishes writes the copy."""
     folder = model.open_folder(scratch_durables)
     session = session_of(folder.root)
     stub_job({"id": "job-3", "state": "converged", "session": session.id, "revision": 4,
@@ -388,9 +350,6 @@ def test_a_download_the_client_does_not_finish_leaves_no_copy_under_its_key(
 def test_a_request_is_sent_again_or_submitted_only_where_that_cannot_start_work_twice(
     matsya_durables, monkeypatch
 ):
-    """A prepared record of another session is not submitted, and an
-    accepted turn or a job is not sent again: each is refused with a
-    ValueError before the client runs or a record is written."""
     folder = model.open_folder(matsya_durables)
     session = session_of(folder.root)
     prepared = matsya_work.prepare(folder, DURABLES, "recipe", session, 1)

@@ -182,12 +182,13 @@ def operation_rules(lines):
 WIDTH = 78
 
 
-# the characters of the heavy line, the hairline and the dashed line. A card
-# prints the heavy line under its title and at its foot, one hairline across
-# the card before the footer, the light line of the public page
-# docs/Bellman-Sym/API/stage/05-piece.md, and short hairlines under the row of
-# an entry of `Operations` and above the `out` row of `Signature`, which end
-# at the card's one end column.
+# the characters of the heavy line, the hairline and the hairline in dashes
+# of a sheet. A card prints the heavy line under its title and at its foot,
+# one light line across the card before the footer, as the public page
+# docs/Bellman-Sym/API/stage/05-piece.md calls it, and short light lines under
+# the row of an entry of `Operations` and above the `out` row of `Signature`,
+# which end at the card's one end column; its light line is the character of
+# the hairline.
 HEAVY, HAIRLINE, DASHED = "━", "─", "┄"
 
 
@@ -302,9 +303,9 @@ def _split_interval(line):
     """Whether ``line`` ends after an interval's separating comma, a comma
     counting only for the unmatched bracket that directly contains it."""
     stack = []
-    for place, character in enumerate(line):
+    for position, character in enumerate(line):
         if character in OPENING:
-            stack.append([character, place, 0])
+            stack.append([character, position, 0])
         elif character == "," and stack:
             stack[-1][2] += 1
         elif character in CLOSING and stack:
@@ -312,13 +313,13 @@ def _split_interval(line):
     return any(
         opening in "[("
         and commas == 1
-        and SET_OPERAND.search(line[:place])
+        and SET_OPERAND.search(line[:position])
         # a named domain, `(a_d : ℝ₊,`, breaks after an argument, as a tuple
         # does, and so does the domain of a kernel after an argument without
         # a declared set, `𝐺_ambiguity_ce:1≻ : (CE∼,`
-        and " : " not in line[place:]
-        and not KERNEL_DOMAIN.search(line[:place])
-        for opening, place, commas in stack
+        and " : " not in line[position:]
+        and not KERNEL_DOMAIN.search(line[:position])
+        for opening, position, commas in stack
     )
 
 
@@ -333,9 +334,9 @@ def split_sets(lines):
     block_lines = False
     authored = False
     for line in lines:
-        rule = SECTION_HAIRLINE.match(line)
-        if rule:
-            block_lines = rule.group("label").startswith("BLOCK LINES ")
+        section_opening = SECTION_HAIRLINE.match(line)
+        if section_opening:
+            block_lines = section_opening.group("label").startswith("BLOCK LINES ")
             authored = False
         if block_lines:
             keyed_source = re.match(r"^  \S+ {3,}\S", line)

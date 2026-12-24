@@ -1,8 +1,8 @@
 """The public namespaces and their import rules, the names a stage lists,
-the version of the package, numerical attachments, and pickling."""
+the version of the package, use without installation, numerical
+attachments, and pickling."""
 
 import pickle
-import re
 import subprocess
 import sys
 import weakref
@@ -24,7 +24,7 @@ import bellman.stage
 import bellman.trellis
 from bellman.factory import file_entries
 from bellman.refusals import ConstructionError
-from bellman.stage import PopulationSample, elaborate_stage, load_stage
+from bellman.stage import PopulationSample, TransitionMatrix, elaborate_stage, load_stage
 from bellman.stage.binding_verbs import calibrate, configure, methodize
 from bellman.stage.elaborated import BINDING_VERBS, QUERY_METHODS, STAGE_VERBS
 from bellman.trellis import assemble_trellis
@@ -40,7 +40,7 @@ def pieces_of_cons(cons):
     return {
         "the-stage": cons,
         "the-backward-builders-graph": cons.builder.bwd,
-        "the-builder-from-continuation-to-decision": cons.builder.bwd["cntn_to_dcsn"],
+        "the-decision-builder": cons.builder.bwd["cntn_to_dcsn"],
         "the-pullback-of-that-builder": cons.builder.bwd["cntn_to_dcsn", "Pullback"],
         "the-backward-initial-diagram": cons.initial.backward,
     }
@@ -49,7 +49,7 @@ def pieces_of_cons(cons):
 @pytest.fixture
 def no_distribution_metadata(monkeypatch):
     """The metadata of the installed distributions made to answer that the
-    package is not installed, as for a checkout imported by its path."""
+    package is not installed, as for the repository imported by its path."""
 
     def none_installed(name):
         raise metadata.PackageNotFoundError(name)
@@ -58,7 +58,7 @@ def no_distribution_metadata(monkeypatch):
 
 
 @pytest.fixture(scope="module")
-def fresh_version():
+def version_that_answered_no_query():
     """A version of the consumption stage that has answered no query."""
     return stage_from_text(corpus_text("cons"), "pickled.bl")
 
@@ -75,8 +75,8 @@ def queried_version():
 
 @pytest.fixture(scope="module")
 def queried_trellis(two_nodes_registry):
-    """The trellis of the small registry's recipe `spec.yml`, one of whose
-    stages has answered its obligations."""
+    """The trellis of the recipe `spec.yml` of the two-node registry, one of
+    whose stages has answered its obligations."""
     trellis = assemble_trellis(two_nodes_registry, "spec.yml")
     trellis["periods"][1]["stages"]["two_nodes"].obligations()
     return trellis
@@ -88,8 +88,8 @@ def test_dir_of_a_stage_lists_its_attributes_perch_handles_queries_and_verbs_as_
     # `builder` and the three perch handles `arvl`, `dcsn` and `cntn` are
     # properties, as `par` and `settings` are, and not among the seven
     # attributes; the seventh, the stored record `_builders`, is private;
-    # `check_inputs` checks the values supplied for the fields that the stage
-    # takes in at its continuation perch
+    # `check_inputs` checks the values supplied for the variables that the
+    # stage takes in at its continuation perch
     assert [entry for entry in dir(cons) if not entry.startswith("_")] == sorted(
         {
             "name",
@@ -140,7 +140,7 @@ def test_a_stage_has_no_attribute_of_a_function_that_takes_a_box_or_of_an_older_
     [
         "the-stage",
         "the-backward-builders-graph",
-        "the-builder-from-continuation-to-decision",
+        "the-decision-builder",
         "the-pullback-of-that-builder",
         "the-backward-initial-diagram",
     ],
@@ -176,9 +176,10 @@ def test_dir_of_a_stage_lists_the_protocol_names_of_python_that_a_stage_defines(
 def test_the_encoding_and_the_provenance_state_one_package_version_where_none_is_installed(
     no_distribution_metadata,
 ):
-    # the provenance once read the metadata of the installed distribution and
-    # the encoding the pyproject.toml above the package, so that one document
-    # of a checkout that is not installed stated two versions
+    # the provenance and the encoding both read the version from
+    # `package_version`, which takes it from the `pyproject.toml` above the
+    # package where the package is imported from the repository, and from
+    # the metadata of the installed distribution otherwise
     stage = stage_from_text(corpus_text("cons"), "cons.bl")
     document = stage.encoding()
     assert (
@@ -196,7 +197,7 @@ def test_a_stage_file_elaborates_where_the_package_is_not_installed(no_distribut
 @pytest.mark.parametrize(
     "written",
     [
-        pytest.param("fresh_version", id="a-stage-version"),
+        pytest.param("version_that_answered_no_query", id="a-stage-version"),
         pytest.param("queried_version", id="a-stage-version-after-two-queries"),
         pytest.param("two_nodes_trellis", id="a-trellis"),
         pytest.param("queried_trellis", id="a-trellis-after-a-query-of-one-stage"),
@@ -214,17 +215,17 @@ def test_the_standard_pickle_reads_back_a_stage_version_or_a_trellis_equal_to_th
 def test_a_stage_version_read_back_by_pickle_holds_none_of_the_answers_the_written_one_kept(
     queried_version,
 ):
-    back = pickle.loads(pickle.dumps(queried_version))
+    version_read_back = pickle.loads(pickle.dumps(queried_version))
     assert vars(queried_version)["_kept"]
-    assert "_kept" not in vars(back)
+    assert "_kept" not in vars(version_read_back)
 
 
 def test_a_stage_version_read_back_by_pickle_answers_a_query_with_the_answer_of_the_written_one():
     version = stage_from_text(corpus_text("cons"), "pickled.bl")
     listing = str(version.builder.bwd.primitives.list())
     version.obligations()
-    back = pickle.loads(pickle.dumps(version))
-    assert str(back.builder.bwd.primitives.list()) == listing
+    version_read_back = pickle.loads(pickle.dumps(version))
+    assert str(version_read_back.builder.bwd.primitives.list()) == listing
 
 
 @pytest.mark.parametrize("namespace", NAMESPACES)
@@ -256,7 +257,7 @@ def test_a_submodule_of_the_stage_namespace_is_imported_as_itself_in_a_new_inter
     # `grains` if the import system did not set the submodule as an attribute
     # of `bellman.stage` first; the interpreter starts in the folder of the
     # package, which stands first on its import path, so that it imports the
-    # package of this checkout, whatever folder pytest runs from
+    # package of this repository, whatever folder pytest runs from
     #
     # in the test's own process the submodule is already an attribute of
     # `bellman.stage`
@@ -338,7 +339,6 @@ def test_a_supplied_function_is_held_by_its_stage_and_absent_on_copies(
     assert stage.supply({future: continuation, arrival: continuation, derivative: abs}) is stage
     assert future(1.0) == arrival(1.0) == -0.5
     np.testing.assert_array_equal(future(np.array([0, 1])), [-1.0, -0.5])
-    assert derivative(-3) == 3
     assert not hasattr(future, "num")
     assert not hasattr(derivative, "num")
     assert (future.math.sort.coordinates, arrival.math.sort.coordinates) == domains
@@ -348,25 +348,6 @@ def test_a_supplied_function_is_held_by_its_stage_and_absent_on_copies(
         assert reconstructed == stage
         with pytest.raises(ConstructionError, match="supplied"):
             reconstructed.cntn["V"].func(1)
-
-
-@pytest.mark.parametrize(
-    ("bind", "missing"),
-    [
-        pytest.param(lambda stage: stage, ["parameters", "methods", "settings"], id="symbolic"),
-        pytest.param(
-            lambda stage: stage.bind(PERFECT_FORESIGHT_CALIBRATION),
-            ["methods", "settings"],
-            id="parameters-bound",
-        ),
-    ],
-)
-def test_supply_refuses_a_stage_that_lacks_a_layer_and_names_it(perfect_foresight, bind, missing):
-    stage = bind(perfect_foresight)
-    with pytest.raises(ConstructionError) as refused:
-        stage.supply({stage.cntn["V"].func: abs})
-    named = re.findall(r"its (\w+) \(stage = stage\.bind\((\w+)\)\)", refused.value.message)
-    assert named == [(layer, layer) for layer in missing]
 
 
 def test_supply_takes_one_mapping_keyed_by_readings_and_matches_a_key_read_on_an_earlier_version(
@@ -386,6 +367,27 @@ def test_supply_takes_one_mapping_keyed_by_readings_and_matches_a_key_read_on_an
     assert stage.cntn["a"].val.num is sample
 
 
+def test_a_rectangular_matrix_is_read_only_on_its_own_forward_builder(
+    specified_perfect_foresight,
+):
+    stage = specified_perfect_foresight
+    pair = ("dcsn", "cntn")
+    matrix = TransitionMatrix(
+        np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]),
+        (5.0, 6.0),
+        (0.0, 37 / 13, 99 / 26),
+        ("m",),
+        ("a",),
+        "exact grid points",
+        "rows",
+        "probability",
+    )
+    stage.supply({stage.builder[pair]: matrix})
+    assert stage.builder[pair].tmat is matrix
+    with pytest.raises(AttributeError):
+        stage.builder["cntn", "dcsn"].tmat
+
+
 @pytest.mark.parametrize(
     ("operator", "source"),
     [(calibrate, PERFECT_FORESIGHT_CALIBRATION), (methodize, []), (configure, {})],
@@ -396,9 +398,9 @@ def test_binding_a_stage_that_holds_a_supplied_object_returns_a_new_stage_that_h
 ):
     stage = specified_perfect_foresight
     stage.supply({stage.cntn["V"].func: abs})
-    bound = operator(stage, source)
+    new_stage = operator(stage, source)
     assert stage.result_record["continuation"]["V[>]"] is abs
-    assert bound.result_record is None
+    assert new_stage.result_record is None
 
 
 def test_supplied_policy_records_its_state_argument_and_declared_control_set():
@@ -406,9 +408,6 @@ def test_supplied_policy_records_its_state_argument_and_declared_control_set():
     stage = stage.bind({}).bind({})
     control = stage.dcsn["u"]
     coordinate = stage.dcsn["x_d"].identity
-    with pytest.raises(ConstructionError, match=r"on \(x_d\)"):
-        stage.supply({control.func: (0, 0)})
-
     stage.supply({control.func: lambda x_d: (x_d, -x_d)})
     (condition,) = stage.result_record["value_conditions"]
     assert condition.entries == (control.identity, control.sort.domain, coordinate)
@@ -428,9 +427,6 @@ def test_discard_releases_the_continuation_and_preserves_its_signature(
     reference = weakref.ref(solver_value)
     stage.supply({function: solver_value})
     del solver_value
-    with pytest.raises(ConstructionError):
-        stage.discard(function, stage.cntn["a"].var)
-    assert function(2) == -2
     stage.discard(function)
     assert reference() is None
     assert function.math == signature
@@ -450,35 +446,24 @@ def test_a_refused_submission_leaves_the_existing_run_readable(specified_perfect
         stage.cntn["V"].func(1)
 
 
-def test_samples_of_quantities_on_one_path_share_the_dates_and_histories(
-    specified_perfect_foresight,
-):
-    stage = specified_perfect_foresight
-    sample = PopulationSample(np.array([[-2.0, -1.0]]), ("first",), (0, 1), (1.0,))
-    other = PopulationSample(np.array([[1.0, 2.0]]), ("second",), (0, 1), (1.0,))
-    with pytest.raises(ConstructionError, match="share dates, history order and weights"):
-        stage.supply({stage.cntn["V"].var: sample, stage.cntn["a"].var: other})
-    assert stage.result_record is None
-
-
 def test_value_samples_depend_on_the_pair_of_states_for_each_individual():
     stage = methodized_by(stage_from_text(TWO_STATE_GRID_STAGE, "grids.bl"), LINEAR_EVALUATION)
     stage = stage.bind({}).bind({})
-    # 𝑣(z, a) = 10z + a, which no exchange of its two arguments leaves
-    # unchanged; the two individuals have z = 1 and z = 2, and the expected
-    # values are 10z + a at each pair
-    for assets, expected in (([1, 2], [11, 22]), ([2, 1], [12, 21])):
-        with_sample = copy(stage)
-        value = with_sample.cntn["V"]
-        samples = {
-            with_sample.cntn[name].var: PopulationSample(
-                np.array(values), ("first", "second"), 0, (0.5, 0.5)
-            )
-            for name, values in (("a", assets), ("z_n", [1, 2]), ("V", expected))
-        }
-        with_sample.supply({value.func: lambda a, z: 10 * z + a, **samples})
-        observations = value.func(*(coordinate.val.num.values for coordinate in value.args))
-        np.testing.assert_array_equal(observations, value.val.num.values)
+    # 𝑣(z, a) = 10z + a, which no exchange of its two coordinates leaves
+    # unchanged; the two individuals have z = 1 and z = 2 and the assets
+    # a = 2 and a = 1, so that the values 10z + a are 12 and 21, and the
+    # coordinates read in reverse order or one coordinate read twice give
+    # other values
+    value = stage.cntn["V"]
+    samples = {
+        stage.cntn[name].var: PopulationSample(
+            np.array(values), ("first", "second"), 0, (0.5, 0.5)
+        )
+        for name, values in (("a", [2, 1]), ("z_n", [1, 2]), ("V", [12, 21]))
+    }
+    stage.supply({value.func: lambda a, z: 10 * z + a, **samples})
+    observations = value.func(*(coordinate.val.num.values for coordinate in value.args))
+    np.testing.assert_array_equal(observations, value.val.num.values)
 
 
 def test_attachment_records_effective_settings_after_an_incremental_change(

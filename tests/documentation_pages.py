@@ -66,9 +66,8 @@ def links(text):
 
 
 def link_target_path(page, target):
-    """The path under docs/ a relative link of a page reaches, its anchor
-    apart; None for a link that leaves the site, an anchor on the same page,
-    or a link outside docs/."""
+    """The path under docs/ that a relative link of a page reaches, without its
+    anchor; None for a link to another site, to its own page or out of docs."""
     if re.match(r"[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
         return None
     path = target.split("#")[0].replace("%20", " ")
@@ -89,12 +88,12 @@ def reference_entries(text):
     as (its anchor, its word with the `!`, its parts by label, each part's
     text from its label to the next label, and the rows of its argument
     table)."""
-    held = generated_part(text) if MARKERS[0] in text else text
-    found = list(ENTRY_HEADING.finditer(held))
+    entries_text = generated_part(text) if MARKERS[0] in text else text
+    found = list(ENTRY_HEADING.finditer(entries_text))
     entries = []
     for number, match in enumerate(found):
-        end = found[number + 1].start() if number + 1 < len(found) else len(held)
-        body = held[match.end() : end]
+        end = found[number + 1].start() if number + 1 < len(found) else len(entries_text)
+        body = entries_text[match.end() : end]
         body = re.split(r"^## ", body, flags=re.MULTILINE)[0]
         labels = list(PART_LABEL.finditer(body))
         parts = {
@@ -103,7 +102,7 @@ def reference_entries(text):
             ].strip()
             for index, label in enumerate(labels)
         }
-        # the rows of the argument table, its head apart
+        # the rows of the argument table, without its head row
         arguments = [
             cells for cells in map(table_cells, parts.get("Arguments", "").splitlines()) if cells
         ][1:]

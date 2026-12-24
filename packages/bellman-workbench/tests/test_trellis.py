@@ -62,7 +62,7 @@ from pathlib import Path
 import ipyvuetify as v
 import pytest
 import solara
-from workbench_support import COMPOSITION_STAGE, composition_folder
+from workbench_support import COMPOSITION_STAGE, composition_folder, with_periods
 from workbench_support import (
     ADJUSTER_CONS_DETAILS,
     CONTRIBUTION_JOIN_ROWS,
@@ -131,6 +131,33 @@ from bellman_workbench import app, creation, model, recipe, trellis
 
 pytestmark = pytest.mark.usefixtures("own_cache_folder")
 
+
+def _shown_once(path, restriction, cache) -> tuple:
+    """The folder at `path` and its trellis under the text `restriction`,
+    read with the empty folder `cache` as the user's cache folder."""
+    folder = model.open_folder(path)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("XDG_CACHE_HOME", str(cache))
+        outcome = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction(restriction))
+    if outcome.shown is None:
+        raise ValueError(f"the trellis of {path} is refused: {outcome.refusal}")
+    return folder, outcome.shown
+
+
+@pytest.fixture(scope="module")
+def pension_shown(pension_folder, tmp_path_factory) -> tuple:
+    """The folder `pension_folder` and its whole trellis of fifteen periods
+    read under its recipe: one reading for the tests that write neither."""
+    return _shown_once(pension_folder, "", tmp_path_factory.mktemp("pension-cache"))
+
+
+@pytest.fixture(scope="module")
+def durables_shown(durables_folder, tmp_path_factory) -> tuple:
+    """The folder `durables_folder` and its trellis read under `periods 0–2`:
+    one reading for the tests that write neither."""
+    return _shown_once(durables_folder, "periods 0–2", tmp_path_factory.mktemp("durables-cache"))
+
+
 LESSON = recipe.Source("recipe", PORT_CONS_RECIPE)
 # the trellis of records a folder of records opens on (`records_folder`)
 RECORDS = recipe.Source("trellis", PORT_CONS_RECORDS)
@@ -148,11 +175,6 @@ RECIPE = recipe.Source("recipe", RECIPE_FILE)
 
 
 def test_parse_restriction_reads_the_two_clauses_and_refuses_in_one_sentence():
-    """`periods 0–2`, `stages cons, port` and both, in either order and with a
-    hyphen or an en dash, are read; an empty text is the whole trellis; a
-    clause that is neither, a range that runs down, a word in place of a
-    number and a clause written twice are refused, each in one sentence that
-    says what to write."""
     parse = trellis.parse_restriction
     assert parse("") is None and parse("   ") is None
     assert parse("periods 0–2") == trellis.Restriction((0, 1, 2), None, "periods 0–2")
@@ -177,10 +199,6 @@ def test_parse_restriction_reads_the_two_clauses_and_refuses_in_one_sentence():
 
 
 def test_parse_restriction_reads_a_space_before_a_comma_and_a_comma_after_the_last_key():
-    """A space before the comma that joins the clauses, `periods 0-1 , stages
-    cons`, and a comma after the last stage key, `stages cons,`, are read as
-    written without them; `stages ,`, which names no key, is refused
-    (the ledger's line 114)."""
     parse = trellis.parse_restriction
     assert parse("periods 0-1 , stages cons") == trellis.Restriction(
         (0, 1), ("cons",), "periods 0–1, stages cons"
@@ -194,15 +212,6 @@ def test_parse_restriction_reads_a_space_before_a_comma_and_a_comma_after_the_la
 
 
 def test_k_the_restriction_s_menu_lists_the_ranges_the_trellis_admits_and_its_keys():
-    """The menu of the restriction (unit K, K-D17; design pass 2 §3), for a
-    trellis of 51 periods whose terminal period lists `tenure`,
-    `keeper_cons`, `adjuster_cons` and `bequest` and whose other periods the
-    first three: under `periods 0–2` the four ranges, `0–2` chosen, and `all
-    51`, then the four keys ticked, `bequest` last; a range keeps the stage
-    clause and a check the period clause, every key ticked writing none; the
-    one key ticked cannot be unticked. A trellis of six periods lists `0–2`
-    and `0–5`; with no trellis read the menu is `all` alone. Every text the
-    menu writes is read back by `parse_restriction` as itself."""
     first = {"tenure": {}, "keeper_cons": {}, "adjuster_cons": {}}
     syntactic = {"periods": [{"stages": {**first, "bequest": {}}}] + [{"stages": first}] * 50}
     keys = ["tenure", "keeper_cons", "adjuster_cons", "bequest"]
@@ -236,6 +245,8 @@ def test_k_the_restriction_s_menu_lists_the_ranges_the_trellis_admits_and_its_ke
         Choice("adjuster_cons", "periods 0–5, stages tenure, adjuster_cons, bequest", False),
         Choice("bequest", "periods 0–5, stages tenure", True),
     ]
+    # a check that ticks every key writes the empty restriction, and the one
+    # key ticked has no text, since it cannot be unticked
     _, checks = trellis.restriction_menu(parse("stages tenure, keeper_cons, bequest"), syntactic)
     assert checks[2] == Choice("adjuster_cons", "", False)
     _, checks = trellis.restriction_menu(parse("periods 3, stages bequest"), syntactic)
@@ -261,17 +272,11 @@ def test_k_the_restriction_s_menu_lists_the_ranges_the_trellis_admits_and_its_ke
                 assert parse(choice.text).text == choice.text, choice
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "the package raises a calibration value outside its declared set as a plain "
-        "ValueError, so the Workbench records the refusal of β = 1.5 as an internal failure "
-        "whose message begins 'ValueError: '"
-    ),
-)
-def test_bind_trellis_reports_the_verbs_applied_skipped_and_refused(pension_folder, tmp_path):
-    """The pension waits for calibration, the registry binds all three
-    layers, and a refused terminal calibration leaves every stage declared."""
+def test_bind_trellis_waits_for_an_unfilled_calibration_slot_and_every_stage_stays_declared(
+    pension_folder,
+):
+    # each calibration list of the pension model's recipe holds the slot
+    # $fill alone, and this load fills no slot
     syntactic = load_recipe(pension_folder / "declaration", "spec.yml")
     pension = trellis.bind_trellis(elaborate_trellis(syntactic), syntactic)
     assert (pension.bound, pension.skipped, pension.failed) == (
@@ -283,13 +288,31 @@ def test_bind_trellis_reports_the_verbs_applied_skipped_and_refused(pension_fold
     assert {tuple(levels_of(p.stage)) for p in factory_trellis.positions(pension.trellis)} == {
         ("declared",)
     }
-    registry = lifecycle_registry(tmp_path / "lifecycle") / "declaration"
-    syntactic = load_recipe(registry, "spec.yml")
+
+
+def test_bind_trellis_takes_the_three_layering_steps_on_the_lifecycle_registry(
+    lifecycle_folder,
+):
+    syntactic = load_recipe(lifecycle_folder / "declaration", "spec.yml")
     assert trellis.bind_trellis(elaborate_trellis(syntactic), syntactic).bound == (
         "calibrate",
         "methodize",
         "configure",
     )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "the package raises a calibration value outside its declared set as a plain "
+        "ValueError, so the Workbench records the refusal of β = 1.5 as an internal failure "
+        "whose message begins 'ValueError: '"
+    ),
+)
+def test_a_terminal_calibration_outside_its_set_is_reported_as_a_refusal_and_binds_nothing(
+    scratch_lifecycle,
+):
+    registry = scratch_lifecycle / "declaration"
     (registry / "calibration/terminal.yml").write_text(
         TERMINAL_CALIBRATION.replace("0.9", "1.5"), encoding="utf-8"
     )
@@ -312,14 +335,6 @@ def test_bind_trellis_reports_the_verbs_applied_skipped_and_refused(pension_fold
 
 
 def test_show_trellis_reads_elaborates_binds_and_draws_port_cons(consport_folder):
-    """The trellis of lesson 05: bound by the three verbs, two graphs, the
-    eighteen occurrences opened period by period, the last period first, in
-    each period's forward order, the files it reads among them the stage
-    files outside the folder; restricted to `periods 0–1, stages cons`, the
-    two consumption occurrences; a period it does not hold is the package's
-    sentence, the view drawn under the restriction the package accepted last
-    for the source, the whole trellis after the first reading and `periods
-    0–1, stages cons` after the second."""
     folder = model.open_folder(consport_folder)
     outcome = trellis.show_trellis(folder, LESSON)
     shown = outcome.shown
@@ -343,15 +358,12 @@ def test_show_trellis_reads_elaborates_binds_and_draws_port_cons(consport_folder
         "backward initial diagram",
         "forward initial diagram",
     ]
-    # the initial diagram opens the perch layers of those occurrences as well (design pass 14 §7)
-    # by listing the perch layers alone: the page opens each layer that
-    # holds a layer it lists
-    initial = shown.layers["backward initial diagram"]
-    assert list(dict.fromkeys(layer.rsplit("/", 1)[0] for layer in initial)) == shown.layers[
-        "backward"
-    ]
-    assert {layer.split("/")[2] for layer in initial if layer.count("/") == 2} <= {"arvl", "dcsn", "cntn"}
-    assert any(layer.count("/") == 2 for layer in initial)
+    # an initial diagram opens the periods alone, each stage occurrence closed, as its card,
+    # until a click opens it with its perch layers
+    for direction in ("backward", "forward"):
+        assert shown.layers[f"{direction} initial diagram"] == [
+            f"periods[{h}]" for h in range(5, -1, -1)
+        ]
     assert shown.counts == {"periods": 6, "occurrences": 18, "shown": 18} and shown.changed == []
     read = {recipe.relative(folder, path) for path in shown.files}
     # the demonstration's consumption stage file since decision SD-39
@@ -379,15 +391,17 @@ def test_show_trellis_reads_elaborates_binds_and_draws_port_cons(consport_folder
         assert refused.files == refused.shown.files == held.files
 
 
+def test_an_initial_diagram_of_a_trellis_of_more_than_six_periods_opens_periods_0_to_2_alone():
+    nodes = [{"namespace": f"periods[{h}]/cons/arvl"} for h in range(6, -1, -1)]
+    collection = {"graphs": [{"id": "forward initial diagram", "nodes": nodes}]}
+    assert trellis._opened_layers(collection, "forward initial diagram", 7) == [
+        "periods[2]",
+        "periods[1]",
+        "periods[0]",
+    ]
+
+
 def test_saving_a_stage_file_and_a_calibration_reads_the_trellis_again_once(scratch_consport):
-    """The shared consumption file changed on disk: the files' digests differ,
-    and the next reading, with the trellis shown as its `previous`,
-    constructs the six consumption occurrences again and keeps the twelve
-    others, as the trellis shown before holds them; the calibration's
-    discount factor changed: the calibration file is a source of the three
-    stages, whose records all change, so that every occurrence is bound
-    again, the six discount occurrences at the new value (specification
-    §3.1; unit L, Task 20)."""
     folder = model.open_folder(scratch_consport)
     first = trellis.show_trellis(folder, LESSON).shown
     # the demonstration's consumption stage file since decision SD-39
@@ -401,6 +415,8 @@ def test_saving_a_stage_file_and_a_calibration_reads_the_trellis_again_once(scra
     second = trellis.show_trellis(folder, LESSON, previous=first).shown
     assert sorted(second.changed) == [(h, "cons") for h in range(6)]
     assert second.alone == ("cons",)
+    # the calibration file is a source of the three stages, so a change of it
+    # binds every stage occurrence again
     calibration = scratch_consport / "declaration/calibration/portfolio.yml"
     calibration.write_text(
         calibration.read_text(encoding="utf-8").replace("β: 0.96", "β: 0.95"), encoding="utf-8"
@@ -415,12 +431,6 @@ def test_saving_a_stage_file_and_a_calibration_reads_the_trellis_again_once(scra
 def test_show_trellis_answers_the_refusal_of_a_trellis_file_that_names_its_stages_by_key(
     cagetti_folder,
 ):
-    """The Cagetti–De Nardi trellis file names its stages by key and the
-    folder holds no recipe: the reading is refused under
-    `trellis-file-shape` with the file and the address, its sentence the
-    package's message and, on a line of its own, the words it says to
-    write, no trellis, nothing raised; the address opens the file at line
-    12."""
     folder = model.open_folder(cagetti_folder)
     outcome = trellis.show_trellis(folder, recipe.Source("trellis", "declaration/trellis.yml"))
     assert outcome.shown is None
@@ -439,9 +449,6 @@ def test_show_trellis_answers_the_refusal_of_a_trellis_file_that_names_its_stage
 def test_address_place_moves_an_address_of_the_trellis_to_the_line_of_the_file_that_writes_it(
     pension_folder,
 ):
-    """A connector of the terminal period stands in the trellis file at line
-    20, one of a period the template repeats in `period.yml` at line 11, and a
-    recipe's entry at its own line; an address no file writes has no place."""
     folder = model.open_folder(pension_folder)
     trellis_file = folder.root / "declaration/trellis.yml"
     assert trellis.address_place(folder, trellis_file, "periods[0].connectors[0]") == (
@@ -467,11 +474,6 @@ def test_address_place_moves_an_address_of_the_trellis_to_the_line_of_the_file_t
 def test_address_place_answers_no_place_in_a_trellis_file_of_a_shape_the_factory_refuses(
     tmp_path,
 ):
-    """A trellis file whose `periods` is a number, and one whose
-    `inter_connectors` is a number, shapes the factory refuses, on which
-    `written_at` raises a TypeError: `address_place` answers no place and
-    raises nothing, as the recipe under the tree reads such a file (the
-    ledger's line 283)."""
     folder = model.open_folder(tmp_path)
     trellis_file = tmp_path / "trellis.yml"
     for text, address in (
@@ -488,9 +490,6 @@ def test_address_place_answers_no_place_in_a_trellis_file_of_a_shape_the_factory
 def test_an_addition_that_types_a_builder_the_stage_lacks_is_refused_at_methodization(
     scratch_lifecycle,
 ):
-    """A missing builder in the discount stage's methods file is refused
-    at methodization. The diagnostic names the entry, file, line and each
-    affected occurrence. The calibrated trellis remains available."""
     methods = scratch_lifecycle / "declaration/stages/disc/methods.bl"
     methods.write_text(
         methods.read_text(encoding="utf-8").replace(
@@ -513,15 +512,6 @@ def test_an_addition_that_types_a_builder_the_stage_lacks_is_refused_at_methodiz
 def test_a_reading_with_the_trellis_shown_before_answers_what_a_reading_without_it_answers(
     tmp_path,
 ):
-    """The lifecycle registry read once, then read again with that reading
-    as `previous` and without it. After the discount stage's addition types
-    a builder the stage lacks, both readings retain the calibrated trellis
-    and report the same refusal of methodization. After a terminal
-    discount factor of 1.5,
-    which `calibrate_trellis` refuses, and after the recipe's calibration
-    sources are removed, which skips `calibrate`, they answer the same view
-    and the same verbs bound, skipped and refused, so that no binding of the
-    first reading outlives its source (decision B-D3)."""
     registry = lifecycle_registry(tmp_path / "lifecycle")
     folder = model.open_folder(registry)
     first = trellis.show_trellis(folder, RECIPE).shown
@@ -564,12 +554,6 @@ def test_a_reading_with_the_trellis_shown_before_answers_what_a_reading_without_
 def test_files_of_refusal_are_the_source_the_trellis_file_the_refusals_file_and_the_held_files(
     refused_pension,
 ):
-    """The files whose change reads a refused trellis again: the pension copy
-    whose terminal connector has an invalid keyed shape is refused at
-    `declaration/trellis.yml`, and the files are the recipe and that file,
-    once each; with the trellis of the same recipe held from before, they
-    are every file that trellis read; a trellis of another source adds none
-    (specification §3.1)."""
     file = refused_pension / "declaration/trellis.yml"
     source = file.read_text(encoding="utf-8")
     file.write_text(source.replace("y_f_wk: y_f_X", "fields: y_f_X", 1), encoding="utf-8")
@@ -595,18 +579,6 @@ def test_files_of_refusal_are_the_source_the_trellis_file_the_refusals_file_and_
 
 
 def test_describe_node_reads_the_occurrences_own_stage_view_and_the_trellis_ports(consport_folder):
-    """In the trellis of lesson 05 (specification §2.4 and §3.1): a box of
-    `periods[1]/cons` is the piece of that occurrence's own stage view, its
-    input carrying the join `a` and the rule that paired it; the
-    occurrence's layer holds its stage's name and bindings; the layer of
-    `periods[1]` lists its occurrences in their forward order; an
-    occurrence's own `Outputs` lists its ports; a boundary node of the
-    trellis, at which the terminal value enters the backward graph or the
-    first stage's value leaves it, lists its attributes and its one port as
-    the trellis's `Inputs` or `Outputs` listed them (design pass 10 §6;
-    unit N, Task 6), and the root `Inputs` is no longer a node of the view;
-    a block's header stands at line 12 of the occurrence's stage file, the
-    folder's own; a node the view does not hold is refused."""
     folder = model.open_folder(consport_folder)
     shown = trellis.show_trellis(folder, LESSON).shown
     views = {}
@@ -653,54 +625,31 @@ def test_describe_node_reads_the_occurrences_own_stage_view_and_the_trellis_port
         trellis.describe_node(shown, "backward", "no such node", views)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "undecided: the pension trellis's backward graph is drawn since its stage files carry "
-        "values alone, so no model of these tests has the refused backward graph this test "
-        "reads; whether the test takes another model or is deleted is not decided"
-    ),
-)
-def test_refusal_links_go_to_each_unpaired_wires_header_and_to_the_connector(pension_folder):
-    """The pension trellis's refusing backward node (specification §3.1: it
-    links to the marginal value's header declaration and to the connector):
-    sixty joins; the first links twice to line 22 of
-    `declaration/stages/retire_choice/retire_choice.bl`, where the header
-    lists its two wires, and to line 27 of `declaration/trellis.yml`, the
-    one inter-period mapping; a join into the terminal stage links to
-    line 17, its period's connector; the node's rows are the package's."""
-    folder = model.open_folder(pension_folder)
+def test_a_refused_backward_graph_links_to_each_unpaired_wires_header_and_to_the_connector(
+    lifecycle_with_a_refused_backward_graph,
+):
+    folder = model.open_folder(lifecycle_with_a_refused_backward_graph)
     shown = trellis.show_trellis(folder, RECIPE).shown
     links = trellis.refusal_links(folder, shown)
-    assert len(links) == 60
-    first = links[0]
-    assert (first.label, first.source, first.target) == (
-        "inter_connectors[13] y_f_wk → y_f_w",
-        "periods[14]/retire_choice",
-        "periods[13]/worker_saving",
-    )
-    assert [(link.path, link.line) for link in first.links] == [
-        ("declaration/stages/retire_choice/retire_choice.bl", 22),
-        ("declaration/stages/retire_choice/retire_choice.bl", 22),
-        ("declaration/trellis.yml", 27),
+    # one join for each pair of adjacent periods of the three, each into the
+    # portfolio stage, which writes no value at arrival
+    assert [(join.label, join.source, join.target) for join in links] == [
+        ("inter_connectors[1] a → k", "periods[2]/disc", "periods[1]/port"),
+        ("inter_connectors[0] a → k", "periods[1]/disc", "periods[0]/port"),
     ]
-    terminal = next(join for join in links if join.target == "periods[0]/terminal")
-    assert terminal.links[-1] == trellis.Link(
-        "trellis.yml periods[0].connectors[0]", "declaration/trellis.yml", 17
-    )
+    # line 15 of disc.bl is the header of cntn_to_dcsn, which declares V[>],
+    # and line 8 of trellis.yml writes the one inter-period mapping
+    header = trellis.Link("disc.bl 15 V[>]", "declaration/stages/disc/disc.bl", 15)
+    assert [join.links for join in links] == [
+        (header, trellis.Link("trellis.yml inter_connectors[1]", "declaration/trellis.yml", 8)),
+        (header, trellis.Link("trellis.yml inter_connectors[0]", "declaration/trellis.yml", 8)),
+    ]
     subject = trellis.describe_node(shown, "backward", "backward:refused", {})
     assert subject.kind == "refusal" and list(subject.rows)[:2] == ["refusal", "join 1"]
 
 
-def test_a_periods_occurrences_follow_the_views_order_in_both_graphs(pension_folder):
-    """The pension trellis (specification §3.1): in its forward graph the
-    occurrences of `periods[3]` are listed in the order the view's layers
-    list them, the forward order the exporter computes from the joins, which
-    is not the order the trellis file writes; its backward graph, drawn
-    since the stage files carry values alone, lists them in the same
-    order."""
-    folder = model.open_folder(pension_folder)
-    shown = trellis.show_trellis(folder, RECIPE).shown
+def test_a_periods_occurrences_follow_the_views_order_in_both_graphs(pension_shown):
+    _, shown = pension_shown
     layers = graph_named(shown.collection, "forward")["groupNodeAttributes"]
     viewed = [key for key in layers if key.startswith("periods[3]/") and key.count("/") == 1]
     written = [f"periods[3]/{key}" for key in shown.trellis["periods"][3]["stages"]]
@@ -713,11 +662,6 @@ def test_a_periods_occurrences_follow_the_views_order_in_both_graphs(pension_fol
 
 
 def test_a_period_of_a_restricted_view_lists_the_occurrences_the_view_holds(consport_folder):
-    """The trellis of lesson 05 restricted to `periods 0–1, stages cons`
-    (specification §3.1): the layer of `periods[1]` lists `periods[1]/cons`
-    alone, and a layer the view does not hold, the period `periods[3]` or
-    the occurrence `periods[1]/port`, is refused with a KeyError naming the
-    node."""
     folder = model.open_folder(consport_folder)
     restricted = trellis.show_trellis(
         folder, LESSON, trellis.parse_restriction("periods 0–1, stages cons")
@@ -736,18 +680,8 @@ def rows_text(rows) -> list:
     return [(label, [trellis.line_text(line) for line in lines]) for label, lines in rows]
 
 
-def test_occurrence_rows_of_adjuster_cons_are_the_package_s_records(durables_folder):
-    """Details of the durables model's stage occurrence
-    periods[1]/adjuster_cons in the forward graph of `declaration/spec.yml`
-    under `periods 0–2` (design pass §2, "A stage occurrence"; unit K, Task
-    3), by direct call: the head and the rows of the fixture, the page's;
-    `file` a link to the stage file's first line, `periods` and `also` each
-    one link to its recipe's trellis at the occurrence. While a refusal of
-    the trellis's reading names the stage file, the row `refused` follows
-    `file`, a link to the refused line; a refusal of another file adds no
-    row."""
-    folder = model.open_folder(durables_folder)
-    shown = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction("periods 0–2")).shown
+def test_occurrence_rows_of_adjuster_cons_are_the_package_s_records(durables_shown):
+    folder, shown = durables_shown
     sources = recipe.model_sources(folder)
     position = (1, "adjuster_cons")
     found = trellis.occurrence_rows(folder, shown, "forward", position, sources)
@@ -779,12 +713,6 @@ def test_occurrence_rows_of_adjuster_cons_are_the_package_s_records(durables_fol
 
 
 def test_use_rows_print_one_range_per_recipe_and_a_recipe_with_gaps_as_runs():
-    """The rows `periods` and `also` (design pass §2; unit K, Task 3): one
-    range per recipe, the tab's under `periods`, a recipe with gaps as its
-    runs, `0–4, 7–50`, every other recipe under `also` after its path, each
-    link at the occurrence given where the recipe holds it and at its first
-    position otherwise; a recipe that holds none has no line, and without
-    the tab's recipe among the holders the row `periods` is left out."""
     own = recipe.Source("recipe", "declaration/spec.yml")
     short = recipe.Source("recipe", "declaration/spec.short.yml")
     empty = recipe.Source("recipe", "declaration/spec.empty.yml")
@@ -812,24 +740,9 @@ def test_use_rows_print_one_range_per_recipe_and_a_recipe_with_gaps_as_runs():
     ),
 )
 def test_join_rows_of_a_wire_between_periods_and_within_one_are_the_package_s_joins(
-    durables_folder, tmp_path
+    durables_shown, tmp_path
 ):
-    """Details of a selected join wire (design pass §2, "A join wire"; unit
-    K, Task 4), by direct call. On the durables model under `periods 0–2`,
-    the wire from periods[1]/adjuster_cons to periods[0]/tenure prints the
-    fixture: the entry that writes it, a link to its line; the adjacent
-    pairs it reaches; the two measures; the table of the three joins the
-    package answers for that writer, not the six entries of the reading
-    port's text, each arrival field counting its second source, which `also`
-    names (J-D42). The wire within periods[0] from adjuster_cons to bequest
-    prints its connector, the one period it reaches and the same form. On
-    lesson 05, the wire within a period from port to cons, of one source,
-    prints the join and the two sets its fields are declared in, with no
-    count of sources, and the six periods; the wire from
-    periods[3]/disc to periods[2]/port reaches every adjacent pair, and,
-    where the file writes one mapping for each pair, its own pair alone."""
-    folder = model.open_folder(durables_folder)
-    shown = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction("periods 0–2")).shown
+    folder, shown = durables_shown
     wires = {(wire["from"], wire["to"]): wire for wire in trellis.join_wires(shown)}
     between = trellis.join_rows(
         folder, shown, wires["periods[1]/adjuster_cons", "periods[0]/tenure"]
@@ -890,33 +803,18 @@ def test_join_rows_of_a_wire_between_periods_and_within_one_are_the_package_s_jo
     assert [line.cells for line in by_label["fields"]] == [("w → m", "ℝ₊₊ → Xm")]
 
 
-def test_k_a_pair_of_periods_is_one_record_whose_removal_takes_its_entry(durables_folder):
-    """The piece that the two join wires of an adjacent pair of periods
-    share between the two periods (unit K's decision K-D5, Task 7), by
-    direct call. On the durables model under `periods 0–2`, `join_wires`
-    answers, after the twelve join wires that entries write, six of them
-    from `tenure` to the decision states of the two consumption stages of
-    each period, which the period's connector writes since those stages
-    begin at their decision perch (decision MB-U30), one record for each
-    pair, from
-    periods[2] and from periods[1] into the next period's `tenure`, named by
-    its writers' period and no port, its reading end alone movable (unit
-    K's decision K-D23, Task 22); the wires keep their records. Details of
-    the pair print both writers' measures and the six joins of the one
-    inter-period mapping, with no `also`. Its removal takes that entry's six
-    keys out, the mapping left `{}` so that the list keeps one mapping, and
-    the note names the entry with its text as written and the periods it
-    reached; a move of the pair that names one port, as a move of one entry
-    does, is the sentence of an old graph, since a pair moves through its
-    list."""
-    folder = model.open_folder(durables_folder)
-    shown = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction("periods 0–2")).shown
+def test_k_a_pair_of_periods_is_one_record_whose_removal_takes_its_entry(
+    durables_folder, durables_shown
+):
+    folder, shown = durables_shown
     wires = trellis.join_wires(shown)
     pairs = [wire for wire in wires if wire["writing"]["key"] is None]
     assert [(pair["from"], pair["to"]) for pair in pairs] == [
         ("periods[2]", "periods[1]/tenure"),
         ("periods[1]", "periods[0]/tenure"),
     ]
+    # twelve join wires that entries write, then one record for each pair of
+    # adjacent periods
     assert wires[-2:] == pairs and len(wires) == 14
     assert [(w["from"], w["to"]) for w in wires if not w["removable"]] == []
     assert sorted((w["from"], w["to"]) for w in wires if w["file"] == "period.yml") == [
@@ -968,23 +866,6 @@ DISC_RECORD = (
 def test_k_a_stage_occurrence_removed_takes_its_key_out_of_the_list_that_writes_its_period(
     tmp_path,
 ):
-    """A stage occurrence removed from its period (unit K's decision K-D14,
-    Task 15), by direct call. On cons-port as a folder of records, whose
-    one entry of the trellis file of records writes its stages as records
-    for six periods, the event `removed` that names `disc`'s layer in
-    periods[2] takes the key `disc` with its record out of that entry's
-    `stages`, and the join `disc.a: k` that names it out of the
-    inter-period mapping, the note naming the file, each list and the six
-    periods it writes; nothing is written to
-    disk, and the trellis read from the text the removal made holds no
-    `disc` in any period. On the portfolio model, whose periods' list is
-    the period file's list of keys, `cons` removed from periods[4] takes
-    that item out of the list. An event of another reading; a layer of a
-    period the trellis does not hold, of a key the period does not hold, of
-    a period itself, or no layer's id; a record that is no event; and an
-    event read against a file that now holds another text each answer the
-    sentence "An old graph", whose last sentence asks for the stage to be
-    removed again, and write nothing."""
     copy = records_folder(tmp_path / "lesson")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECORDS).shown
@@ -1086,18 +967,6 @@ BEQUEST_ROW = (
 
 @pytest.mark.complete_set
 def test_n_5_an_occurrence_removed_from_its_stage_s_only_list_takes_the_recipe_row_too(tmp_path):
-    """Unit N, Task 5 (N-D8; design pass 10 §7; `spec-factory.md` §2.6), by
-    direct call. On a copy of the durables model, `bequest` removed from
-    periods[0], whose list in trellis.yml is the only list that holds it,
-    answers in one gesture trellis.yml without the key and without the
-    entry of the connector that joins bequest alone, the period's other
-    connector kept (decision MB-U30), and the recipe without
-    bequest's row, which the factory would otherwise refuse under
-    `recipe-template-agreement`; the note names the list, the row and the
-    connector, in that order, and the gesture names the list. The trellis
-    read from those texts is constructed and holds no bequest. `keeper_cons`
-    removed from periods[1], whose list in period.yml is one of two that
-    hold it, leaves the recipe as it stands. Nothing is written to disk."""
     copy = repository_copy(DURABLES, tmp_path / "durables")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECIPE).shown
@@ -1106,6 +975,7 @@ def test_n_5_an_occurrence_removed_from_its_stage_s_only_list_takes_the_recipe_r
     paths = {name: str((copy / name).resolve()) for name in names}
     assert texts["declaration/trellis.yml"].count(DURABLES_TERMINAL[0]) == 1
     assert texts[RECIPE_FILE].count(BEQUEST_ROW) == 1
+    # the factory refuses a recipe row for a stage that no period holds
     made = {
         "declaration/trellis.yml": texts["declaration/trellis.yml"]
         .replace(*DURABLES_TERMINAL)
@@ -1148,15 +1018,6 @@ NOT_REMOVABLE = (
 
 
 def test_k_a_writer_s_refusal_of_a_stage_removal_answers_its_own_sentence(tmp_path, monkeypatch):
-    """Unit K's final judgment, §6 item 9, by direct call: where the
-    package's writers refuse with a ValueError to take a stage occurrence's
-    key out of the list that writes its period, the removal answers the
-    writer's own sentence after the file's path from the model folder, as
-    a drop's refusal does, and writes nothing, whether the trellis is read
-    from a recipe, the portfolio model's, or from a trellis file, lesson
-    05's; the writer is made to refuse with the sentence the package gives
-    a layout that does not admit the removal."""
-
     def refusing(text: str, address: str, key: str):
         raise ValueError(NOT_REMOVABLE)
 
@@ -1199,18 +1060,6 @@ PENSIONS_SOURCE = recipe.Source("recipe", PENSIONS_RECIPE)
 
 @pytest.mark.complete_set
 def test_l_14_a_removed_stage_occurrence_takes_out_the_entries_its_joins_alone_need(tmp_path):
-    """Unit L, Task 14 (defect 2 of the UX simulation; K-D14 amended), by
-    direct call. On the pension model of the UX simulation at its first
-    construction, `bequest_pa` removed from periods[0] takes its key out of
-    the entry's `stages` and, in the same text of the trellis file, the
-    connector that writes its five joins out of the entry's `connectors`,
-    the list left `- {}`; the note names the key and the connector as a
-    join's removal names it; the trellis read from that text is
-    constructed, periods[0] holding `shocks` alone. On lesson 05 with two
-    occurrences of the consumption stage, `cons_one` removed leaves the flat
-    connector {w: m}, which `cons_two` still takes, and takes out the
-    keyed connector that names `cons_one`; both trellises are constructed.
-    Nothing is written to disk."""
     copy = pensions_copy(tmp_path / "pensions")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, PENSIONS_SOURCE).shown
@@ -1272,7 +1121,6 @@ def test_l_14_a_removed_stage_occurrence_takes_out_the_entries_its_joins_alone_n
 
 @pytest.mark.complete_set
 def test_l_14_a_drop_on_the_last_constructed_graph_lists_the_stage_and_names_its_joins(tmp_path):
-    """An unresolved authored connector remains in an inspectable draft. Adding its missing stage activates the existing entries; adding a stage with duplicate local names does not give it another stage’s selected connections."""
     copy = pensions_copy(tmp_path / "pensions")
     folder = model.open_folder(copy)
     first = trellis.show_trellis(folder, PENSIONS_SOURCE).shown
@@ -1366,7 +1214,6 @@ W_C_WRITTEN = (
 
 @pytest.mark.complete_set
 def test_l_15_a_join_by_equal_names_is_a_join_wire_whose_reading_field_is_renamed(tmp_path):
-    """An inferred arrow exposes both movable ends and its selected local field pairs. Details retains rename; renaming the reading field edits its stage source, leaves the other inferred pairs selected, and permits an explicit connector for the renamed field."""
     copy = pensions_copy(tmp_path / "pensions", PENSIONS_WORKING_YEARS)
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, PENSIONS_SOURCE).shown
@@ -1466,13 +1313,6 @@ def test_l_15_a_join_by_equal_names_is_a_join_wire_whose_reading_field_is_rename
 def test_b_item_2_the_stage_view_of_the_heads_occurrence_equals_the_trellis_view_up_to_the_joins(
     consport_folder,
 ):
-    """B item 2 (§3.1: "two surfaces present one position"): for three
-    occurrences of the trellis of lesson 05, the stage file elaborated with
-    the origin its record writes and bound as that occurrence, the page's
-    own route (`recipe.find_occurrence`, `recipe.bind_occurrence`), has the
-    view the trellis draws for the occurrence, node for node, port for port
-    and builder for builder, but for the edges and the port attributes of
-    the joins."""
     folder = model.open_folder(consport_folder)
     shown = trellis.show_trellis(folder, LESSON).shown
     for position in ((1, "cons"), (0, "port"), (5, "disc")):
@@ -1493,36 +1333,30 @@ def test_b_item_2_the_stage_view_of_the_heads_occurrence_equals_the_trellis_view
 
 
 def test_b_item_5_every_drawn_backward_join_names_the_rule_that_paired_it(
-    pension_folder, consport_folder
+    pension_shown, consport_folder
 ):
-    """B item 5 (§3.1): the pension trellis's backward graph holds no
-    refusing node, its stage files carrying values alone, and its forward
-    graph is drawn; in the whole pension trellis, in it restricted to
-    `periods 1–1` and in the whole trellis of lesson 05, every reading
-    port a drawn join supplies names the join and the rule that paired its
-    wire, one of the package's three, and a port of a join that leaves the
-    view names the occurrence outside and no rule."""
     rules = {"declared coordinate", "one wire per role", "equal name"}
-    pension = model.open_folder(pension_folder)
-    whole = trellis.show_trellis(pension, RECIPE).shown
+    pension, whole = pension_shown
     assert not any(
         node["id"] == "backward:refused"
         for node in graph_named(whole.collection, "backward")["nodes"]
     )
     assert len(graph_named(whole.collection, "forward")["nodes"]) > 1
-    for folder, source, typed in (
-        (pension, RECIPE, ""),
-        (pension, RECIPE, "periods 1–1"),
-        (model.open_folder(consport_folder), LESSON, ""),
-    ):
-        shown = trellis.show_trellis(folder, source, trellis.parse_restriction(typed)).shown
+    # the restricted view drawn from the trellis read above
+    restricted = trellis.show_trellis(
+        pension, RECIPE, trellis.parse_restriction("periods 1–1"), previous=whole
+    ).shown
+    # the view of one period leaves the reading it is drawn from as it was
+    assert whole.restriction is None
+    lesson = trellis.show_trellis(model.open_folder(consport_folder), LESSON).shown
+    for shown in (whole, restricted, lesson):
         ports = [
             {pair["key"]: pair["value"] for pair in item["attrs"]}
             for node in graph_named(shown.collection, "backward")["nodes"]
             for item in node.get("inputsMetadata") or []
         ]
         drawn = [port for port in ports if "join" in port and "outside" not in port]
-        assert drawn, source
+        assert drawn, shown.source
         assert all(
             port.get("paired by") and set(port["paired by"].split("; ")) <= rules for port in drawn
         )
@@ -1564,19 +1398,6 @@ print(
 def test_trellis_load_item_2_the_first_reading_of_durables_binds_three_verbs_and_prints_its_seconds(
     tmp_path,
 ):
-    """Item 2: a copy of the durables folder read in a fresh process, whose
-    cache folder `XDG_CACHE_HOME` is empty, under `periods 0–2`, binds
-    `calibrate`, `methodize` and `configure`, with the income functions
-    supplied by their declaration source; it shows the
-    ten occurrences of periods 0 to 2. A second fresh process with the same
-    cache folder, which then holds the stage views the first process wrote,
-    reports the same binding and shows the same ten occurrences. The
-    `TrellisShown.seconds` of each reading, which depend on the machine's
-    load, are printed and not asserted, and the brief's bounds, 5 s with the
-    cache folder empty and 3 s with it holding the stage views, are checked
-    by the measurement script of the run folder
-    `2026-10-03-trellis-load-time/` of the internal verification records and
-    recorded in its report."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -1593,6 +1414,8 @@ def test_trellis_load_item_2_the_first_reading_of_durables_binds_three_verbs_and
         assert run.returncode == 0, run.stderr
         return json.loads(run.stdout.splitlines()[-1])
 
+    # the seconds depend on the machine's load, so they are printed and not
+    # asserted
     first = read_in_a_fresh_process()
     print(f"item 2 first reading: {first['seconds']:.3f} s")
     assert (first["bound"], first["failed"], first["shown"]) == (
@@ -1614,12 +1437,6 @@ def test_trellis_load_item_2_the_first_reading_of_durables_binds_three_verbs_and
 def test_trellis_load_item_3_a_trellis_of_more_than_six_periods_opens_on_periods_0_2(
     pension_folder, consport_folder
 ):
-    """Item 3: the text the view's bar opens with for a syntactic trellis,
-    `opening_restriction`. The trellises of the durables recipe `spec.yml`,
-    of 51 periods, and of the pension recipe, of 15, open on `periods 0–2`,
-    which the parser reads as periods 0 to 2, the terminal period and the
-    two before it; the trellis of lesson 05, of six periods,
-    `OPEN_PERIODS_WHOLE` itself, opens with no restriction, whole."""
     durables = load_recipe(ROOT / "applications/durables/declaration", "spec.yml")
     pension = load_recipe(pension_folder / "declaration", "spec.yml")
     lesson = recipe.read_source(model.open_folder(consport_folder), LESSON)
@@ -1634,21 +1451,6 @@ def test_trellis_load_item_3_a_trellis_of_more_than_six_periods_opens_on_periods
 def test_a_new_restriction_copies_nothing_and_a_save_constructs_the_changed_file_and_union(
     tmp_path, monkeypatch
 ):
-    """Item 4, on a copy of the durables folder: a reading under `periods
-    0–2`, then one under `periods 0–10` with no file written and the first
-    as its `previous`. The second reading's syntactic trellis and bound
-    trellis are the first reading's objects; no position changed, no stage
-    text is constructed, no occurrence is copied, and it answers in under
-    half a second. The same restriction once more answers the second
-    reading itself. A comment appended to `keeper_cons.bl` then reads the
-    trellis again: that file and its union are each constructed once, and the
-    keeper's 51 occurrences alone are bound and copied, the others kept
-    (`respecify_trellis`; unit L, Task 20), so that the positions changed
-    are the keeper's 51. The constructions and the copies are counted by
-    patching `construct_stage` and `copy_levels` in the factory's module,
-    as the test
-    `test_elaborate_trellis_places_symbolic_copies_orders_by_fields_and_refuses_a_cycle`
-    of `packages/bellman/tests/test_trellises.py` counts the constructions."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -1752,24 +1554,6 @@ print(
 
 @pytest.mark.complete_set
 def test_trellis_load_the_stage_views_are_kept_in_the_cache_folder_between_processes(tmp_path):
-    """Change 4: a version's stage view, in each direction, is kept as one
-    JSON file, its entry, in `bellman-workbench/views/<package version>/`
-    under the cache folder `XDG_CACHE_HOME`, the package version being the
-    version `package_version` answers, a hyphen and twelve hexadecimal
-    digits of the digest of the package's source; since design pass 14 §7
-    the trellis's initial diagram of each direction is kept the same way
-    once the Initial view asks for it (S-D30), four views for each
-    version. Three fresh processes
-    read a copy of the durables folder under `periods 0–2`, the cache
-    folder at an empty folder of the test's own. The first computes the four
-    views of each of the four versions once and writes one entry
-    for each, and each entry rebuilds an object equal to the view it was
-    written from. The second computes no stage view, writes no entry and
-    draws a collection equal to the first's. The third, after one entry was
-    overwritten with text that is no JSON and another moved into the folder
-    of another package version, computes those two views alone, writes
-    their two entries again as they were and draws the same collection. No
-    reading writes a file into the model folder."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -1830,15 +1614,13 @@ COMMENT = "\n# a comment\n"
 
 
 def test_a_reading_from_a_kept_binding_answers_what_a_reading_that_binds_answers(
-    model_folder, durables_folder, specify_calls
+    model_folder, scratch_durables, specify_calls
 ):
-    """Claim (a): the portfolio trellis whole, and the durables trellis under
-    `periods 0–2`, each read once with no trellis before it, which binds,
-    and its binding kept (`keep_binding`); read again with no trellis
-    before it, each reads the entry, calls `specify_trellis` not once, and
-    answers the first reading's collection, layers and counts and its
-    binding's verbs bound, skipped and failed."""
-    for path, typed in ((model_folder, ""), (durables_folder, "periods 0–2")):
+    # the durables trellis adds a stage with branches, `tenure`
+    for path, typed in (
+        (model_folder, ""),
+        (with_periods(scratch_durables, 3), "periods 0–1"),
+    ):
         folder = model.open_folder(path)
         restriction = trellis.parse_restriction(typed)
         called = len(specify_calls)
@@ -1864,13 +1646,6 @@ def test_a_reading_from_a_kept_binding_answers_what_a_reading_that_binds_answers
 def test_a_change_of_any_file_the_trellis_reads_binds_the_trellis_again(
     scratch_folder, specify_calls
 ):
-    """Claim (b): the portfolio trellis read and its binding kept; then one
-    file of each kind the trellis reads changed, a stage file, the
-    calibration, a methods and a settings source, the recipe, the period
-    file and the trellis file, each written back before the next: every
-    reading of a changed file, with no trellis before it, binds the trellis
-    and names another entry, and the reading after the last file is
-    written back reads the first reading's entry."""
     folder = model.open_folder(scratch_folder)
     first = trellis.show_trellis(folder, RECIPE).shown
     trellis.keep_binding(first, None)
@@ -1909,12 +1684,6 @@ def test_a_change_of_any_file_the_trellis_reads_binds_the_trellis_again(
 def test_a_reading_after_one_from_a_kept_binding_answers_what_a_reading_without_it_answers(
     scratch_folder, specify_calls
 ):
-    """Claim (c): the portfolio trellis read, its binding kept and read
-    again from the entry, with no call of `specify_trellis`; a comment then
-    appended to `disc.bl`, the reading with the reading from the entry as
-    `previous` answers the collection, the layers, the counts and the
-    verbs of a reading with no trellis before it, and names as changed the
-    six positions of `disc` alone."""
     folder = model.open_folder(scratch_folder)
     trellis.keep_binding(trellis.show_trellis(folder, RECIPE).shown, None)
     called = len(specify_calls)
@@ -1961,19 +1730,6 @@ def records_of(binding: trellis.TrellisBinding) -> tuple:
 
 @pytest.mark.complete_set
 def test_l_20_a_change_of_one_stage_s_sources_binds_that_stage_alone(tmp_path):
-    """Unit L, Task 20 (defect 14 of the UX simulation). On the pension
-    model at its first build of the working years, with Y removed from the common profile source
-    so that the package refuses calibration at `periods[0] / shocks`: a comment appended to the
-    renter's addition, a change of one stage's sources alone, binds the
-    renter's occurrences alone, `alone` naming `renter_cons` and the status
-    line's loop `for renter_cons`; every other occurrence is the object the
-    trellis shown before holds, and the refusal of the calibration stands.
-    The binding equals the whole binding of the same files, its records byte
-    for byte and its trellis by equality, and the view equals the view of a
-    reading with no trellis before it. A comment appended to the shocks
-    calibration, the file of the refused position, and one appended to the
-    trellis file each bind the whole trellis, `alone` empty, the refusal
-    standing."""
     folder_path = pensions_copy(tmp_path / "durables", PENSIONS_WORKING_YEARS)
     calibration = folder_path / "declaration/calibration/pension_age_profiles.yml"
     text = calibration.read_text(encoding="utf-8")
@@ -2029,11 +1785,6 @@ def test_l_20_a_change_of_one_stage_s_sources_binds_that_stage_alone(tmp_path):
 def test_an_entry_that_is_no_binding_is_deleted_and_replaced_by_the_new_binding(
     model_folder, specify_calls
 ):
-    """Claim (d): the entry of the portfolio trellis overwritten with bytes
-    that `pickle` cannot read, and then with a list pickled: each reading
-    with no trellis before it deletes the file and binds the trellis, and
-    the binding then kept stands in the entry, a `TrellisBinding` with the
-    reading's verbs."""
     folder = model.open_folder(model_folder)
     first = trellis.show_trellis(folder, RECIPE).shown
     trellis.keep_binding(first, None)
@@ -2056,13 +1807,6 @@ def test_an_entry_that_is_no_binding_is_deleted_and_replaced_by_the_new_binding(
 def test_a_write_removes_other_code_versions_and_keeps_the_eight_entries_used_last(
     scratch_folder, own_cache_folder
 ):
-    """Claim (e): the entry of the portfolio trellis, its modification time
-    set back a day, beside nine other entries written in the last quarter
-    hour, and a folder of another code version; the entry then read, and
-    the trellis of the folder with a comment appended to `disc.bl` bound and
-    kept. The write removes the other code version's folder and leaves
-    eight entries, the most recently used: the one written, the one read
-    and the six latest of the nine."""
     folder = model.open_folder(scratch_folder)
     first = trellis.show_trellis(folder, RECIPE).shown
     trellis.keep_binding(first, None)
@@ -2076,6 +1820,7 @@ def test_a_write_removes_other_code_versions_and_keeps_the_eight_entries_used_la
     version = entry.parent.parent / ("0" * 64)
     version.mkdir()
     (version / f"{'1' * 64}.pickle").write_bytes(b"")
+    # this reading marks the entry set back a day as used
     trellis.show_trellis(folder, RECIPE)
     stage_file = scratch_folder / "declaration/stages/disc/disc.bl"
     stage_file.write_text(stage_file.read_text(encoding="utf-8") + COMMENT, encoding="utf-8")
@@ -2090,13 +1835,6 @@ def test_a_write_removes_other_code_versions_and_keeps_the_eight_entries_used_la
 def test_a_refused_reading_and_a_reading_given_its_own_source_keep_nothing(
     cagetti_folder, scratch_folder, own_cache_folder
 ):
-    """Claim (f): the Cagetti–De Nardi trellis file, which the factory
-    refuses, read with no trellis before it: its outcome given to
-    `keep_binding` keeps nothing. The portfolio trellis read, a comment
-    appended to `disc.bl`, and the trellis read again with the first
-    reading as `previous`, and then once more with that reading as
-    `previous`: neither reading, given with its `previous`, keeps
-    anything."""
     refused = trellis.show_trellis(
         model.open_folder(cagetti_folder), recipe.Source("trellis", "declaration/trellis.yml")
     )
@@ -2116,9 +1854,6 @@ def test_a_refused_reading_and_a_reading_given_its_own_source_keep_nothing(
 
 @pytest.mark.skipif(os.name != "posix", reason="a folder's mode is POSIX's")
 def test_the_folders_of_the_bindings_are_the_users_alone(model_folder):
-    """Claim (g): the binding of the portfolio trellis kept, the folders
-    `bindings/` and `bindings/<code version>/` it creates have the mode
-    0o700, read, written and searched by their owner alone."""
     shown = trellis.show_trellis(model.open_folder(model_folder), RECIPE).shown
     trellis.keep_binding(shown, None)
     entry = trellis.binding_entry(shown.syntactic)
@@ -2129,11 +1864,6 @@ def test_the_folders_of_the_bindings_are_the_users_alone(model_folder):
 def test_with_no_code_version_no_binding_is_read_or_written(
     model_folder, own_cache_folder, specify_calls, monkeypatch
 ):
-    """Claim (h): the binding of the portfolio trellis kept; then, with no
-    code version (`code_version` answering None), no entry is named, a
-    reading with no trellis before it binds the trellis and leaves the
-    entry's modification time as it was, and, the entry deleted, the
-    binding given to `keep_binding` writes nothing."""
     folder = model.open_folder(model_folder)
     first = trellis.show_trellis(folder, RECIPE).shown
     trellis.keep_binding(first, None)
@@ -2158,11 +1888,6 @@ def test_with_no_code_version_no_binding_is_read_or_written(
 def test_a_binding_under_a_folder_that_cannot_be_searched_is_kept_nowhere_and_raises_nothing(
     pension_folder, own_cache_folder
 ):
-    """Claim (3) of G-R81: the binding of the pension trellis given to
-    `keep_binding` while the cache folder cannot be searched (mode 0o000)
-    and `Path.exists` raises `PermissionError`, as it does there on Python
-    3.12 and 3.13: `keep_binding` answers None, raises nothing and writes
-    nothing into the cache folder."""
     shown = trellis.show_trellis(model.open_folder(pension_folder), RECIPE).shown
     assert shown is not None
     before = sorted(own_cache_folder.rglob("*"))
@@ -2185,10 +1910,6 @@ def test_a_binding_under_a_folder_that_cannot_be_searched_is_kept_nowhere_and_ra
 
 @pytest.mark.skipif(os.name != "posix", reason="a folder's mode is POSIX's")
 def test_an_entry_whose_folder_its_group_can_write_is_not_read(pension_folder):
-    """The binding of the pension trellis kept, and its entry's folder made
-    writable by its group (mode 0o770): `read_binding` answers None and the
-    entry stands; the folder's mode set back to 0o700, `read_binding` reads
-    the entry again."""
     shown = trellis.show_trellis(model.open_folder(pension_folder), RECIPE).shown
     assert shown is not None
     trellis.keep_binding(shown, None)
@@ -2201,11 +1922,7 @@ def test_an_entry_whose_folder_its_group_can_write_is_not_read(pension_folder):
 
 
 def test_a_requirement_under_a_marker_that_is_not_installed_has_the_version_none(monkeypatch):
-    """`_installed_versions` answers None as the version of a distribution
-    that `bellman` requires under a marker of the system and that is not
-    installed, as `pygraphviz` on a system that its marker does not name. A
-    requirement inside an extra is left out, and a distribution required
-    with no marker that is not installed raises `PackageNotFoundError`."""
+    # bellman requires pygraphviz under a marker, on some systems alone
     lines = [
         "numpy==2.3.5",
         "no-such-distribution==1.0; sys_platform == 'no-such-system'",
@@ -2222,13 +1939,6 @@ def test_a_requirement_under_a_marker_that_is_not_installed_has_the_version_none
 
 
 def test_the_code_version_digests_the_sources_of_both_packages_and_the_versions(tmp_path):
-    """`code_version` is `code_digest` of the two installed folders and the
-    installed versions. `code_digest` of two folders written for the test,
-    `bellman` with a `pyproject.toml` beside it and `bellman_workbench`:
-    the same inputs give the same digest; a changed byte of a `.py` file, a
-    renamed `.py` file, a changed `.lark` file of the package and a changed
-    version each give a digest none before gave; a file of another suffix
-    added to either folder leaves the digest as it was."""
     installed = Path(importlib.util.find_spec("bellman").origin).resolve().parent
     assert trellis.code_version() == trellis.code_digest(
         installed, Path(trellis.__file__).resolve().parent, trellis._installed_versions()
@@ -2276,14 +1986,6 @@ JOIN_PORTFOLIO = "m_next → m"
 
 
 def test_a_reading_takes_an_unsaved_trellis_file_and_records_it(tmp_path):
-    """Lesson 05's trellis file with its connector and its inter-period
-    mapping emptied (`emptied_port_cons`), read from disk, draws no join
-    `w → m`. Read again with an unsaved text of the trellis file that
-    fills the connector (spec 0.4 §3.1, §3.3; brief rule 5), it draws the
-    join; `files` holds the digest of that text; `buffered` maps the file's
-    path to the revision given; `number` is greater than the first
-    reading's; the inputs are current for that text; and the file on disk
-    is unchanged."""
     copy = emptied_port_cons(tmp_path)
     folder = model.open_folder(copy)
     on_disk = (copy / PORT_CONS).read_bytes()
@@ -2303,14 +2005,6 @@ def test_a_reading_takes_an_unsaved_trellis_file_and_records_it(tmp_path):
 
 
 def test_an_unsaved_period_file_is_read_and_a_reading_is_not_skipped(tmp_path):
-    """The portfolio model with its connectors emptied (`emptied_portfolio`),
-    read with an unsaved text of `period.yml` that fills the connector: the
-    join is drawn, and the same reading again, given that reading as
-    `previous` and the same text, answers `previous` itself, since the
-    digest of the text read is unchanged (spec 0.4 §3.3). A changed text of
-    `period.yml`, the connector emptied again under a typed comment, is read
-    by the next reading, which draws no join and records the new text's
-    digest and revision."""
     copy = emptied_portfolio(tmp_path)
     folder = model.open_folder(copy)
     written = (copy / PERIOD_FILE).read_text(encoding="utf-8")
@@ -2334,13 +2028,6 @@ def test_an_unsaved_period_file_is_read_and_a_reading_is_not_skipped(tmp_path):
 
 
 def test_j_saving_a_buffer_the_reading_took_reads_nothing_again(tmp_path, specify_calls):
-    """Review Focus 4: lesson 05's emptied trellis file read with an unsaved
-    text that fills the connector; that text then saved as `Save` writes it
-    (`model.save_file`), and the trellis read again with no unsaved text and
-    that reading as `previous`. The reading answers `previous` itself and
-    calls `specify_trellis` not once, so the graph and its ports stay, since
-    the text read is unchanged; and the digests on disk equal those the
-    reading recorded, so the watcher reads nothing again."""
     copy = emptied_port_cons(tmp_path)
     folder = model.open_folder(copy)
     found = model.read_file(folder, PORT_CONS)
@@ -2351,19 +2038,13 @@ def test_j_saving_a_buffer_the_reading_took_reads_nothing_again(tmp_path, specif
     called = len(specify_calls)
     assert trellis.show_trellis(folder, LESSON, previous=shown).shown is shown
     assert len(specify_calls) == called
+    # with these digests equal, the watcher of the files reads nothing again
     assert trellis.file_digests(shown.files) == shown.files
 
 
 def test_a_reading_with_buffers_touches_no_entry_of_the_kept_bindings(
     tmp_path, own_cache_folder, specify_calls, monkeypatch
 ):
-    """Rule 10 of the brief (G-R81): the emptied portfolio model read with no
-    trellis before it and its binding kept on disk; then read with that
-    reading as `previous` and an unsaved text of `period.yml` that fills the
-    connector, and the outcome given to `keep_binding` with that
-    `previous`. The folder of the bindings is as it was, each entry with its
-    modification time, so no entry was read or written; and
-    `specify_trellis` was called once, with the previous trellis."""
     copy = emptied_portfolio(tmp_path)
     folder = model.open_folder(copy)
     first = trellis.show_trellis(folder, RECIPE).shown
@@ -2391,12 +2072,6 @@ def test_a_reading_with_buffers_touches_no_entry_of_the_kept_bindings(
 
 
 def test_address_place_counts_the_line_in_the_buffers_text(pension_folder):
-    """The pension model's terminal connector stands in the trellis file at
-    line 20 and a connector of a period the template repeats in `period.yml`
-    at line 11 on disk; with unsaved texts that add two lines at the top of
-    the trellis file and four at the top of the period file, the lines are
-    22 and 15, counted in the buffers' texts (brief rule 2), and the files
-    on disk are unchanged."""
     folder = model.open_folder(pension_folder)
     trellis_file = folder.root / "declaration/trellis.yml"
     head = "# a line typed\n# and another\n"
@@ -2426,18 +2101,11 @@ def test_address_place_counts_the_line_in_the_buffers_text(pension_folder):
 
 
 def test_restoring_edit_turns_the_text_after_into_the_text_before():
-    """`restoring_edit(before, after)` is the one replacement, counted from
-    one in code points, that turns the text a gesture made, `after`, into
-    the text before it (spec 0.4 §3.3; brief rule 8): the span of `after`
-    between the longest common prefix and suffix of the two texts, with the
-    text of `before` between them. The four cases are an inserted line, a
-    filled `{}`, an entry added to a flow mapping after a character above
-    U+FFFF, which is one column, and two equal texts. The arguments
-    exchanged give the edit that types the line again."""
     head = "!trellis\nname: port_cons\nperiods:\n  - stages: {cons: {stage: cons.bl}}\n"
     emptied = head + "    connectors:\n      - {}\n"
     filled = head + "    connectors:\n      - {m_next: m}\n"
     inserted = emptied + "      - {a: k}\n"
+    # 𝑢 lies above U+FFFF, and a column counts it once, as one code point
     mapping = "inter_connectors:\n  - {𝑢: k}\n"
     added = "inter_connectors:\n  - {𝑢: k, a: m}\n"
     cases = [
@@ -2456,14 +2124,6 @@ def test_restoring_edit_turns_the_text_after_into_the_text_before():
 
 
 def test_typed_line_is_the_first_line_the_gesture_changed():
-    """`typed_line(before, after)` is the line, counted from one, that a
-    gesture typed (spec 0.4 §3.1, the typed line): the first line of
-    `after` that differs from the line of `before` at the same position.
-    The cases are a filled `{}`, an inserted line, an entry added to a flow
-    mapping, a line typed into a trellis entry written as a flow mapping,
-    and a line typed after the last line of a text that ends without a line
-    end, where the replacement `restoring_edit` answers begins at the end
-    of the line before the typed line."""
     head = "!trellis\nname: port_cons\nperiods:\n  - stages: {cons: {stage: cons.bl}}\n"
     emptied = head + "    connectors:\n      - {}\n"
     filled = head + "    connectors:\n      - {m_next: m}\n"
@@ -2484,6 +2144,8 @@ def test_typed_line_is_the_first_line_the_gesture_changed():
     assert [trellis.typed_line(before, after) for before, after, _ in cases] == [
         line for _, _, line in cases
     ]
+    # where the text ends without a line end, the replacement begins at the
+    # end of the line before the typed line
     assert trellis.restoring_edit(unended, appended)["line"] == 6
 
 
@@ -2517,19 +2179,6 @@ OLD_GRAPH_REMOVAL = (
 
 
 def test_item_1_cases_the_flat_connector_is_written_in_each_of_the_three_copies(tmp_path):
-    """Item 1 (spec 0.4 §3.1; brief rule 1, its first row, and §5): a drag
-    within `periods[2]` from `port`'s continuation resources to `cons`'s
-    `m`, each name held by one stage occurrence, types the flat connector
-    into the first empty mapping of the `connectors` list the package
-    names, on each of item 1's three copies: the entry of lesson 05's
-    `trellis.port-cons.yml`; the portfolio model's `period.yml`, whose entry
-    in `trellis.yml` writes no `connectors`; and that model's `trellis.yml`,
-    whose entry writes `connectors: [{}]` over the period file's. The edit
-    is the text read with `{}` filled and no other character changed; the
-    note is the status line of §5; nothing is written to disk. The record of
-    the reading names its source, the forward graph, its number and its
-    inputs, each relative to the folder or, outside it, absolute; and the
-    writing port's record names the six periods the line reaches."""
     # each case with the field the portfolio stage of its copy continues to,
     # `w` in cons-port and `m_next` in the portfolio model's registry
     cases = [
@@ -2611,8 +2260,6 @@ def test_item_1_cases_the_flat_connector_is_written_in_each_of_the_three_copies(
 def test_item_2_cases_the_entry_is_added_to_the_mapping_the_file_writes(
     tmp_path, between, duplicate_writer, duplicate_reader, source_name, target_name,
 ):
-    """Unique fields keep bare names; repeated local names are qualified
-    in compact source, within and between periods of a shared template."""
     path = composition_folder(tmp_path / "composition", repeat=4)
     period = path / "period.yml"
     text = period.read_text(encoding="utf-8")
@@ -2672,22 +2319,6 @@ def test_item_2_indexed_mapping_keeps_its_other_pairs_and_adds_a_second_entry(tm
 
 
 def test_item_3_cases_an_event_of_another_reading_writes_nothing(tmp_path, monkeypatch):
-    """Item 3 (spec 0.4 §3.3, its third paragraph; brief §5): the event of a
-    drag is checked against the reading drawn, and an old event types
-    nothing and answers the sentence "An old graph" of §5 at the trellis
-    file, raising nothing: an event of another elaboration number; one of
-    another source whose ports have the same ids, `trellis.port-cons-vfi.yml`;
-    one whose reading's trellis file now holds an unsaved text with another
-    `repeat`; one whose reading's unrelated input, a stage file, now holds
-    an unsaved text; handles that name the two ports on the sides
-    exchanged, or a port no join leaves unjoined; a drag to a period neither
-    the same nor the next, which no current graph admits; and records that
-    are no event. The same event with the reading unchanged is admitted;
-    where the package's text writer refuses the line, nothing is typed and
-    the sentence "An edit not applied" of §5 is answered at the line's
-    address. Nothing is written to disk. Where the trellis file's unsaved
-    text reads as no mapping, the record of each unjoined port names the
-    port's own period and no pair, and nothing is raised."""
     copy = emptied_port_cons(tmp_path)
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, LESSON).shown
@@ -2745,16 +2376,6 @@ def test_item_3_cases_an_event_of_another_reading_writes_nothing(tmp_path, monke
 
 
 def test_j_a_typed_line_keeps_every_other_character_of_the_file(tmp_path):
-    """Review Focus 2 (spec 0.4 §3.1: the text writers keep comments and
-    layout): lesson 05's emptied trellis file read from unsaved texts that
-    write comments around its `connectors` list; the list in flow style
-    with its one empty mapping; the list in flow style and empty; every line
-    ended by a carriage return and a line feed; and so ended, with the
-    inter-period mapping in block style holding `a: k`. A drag within a
-    period fills the empty mapping or appends to the empty list, and a drag
-    between periods adds `w: m` on a line of its own; in each case the
-    new text is the text read with the one line typed and every other
-    character kept, the line ends included."""
     copy = emptied_port_cons(tmp_path)
     folder = model.open_folder(copy)
     path = str((copy / PORT_CONS).resolve())
@@ -2797,13 +2418,6 @@ def test_j_a_typed_line_keeps_every_other_character_of_the_file(tmp_path):
 
 
 def test_j_a_period_that_writes_no_connectors_list_takes_no_drag(tmp_path):
-    """Review Focus 3 (the plan's decision J-D25): where neither a period's
-    entry nor its period file writes a `connectors` list, a drag within the
-    period types nothing, raises nothing and answers the Workbench's
-    sentence at the entry: the entry `periods[0]` of lesson 05's trellis
-    file, read from an unsaved text with no `connectors`; and the portfolio
-    model's `period.yml`, the entry being the whole file, which the sentence
-    names by the file alone, read from an unsaved text with none."""
     def told(connector):
         return (
             f"the connector {connector} was not written. The period writes no connectors list. "
@@ -2850,25 +2464,6 @@ def test_j_a_period_that_writes_no_connectors_list_takes_no_drag(tmp_path):
 def test_a_typed_connector_reuses_every_construction_and_copies_each_occurrence_once(
     tmp_path, specify_calls, monkeypatch
 ):
-    """Spec 0.4 §8 J (1) and §3.1: a connector line reuses every construction
-    and copies each occurrence once, since the trellis is read through
-    `specify_trellis` with the previous trellis. On the copy
-    `durables_without_a` of the corpus's largest trellis, read under the
-    restriction it opens with, `periods 0–2`, the drag from `keeper_cons`'s
-    `a_nxt_kp` in `periods[2]` to `tenure`'s `a` in `periods[1]` (decision
-    J-D8) adds `a_nxt_kp: a` to the standing inter-period mapping. The
-    trellis read again with that text unsaved and the first reading as
-    `previous` calls `specify_trellis` with the kinds the first reading
-    gave it, each call given the first reading's trellis; it constructs no
-    stage text, the factory's `construct_stage` counted as
-    `test_a_new_restriction_copies_nothing_and_a_save_constructs_the_changed_file_and_union`
-    counts it; it makes each occurrence anew through the same levels, so
-    that `changed` lists every position, 154 occurrences. The two fields
-    dragged are no longer unjoined, and `adjuster_cons`'s `a_nxt_adj`, the
-    second branch, stays unjoined. The second branch is then dragged to
-    `tenure`'s `a`, which the first drag's entry now reaches: a further
-    source, added as the key `a_nxt_adj: a` of the same mapping, the note
-    naming no form (unit J's decisions J-D41 and J-D42)."""
     copy = durables_without_a(tmp_path)
     folder = model.open_folder(copy)
     opening = trellis.opening_restriction(recipe.read_source(folder, RECIPE))
@@ -2931,25 +2526,6 @@ def test_a_typed_connector_reuses_every_construction_and_copies_each_occurrence_
 
 @pytest.mark.complete_set
 def test_j_a_further_source_is_a_key_of_the_mapping_that_joins_the_arrival():
-    """Branching in and branching out (unit J's decisions J-D41 to J-D43;
-    spec 0.4 §3.1 as J-D41 amends it), by direct calls on
-    `applications/durables`, read under the restriction it opens with,
-    `periods 0–2`. With `a_nxt_adj: a_bq` taken out of the terminal
-    period's connector in an unsaved text, `bequest`'s `a_bq` is still
-    reached by `keeper_cons`'s `a_nxt_kp`, and its port, hovered as `a_bq≺ ·
-    1 source`, takes the drag from `adjuster_cons`'s `a_nxt_adj`: the key
-    `a_nxt_adj: a_bq` is typed back into that connector, so that the list
-    keeps its one mapping, the text read as the file's own, the key at the
-    mapping's end, and the note names no form; read again, the port counts
-    two sources. The same holds of `a_nxt_adj: a` of the standing
-    inter-period mapping, the drag from `periods[2]` to `tenure`'s `a` in
-    `periods[1]`. A writing port that a join reads starts no second line:
-    the drag from `keeper_cons`'s `a_nxt_kp`, which the connector joins,
-    types nothing and answers the one sentence that the port is joined, at
-    the connector's address, the port named by its field as the file writes
-    it, `a_nxt_kp` (spec 0.4 §3.1). The writing ports of `tenure`, a branching
-    stage, carry the labels `keep` and `adjust` of their branches, grouped,
-    while those of `keeper_cons` are unchanged."""
     folder = model.open_folder(DURABLES)
     path = str((DURABLES / TRELLIS_FILE).resolve())
     text = (DURABLES / TRELLIS_FILE).read_text(encoding="utf-8")
@@ -3046,19 +2622,6 @@ SIX_CONTROLS = ["earliest end"] + [
 def test_no_control_stands_at_the_terminal_end_and_details_lists_what_a_typed_period_moves(
     tmp_path, open_in_app
 ):
-    """Spec 0.4 §3.6 and brief §5: in the forward trellis graph of a folder
-    of the forms, six periods all shown, a `+ period` control stands at the
-    earliest end, beside periods[5], and between each two adjacent periods,
-    beside the earlier of the two, each named `add a period`, and none
-    stands at the terminal end. Its recipe restricts `port` to periods 0 to
-    5 and binds `cons`'s calibration under the range keys `0-2` and `3-5`:
-    a period typed at the head of `periods` would move each, which
-    `moved_ranges` lists as the recipe writes them, in the recipe's order,
-    read from the recipe's unsaved text where one is given; a trellis
-    written as records has no recipe and lists none. Details, with the
-    terminal period's layer selected, lists them under the label `moved by
-    a period typed first`, and with another period's layer selected lists
-    nothing of the kind."""
     folder_path = written_from_the_forms(tmp_path / "demo")
     recipe_file = folder_path / RECIPE_FILE
     recipe_file.write_text(
@@ -3120,15 +2683,6 @@ def test_no_control_stands_at_the_terminal_end_and_details_lists_what_a_typed_pe
 def test_a_restricted_view_shows_controls_only_between_periods_adjacent_in_the_whole_trellis(
     tmp_path,
 ):
-    """Spec 0.4 §3.6: in a restricted view a `+ period` control stands only
-    between two periods adjacent in the whole trellis that the view shows,
-    and at the earliest end where the earliest period is shown. On lesson
-    05's trellis file, whose periods[1] alone writes no `disc`, the
-    restriction `stages disc` shows every period but periods[1]: controls
-    stand at the earliest end and between periods 5 and 4, 4 and 3, and 3
-    and 2, and none between periods[2] and periods[0], which are not
-    adjacent. The restriction `periods 2–4` shows neither end, and controls
-    stand between periods 4 and 3 and 3 and 2 alone."""
     copy = records_without(tmp_path, 1, "disc")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECORDS).shown
@@ -3145,17 +2699,6 @@ def test_a_restricted_view_shows_controls_only_between_periods_adjacent_in_the_w
 
 
 def test_a_drop_of_another_reading_writes_nothing(tmp_path):
-    """Spec 0.4 §3.3, last paragraph: `drop_edits` checks the event as
-    `connector_edit` does. On lesson 05's trellis, `disc` dropped on
-    periods[0], whose entry writes it, is admitted and writes nothing. An
-    event whose reading names another elaboration number, another source or
-    another graph; a target that is no period of the graph and no `+
-    period` control; a kind that is neither `stage` nor `template`; an item
-    the stage list does not offer, a key no period writes, a template, a
-    stage of the library (unit L, Task 7), or none on a period; a record
-    that is no event; and an event read against
-    a file that now holds another text, each answer the sentence "An old
-    graph" of brief §5 and write nothing."""
     copy = records_folder(tmp_path)
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECORDS).shown
@@ -3201,29 +2744,6 @@ PORT_STAGE_FOLDER = ROOT / "applications/portfolio-choice/declaration/stages/por
 def test_l_the_stage_list_lists_the_library_after_the_templates_and_a_drop_copies_its_stage(
     tmp_path, monkeypatch
 ):
-    """Unit L, Task 7 (AAS, L-D6; K-D26). On a folder of the forms, whose
-    recipe holds `port`, `cons` and `disc` in the six periods `period.yml`
-    writes: with `BELLMAN_STAGE_LIBRARY` naming a folder that does not
-    exist, the stage list offers the folder's stages in the section `This
-    folder's stages` (AAS, L-D9), the templates in the section `Templates`,
-    no stage of the library and nothing refused, and last `From a folder…`,
-    which, dropped on a period, opens the form on the folder that holds the
-    model folder. Once that folder holds two copies of the corpus's `port`
-    stage folder, `port` and `renter`, the list is the same with the two
-    stages of the library before `From a folder…`, in the section `Library`,
-    each with its full path as its id, the kind `library`, its key as its
-    title, the library's folder's name, its parameters and no period; and
-    `From a folder…` opens the form on the library. The sections' words and
-    the item's are in sentence case (design pass 13 §3). `renter` dropped on
-    periods[2] answers, writing nothing, the edits "add stage" makes for a
-    stage folder of the disk: `renter.bl` and its addition as new files,
-    the recipe, the period file and answers.yml edited, answers.yml
-    recording the origin, the path and the SHA-256 of `port.bl` and
-    `methods.bl`. `port`, whose key the recipe
-    holds, opens the form from a folder on its folder in the library, the
-    period's list named and the key left to type; an id that is the path of
-    no stage of the library answers "An old graph". Nothing in the library
-    is written."""
     folder_path = written_from_the_forms(tmp_path / "demo")
     folder = model.open_folder(folder_path)
     shown = trellis.show_trellis(folder, RECIPE).shown
@@ -3303,20 +2823,6 @@ def test_l_the_stage_list_lists_the_library_after_the_templates_and_a_drop_copie
 
 
 def test_l_each_item_of_the_stage_list_names_its_model_s_folder(tmp_path, monkeypatch):
-    """Unit L, Task 10 (AAS, L-D9). The stage list prints each item on one
-    line with the name of its model's folder. On a folder of the forms,
-    `demo`, read from its recipe, with a library of stages, `shelf`, that
-    holds a copy of the corpus's `port`: the folder's stages name `demo`
-    and stand in the section `This folder's stages`; each template names
-    the model folder its stage file stands in, `portfolio-choice` for the
-    four that the cons-port application binds from the portfolio model's
-    folder and `pension-retirement` for the pension model's four; the stage
-    of the library names the library's folder, `shelf`; and `From a
-    folder…` names none. On a copy of `applications/cons-port`, whose
-    trellis file writes its stages as records, the list's heading is `This
-    folder's stages` and its items, `cons-port`'s stages, stand in no
-    section. The sections' words and the item's are in sentence case
-    (design pass 13 §3)."""
     library = tmp_path / "shelf"
     shutil.copytree(PORT_STAGE_FOLDER, library / "port")
     monkeypatch.setenv("BELLMAN_STAGE_LIBRARY", str(library))
@@ -3347,20 +2853,10 @@ def test_l_each_item_of_the_stage_list_names_its_model_s_folder(tmp_path, monkey
 
 
 def test_l_each_stage_s_periods_are_ranges_and_the_view_s_periods_its_restriction_s(
-    durables_folder, consport_folder
+    durables_shown, consport_folder
 ):
-    """Unit L, Task 11 (AAS, L-D10 and L-D11). The periods each stage key is
-    listed in, read from the positions of its occurrences, are ranges as
-    the page prints them: on the durables model's trellis under `periods
-    0–2`, `0–50` for the three stages of every period and `0` for the
-    bequest of the terminal period alone, the whole trellis read whatever
-    the view draws; on a trellis whose stage stands in periods apart, each
-    run of consecutive periods a range and a period alone by its number,
-    `0, 2`. The periods the view draws are those its restriction holds,
-    from the terminal one: `0, 1, 2` under `periods 0–2`; on lesson 05,
-    `0, 1` under `periods 0–1, stages cons` and all six under none."""
-    folder = model.open_folder(durables_folder)
-    shown = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction("periods 0–2")).shown
+    _, shown = durables_shown
+    # the periods listed come from the whole trellis, whatever the view draws
     assert trellis.listed_periods(shown) == {
         "tenure": "0–50",
         "keeper_cons": "0–50",
@@ -3396,29 +2892,16 @@ DISC_ARRIVAL = "periods[2]/disc/disc:measure:arvl"
 DISC_LEAVING = "periods[2]/disc/joined:disc:cntn:a"
 
 
-def test_j_a_join_within_a_period_is_removed_and_the_list_keeps_an_empty_mapping(tmp_path):
-    """A join wire within a period (unit J's decisions J-D33 and J-D34;
-    amendment 02, rulings 11 and 13): in lesson 05, the wire from `port`'s
-    `w` to `cons`'s `m` in `periods[2]` is a join wire whose Details
-    name the join, its two stage occurrences and the entry that writes it,
-    a link to line 10 of the trellis file; the wire of the join `a` by equal
-    names, which no entry writes, is a join wire too (unit L, Task 15),
-    both of whose ends move and whose one field pair is `a → a`, since a
-    move writes its replacement, with no file and not removable, and its
-    removal writes and prints nothing. The first wire's removal takes the
-    connector's only item out of the list and leaves `- {}` in its place,
-    the note naming the file, the address, the item as written and the six
-    periods it reached; nothing is written to disk. The trellis read from
-    the text the removal made is drawn, not refused, with the two fields
-    unjoined in every period. On the durables model, a wire that three keys
-    of one flat connector write loses those keys alone, and the wire of
-    three keys of the standing inter-period mapping leaves the other three,
-    each note listing the pairs taken out."""
+def test_j_a_join_within_a_period_is_removed_and_the_list_keeps_an_empty_mapping(
+    tmp_path, durables_folder, durables_shown
+):
     copy = applications_copy(tmp_path / "lesson")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, LESSON).shown
     wires = {(wire["from"], wire["to"]): wire for wire in trellis.join_wires(shown)}
     shown_keys = ("join", "between", "movable", "fields", "file", "removable")
+    # no entry writes the join `a` by equal names, and a move of either end
+    # writes a connector in its place
     by_names = wires["periods[2]/cons", "periods[2]/disc"]
     assert {key: by_names[key] for key in shown_keys} == {
         "join": "a",
@@ -3484,10 +2967,9 @@ def test_j_a_join_within_a_period_is_removed_and_the_list_keeps_an_empty_mapping
     assert len(trellis.unjoined_ports(outcome.shown, {})) == 14
     assert trellis.unjoined_count(outcome.shown) == 1 and trellis.unjoined_count(shown) == 0
 
-    durables = model.open_folder(ROOT / "applications/durables")
-    held = trellis.show_trellis(durables, recipe.Source("recipe", "declaration/spec.yml")).shown
-    written = (ROOT / "applications/durables/declaration/trellis.yml").read_text(encoding="utf-8")
-    file = str((ROOT / "applications/durables/declaration/trellis.yml").resolve())
+    durables, held = durables_shown
+    written = (durables_folder / TRELLIS_FILE).read_text(encoding="utf-8")
+    file = str((durables_folder / TRELLIS_FILE).resolve())
     within = trellis.removal_edit(
         held, join_event(held, durables, "periods[0]/keeper_cons", "periods[0]/bequest"), {}
     )
@@ -3502,7 +2984,7 @@ def test_j_a_join_within_a_period_is_removed_and_the_list_keeps_an_empty_mapping
         )
     }
     between = trellis.removal_edit(
-        held, join_event(held, durables, "periods[3]/adjuster_cons", "periods[2]/tenure"), {}
+        held, join_event(held, durables, "periods[2]/adjuster_cons", "periods[1]/tenure"), {}
     )
     assert between.note == (
         "trellis.yml, inter_connectors[0]: a_nxt_adj: a, h_nxt_adj: h, z_nxt_adj: z removed, "
@@ -3514,15 +2996,6 @@ def test_j_a_join_within_a_period_is_removed_and_the_list_keeps_an_empty_mapping
 
 
 def test_j_a_join_between_periods_is_removed_and_the_count_of_mappings_never_changes(tmp_path):
-    """A join wire between two periods (unit J's decisions J-D33 and J-D34;
-    amendment 02, ruling 13): in lesson 05, the wire from `disc`'s `a` in
-    `periods[3]` to `port`'s `k` in `periods[2]` is written by the key `a`
-    of the one inter-period mapping, which stands for every pair; its
-    removal leaves that mapping `{}`, so that the list still holds one
-    mapping, and the note names the six periods. Where the file writes one
-    mapping for each of the five pairs, read from an unsaved text, the
-    removal empties the mapping of the pair of the wire alone and names its
-    two periods; the list keeps its five mappings."""
     copy = applications_copy(tmp_path / "lesson")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, LESSON).shown
@@ -3531,6 +3004,7 @@ def test_j_a_join_between_periods_is_removed_and_the_count_of_mappings_never_cha
     wire = {(w["from"], w["to"]): w for w in trellis.join_wires(shown)}[
         "periods[3]/disc", "periods[2]/port"
     ]
+    # the one inter-period mapping, inter_connectors[0], stands for every pair
     assert (wire["join"], wire["between"], wire["movable"]) == (
         "inter_connectors[2] a → k",
         True,
@@ -3564,20 +3038,6 @@ def test_j_a_join_between_periods_is_removed_and_the_count_of_mappings_never_cha
 
 
 def test_j_a_moved_end_types_the_new_line_in_place_of_the_old_in_one_edit(tmp_path):
-    """A move of one end of a join wire (unit J's decision J-D33; amendment
-    02, ruling 14): the old entry is taken out and the line the package's
-    `connector_entry` answers for the new pair of ports typed in its place,
-    one edit of the file's text, which differs from the text read in that
-    line alone. Within a period, on `two_cons_one_joined`, read as a folder
-    of records, the reading end of the keyed connector from `port` to
-    `cons_one` moved to `cons_two`'s unjoined `m` types the shortest
-    spelling that resolves to the new pair, `{w: cons_two.m}`, in its place.
-    Between two periods, on lesson 05 with its connector emptied, the
-    reading end of the join `a: k` moved to `cons`'s unjoined `m` in
-    `periods[2]` types nothing, since `a`'s set ℝ₊ does not lie in `m`'s
-    set ℝ₊₊, and its writing end moved to `port`'s
-    unjoined `w` in `periods[3]` makes the mapping `{w: k}`. Each note
-    names the line written and the pairs no longer and now selected."""
     copy = two_cons_one_joined(tmp_path / "two")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECORDS).shown
@@ -3644,26 +3104,9 @@ def test_j_a_moved_end_types_the_new_line_in_place_of_the_old_in_one_edit(tmp_pa
         "sends such a move"
     ),
 )
-def test_j_a_move_to_a_joined_port_and_an_event_of_another_graph_type_nothing(tmp_path):
-    """What a removal or a move types nothing for (unit J's plan, Task 19,
-    its rulings; amendment 02, ruling 14), each sentence giving what to do
-    for the gesture made (spec 0.4 §3.1; unit J's plan, Task 17). A move of
-    the writing end of the join `w → m` of lesson 05 to `disc`'s
-    continuation field `a`, which the inter-period mapping reads, releases
-    that pair and answers the package's refusal, since `a`'s set ℝ₊ does
-    not lie in `m`'s set ℝ₊₊. A move to a port of the other side, an event
-    of another source, graph or elaboration number, a wire the view does
-    not draw, a record that is no event, and an input
-    that changed since the reading answer "An old graph", whose last
-    sentence names the gesture: a move is dragged again, and a removal,
-    which is no drag, is made again. On the durables model a move that
-    names one port for a wire that several entries write answers "An old
-    graph", since such a wire moves through its list (unit K's decision
-    K-D23, Task 22). Nothing is written to disk. Last, a move of the
-    reading end of the join to the port of `disc`'s arrival measure in
-    `periods[2]`, which the join `a` by equal names reaches, answers the
-    sentence that the port is joined, at the connector's file and address,
-    the end to be moved to a field's port."""
+def test_j_a_move_to_a_joined_port_and_an_event_of_another_graph_type_nothing(
+    tmp_path, durables_shown
+):
     copy = applications_copy(tmp_path / "lesson")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, LESSON).shown
@@ -3718,8 +3161,9 @@ def test_j_a_move_to_a_joined_port_and_an_event_of_another_graph_type_nothing(tm
     )
     assert (copy / PORT_CONS).read_text(encoding="utf-8") == text
 
-    durables = model.open_folder(ROOT / "applications/durables")
-    held = trellis.show_trellis(durables, recipe.Source("recipe", "declaration/spec.yml")).shown
+    # the whole trellis, whose earliest period holds unjoined reading ports
+    durables, restricted = durables_shown
+    held = trellis.show_trellis(durables, RECIPE, previous=restricted).shown
     several = join_event(held, durables, "periods[0]/keeper_cons", "periods[0]/bequest")
     end = next(port["id"] for port in trellis.unjoined_ports(held) if port["side"] == "reading")
     gesture = trellis.removal_edit(held, {**several, "end": "reading", "handle": end}, {})
@@ -3743,15 +3187,6 @@ def test_j_a_move_to_a_joined_port_and_an_event_of_another_graph_type_nothing(tm
 def test_j_a_moved_reading_end_whose_continuation_field_keeps_a_join_types_nothing(
     monkeypatch, tmp_path
 ):
-    """Unit J's decision J-D41 and plan, Task 17: where the package answers
-    `port-joined` for the new line of a moved reading end, since the kept
-    continuation field `m_next` is still read by another join once the
-    old entry is taken out, no move of the reading end can succeed, and the
-    answer is the sentence of a joined continuation port at the connector's
-    file and address, not a request to move the end elsewhere. The package
-    refuses a second connector for one continuation field
-    (`connector-names-no-field`), so the case is made by the package's
-    answer given in place of `connector_entry`'s; nothing is written."""
     copy = applications_copy(tmp_path / "lesson")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, LESSON).shown
@@ -3761,6 +3196,8 @@ def test_j_a_moved_reading_end_whose_continuation_field_keeps_a_join_types_nothi
     # reads
     joined = trellis.connector_entry(shown.trellis, (2, "disc", "a"), (1, "port", "k"))
     assert joined.reason == "port-joined"
+    # files cannot make this case, since the package refuses a second
+    # connector for one continuation variable
     monkeypatch.setattr(trellis, "connector_entry", lambda *_, **__: joined)
     event = join_event(shown, folder, "periods[2]/port", "periods[2]/cons")
     reading = {**event, "end": "reading", "handle": "periods[2]/disc/joined:disc:arvl:a"}
@@ -3815,22 +3252,6 @@ def frame_event(shown, folder, writer: tuple, reader: tuple, fields) -> dict:
 def test_k_a_continuation_field_pairs_with_the_arrival_field_of_its_name_less_a_suffix(
     tmp_path,
 ):
-    """Unit K's decision K-D8 (plan, Task 11): a continuation field pairs
-    with an arrival field of the same name, or of the same name after a
-    suffix `_next`, `_nxt`, `_kp`, `_adj` or `_<label>`, for a branch label
-    of its stage, is dropped from its end, one suffix after another
-    (`pairing_names`). In the records the graph region is given
-    (`connectable_ports`), each writing port names, for each stage
-    occurrence a drag from it can reach that holds an unjoined arrival field
-    whose name pairs with its own, that field's port. On the copy
-    `emptied_portfolio`, `port`'s `m_next` in `periods[2]` names `cons`'s `m`
-    in `periods[2]` and in `periods[1]`; `disc`'s `a` in `periods[3]` names
-    none, since no unjoined arrival field it can reach is named `a`, and
-    `disc`'s own `a`, which a join by equal names reaches, is offered as a
-    further source and never proposed (J-D41); no reading port names a pair.
-    On the copy `durables_without_a`, read as it opens, `periods 0–2`,
-    `keeper_cons`'s `a_nxt_kp` in `periods[2]` names `tenure`'s `a` in
-    `periods[1]`."""
     assert trellis.pairing_names("m_next") == ("m_next", "m")
     assert trellis.pairing_names("a_nxt_kp") == ("a_nxt_kp", "a_nxt", "a")
     assert trellis.pairing_names("z_adj_next") == ("z_adj_next", "z_adj", "z")
@@ -3846,6 +3267,8 @@ def test_k_a_continuation_field_pairs_with_the_arrival_field_of_its_name_less_a_
         "periods[2]/cons": CONS_M,
         "periods[1]/cons": NEXT_CONS_M,
     }
+    # the one arrival variable `a` that `disc`'s `a` can reach is joined by
+    # equal names, so it is offered as a further source and never proposed
     assert records["periods[3]/disc/unjoined:disc:cntn:a"]["pairs"] == {}
     assert "periods[2]/disc/joined:disc:arvl:a" in records
     for record in records.values():
@@ -3860,21 +3283,6 @@ def test_k_a_continuation_field_pairs_with_the_arrival_field_of_its_name_less_a_
 
 
 def test_k_the_join_of_two_frames_types_the_pairs_ticked_as_one_mapping(tmp_path):
-    """Unit K's decision K-D8 (plan, Task 11; spec 0.4 §3.1's form of the
-    line): the event `connected` of the join of two frames, whose `pairs`
-    name the ports of the pairs the author ticked, is answered by
-    `connector_edit` with the pairs typed as one mapping. One pair within a
-    period answers what the drag between its two ports answers: on the copy
-    `emptied_portfolio` the flat connector `{m_next: m}` in the period
-    file, and on the copy `two_cons_period`, where `cons_one` and `cons_two`
-    both arrive at `m`, the keyed connector from `port` to `cons_two`. Two
-    pairs between two periods are two entries of one mapping: on the copy
-    `emptied_pension`, `retiree_saving`'s `y_f_ret` and `y_p_ret` in
-    `periods[2]` joined to its `y_f_r` and `y_p_r` in `periods[1]` fill the
-    emptied standing mapping with the line that unit J's item 4 types by
-    two drags, the note naming both entries. An event whose pairs are none,
-    name one writing port twice or name two reading occurrences answers
-    "An old graph", and nothing is written."""
     copy = emptied_portfolio(tmp_path / "portfolio")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECIPE).shown
@@ -3989,8 +3397,6 @@ def replaced_lines(before: str, after: str) -> list[tuple[str, str]]:
 
 
 def test_k_a_wire_of_several_entries_moves_the_pairs_ticked_in_one_edit(tmp_path):
-    """A complete two-coordinate fixture checks partial and grouped moves
-    from two source stages without relying on an incomplete application."""
     copy = composition_folder(tmp_path / "composition", repeat=3, two_fields=True)
     file = copy / "trellis.yml"
     text = file.read_text(encoding="utf-8").replace(
@@ -4032,21 +3438,6 @@ def test_k_a_wire_of_several_entries_moves_the_pairs_ticked_in_one_edit(tmp_path
 
 @pytest.mark.complete_set
 def test_k_a_move_proposes_the_fields_whose_names_pair_and_moves_a_writing_end(durables_folder):
-    """Unit K's decision K-D23 (plan, Task 22) with K-D8's pairing. A field
-    pair of a join wire proposes, for each stage occurrence the moved end
-    can reach, the port whose name pairs (`pairing_names`): on the durables
-    model read with both entries of the state `a` taken out of the standing
-    mapping, the reading end of the wire from `keeper_cons` to `bequest` in
-    periods[0] proposes for `a_nxt_kp` the unjoined `a` of `tenure`, and
-    for `h_nxt_kp` and `z_nxt_kp` the `h` and `z` of `tenure`, which joins
-    reach, since a move proposes such a port (unit L, Task 19; row K-I216
-    amended); read with `a_nxt_adj: a` alone taken out, the writing end
-    of the wire from `keeper_cons` in periods[1] to `tenure` proposes for
-    `a` the unjoined `a_nxt_adj` of `adjuster_cons`. The move of that
-    writing end with that pair alone ticked replaces `a_nxt_kp: a` by
-    `a_nxt_adj: a` and keeps the other two entries; a move to a writing
-    port that a join reads answers that the port is joined, with nothing
-    typed."""
     folder = model.open_folder(durables_folder)
     restriction = trellis.parse_restriction("periods 0–2")
     shown = trellis.show_trellis(folder, RECIPE, restriction).shown
@@ -4145,18 +3536,6 @@ def fields_tab_sets(path: Path) -> dict[tuple[str, str], str]:
 def test_k_a_pairing_record_holds_its_field_s_set_as_the_fields_tab_prints_it(
     tmp_path, durables_folder
 ):
-    """Unit K's decision K-D25 (plan, Task 24): the records from which the
-    graph region builds its pairing lists hold each field's declared set as
-    the Fields tab of its stage file prints it. On the copy
-    `emptied_portfolio`, every record `connectable_ports` answers holds
-    `set`, that of its field, `ℝ₊₊` for `port`'s continuation field
-    `m_next`. On the durables model, `periods 0–2`, every field pair of every
-    join wire `join_wires` answers holds `field_set` and `arrival_set`, the
-    sets of its continuation field and of the field of the reading stage's
-    entry perch, which the port's id names, the decision perch of the two
-    consumption stages (decision MB-U31), `ℝ₊` for both fields of the pair
-    `a_nxt_kp → a` of the wire from `keeper_cons` in periods[1] to `tenure`
-    in periods[0]. The records compare no sets."""
     copy = emptied_portfolio(tmp_path / "portfolio")
     shown = trellis.show_trellis(model.open_folder(copy), RECIPE).shown
     records = trellis.connectable_ports(shown, {})
@@ -4223,7 +3602,6 @@ def pensions_connectors(folder: Path, lines: str) -> tuple[str, str]:
 
 @pytest.mark.complete_set
 def test_l_a_second_drag_between_two_stages_adds_its_key_to_their_mapping(tmp_path):
-    """Further field connections extend the existing mapping between the same stages. Authored keyed form remains keyed; an ambiguous compact endpoint receives its stage prefix."""
     folder_path = pensions_copy(tmp_path / "one" / "durables")
     path, text = pensions_connectors(folder_path, "      - {a_s: a_bq}\n")
     folder = model.open_folder(folder_path)
@@ -4284,7 +3662,6 @@ def test_l_a_second_drag_between_two_stages_adds_its_key_to_their_mapping(tmp_pa
 
 @pytest.mark.complete_set
 def test_l_a_moved_end_ticks_its_own_names_and_offers_the_writer_s_other_fields(tmp_path):
-    """A qualified connector selects the intended bequest among repeated local field names. Moving selected fields preserves the others, offers compatible additional fields, and refuses forged or duplicate endpoint records."""
     folder_path = pensions_with_bequest_dur(tmp_path / "durables")
     qualified = PENSIONS_CONNECTOR.replace("a_s: a_bq", "a_s: bequest_pa.a_bq").replace(
         "h_s: h_bq", "h_s: bequest_pa.h_bq")
@@ -4359,15 +3736,6 @@ def test_l_a_moved_end_ticks_its_own_names_and_offers_the_writer_s_other_fields(
 
 @pytest.mark.complete_set
 def test_l_a_standing_mapping_joins_a_period_whose_stages_carry_its_fields(tmp_path):
-    """On the pension model at its first build of the working years, whose
-    one inter-period mapping joins the three consumption stages to the next
-    period's `shocks`, every route of that mapping is certified, the stage
-    files carrying values alone: a retirement year of `shocks`, `survival`,
-    `tenure_pa` and the three consumption stages added between periods[1]
-    and periods[0] keeps the mapping; a period of `renter_cons` and
-    `shocks` alone does not. No trellis shown, a place that is not between
-    two periods and a key no period holds keep nothing. Complete, absent and
-    incompatible interfaces are checked on the composition fixture below."""
     folder_path = pensions_copy(tmp_path / "durables", PENSIONS_WORKING_YEARS)
     folder = model.open_folder(folder_path)
     shown = trellis.show_trellis(folder, recipe.Source("recipe", PENSIONS_RECIPE)).shown
@@ -4407,16 +3775,6 @@ PORT_REMOVED_NOTE = (
 
 
 def test_l_25_a_stage_removed_takes_its_row_keys_and_joins_in_one_change(tmp_path):
-    """Unit L, Task 25 (AAS, L-D18; J-D33 and J-D39), by direct call. On the
-    portfolio model, `remove stage` of `port` answers one text of each of
-    the recipe, period.yml and trellis.yml: the row, the key, and the
-    connector and inter-period mapping that join port and that no other
-    stage takes, the lists left `- {}`; the note names each file and
-    address and last the folder and the file deleted on save, which the
-    gesture's `deleted` lists; the gesture names the recipe at `stages`.
-    Nothing is written to disk, and the trellis read from those texts is
-    constructed with no `port`. An event of another reading, and a reading
-    whose inputs changed, answer "An old graph"."""
     copy = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECIPE).shown
@@ -4455,11 +3813,6 @@ def test_l_25_a_stage_removed_takes_its_row_keys_and_joins_in_one_change(tmp_pat
 
 
 def test_l_25_a_period_removed_lowers_its_entry_s_repeat_and_names_the_restriction(tmp_path):
-    """Unit L, Task 25 (AAS, L-D18), by direct call: on the portfolio model,
-    `remove period` of periods[2] answers trellis.yml with its entry's
-    repeat lowered from 6 to 5, the note naming it and the restriction
-    emptied, nothing deleted, the gesture naming the trellis file at
-    `periods`; an index that is no period answers "An old graph"."""
     copy = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, RECIPE).shown
@@ -4519,17 +3872,9 @@ def wire_labels(node: str, graph: dict) -> list[dict]:
 
 
 def test_l_31_the_backward_trellis_labels_its_wires_with_the_values_and_no_state_field(
-    durables_folder, node
+    durables_shown, node
 ):
-    """Unit L, Task 31 (AAS, L-D26; design pass 7 §3, measure 5): on the
-    durables model under `periods 0–2`, as the page opens it, the layout
-    script draws the bundle from `bequest` to `keeper_cons` in periods[0]
-    as a cable with no label, its route having no branch. Every label of
-    the backward graph is a branch's name and none a
-    state field a join names, and the value 𝑉 is among the functions the
-    joins carry. The forward graph's labels are the branches' names."""
-    folder = model.open_folder(durables_folder)
-    shown = trellis.show_trellis(folder, RECIPE, trellis.parse_restriction("periods 0–2")).shown
+    _, shown = durables_shown
     backward = graph_named(shown.collection, "backward")
     drawn = wire_labels(node, backward)
     labels = {(w["source"], w["target"]): w for w in drawn}
@@ -4547,14 +3892,6 @@ def test_l_31_the_backward_trellis_labels_its_wires_with_the_values_and_no_state
 
 
 def test_comp_each_join_wire_reads_the_pairs_its_edge_s_route_record_names(consport_folder):
-    """Unit N, Task 6 (design pass 10 §6): the pairs of a join wire are
-    those the record of the route that the wire's edge carries names, each
-    the selection's native pair with its two uses, in the selection's
-    order. In the trellis of lesson 05, each forward edge of a join carries
-    the record of a route of the selection, the pairs read for the edge
-    are that route's, and the join wires answered to the canvas name them;
-    with the records taken off the edges, no pair and no join wire is
-    read, so that none is derived again from the selection's routes."""
     folder = model.open_folder(consport_folder)
     shown = trellis.show_trellis(folder, LESSON).shown
     carried = trellis._pairs_by_wire(shown)
@@ -4918,16 +4255,6 @@ def test_comp_each_branch_arrow_edits_only_the_pairs_its_law_carries(tmp_path, b
 # --- unit N, Task 7: the cable and the whole-cable gesture (design pass 10 §§6–8) ---
 
 
-def _durables_shown(folder_path):
-    """The durables model read under its recipe at periods 0 to 2, and its
-    folder."""
-    folder = model.open_folder(folder_path)
-    source = recipe.Source("recipe", RECIPE_FILE)
-    shown = trellis.show_trellis(folder, source, trellis.parse_restriction("periods 0–2")).shown
-    assert shown is not None
-    return folder, source, shown
-
-
 def _tenure_keep(shown, h: int) -> dict:
     """The join wire of the inferred cable from `tenure`'s branch `keep` to
     `keeper_cons` in periods[h]."""
@@ -4941,15 +4268,6 @@ def _tenure_keep(shown, h: int) -> dict:
 def test_n_7_a_cable_s_move_writes_one_entry_for_every_pair_and_releases_the_inferred_pairs(
     tmp_path,
 ):
-    """Unit N, Task 7. In the
-    composition model with two fields, the cable from `S` to `T` is
-    inferred, its two wires `a` and `b`. The move of its reading end to `U`,
-    the whole cable, every arrival field of `U` paired, `a → z` and `b → w`,
-    writes one compact entry for every pair of the route in one file, and
-    the next reading selects the two authored pairs and none of the inferred
-    pairs the move replaced; the old pairs do not return, since the authored
-    endpoints reserve the continuation fields, and the new route is
-    certified."""
     folder = model.open_folder(composition_folder(tmp_path / "composition", two_fields=True))
     source = recipe.Source("trellis", "trellis.yml")
     shown = trellis.show_trellis(folder, source).shown
@@ -4977,6 +4295,8 @@ def test_n_7_a_cable_s_move_writes_one_entry_for_every_pair_and_releases_the_inf
         path: trellis.Unsaved(text, 1) for path, text in move.edits.items()
     }).shown
     assert reopened is not None
+    # the authored endpoints reserve the continuation variables, so the
+    # inferred pairs do not return
     assert {(p.writing.key, p.writing.field, p.reading.key, p.reading.field, p.origin)
             for p in reopened.selection.pairs} == {("S", "a", "U", "z", "authored"), ("S", "b", "U", "w", "authored")}
     assert all(route.status == "certified" for route in reopened.selection.routes)
@@ -4986,15 +4306,6 @@ def test_n_7_a_cable_s_move_writes_one_entry_for_every_pair_and_releases_the_inf
 
 
 def test_n_7_a_drag_from_a_joined_continuation_port_is_the_move_of_its_cable(tmp_path):
-    """Unit N, Task 7 (design pass 10 §7). In the composition model with two
-    fields, the event `connected` of a drag from `S`'s joined writing port to
-    `U`'s arrival port, the two pairs its list ticks, `a → z` and `b → w`,
-    is answered as the move of the whole inferred cable from `S` to `T`: the
-    gesture types the one entry as the move does, where before it wrote
-    nothing and answered that the port is joined, and the next reading
-    selects no pair from `S` into `T`. A drag of the one field `a` alone,
-    which leaves `b` to the package, is refused, since the package would pair
-    `b` with `T` again and the branch would stand on two destinations."""
     folder = model.open_folder(composition_folder(tmp_path / "composition", two_fields=True))
     source = recipe.Source("trellis", "trellis.yml")
     shown = trellis.show_trellis(folder, source).shown
@@ -5028,12 +4339,10 @@ def test_n_7_a_drag_from_a_joined_continuation_port_is_the_move_of_its_cable(tmp
     ), refused.sentence
 
 
-def test_n_7_a_state_cable_move_preserves_authored_backward_pairs(scratch_durables):
-    """A state-cable move cannot leave an authored age pair without its route.
-    Both refused moves preserve every declaration file."""
-    folder, source, shown = _durables_shown(scratch_durables)
+def test_n_7_a_state_cable_move_preserves_authored_backward_pairs(durables_folder, durables_shown):
+    folder, shown = durables_shown
     before = {
-        path: path.read_bytes() for path in (scratch_durables / "declaration").rglob("*")
+        path: path.read_bytes() for path in (durables_folder / "declaration").rglob("*")
         if path.is_file()
     }
     for branch, destination, names, age, original_reader in (
@@ -5064,9 +4373,6 @@ def test_n_7_a_state_cable_move_preserves_authored_backward_pairs(scratch_durabl
 
 
 def test_n_7_a_list_with_a_field_unpaired_writes_the_ticked_pairs_and_names_the_draft(tmp_path):
-    """A certified state-only route can be edited to an explicit draft.
-    Moving down to U leaves its third coordinate unpaired. Moving up to
-    the earlier S leaves one output unpaired and releases its authored pair."""
     root = composition_folder(tmp_path / "composition", repeat=2, branching=True)
     alternative = root / "U.bl"
     text = alternative.read_text(encoding="utf-8")
@@ -5132,15 +4438,6 @@ def test_n_7_a_list_with_a_field_unpaired_writes_the_ticked_pairs_and_names_the_
 def test_n_7_a_cable_dropped_on_its_own_destination_is_no_split_and_a_writing_end_names_the_sources(
     tmp_path,
 ):
-    """Unit N, Task 7. In the composition model with two fields,
-    the whole inferred cable from `S` to `T` dropped on `T` itself with its
-    pairing changed, `a → b` and `b → a`, is no split: the pairs of the
-    route stand on the one destination the moved end now stands on, so the
-    write is admitted, one entry naming both pairs, and the next reading
-    selects the two authored pairs on `T`. The writing end of that cable
-    moved to `U`'s branch with `T`'s `b` left unpaired is refused, since the
-    package would select `S.b → T.b` again and `T`'s arrival tuple would
-    read two sources; the sentence names that outcome and not a branch."""
     folder = model.open_folder(composition_folder(tmp_path / "composition", two_fields=True))
     source = recipe.Source("trellis", "trellis.yml")
     shown = trellis.show_trellis(folder, source).shown
@@ -5187,13 +4484,6 @@ def test_n_7_a_cable_dropped_on_its_own_destination_is_no_split_and_a_writing_en
 
 
 def test_n_7_the_pre_fill_is_the_package_s_one_candidate_and_not_an_equal_name(tmp_path):
-    """Unit N, Task 7. In the
-    composition model `S.a → T.a` is the package's one candidate for `T`'s
-    arrival field `a`, and `S`'s writing record names `T` under `equal`; it
-    names no occurrence of the next period, since the package infers no pair
-    between periods. Where `U` writes a field `a` as well, the two sources
-    dispute `T.a`, the package selects neither, and neither record names
-    `T`: the pre-fill is the package's candidate, not an equal name."""
     path = composition_folder(tmp_path / "composition", repeat=2)
     folder = model.open_folder(path)
     source = recipe.Source("trellis", "trellis.yml")
@@ -5201,6 +4491,8 @@ def test_n_7_the_pre_fill_is_the_package_s_one_candidate_and_not_an_equal_name(t
     assert shown is not None
     records = {(r["h"], r["key"], r["field"]): r for r in trellis.connectable_ports(shown) if r["side"] == "writing"}
     reading = field_port(shown, "reading", (1, "T", "a"))["id"]
+    # the package infers no pair between periods, so no stage occurrence of
+    # the next period is named
     assert records[(1, "S", "a")]["equal"] == {"periods[1]/T": reading}
     (path / "U.bl").write_text(
         (path / "U.bl").read_text(encoding="utf-8").replace("(c : ℝ₊) : !cntn", "(a : ℝ₊) : !cntn").replace("c = d", "a = d"),
@@ -5213,16 +4505,8 @@ def test_n_7_the_pre_fill_is_the_package_s_one_candidate_and_not_an_equal_name(t
     assert records[(1, "S", "a")]["equal"] == {} and records[(1, "U", "a")]["equal"] == {}
 
 
-def test_n_7_a_cable_of_the_backward_graph_reveals_its_route_in_details(scratch_durables):
-    """Unit N, Task 7 (design pass 10 §8; the brief, § Wires, cables and
-    connections). `join_wires` with the backward graph answers one record
-    per cable of that graph, the route's source and destination as `from`
-    and `to`, no movable end and nothing removable; `join_rows` of the
-    record from `tenure`'s branch `keep` to `keeper_cons` in periods[1]
-    begins with the route, its status and its three wires in the route's
-    order, as the forward cable's Details does, and offers no rename and
-    no removal."""
-    folder, source, shown = _durables_shown(scratch_durables)
+def test_n_7_a_cable_of_the_backward_graph_reveals_its_route_in_details(durables_shown):
+    folder, shown = durables_shown
     wires = trellis.join_wires(shown, graph="backward")
     assert wires and all(w["movable"] == [] and not w["removable"] and w["graph"] == "backward" for w in wires)
     # one record per function wire of the route, each selecting the same route
@@ -5243,21 +4527,10 @@ def test_n_7_a_cable_of_the_backward_graph_reveals_its_route_in_details(scratch_
     assert dict(trellis.join_rows(folder, shown, forward).rows)["wires"] == found["wires"]
 
 
-def test_describe_node_lists_a_field_a_block_and_a_perch_of_the_trellis_s_initial_diagram(durables_folder):
-    """Design pass 14 §7, rule 6 (S-D21). In the trellis's initial diagram of
-    the durables model at periods 0 to 2, a field box, a block and a perch
-    layer of `periods[0]/bequest` are the pieces of that occurrence's own
-    stage view, under the occurrence: the field `bequest:cntn:V` with its
-    rows, the block `cntn_to_dcsn` as its own block, and the perch layer
-    `cntn` as a layer; the occurrence's and the period's layers answer as
-    the builders graph's do; and with nothing selected the panel prints
-    `No selection`, which the page gates on the graph shown."""
-    folder = model.open_folder(durables_folder)
-    shown = trellis.with_initial_diagrams(
-        trellis.show_trellis(
-            folder, recipe.Source("recipe", RECIPE_FILE), trellis.parse_restriction("periods 0–2")
-        ).shown
-    )
+def test_describe_node_lists_a_field_a_block_and_a_perch_of_the_trellis_s_initial_diagram(
+    durables_shown,
+):
+    shown = trellis.with_initial_diagrams(durables_shown[1])
     views = {}
     graph = "backward initial diagram"
     field = trellis.describe_node(shown, graph, "periods[0]/bequest/bequest:cntn:V", views)

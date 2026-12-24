@@ -1,4 +1,5 @@
-"""A partial law retains the supplied data needed for later evaluation."""
+"""A partial distribution keeps the supplied data needed for later
+evaluation."""
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from bellman.syntax.source import to_source
 # `changed` is the key of the last entry of the table, or -1 for an array; the
 # test changes that entry once the law is detached
 @pytest.mark.parametrize(
-    ("domain", "draw", "values", "key", "changed", "first_key"),
+    ("domain", "distribution", "values", "key", "changed", "first_key"),
     [
         (
             "{low, high}",
@@ -31,9 +32,12 @@ from bellman.syntax.source import to_source
     ],
     ids=("label-mapping", "label-array", "integer-mapping", "integer-array"),
 )
-def test_detached_law_keeps_a_snapshot_of_its_table(domain, draw, values, key, changed, first_key):
+def test_detached_law_keeps_a_snapshot_of_its_table(
+    domain, distribution, values, key, changed, first_key
+):
     owner = detached(
-        f"Key := {domain}\nF := Key → ℝ\nz : Key\nz ~ {draw}\ny : ℝ\ny(_tab) ~ N(_tab[z], 1)",
+        f"Key := {domain}\nF := Key → ℝ\nz : Key\nz ~ {distribution}\n"
+        "y : ℝ\ny(_tab) ~ N(_tab[z], 1)",
         values,
     )
     assert owner.bindings
@@ -93,7 +97,7 @@ def test_detached_law_inlines_called_functions_and_their_calibration():
         assert numeric_value(concrete.term.args[0], {}) == expected
 
 
-def test_detached_nested_table_retains_a_supplied_label_key():
+def test_detached_nested_table_keeps_a_supplied_label_key():
     laws = (
         "Region := {north, south}\nKeys := {1, 3}\nF := Region × Keys → ℝ\n"
         "z : Keys\nz ~ Bernoulli(0.5)\ny : ℝ\ny(_tab, _region) ~ N(_tab[_region][z], 1)"

@@ -7,7 +7,7 @@ import sys
 
 import pytest
 from application_files import CORPUS, ROOT, stage_file_id
-from discopy.frobenius import Bubble, Cap, Cup, Hypergraph
+from discopy.frobenius import Bubble, Hypergraph
 from skips import require_package
 from stage_builders import stage_from_text
 from stage_graphs import GRAINS
@@ -23,8 +23,8 @@ from bellman.stage.grains import graph_of
 from bellman.stage.pieces import GraphHandle
 from bellman.trellis import diagram_trellis, elaborate_trellis, load_recipe
 
-# a stage whose value block authors a node: the expectation of W over the
-# income shock, marked `!node` and named `integrate`
+# a stage whose backward block `expected_value` authors a node: the
+# expectation of W over the income shock, marked `!node` and named `integrate`
 STAGE_WITH_AN_AUTHORED_NODE = """@stage: arrival_value
 β : (0,1)
 R : ℝ₊₊
@@ -47,8 +47,8 @@ DRAWINGS = [("initial", direction, "builder") for direction in ("backward", "for
 ]
 
 
-# the three models that carry a whole economic problem, by the stage name that
-# the shared fixtures give them
+# the three models, the stages that each state a whole economic problem, by
+# the names that the shared fixtures give them
 MODELS = ("cons", "cons_savings_iid", "sa_savings")
 
 
@@ -58,38 +58,41 @@ WIDTH_LIMIT, HEIGHT_LIMIT = 7.0, 13.5
 
 # the drawings that stand taller than a page, each with its height in inches.
 # Graphviz measures a label with the fonts of the machine, so a height
-# differs a little between machines. A listed drawing that grows taller fails
-# as an unlisted one does, and one that comes to fit fails until its entry is
-# deleted. No drawing is listed.
-OVER_THE_PAGE_TODAY = {}
+# differs a little between machines. A listed drawing taller than its
+# recorded height fails the test as an unlisted one does, and a listed drawing
+# that fits the page fails the test until its entry is deleted. No drawing is
+# listed.
+DRAWINGS_TALLER_THAN_A_PAGE = {}
 
 
-NODE = re.compile(r'^\s*"(\w+)"\s*\[(.*)\];$')
+DOT_NODE_LINE = re.compile(r'^\s*"(\w+)"\s*\[(.*)\];$')
 
 
-EDGE = re.compile(r'^\s*"(\w+)"\s*->\s*"(\w+)"\s*(?:\[(.*)\])?;$')
+DOT_EDGE_LINE = re.compile(r'^\s*"(\w+)"\s*->\s*"(\w+)"\s*(?:\[(.*)\])?;$')
 
 
-ATTRIBUTE = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
+DOT_ATTRIBUTE = re.compile(r'(\w+)="((?:[^"\\]|\\.)*)"')
 
 
-SIZE = re.compile(r'<svg width="([\d.]+)pt" height="([\d.]+)pt"')
+SVG_SIZE = re.compile(r'<svg width="([\d.]+)pt" height="([\d.]+)pt"')
 
 
-# (stage, level, direction, grain) of each graph whose drawing is compared
-# with its printed listing: the backward builders graph of `ez_savings`, and
-# every graph of the stage with an authored node
+# (stage fixture, level, direction, grain) of each graph whose drawing is
+# compared with the text that `str` prints of it: the backward builders graph
+# of `ez_savings` at three grains, and the builders graphs at the builder,
+# sub-builder and primitive grains and the two initial diagrams of the stage
+# with an authored node
 LISTED_GRAPHS = [
     ("ez_savings", "builders", "backward", "builder"),
     ("ez_savings", "builders", "backward", "sub-builder"),
     ("ez_savings", "builders", "backward", "primitive"),
     *[
-        ("arrival_value", "builders", direction, grain)
+        ("stage_with_an_authored_node", "builders", direction, grain)
         for direction in ("backward", "forward")
         for grain in ("builder", "sub-builder", "primitive")
     ],
-    ("arrival_value", "initial", "backward", "builder"),
-    ("arrival_value", "initial", "forward", "builder"),
+    ("stage_with_an_authored_node", "initial", "backward", "builder"),
+    ("stage_with_an_authored_node", "initial", "forward", "builder"),
 ]
 
 
@@ -99,41 +102,45 @@ def tooltip_identity(attributes):
     return attributes.get("tooltip", "").split(" — ", 1)[0]
 
 
-def shown_in_drawing(source):
+def parts_shown_in_drawing(source):
     """The boxes, the wires and the incidences (box, wire, `in` or `out`) that
     the DOT text `source` shows, each box and wire named by its tooltip."""
-    nodes = {
-        found.group(1): dict(ATTRIBUTE.findall(found.group(2)))
-        for found in (NODE.match(line) for line in source.splitlines())
-        if found and not EDGE.match(found.string)
+    dot_nodes = {
+        found.group(1): dict(DOT_ATTRIBUTE.findall(found.group(2)))
+        for found in (DOT_NODE_LINE.match(line) for line in source.splitlines())
+        if found and not DOT_EDGE_LINE.match(found.string)
     }
     boxes = {
-        tooltip_identity(attributes) for name, attributes in nodes.items() if name.startswith("b")
+        tooltip_identity(attributes)
+        for name, attributes in dot_nodes.items()
+        if name.startswith("b")
     }
     wires = {
-        tooltip_identity(attributes) for name, attributes in nodes.items() if name.startswith("w")
+        tooltip_identity(attributes)
+        for name, attributes in dot_nodes.items()
+        if name.startswith("w")
     }
     incidences = set()
     for line in source.splitlines():
-        found = EDGE.match(line)
+        found = DOT_EDGE_LINE.match(line)
         if not found:
             continue
         source_name, target_name = found.group(1), found.group(2)
-        attributes = dict(ATTRIBUTE.findall(found.group(3) or ""))
+        attributes = dict(DOT_ATTRIBUTE.findall(found.group(3) or ""))
         if not attributes:
             if source_name.startswith("w"):
                 incidences.add(
                     (
-                        tooltip_identity(nodes[target_name]),
-                        tooltip_identity(nodes[source_name]),
+                        tooltip_identity(dot_nodes[target_name]),
+                        tooltip_identity(dot_nodes[source_name]),
                         "in",
                     )
                 )
             else:
                 incidences.add(
                     (
-                        tooltip_identity(nodes[source_name]),
-                        tooltip_identity(nodes[target_name]),
+                        tooltip_identity(dot_nodes[source_name]),
+                        tooltip_identity(dot_nodes[target_name]),
                         "out",
                     )
                 )
@@ -141,63 +148,51 @@ def shown_in_drawing(source):
         # an arrow that carries a label is a wire folded into it
         folded = tooltip_identity(attributes)
         wires.add(folded)
-        incidences.add((tooltip_identity(nodes[source_name]), folded, "out"))
-        incidences.add((tooltip_identity(nodes[target_name]), folded, "in"))
+        incidences.add((tooltip_identity(dot_nodes[source_name]), folded, "out"))
+        incidences.add((tooltip_identity(dot_nodes[target_name]), folded, "in"))
     return boxes, wires, incidences
 
 
-def held_in_graph(graph):
+def parts_held_in_graph(graph):
     """The boxes, the wires and the incidences that `graph` holds at every
     depth, each wire spelled by its identities, a value bundle as one wire."""
     bundled = bundles(graph)
 
-    def spelled(sort):
-        return ", ".join(str(member) for member in bundled.get(sort.identity, (sort.identity,)))
+    def spelled(wire):
+        return ", ".join(str(member) for member in bundled.get(wire.identity, (wire.identity,)))
 
     boxes, wires, incidences = set(), set(), set()
 
     def walk(part):
         inside = part if isinstance(part, Hypergraph) else Hypergraph.from_diagram(part)
         for spider in inside.spider_types:
-            for ob in spider.inside:
-                wires.add(spelled(ob))
+            for wire in spider.inside:
+                wires.add(spelled(wire))
         for box in part.to_diagram().boxes if isinstance(part, Hypergraph) else part.boxes:
             if is_wiring(box):
                 continue
             if isinstance(box, Bubble):
-                for ob in box.dom.inside + box.cod.inside:
-                    wires.add(spelled(ob))
+                for wire in box.dom.inside + box.cod.inside:
+                    wires.add(spelled(wire))
                 walk(box.arg)
                 continue
             boxes.add(str(box_identity(box)))
-            for ob in box.dom.inside:
-                wires.add(spelled(ob))
-                incidences.add((str(box_identity(box)), spelled(ob), "in"))
-            for ob in box.cod.inside:
-                wires.add(spelled(ob))
-                incidences.add((str(box_identity(box)), spelled(ob), "out"))
+            for wire in box.dom.inside:
+                wires.add(spelled(wire))
+                incidences.add((str(box_identity(box)), spelled(wire), "in"))
+            for wire in box.cod.inside:
+                wires.add(spelled(wire))
+                incidences.add((str(box_identity(box)), spelled(wire), "out"))
 
-    for ob in graph.dom.inside + graph.cod.inside:
-        wires.add(spelled(ob))
+    for wire in graph.dom.inside + graph.cod.inside:
+        wires.add(spelled(wire))
     walk(graph)
     return boxes, wires, incidences
 
 
-def bubbles(diagram):
+def bubble_count(diagram):
     """The number of bubbles of a diagram, at every depth."""
-    return sum(1 + bubbles(box.arg) for box in diagram.boxes if isinstance(box, Bubble))
-
-
-def kinds_of_cups_and_caps(diagram):
-    """The kinds, `Cup` or `Cap`, of the cups and caps of a diagram, at every
-    depth."""
-    found = set()
-    for box in diagram.boxes:
-        if isinstance(box, Bubble):
-            found |= kinds_of_cups_and_caps(box.arg)
-        elif isinstance(box, (Cup, Cap)):
-            found.add("Cup" if isinstance(box, Cup) else "Cap")
-    return found
+    return sum(1 + bubble_count(box.arg) for box in diagram.boxes if isinstance(box, Bubble))
 
 
 def graph_at(stage, level, direction, grain):
@@ -215,8 +210,8 @@ def lines_with_tooltip(source, identity):
 
 @pytest.fixture(scope="module")
 def period_of_two_stages(cons, port):
-    """The drawing of one period of the portfolio stage and the consumption
-    stage, which the connector `m_next → m` joins."""
+    """The drawing of one period of the portfolio stage `port` and the
+    consumption stage `cons`, which the connector `m_next → m` joins."""
     trellis = {
         "periods": [{"stages": {"cons": cons, "port": port}, "connectors": [{"m_next": "m"}]}],
         "inter_connectors": [],
@@ -226,8 +221,8 @@ def period_of_two_stages(cons, port):
 
 @pytest.fixture(scope="module")
 def trellis_of_three_periods(two_nodes_registry):
-    """The elaborated trellis of three periods of the small registry, whose
-    registry names no `last_age`."""
+    """The elaborated trellis of three periods of the two-node registry,
+    which names no `last_age`."""
     return elaborate_trellis(load_recipe(two_nodes_registry, "spec.yml"))
 
 
@@ -247,13 +242,13 @@ def drawing_of_periods_0_and_1(trellis_of_three_periods):
 
 
 @pytest.fixture(scope="module")
-def arrival_value():
+def stage_with_an_authored_node():
     """The symbolic stage of `STAGE_WITH_AN_AUTHORED_NODE`."""
     return stage_from_text(STAGE_WITH_AN_AUTHORED_NODE)
 
 
 @pytest.fixture(scope="module")
-def primitive_drawing_of_port(port):
+def dot_text_of_the_primitive_drawing_of_port(port):
     """The DOT text of the drawing of the backward builders graph of the
     portfolio stage at the primitive grain."""
     return port.builder.bwd.primitives.diagram().source
@@ -269,7 +264,7 @@ def primitive_drawing_of_port(port):
 )
 def drawings_of_a_model(request, read_only_stage_from_file):
     """(name, SVG text) of each of the twelve drawings of the stage file of
-    the case, laid out by `Drawing.svg()`."""
+    the row, laid out by `Drawing.svg()`."""
     require_package("pygraphviz")
     stage = read_only_stage_from_file(request.param)
     return [
@@ -325,7 +320,7 @@ def answer_in_a_new_interpreter(set_up, search_path=()):
     done = subprocess.run(
         [sys.executable, "-c", set_up + REFUSAL_IN_A_NEW_INTERPRETER],
         # the interpreter starts in the folder of the package, so that it
-        # imports the package of this checkout
+        # imports the package of this repository
         cwd=ROOT / "packages" / "bellman",
         env={**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, folders))},
         capture_output=True,
@@ -353,7 +348,8 @@ def test_an_installed_pygraphviz_that_cannot_be_imported_is_reported_with_its_er
 
 def test_svg_refuses_with_a_runtime_error_a_source_that_graphviz_does_not_read():
     require_package("pygraphviz")
-    # a caller catches one kind of error for every drawing that is not laid out
+    # a caller catches one class of error for every drawing that is not
+    # laid out
     with pytest.raises(RuntimeError, match="Graphviz did not lay out the drawing"):
         Drawing("digraph { a -> ", ()).svg()
 
@@ -378,13 +374,13 @@ def test_diagram_period_draws_one_box_for_each_stage_in_forward_order(period_of_
     assert period_of_two_stages.labels == ("port: port", "cons: cons")
 
 
-def test_diagram_period_draws_a_connector_as_a_wire_labeled_with_its_two_fields(
+def test_diagram_period_draws_a_connector_as_a_wire_labeled_with_its_two_variables(
     period_of_two_stages,
 ):
     assert '"port" -> "cons" [label="m_next → m"]' in period_of_two_stages.source
 
 
-def test_diagram_period_draws_a_continuation_field_that_no_stage_takes_as_a_plain_label(
+def test_diagram_period_draws_a_continuation_variable_that_no_stage_takes_as_a_plain_label(
     period_of_two_stages,
 ):
     source = period_of_two_stages.source
@@ -409,9 +405,9 @@ def test_diagram_period_labels_a_box_by_its_key_and_by_its_stage_where_the_two_d
 def test_diagram_period_draws_index_0_of_a_trellis_of_one_period_and_refuses_any_other(
     cons, index
 ):
-    # as `diagram_trellis` refuses an index that it does not hold, where
-    # Python's own IndexError, or a negative index counted from the end,
-    # would otherwise reach the reader
+    # like `diagram_trellis`, `diagram_period` refuses an index that the
+    # trellis does not hold, so that the reader meets no IndexError of Python
+    # and no period counted from the end for a negative index
     trellis = {"periods": [{"stages": {"cons": cons}, "connectors": []}], "inter_connectors": []}
     assert repr(diagram_period(trellis, 0)) == "Drawing of 1 boxes"
     with pytest.raises(FactoryError) as refused:
@@ -447,8 +443,10 @@ def test_diagram_trellis_labels_a_period_by_its_index_alone_where_the_registry_n
     # the registry of the trellis of three periods names no last_age, and each
     # cluster is labeled by its index alone there as well
     assert ", age " not in drawing_of_periods_0_and_1.source
-    alone = ['label="periods[0]: h = 0"', 'label="periods[1]: h = 1"']
-    assert [label for label in alone if label not in drawing_of_periods_0_and_1.source] == []
+    labels_without_age = ['label="periods[0]: h = 0"', 'label="periods[1]: h = 1"']
+    assert [
+        label for label in labels_without_age if label not in drawing_of_periods_0_and_1.source
+    ] == []
 
 
 def test_diagram_trellis_writes_the_periods_in_economic_time_the_earliest_first(
@@ -462,7 +460,7 @@ def test_diagram_trellis_writes_the_periods_in_economic_time_the_earliest_first(
     )
 
 
-def test_diagram_trellis_draws_each_inter_period_connector_with_its_index_and_its_two_fields(
+def test_diagram_trellis_draws_each_inter_period_connector_with_its_index_and_its_two_variables(
     drawing_with_a_last_age,
 ):
     source = drawing_with_a_last_age.source
@@ -490,8 +488,11 @@ def test_diagram_trellis_keeps_two_periods_that_no_wire_joins_in_order_by_an_inv
     drawing_with_a_last_age, trellis_of_three_periods
 ):
     assert 'style="invis"' not in drawing_with_a_last_age.source
-    apart = diagram_trellis(trellis_of_three_periods, periods=[0, 2]).source
-    assert "inter_connectors" not in apart and '-> "periods[0] two_nodes" [style="invis"]' in apart
+    source_of_periods_0_and_2 = diagram_trellis(trellis_of_three_periods, periods=[0, 2]).source
+    assert (
+        "inter_connectors" not in source_of_periods_0_and_2
+        and '-> "periods[0] two_nodes" [style="invis"]' in source_of_periods_0_and_2
+    )
 
 
 def test_diagram_trellis_draws_the_listed_periods_alone_and_refuses_one_that_it_does_not_hold(
@@ -512,19 +513,19 @@ def test_diagram_trellis_draws_only_the_wires_between_the_periods_that_it_lists(
 
 
 @pytest.mark.parametrize(
-    ("stage_name", "level", "direction", "grain"),
+    ("stage_fixture", "level", "direction", "grain"),
     LISTED_GRAPHS,
     ids=[" ".join(row) for row in LISTED_GRAPHS],
 )
-def test_the_labels_of_the_drawing_of_a_graph_are_the_lines_of_its_printed_listing(
-    request, stage_name, level, direction, grain
+def test_the_labels_of_the_drawing_of_a_graph_are_the_lines_that_str_prints_of_the_graph(
+    request, stage_fixture, level, direction, grain
 ):
-    graph = graph_at(request.getfixturevalue(stage_name), level, direction, grain)
+    graph = graph_at(request.getfixturevalue(stage_fixture), level, direction, grain)
     assert str(graph).splitlines() == list(to_drawing(graph).labels)
 
 
 @pytest.mark.parametrize(
-    ("stage_name", "grain", "count"),
+    ("stage_fixture", "grain", "count"),
     [
         pytest.param(
             "ez_savings", "builder", 2, id="ez_savings at the builder grain, two bubbles"
@@ -538,10 +539,10 @@ def test_the_labels_of_the_drawing_of_a_graph_are_the_lines_of_its_printed_listi
     ],
 )
 def test_the_dot_text_of_the_drawing_of_a_graph_is_a_digraph_with_a_subgraph_for_each_bubble(
-    request, stage_name, grain, count
+    request, stage_fixture, grain, count
 ):
-    graph = graph_of(request.getfixturevalue(stage_name), "builders", "backward", grain)
-    source, held = to_drawing(graph).source, bubbles(graph.to_diagram())
+    graph = graph_of(request.getfixturevalue(stage_fixture), "builders", "backward", grain)
+    source, held = to_drawing(graph).source, bubble_count(graph.to_diagram())
     # the graph holds the bubbles that the row states: two at the builder
     # grain, and none at the finer grains of a stage that writes no line
     # marked `!node`
@@ -550,28 +551,28 @@ def test_the_dot_text_of_the_drawing_of_a_graph_is_a_digraph_with_a_subgraph_for
 
 
 @pytest.mark.parametrize(
-    "stage_name", ["cons", "port", "ez_savings", "cons_savings_iid", "sa_savings"]
+    "stage_fixture", ["cons", "port", "ez_savings", "cons_savings_iid", "sa_savings"]
 )
 def test_every_drawing_of_a_stage_shows_the_boxes_the_wires_and_the_incidences_of_its_graph(
-    request, stage_name
+    request, stage_fixture
 ):
-    stage = request.getfixturevalue(stage_name)
-    differ = []
+    stage = request.getfixturevalue(stage_fixture)
+    differences = []
     for level, direction, grain in DRAWINGS:
         graph = graph_of(stage, level, direction, grain)
         drawing = GraphHandle(stage, level, direction, grain).diagram()
-        shown, held = shown_in_drawing(drawing.source), held_in_graph(graph)
+        shown, held = parts_shown_in_drawing(drawing.source), parts_held_in_graph(graph)
         if shown != held:
             parts = [
                 word
                 for word, one, two in zip(("boxes", "wires", "incidences"), shown, held)
                 if one != two
             ]
-            differ.append(f"{stage.name} {level} {direction} {grain}: {', '.join(parts)}")
-    assert differ == []
+            differences.append(f"{stage.name} {level} {direction} {grain}: {', '.join(parts)}")
+    assert differences == []
 
 
-def test_the_result_of_the_expectation_of_a_value_line_is_one_plain_wire_naming_the_composite(
+def test_the_result_of_the_expectation_of_the_arrival_block_is_one_plain_wire_naming_the_composite(
     cons_savings_iid,
 ):
     # the expectation reads the output of the pullback, printed as the
@@ -585,30 +586,37 @@ def test_the_result_of_the_expectation_of_a_value_line_is_one_plain_wire_naming_
     assert 'class="wire-' in named[0] and 'penwidth="3"' not in named[0]
 
 
-def test_the_policy_of_port_draws_the_expectation_of_its_line_foc_and_none_of_its_doc_line(
-    primitive_drawing_of_port,
+def test_the_primitive_drawing_of_port_holds_the_expectation_of_foc_and_none_of_the_line_objective(
+    dot_text_of_the_primitive_drawing_of_port,
 ):
     objective = lines_with_tooltip(
-        primitive_drawing_of_port, "policy.objective:Expectation:1:result"
+        dot_text_of_the_primitive_drawing_of_port, "policy.objective:Expectation:1:result"
     )
-    foc = lines_with_tooltip(primitive_drawing_of_port, "policy.foc:Expectation:1:result")
-    # the maximization of the policy is marked `!doc` and forms no operation
+    foc = lines_with_tooltip(
+        dot_text_of_the_primitive_drawing_of_port, "policy.foc:Expectation:1:result"
+    )
+    # the maximization of the policy builder is a documentation line, marked
+    # `!doc`, and forms no operator
     assert len(objective) == 0 and len(foc) == 1
 
 
-def test_the_expectation_of_the_line_foc_binds_both_shocks_by_name_over_the_aggregation_it_reads(
-    primitive_drawing_of_port,
+def test_the_expectation_of_the_line_foc_prints_both_shocks_by_name_over_the_aggregation_it_reads(
+    dot_text_of_the_primitive_drawing_of_port,
 ):
-    foc = lines_with_tooltip(primitive_drawing_of_port, "policy.foc:Expectation:1:result")
+    foc = lines_with_tooltip(
+        dot_text_of_the_primitive_drawing_of_port, "policy.foc:Expectation:1:result"
+    )
     assert len(foc) == 1
     assert "E_{Ψ, θ}[policy.foc:Aggregation:1(k_d, ς, Ψ, θ)]" in foc[0]
     assert "(Ψ, θ)[1]" not in foc[0]
 
 
 def test_the_result_of_the_aggregation_of_the_line_foc_holds_the_integrand_by_shock_names(
-    primitive_drawing_of_port,
+    dot_text_of_the_primitive_drawing_of_port,
 ):
-    integrand = lines_with_tooltip(primitive_drawing_of_port, "policy.foc:Aggregation:1:result")
+    integrand = lines_with_tooltip(
+        dot_text_of_the_primitive_drawing_of_port, "policy.foc:Aggregation:1:result"
+    )
     assert len(integrand) == 1
     assert "D_{m_next}𝑉≻(𝑔≻(k_d, ς, Ψ, θ)) · (Ψ − R)" in integrand[0]
     assert "(Ψ, θ)[1]" not in integrand[0]
@@ -620,15 +628,15 @@ def test_every_drawing_of_a_model_fits_a_notebook_cell_and_a_page_at_its_natural
     over, fitting = [], []
     for name, svg in drawings_of_a_model:
         # an SVG states its size in points, 72 to the inch
-        width, height = (float(value) / 72 for value in SIZE.search(svg).groups())
-        listed = OVER_THE_PAGE_TODAY.get(name)
+        width, height = (float(value) / 72 for value in SVG_SIZE.search(svg).groups())
+        listed = DRAWINGS_TALLER_THAN_A_PAGE.get(name)
         if width > WIDTH_LIMIT or height > HEIGHT_LIMIT:
             if listed is None or width > WIDTH_LIMIT or round(height, 2) > listed:
                 over.append(f"{name}: {width:.2f} × {height:.2f} inches")
         elif listed is not None:
             fitting.append(
                 f"{name} now fits, {width:.2f} × {height:.2f} inches; "
-                "delete it from OVER_THE_PAGE_TODAY"
+                "delete it from DRAWINGS_TALLER_THAN_A_PAGE"
             )
     # a drawing that sets no `size` and no `ratio` is drawn at the scale 1,
     # so that a 10-point label is 10 points

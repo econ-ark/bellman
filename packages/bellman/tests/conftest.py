@@ -9,6 +9,8 @@ import pytest
 from application_files import (
     ADJUSTER_CONS_WITH_EGM_LINES_FILE,
     BENHABIB_STAGE_FILE,
+    BUFFER_STOCK_FILE,
+    BUFFER_STOCK_METHODS,
     CONS_CALIBRATION,
     CONS_METHODS,
     CONS_SETTINGS,
@@ -28,7 +30,6 @@ from application_files import (
 from shared_stage_fixtures import (
     bound_port_cons_trellis,
     buffer_stock,
-    buffer_stock_application,
     buffer_stock_without_derivative_lines,
     cache_folder,
     catalogue_entries,
@@ -59,10 +60,8 @@ from shared_stage_fixtures import (
 )
 from stage_builders import (
     closed_form_check,
-    corpus_stage,
     origin_of,
     read_only_stage,
-    stage_from_file,
     stage_from_text,
 )
 from stage_texts import (
@@ -75,7 +74,7 @@ from stage_texts import (
     LOCATION_TEXT,
     PARENT_CHAIN_TEXT,
     SAVINGS_GRID_SETTINGS,
-    TWO_FIELDS,
+    TWO_STATE_IDENTITY,
     UNCHANGED,
     UNIFORM_ENDPOINTS_TEXT,
     buffer_stock_text,
@@ -102,7 +101,6 @@ from bellman.trellis import assemble_trellis, elaborate_trellis, load_recipe
 __all__ = [
     "bound_port_cons_trellis",
     "buffer_stock",
-    "buffer_stock_application",
     "buffer_stock_without_derivative_lines",
     "cache_folder",
     "catalogue_entries",
@@ -142,7 +140,7 @@ __all__ = [
 def two_state_identity_stage():
     """The symbolic stage `two_fields`, whose arrival states are `a` and `b`
     and whose continuation states are `a` and `b`."""
-    return stage_from_text(TWO_FIELDS, "two_fields.bl")
+    return stage_from_text(TWO_STATE_IDENTITY, "two_fields.bl")
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +152,7 @@ def identity_stage():
 
 @pytest.fixture(scope="module")
 def strictly_positive_identity_stage():
-    """The symbolic stage `unchanged` with its state declared in ℝ₊₊ in place
+    """The symbolic stage `unchanged` with its state declared on ℝ₊₊ in place
     of ℝ₊."""
     return stage_from_text(UNCHANGED.replace("ℝ₊", "ℝ₊₊"), "positive.bl")
 
@@ -248,8 +246,8 @@ def adjuster_cons_with_clause_on_candidate_line():
 
 @pytest.fixture(scope="module")
 def read_only_stage_from_text():
-    """`read_only_stage_from_text(text)`: the symbolic stage of a stage text,
-    elaborated once, which the tests read and calibrate only in copies."""
+    """`read_only_stage_from_text(text)`, or with an origin: the symbolic stage
+    of `text`, elaborated once; a layering step returns a new stage version."""
     return functools.cache(stage_from_text)
 
 
@@ -259,11 +257,11 @@ def location_stage(read_only_stage_from_text):
     return read_only_stage_from_text(LOCATION_TEXT)
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def benhabib_stage():
-    """The symbolic stage of the stage file of the application benhabib-2019,
-    elaborated for each test, since a calibration binds it."""
-    return stage_from_file(BENHABIB_STAGE_FILE)
+    """The symbolic stage of the stage file of the model of Benhabib, Bisin and
+    Luo (2019), which `read_only_stage` gives."""
+    return read_only_stage(BENHABIB_STAGE_FILE)
 
 
 @pytest.fixture(scope="module")
@@ -273,6 +271,10 @@ def buffer_stock_file_text():
     return buffer_stock_text()
 
 
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the state k, the control c in [0, 1], the shocks y and z, each drawn
+# from N(0, 1), and two nodes in its block `cntn_to_dcsn`, each an
+# expectation over y and z.
 @pytest.fixture(scope="module")
 def two_nodes_stage():
     """The two-node stage `two_nodes` of `bellman.refusal_examples` as written,
@@ -290,7 +292,7 @@ def uniform_text():
 @pytest.fixture(scope="module")
 def two_nodes_trellis(two_nodes_registry):
     """The trellis that `assemble_trellis` gives for the recipe `spec.yml` of
-    the two-node registry, before any test queries its stages."""
+    the two-node registry, made once for the module."""
     from bellman.trellis import assemble_trellis
 
     return assemble_trellis(two_nodes_registry, "spec.yml")
@@ -324,16 +326,16 @@ def parent_chain():
 
 @pytest.fixture(scope="module")
 def cons_portfolio():
-    """The portfolio stage of the corpus, whose shock Adjust is drawn from a
-    `Bernoulli` law."""
+    """The stage `cons` of the folder `ConsPortfolio`, a copy of a stage file
+    kept with the tests, whose shock Adjust has a `Bernoulli` distribution."""
     path = f"{COPIED_FILES_FOLDER}/ConsPortfolio/cons.bl"
     return stage_from_text((ROOT / path).read_text(encoding="utf-8"), path)
 
 
 @pytest.fixture(scope="module")
 def cons_obs_file_text():
-    """The text of the stage file `cons_obs.bl` of the portfolio-choice
-    application, whose policy block declares the multiplier μ[>]."""
+    """The text of `cons_obs.bl`, whose policy block declares the multiplier
+    μ[>], in the portfolio application, `applications/portfolio-choice`."""
     return corpus_text("cons_obs")
 
 
@@ -384,8 +386,8 @@ def retiree_saving():
 
 @pytest.fixture(scope="session")
 def keeper_saving():
-    """The symbolic stage `keeper_saving` of the housing model with
-    frictions."""
+    """The symbolic stage `keeper_saving` of the housing model with frictions
+    of Dobrescu and Shanker (2024)."""
     return read_only_stage(SAVING_STAGE_FILES["keeper_saving"])
 
 
@@ -398,8 +400,8 @@ def adjuster_saving():
 
 @pytest.fixture(scope="session")
 def ret_choice():
-    """The symbolic stage `ret_choice` of the retirement-choice model, a
-    branching stage whose branches a control selects."""
+    """The symbolic branching stage `ret_choice` of the model of Iskhakov,
+    Jørgensen, Rust and Schjerning (2017), whose branches a control selects."""
     return read_only_stage(CONTROL_BRANCHING_STAGE_FILES["ret_choice"])
 
 
@@ -452,26 +454,38 @@ def fecundity():
     return read_only_stage(SHOCK_BRANCHING_STAGE_FILES["fecundity"])
 
 
-# The bound versions of `cons` follow the order of the layering steps:
-# calibrate, then methodize, then configure. Each fixture binds a stage of
-# `cons.bl` elaborated anew.
+# The stage versions of `cons` follow the order of the layering steps:
+# parameterization, then methodization, then settingization. Each fixture
+# takes its steps from the stage of the fixture `cons`, which stays symbolic,
+# since a layering step returns a new stage version.
 @pytest.fixture(scope="session")
-def cons_calibrated():
-    """A stage of `cons.bl` of its own, calibrated by `CONS_CALIBRATION`."""
+def cons_calibrated(cons):
+    """The stage of the fixture `cons`, calibrated by `CONS_CALIBRATION`."""
     from bellman.stage.binding_verbs import calibrate
 
-    return calibrate(corpus_stage("cons"), CONS_CALIBRATION)
+    return calibrate(cons, CONS_CALIBRATION)
 
 
 @pytest.fixture(scope="session")
-def cons_configured():
-    """A stage of `cons.bl` of its own, calibrated by `CONS_CALIBRATION`,
-    methodized by `CONS_METHODS` and configured by `CONS_SETTINGS`."""
+def cons_specified(cons):
+    """The stage of the fixture `cons`, calibrated by `CONS_CALIBRATION`,
+    methodized by `CONS_METHODS` and specified by `CONS_SETTINGS`."""
     from bellman.stage.binding_verbs import calibrate, configure, methodize
 
-    return configure(
-        methodize(calibrate(corpus_stage("cons"), CONS_CALIBRATION), CONS_METHODS), CONS_SETTINGS
-    )
+    return configure(methodize(calibrate(cons, CONS_CALIBRATION), CONS_METHODS), CONS_SETTINGS)
+
+
+@pytest.fixture(scope="session")
+def buffer_stock_methodized():
+    """The buffer-stock stage of the fixture `buffer_stock`, methodized by its
+    methods file `BUFFER_STOCK_METHODS`."""
+    from bellman.stage.binding_verbs import methodize
+
+    # the stage that the fixture `buffer_stock` also gives, read from
+    # read_only_stage, since a module that defines a fixture `buffer_stock` of
+    # its own would give that one to this fixture, and pytest refuses a fixture
+    # of module scope to a fixture of the session
+    return methodize(read_only_stage(BUFFER_STOCK_FILE), ROOT / BUFFER_STOCK_METHODS)
 
 
 @pytest.fixture(scope="session")
@@ -506,7 +520,7 @@ def parsed_source():
 @pytest.fixture(scope="session")
 def read_only_stage_from_file():
     """`read_only_stage_from_file(path)`: the stage of a stage file that
-    `read_only_stage` gives, which the tests read and do not bind."""
+    `read_only_stage` gives, which a test reads or binds and never supplies."""
     return read_only_stage
 
 
@@ -563,7 +577,8 @@ def perfect_foresight_solutions():
     return types.SimpleNamespace(
         # the numerical module of the application
         check=check,
-        # the closed-form stage at the baseline calibration
+        # the closed-form stage at the baseline calibration of the
+        # application, β = 1/1.04, ρ = 2, R = 1.04 and Γ = 1.02
         closed=closed,
         # the closed-form stage at the second calibration
         alternative=check.closed_form_stage(alternative),

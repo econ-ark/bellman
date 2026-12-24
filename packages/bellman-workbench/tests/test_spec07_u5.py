@@ -50,15 +50,6 @@ def bound_renter(folder: model.Folder, copy: Path):
 def test_item_1_an_addition_is_listed_beside_its_stage_and_opens_as_text(
     open_in_app, scratch_folder
 ):
-    """A `.bl` file whose first line is `@methods:` is an addition and never
-    a stage (decisions S7-W1 and S7-W2): the tree gives it the role
-    `methods`; the Recipe cell of a stage lists no addition, and that of
-    the methods lists the addition and the replacing selection beside the
-    stage file, with the first comment line; a choice of the addition
-    writes its name with its extension, since the package refuses a
-    methods name without it under `recipe-source` (decision S7-F3).
-    Opened, the addition is text: the loop elaborates nothing, and the
-    view keeps the stage shown."""
     for path in (ADDITION, VARIANT):
         (scratch_folder / path).write_text(ADDITION_TEXT, encoding="utf-8")
     folder = model.open_folder(scratch_folder)
@@ -72,6 +63,8 @@ def test_item_1_an_addition_is_listed_beside_its_stage_and_opens_as_text(
     assert methods[ADDITION] == recipe.Choice(ADDITION, comment, None)
     assert VARIANT in methods
     entry = recipe.Entry("stages/cons/methods", False, RECIPE_FILE, "stages.cons.methods", None)
+    # the name keeps its extension, since the package refuses a methods name
+    # without it
     assert recipe.written_name(folder, RECIPE, entry, ADDITION) == "stages/cons/methods.bl"
 
     open_in_app(scratch_folder)
@@ -94,13 +87,6 @@ def test_item_1_an_addition_is_listed_beside_its_stage_and_opens_as_text(
 
 
 def test_item_2_the_methods_tab_reads_the_methods_the_stage_binds(tmp_path):
-    """The Methods tab has one row for each place of the version at which a
-    component is typed, read from `stage.methods` (decision S7-W1): on the
-    renter's stage of the pension fixture bound by its addition, the four
-    places with the words the package answers, in the package's order, and
-    the tab names the addition. An addition that types nothing leaves the
-    tab with no row and no sentence, since the package reads additions
-    now."""
     copy = pensions_copy(tmp_path / "durables", PENSIONS_WORKING_YEARS)
     folder = model.open_folder(copy)
     renter = bound_renter(folder, copy)
@@ -122,12 +108,6 @@ def test_item_2_the_methods_tab_reads_the_methods_the_stage_binds(tmp_path):
 
 
 def test_item_3_methodized_reads_whether_an_operator_carries_a_method(tmp_path):
-    """The label of a stage's collection, which the legend's title prints
-    and the occurrence row `bound` reads from the trellis's layers, holds
-    `methodized` where any operator of the stage carries a method
-    component, read from the signatures (decision S7-W7): the renter's stage
-    with its addition is methodized, and with an addition that types a
-    handler alone it is not, although it carries a component."""
     copy = pensions_copy(tmp_path / "durables", PENSIONS_WORKING_YEARS)
     text = (copy / RENTER_CONS).read_text(encoding="utf-8")
 
@@ -149,10 +129,6 @@ def test_item_3_methodized_reads_whether_an_operator_carries_a_method(tmp_path):
 
 
 def test_item_4_build_declaration_sends_the_additions_of_a_recipe(tmp_path):
-    """The Matsya job `Build declaration` sends a recipe whose files hold an
-    addition: `prepare` writes the prepared record, and the renter's
-    addition is among the files sent, with its text, under its path within
-    `declaration/`."""
     session = matsya_work.Session("0" * 32, None)
     source = recipe.Source("recipe", PENSIONS_RECIPE)
     with_additions = pensions_copy(tmp_path / "with", PENSIONS_WORKING_YEARS)

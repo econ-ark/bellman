@@ -44,22 +44,26 @@ from bellman.trellis import (
     write_model_explorer,
 )
 
-# the four graphs of a trellis view drawn with its initial diagrams
+# the four graphs of a trellis view made with its initial diagrams
 TRELLIS_GRAPHS = ["backward", "forward", "backward initial diagram", "forward initial diagram"]
 
 # the ids of the rows of a table over those graphs
 TRELLIS_GRAPH_IDS = [graph_id.replace(" ", "-") for graph_id in TRELLIS_GRAPHS]
 
-# the perch at which each stage of the cons-port trellis is entered, where a
-# join from another occurrence arrives: the arrival perch where the stage
-# declares one, else the decision perch, since port and cons declare none
+# the port-cons trellis is the trellis of six periods that the recipe
+# `spec.port-cons.yml` of the cons-port application reads from its trellis
+# file `trellis.port-cons.yml`, the portfolio stage `port` first in each
+# period; the entry perch of a stage of that trellis is the perch at which a
+# join from another stage occurrence arrives: the arrival perch where the
+# stage declares one, else the decision perch, since `port` and `cons`
+# declare none
 ENTRY_PERCH = {"port": "dcsn", "cons": "dcsn", "disc": "arvl"}
 
 
-def entry_perch_of(field):
-    """The entry perch of the stage of the occurrence that a field node of
-    the cons-port trellis's initial diagram stands in."""
-    return ENTRY_PERCH[field.namespace.split("/")[1]]
+def entry_perch_of(variable_node):
+    """The entry perch of the stage occurrence in which a variable node of an
+    initial diagram of the port-cons trellis stands."""
+    return ENTRY_PERCH[variable_node.namespace.split("/")[1]]
 
 
 def boundary_ports(graph, kind):
@@ -120,19 +124,19 @@ def outside_marks(view, graph_id, side):
 
 @pytest.fixture(scope="module")
 def port_cons_view(bound_port_cons_trellis):
-    """The view of the cons-port trellis with its two initial diagrams."""
+    """The view of the port-cons trellis with its two initial diagrams."""
     return to_model_explorer(bound_port_cons_trellis, initial=True)
 
 
 @pytest.fixture(scope="module")
 def port_cons_selection(bound_port_cons_trellis):
-    """The selection of the connections of the cons-port trellis."""
+    """The selection of the connections of the port-cons trellis."""
     return trellis_selection(bound_port_cons_trellis)
 
 
 @pytest.fixture(scope="module")
 def restricted_view(bound_port_cons_trellis):
-    """The view of the cons-port trellis restricted to the consumption
+    """The view of the port-cons trellis restricted to the consumption
     stage of periods 0 and 1."""
     return to_model_explorer(bound_port_cons_trellis, periods=range(0, 2), stages=["cons"])
 
@@ -169,14 +173,14 @@ def retiree_death_view(retiree_death):
 
 @pytest.fixture(scope="module")
 def two_period_lesson_trellis_view(cons_methodized_without_calibration, port):
-    """The view of a trellis of two periods of the stages port, cons and
-    disc."""
+    """The view of a trellis of two periods of the stages `port`, `cons` and
+    `disc`."""
     return to_model_explorer(two_period_lesson_trellis(cons_methodized_without_calibration, port))
 
 
 @pytest.fixture
 def trellis_builds(monkeypatch, bound_port_cons_trellis, port_cons_view):
-    """The list of the builds of the view of the cons-port trellis, each as its
+    """The list of the builds of the view of the port-cons trellis, each as its
     selection, while each such build returns the view already built."""
     expected = at_latest_levels(bound_port_cons_trellis)
     built = []
@@ -207,7 +211,7 @@ def served_pages(monkeypatch):
 @pytest.fixture
 def written_trellis_files(trellis_builds, bound_port_cons_trellis, tmp_path):
     """The paths of the two files that `write_model_explorer` writes for
-    the cons-port trellis."""
+    the port-cons trellis."""
     return write_model_explorer(bound_port_cons_trellis, tmp_path)
 
 
@@ -341,7 +345,7 @@ def test_the_viewer_lays_out_and_colors_each_layer_of_a_trellis_graph_by_its_dep
                 "port_cons_view",
                 graph_id,
                 "periods[2]",
-                id=f"cons-port-{graph_id.replace(' ', '-')}",
+                id=f"recipe-without-last-age-{graph_id.replace(' ', '-')}",
             )
             for graph_id in TRELLIS_GRAPHS
         ],
@@ -438,7 +442,7 @@ def test_each_policy_ends_at_an_outputs_node_in_the_layer_of_its_occurrence(
     port_cons_view, key, control
 ):
     nodes = {n.id: n for n in graph_named(port_cons_view, "backward").nodes}
-    # the cons-port trellis holds six periods, periods[0] to periods[5]
+    # the port-cons trellis holds six periods, periods[0] to periods[5]
     own = {h: nodes[f"periods[{h}]/{key}/GraphOutputs"] for h in range(6)}
     assert {h: (n.label, n.namespace, n.style) for h, n in own.items()} == {
         h: ("Outputs", f"periods[{h}]/{key}", NODE_STYLE) for h in range(6)
@@ -454,7 +458,7 @@ def test_each_policy_ends_at_an_outputs_node_in_the_layer_of_its_occurrence(
 @needs_viewer
 def test_an_occurrence_that_chooses_no_control_has_no_outputs_node(port_cons_view):
     nodes = {n.id for n in graph_named(port_cons_view, "backward").nodes}
-    # the six periods of the cons-port trellis
+    # the six periods of the port-cons trellis
     assert [h for h in range(6) if f"periods[{h}]/disc/GraphOutputs" in nodes] == []
 
 
@@ -469,7 +473,7 @@ def test_the_forward_graph_of_a_trellis_view_holds_no_outputs_node(port_cons_vie
 def test_the_forward_joins_of_a_trellis_are_labeled_by_the_pairs_they_join(port_cons_view):
     forward = graph_named(port_cons_view, "forward")
     joins = [join[:3] for join in join_edges(forward)]
-    # from disc in one period to port in the next in time, which has the
+    # from `disc` in one period to `port` in the next in time, which has the
     # lower index, by the inter-period mapping of the lower index: five
     # mappings between the six periods
     between = [join for join in joins if join[0][0] != join[1][0]]
@@ -477,8 +481,8 @@ def test_the_forward_joins_of_a_trellis_are_labeled_by_the_pairs_they_join(port_
         ((f"periods[{h + 1}]", "disc"), (f"periods[{h}]", "port"), f"inter_connectors[{h}] a → k")
         for h in range(5)
     )
-    # within each of the six periods, port to cons by the connector and cons
-    # to disc by the equal name
+    # within each of the six periods, `port` to `cons` by the connector and
+    # `cons` to `disc` by their equal name `a`
     within = sorted(join for join in joins if join[0][0] == join[1][0])
     assert within == sorted(
         [((f"periods[{h}]", "port"), (f"periods[{h}]", "cons"), "w → m") for h in range(6)]
@@ -533,14 +537,15 @@ def test_each_backward_join_names_the_rule_that_paired_its_wire(port_cons_view):
 
 @needs_viewer
 def test_no_port_of_the_forward_graph_names_a_rule(port_cons_view):
-    # a forward join carries a measure along the identification of its fields
+    # a forward join carries a measure along the identification of its
+    # variables
     for node in graph_named(port_cons_view, "forward").nodes:
         for port in node.inputsMetadata:
             assert "paired by" not in attributes(port)
 
 
 @needs_viewer
-def test_the_forward_graph_starts_at_the_first_entry_measure_and_ends_at_the_last_one(
+def test_the_forward_graph_runs_from_the_first_entry_measure_to_the_last_continuation_measure(
     port_cons_view,
 ):
     forward = graph_named(port_cons_view, "forward")
@@ -578,7 +583,7 @@ def test_the_backward_graph_ends_at_the_decision_value_of_the_first_stage_in_tim
 
 @needs_viewer
 @pytest.mark.parametrize("direction", ["backward", "forward"])
-def test_the_initial_diagram_of_a_trellis_holds_field_and_block_nodes_alone(
+def test_the_initial_diagram_of_a_trellis_holds_variable_and_block_nodes_alone(
     port_cons_view, direction
 ):
     initial = graph_named(port_cons_view, f"{direction} initial diagram")
@@ -604,7 +609,7 @@ def test_each_node_of_a_trellis_initial_diagram_stands_in_the_layer_of_its_kind(
 
 
 @needs_viewer
-def test_the_backward_initial_diagram_draws_as_many_join_wires_as_there_are_route_edges(
+def test_the_backward_initial_diagram_draws_as_many_join_wires_as_pairs_of_ports_joined_by_a_route(
     port_cons_view,
 ):
     given = [edge for _, edge in routed_edges(graph_named(port_cons_view, "backward"))]
@@ -628,7 +633,7 @@ def test_the_forward_initial_diagram_draws_as_many_join_wires_as_its_routes_have
 
 @needs_viewer
 @pytest.mark.parametrize("direction", ["backward", "forward"])
-def test_each_join_of_a_trellis_initial_diagram_is_a_wire_between_the_fields_it_joins(
+def test_each_join_of_a_trellis_initial_diagram_is_a_wire_between_the_variables_it_joins(
     port_cons_view, direction
 ):
     initial = graph_named(port_cons_view, f"{direction} initial diagram")
@@ -821,7 +826,7 @@ NODE_PLACES = [
         id="stage-layer-of-a-builder",
     ),
     # in an initial diagram a block's node is its own block, and a
-    # field's node has none
+    # variable's node has none
     pytest.param(
         "cons_methodized_without_calibration_view",
         "backward initial diagram",
@@ -834,7 +839,7 @@ NODE_PLACES = [
         "backward initial diagram",
         "cons:dcsn:c",
         ("", ""),
-        id="stage-initial-diagram-field",
+        id="stage-initial-diagram-variable",
     ),
     pytest.param(
         "retiree_death_view", "forward", "forward:refused", ("", ""), id="stage-refused-graph"
@@ -883,7 +888,7 @@ NODE_PLACES = [
         "backward initial diagram",
         "periods[0]/cons/cons:cntn:V",
         ("periods[0]/cons", ""),
-        id="trellis-initial-diagram-field",
+        id="trellis-initial-diagram-variable",
     ),
     pytest.param(
         "port_cons_view",
@@ -1004,7 +1009,7 @@ def test_the_overlays_file_of_a_trellis_paints_edges_of_its_view_with_no_label(
 
 
 @needs_viewer
-def test_explore_opens_the_backward_graph_of_a_trellis_at_its_periods(
+def test_explore_opens_the_backward_graph_of_a_trellis_with_its_periods_open_from_one_build(
     bound_port_cons_trellis, trellis_builds, served_pages, tmp_path
 ):
     explore(bound_port_cons_trellis, folder=tmp_path, open_browser=True)
@@ -1015,17 +1020,17 @@ def test_explore_opens_the_backward_graph_of_a_trellis_at_its_periods(
 
 @needs_viewer
 @pytest.mark.parametrize(
-    ("view", "located"),
+    ("stage_or_trellis", "located"),
     [
         pytest.param("bound_port_cons_trellis", "periods[1]", id="trellis-of-six-periods"),
         pytest.param("cons", None, id="stage"),
         pytest.param("one_period_cons_trellis", None, id="trellis-of-one-period"),
     ],
 )
-def test_explore_locates_a_trellis_on_the_first_period_after_the_terminal_one(
-    request, trellis_builds, served_pages, tmp_path, view, located
+def test_explore_locates_only_a_trellis_of_several_periods_on_periods_1(
+    request, trellis_builds, served_pages, tmp_path, stage_or_trellis, located
 ):
-    explore(request.getfixturevalue(view), folder=tmp_path, open_browser=True)
+    explore(request.getfixturevalue(stage_or_trellis), folder=tmp_path, open_browser=True)
     assert [kwargs["located"] for kwargs in served_pages] == [located]
 
 

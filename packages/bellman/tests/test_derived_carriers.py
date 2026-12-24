@@ -1,4 +1,6 @@
-"""Carrier sets of shocks, expected values, and policy objectives."""
+"""The result set of the value aggregation at a policy: the set declared for
+the value variable at the decision perch whose equation the objective of the
+argmax matches."""
 
 from pathlib import Path
 
@@ -14,7 +16,7 @@ def stage_text(name):
     return path.read_text(encoding="utf-8"), str(path)
 
 
-def test_policy_objective_takes_the_matched_value_fields_result_set():
+def test_policy_objective_takes_the_result_set_of_the_matched_value_variable():
     text, path = stage_text("consumption")
     text = (
         text.replace("V : ℝ @ !vlu, age :", "B : ℝ @ !vlu, V : (-inf, 0] @ !vlu, age :")

@@ -57,20 +57,20 @@ EMPTY_RANGE = {**LOCATION_CALIBRATION_J2, "J": 0, "δ": [], "dist": []}
 
 # the points stage whose listed set lies in a named set A = ℝ₊, θ being
 # declared real
-NAMED_CARRIER = POINTS_TEXT.replace("θ   : ℝ₊", "θ   : ℝ").replace(
+LISTED_SET_IN_A_NAMED_SET = POINTS_TEXT.replace("θ   : ℝ₊", "θ   : ℝ").replace(
     "S_θ := {0, θ} ⊂ ℤ", "A := ℝ₊\nS_θ := {0, θ} ⊂ A"
 )
 
 
 # the points stage whose θ is declared on the extended reals ℝ̄
-EXTENDED = POINTS_TEXT.replace("θ   : ℝ₊", "θ   : ℝ̄")
+THETA_DECLARED_IN_THE_EXTENDED_REALS = POINTS_TEXT.replace("θ   : ℝ₊", "θ   : ℝ̄")
 
 
-# The points stage that also passes the collection q from the continuation
-# perch to the arrival perch of the next period, as the field v, which the
-# arrival builder reads in place of q; and the same stage with its two
-# members listed in the other order.
-POINTS_PASSING_Q = POINTS_TEXT.replace(
+# The points stage whose continuation perch also holds the collection q as
+# the variable v, and whose forward block `arvl_to_dcsn` reads the variable v
+# in place of q; and the same stage with its two members listed in the other
+# order.
+POINTS_WITH_Q_AS_VARIABLE_V = POINTS_TEXT.replace(
     "(w, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] {\n    a = w - c",
     "(w, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊, v : S_θ → ℝ₊) : !cntn] {\n"
     "    v = q    :: [id=keep]\n    a = w - c",
@@ -78,12 +78,14 @@ POINTS_PASSING_Q = POINTS_TEXT.replace(
     "(s : S_θ) : !arvl -> (w : ℝ₊) : !dcsn] {\n    w = q[s]",
     "(s : S_θ, v : S_θ → ℝ₊) : !arvl -> (w : ℝ₊) : !dcsn] {\n    w = v[s]",
 )
-POINTS_PASSING_Q_REORDERED = POINTS_PASSING_Q.replace("S_θ := {0, θ} ⊂ ℤ", "S_θ := {θ, 0} ⊂ ℤ")
+POINTS_WITH_Q_AS_VARIABLE_V_REORDERED = POINTS_WITH_Q_AS_VARIABLE_V.replace(
+    "S_θ := {0, θ} ⊂ ℤ", "S_θ := {θ, 0} ⊂ ℤ"
+)
 
 
 # the calibration of the chain at J = 1 (two states), with a stochastic matrix
-# and a correlated covariance; `CHAIN_CALIBRATION_J2_WITH_JOINT_NORMAL_LAW` is
-# the calibration at J = 2
+# and a covariance matrix whose off-diagonal entries are not all zero;
+# `CHAIN_CALIBRATION_J2_WITH_JOINT_NORMAL_LAW` is the calibration at J = 2
 CHAIN_CALIBRATION_J1_WITH_JOINT_NORMAL_LAW = {
     "J": 1,
     "β": 0.9,
@@ -93,9 +95,9 @@ CHAIN_CALIBRATION_J1_WITH_JOINT_NORMAL_LAW = {
 }
 
 
-# the stage of the returns in the corpus copy of the application
-# AlganRagotMoney, whose transition matrix is written as three rows, each a
-# parameter of its own
+# the path of a copy of a stage file kept with the tests: the stage of the
+# returns of `AlganRagotMoney`, whose transition matrix is written as three
+# rows, Q_h, Q_m and Q_l, each a parameter of its own
 RETURNS = f"{COPIED_FILES_FOLDER}/AlganRagotMoney/returns.bl"
 
 
@@ -107,8 +109,8 @@ def printed_rows(table):
 
 
 def stage_record(text, theta):
-    """The record of a points stage text, calibrated at θ = `theta` with
-    β = 0.9 and the entries 10 and 20 of q."""
+    """The record of a points stage in a trellis: the stage text, no methods,
+    no settings, and the calibration θ = `theta`, β = 0.9 and q = (10, 20)."""
     return {
         "stage": {"text": text, "origin": "points.bl"},
         "methods": {},
@@ -117,13 +119,13 @@ def stage_record(text, theta):
     }
 
 
-def connection_compatibility(later, earlier):
-    """The compatibility and its reason of the connection from the field v of
-    `later` in the second period to the field v of `earlier` in the first."""
+def connection_compatibility(source_record, target_record):
+    """The compatibility and its reason of the connection of the variable v
+    from `source_record` in `periods[1]` to `target_record` in `periods[0]`."""
     syntactic = {
         "periods": [
-            {"stages": {"A": earlier}, "connectors": []},
-            {"stages": {"B": later}, "connectors": []},
+            {"stages": {"A": target_record}, "connectors": []},
+            {"stages": {"B": source_record}, "connectors": []},
         ],
         "inter_connectors": [{"B.v": "v"}],
     }
@@ -146,8 +148,8 @@ def chain_stage(read_only_stage_from_text):
 
 @pytest.fixture(scope="module")
 def returns_stage():
-    """The symbolic stage of the returns of the corpus copy of the
-    application AlganRagotMoney, which the tests read and do not bind."""
+    """The symbolic stage of the returns of `AlganRagotMoney`, read from a
+    copy of a stage file kept with the tests and not bound by the tests."""
     return stage_from_file(RETURNS)
 
 
@@ -161,7 +163,7 @@ def returns_stage():
         pytest.param("points_stage", "q", "S_θ → ℝ₊", id="a collection on a listed set"),
     ],
 )
-def test_the_parameter_table_prints_each_collection_on_the_functions_from_its_index_set(
+def test_the_parameter_table_prints_the_set_of_a_collection_as_the_functions_from_its_index_set(
     request, stage, name, domain
 ):
     printed = printed_rows(request.getfixturevalue(stage).par)
@@ -169,18 +171,20 @@ def test_the_parameter_table_prints_each_collection_on_the_functions_from_its_in
 
 
 @pytest.mark.parametrize(
-    ("stage", "field", "values"),
+    ("stage", "variable", "values"),
     [
         pytest.param("location_stage", "location:arvl:i", "in L_J", id="a state on a range"),
         pytest.param("location_stage", "location:dcsn:j", "in L_J", id="a control on a range"),
         pytest.param(
-            "chain_stage", "chain:shck:ε", "in I_J → ℝ", id="a shock of a component per key"
+            "chain_stage", "chain:shck:ε", "in I_J → ℝ", id="a shock with a component for each key"
         ),
     ],
 )
-def test_the_field_table_prints_the_index_set_that_a_field_lies_in(request, stage, field, values):
+def test_the_variable_table_prints_the_index_set_that_a_variable_lies_in(
+    request, stage, variable, values
+):
     printed = printed_rows(request.getfixturevalue(stage).variables())
-    assert printed[field][-1] == values
+    assert printed[variable][-1] == values
 
 
 @pytest.mark.parametrize(
@@ -194,7 +198,7 @@ def test_the_view_of_a_stage_prints_the_definition_of_its_index_set(request, sta
     assert definition in str(request.getfixturevalue(stage).view())
 
 
-def test_two_calibrated_copies_of_one_stage_hold_their_own_values_of_j(location_stage):
+def test_two_calibrated_versions_of_one_stage_hold_their_own_number_of_locations(location_stage):
     at_2 = location_stage.bind(LOCATION_CALIBRATION_J2)
     at_3 = location_stage.bind(LOCATION_CALIBRATION_J3)
     assert at_2.par["J"].value == 2 and at_3.par["J"].value == 3
@@ -233,17 +237,16 @@ def test_a_calibrated_table_on_pairs_of_keys_holds_one_row_for_each_key(
     assert version.par[name].value == rows
 
 
-def test_calibrating_a_symbolic_stage_leaves_it_unbound():
-    symbolic = stage_from_text(LOCATION_TEXT, "location.bl")
-    at_2 = symbolic.bind(LOCATION_CALIBRATION_J2)
+def test_calibrating_a_symbolic_stage_leaves_it_unbound(location_stage):
+    at_2 = location_stage.bind(LOCATION_CALIBRATION_J2)
     # a calibration establishes conditions, such as the integer bounds of L_J
     assert any(item.status == "established" for item in at_2.obligations())
-    assert str(symbolic.par["J"]) == "J : ℕ, unbound"
+    assert str(location_stage.par["J"]) == "J : ℕ, unbound"
     # the comparison leaves out the condition range-compatibility, that the
     # set of the binder jp lies in the declared set of the control j
     established = [
         item.condition
-        for item in symbolic.obligations()
+        for item in location_stage.obligations()
         if item.status == "established" and item.condition != "range-compatibility"
     ]
     assert established == []
@@ -274,9 +277,7 @@ def test_two_orders_of_one_mapping_from_keys_beyond_double_precision_give_one_ca
     exact = read_only_stage_from_text(ADJACENT_MEMBERS_TEXT)
     values = ADJACENT_CALIBRATION
     first = exact.bind(values)
-    second = exact.bind(
-        {**values, "q": dict(reversed(tuple(values["q"].items())))}
-    )
+    second = exact.bind({**values, "q": dict(reversed(tuple(values["q"].items())))})
     assert first.par["q"].value == second.par["q"].value == (20.75, 10.25)
     # the source of a calibrated version is that of its calibration
     assert first.provenance["source"]["sha256"] == second.provenance["source"]["sha256"]
@@ -315,13 +316,13 @@ def test_a_repeated_member_is_refused_where_equal_entries_of_distinct_members_ar
             id="an exact fraction, which the check of the declared set refuses",
         ),
         pytest.param(
-            NAMED_CARRIER,
+            LISTED_SET_IN_A_NAMED_SET,
             points_calibration(-1.0, (10.0, 20.0)),
             ("calibration θ = -1.0", "θ ∈ A"),
             id="a member outside the named set",
         ),
         pytest.param(
-            EXTENDED,
+            THETA_DECLARED_IN_THE_EXTENDED_REALS,
             points_calibration(float("inf"), (10.0, 20.0)),
             ("calibration θ = inf", "θ ∈ ℤ"),
             id="an infinite member",
@@ -344,13 +345,12 @@ def test_a_refused_value_of_theta_is_named_with_the_condition_or_the_set_that_re
         pytest.param(0, id="theta 0, a repeated member"),
     ],
 )
-def test_a_refused_calibration_leaves_the_points_versions_as_they_were(refused):
-    symbolic = stage_from_text(POINTS_TEXT, "points.bl")
-    versions = [symbolic.bind(points_calibration(member)) for member in (2, 5)]
+def test_a_refused_calibration_leaves_the_points_versions_as_they_were(points_stage, refused):
+    versions = [points_stage.bind(points_calibration(member)) for member in (2, 5)]
     with pytest.raises(ValueError):
-        symbolic.bind(points_calibration(refused))
+        points_stage.bind(points_calibration(refused))
     assert [version.par["θ"].value for version in versions] == [2, 5]
-    assert symbolic.bindings.calibration is None
+    assert points_stage.bindings.calibration is None
 
 
 @pytest.mark.parametrize(
@@ -362,7 +362,7 @@ def test_a_refused_calibration_leaves_the_points_versions_as_they_were(refused):
         ),
     ],
 )
-def test_a_symbolic_stage_keeps_the_condition_that_each_row_of_its_transition_matrix_sums_to_one(
+def test_a_symbolic_stage_keeps_a_condition_on_each_row_of_its_transition_matrix(
     request, stage, phrase
 ):
     obligations = request.getfixturevalue(stage).obligations()
@@ -389,7 +389,7 @@ def test_a_symbolic_stage_keeps_the_condition_that_each_row_of_its_transition_ma
         ),
     ],
 )
-def test_a_collection_with_a_wrong_count_of_entries_is_refused_naming_it_and_the_count(
+def test_a_collection_with_fewer_entries_than_members_is_refused_naming_it_and_both_counts(
     request, stage, calibration, phrases
 ):
     with pytest.raises(ValueError) as refusal:
@@ -406,15 +406,13 @@ def test_a_covariance_that_is_not_symmetric_is_refused(chain_stage):
     assert asymmetric.value.rule == "distribution-domain" and phrase in str(asymmetric.value)
 
 
-def test_numbers_do_not_supply_the_normal_law_of_a_shock_with_a_component_per_key():
+def test_the_normal_distribution_of_a_shock_with_a_component_for_each_key_refuses_numbers():
     scalar_law = stage_from_text(
         CHAIN_TEXT.replace("μ_ε : I_J → ℝ", "μ_ε : ℝ").replace("Σ_ε : I_J × I_J → ℝ", "Σ_ε : ℝ"),
         "chain.bl",
     )
     with pytest.raises(ConstructionError) as scalar_parameters:
-        scalar_law.bind(
-            {**CHAIN_CALIBRATION_J1_WITH_JOINT_NORMAL_LAW, "μ_ε": 0.0, "Σ_ε": 1.0}
-        )
+        scalar_law.bind({**CHAIN_CALIBRATION_J1_WITH_JOINT_NORMAL_LAW, "μ_ε": 0.0, "Σ_ε": 1.0})
     assert scalar_parameters.value.rule == "distribution-domain"
     message = scalar_parameters.value.message
     assert "μ_ε as its mean vector" in message and "Σ_ε as its covariance matrix" in message
@@ -436,12 +434,11 @@ def test_numbers_do_not_supply_the_normal_law_of_a_shock_with_a_component_per_ke
         ),
     ],
 )
-def test_a_law_written_for_two_members_is_accepted_at_two_and_refused_at_three(text, phrase):
+def test_a_distribution_written_for_two_members_is_accepted_for_two_members_and_refused_for_three(
+    text, phrase
+):
     written = stage_from_text(text, "chain.bl")
-    assert (
-        written.bind(CHAIN_CALIBRATION_J1_WITH_JOINT_NORMAL_LAW).par["J"].value
-        == 1
-    )
+    assert written.bind(CHAIN_CALIBRATION_J1_WITH_JOINT_NORMAL_LAW).par["J"].value == 1
     with pytest.raises(ConstructionError) as refusal:
         written.bind(CHAIN_CALIBRATION_J2_WITH_JOINT_NORMAL_LAW)
     assert refusal.value.rule == "distribution-domain"
@@ -466,6 +463,8 @@ def test_a_law_written_for_two_members_is_accepted_at_two_and_refused_at_three(t
             ("sums to 1.1",),
             id="a matrix given as a mapping",
         ),
+        # in the stage of the returns, Π is the gross inflation rate, a number,
+        # and the rows Q_h, Q_m and Q_l form the transition matrix
         pytest.param(
             "returns_stage",
             {
@@ -480,7 +479,7 @@ def test_a_law_written_for_two_members_is_accepted_at_two_and_refused_at_three(t
         ),
     ],
 )
-def test_a_row_of_a_transition_matrix_that_does_not_sum_to_one_is_refused_at_calibration(
+def test_a_row_of_a_transition_matrix_that_does_not_sum_to_one_is_refused_at_parameterization(
     request, stage, calibration, phrases
 ):
     with pytest.raises(ConstructionError) as row:
@@ -490,32 +489,34 @@ def test_a_row_of_a_transition_matrix_that_does_not_sum_to_one_is_refused_at_cal
 
 
 @pytest.mark.parametrize(
-    ("later", "earlier", "expected", "phrases"),
+    ("source", "target", "expected", "phrases"),
     [
         pytest.param(
-            (POINTS_PASSING_Q, 2),
-            (POINTS_PASSING_Q, 2),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 2),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 2),
             "compatible",
             (),
             id="the same members in the same order",
         ),
         pytest.param(
-            (POINTS_PASSING_Q_REORDERED, 2),
-            (POINTS_PASSING_Q, 2),
+            (POINTS_WITH_Q_AS_VARIABLE_V_REORDERED, 2),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 2),
             "incompatible",
             ("the same members in another order",),
             id="the members in the other order",
         ),
         pytest.param(
-            (POINTS_PASSING_Q, 5),
-            (POINTS_PASSING_Q, 2),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 5),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 2),
             "incompatible",
             ("θ = 5 of periods[1].B", "θ = 2 of periods[0].A"),
             id="two values of theta",
         ),
+        # 2^53 + 1 rounds to 2^53 as a double, that is a double-precision
+        # floating-point number
         pytest.param(
-            (POINTS_PASSING_Q, 2**53 + 1),
-            (POINTS_PASSING_Q, 2**53),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 2**53 + 1),
+            (POINTS_WITH_Q_AS_VARIABLE_V, 2**53),
             "incompatible",
             ("θ = 9007199254740993 of periods[1].B", "θ = 9007199254740992 of periods[0].A"),
             id="two values of theta that are equal as doubles",
@@ -523,9 +524,9 @@ def test_a_row_of_a_transition_matrix_that_does_not_sum_to_one_is_refused_at_cal
     ],
 )
 def test_a_connection_between_periods_compares_the_members_of_a_listed_set_at_their_values(
-    later, earlier, expected, phrases
+    source, target, expected, phrases
 ):
-    status, reason = connection_compatibility(stage_record(*later), stage_record(*earlier))
+    status, reason = connection_compatibility(stage_record(*source), stage_record(*target))
     assert status == expected, reason
     assert [phrase for phrase in phrases if phrase not in reason] == []
 
@@ -671,7 +672,7 @@ def test_a_stage_records_an_inclusion_condition_where_its_declarations_do_not_de
     assert [item.status for item in inclusions] == statuses
 
 
-def test_an_inclusion_condition_is_established_or_refused_at_calibration(
+def test_an_inclusion_condition_is_established_or_refused_at_parameterization(
     read_only_stage_from_text,
 ):
     listed = read_only_stage_from_text(KEY_ON_TWO_MEMBERS)
@@ -700,13 +701,11 @@ def test_a_member_of_the_set_of_the_argument_of_a_function_must_be_an_integer(de
 
 
 @pytest.mark.parametrize("member", [pytest.param(2, id="theta 2"), pytest.param(0, id="theta 0")])
-def test_a_member_written_as_one_over_theta_must_be_an_integer_at_calibration(member):
+def test_a_member_written_as_one_over_theta_must_be_an_integer_at_parameterization(member):
     reciprocal = stage_from_text(POINTS_TEXT.replace("{0, θ} ⊂ ℤ", "{0, 1/θ} ⊂ ℤ"), "points.bl")
     members = [item for item in reciprocal.obligations() if item.condition == "index-set-members"]
     assert [item.status for item in members] == ["required"]
-    assert reciprocal.bind({"θ": 1, "β": 0.9, "q": [10.25, 20.75]}).par[
-        "q"
-    ].value == (
+    assert reciprocal.bind({"θ": 1, "β": 0.9, "q": [10.25, 20.75]}).par["q"].value == (
         10.25,
         20.75,
     )
@@ -718,9 +717,7 @@ def test_a_collection_on_a_listed_set_written_in_its_declaration_takes_an_entry_
     inline = stage_from_text(
         POINTS_TEXT.replace("q   : S_θ → ℝ₊", "q   : {0, θ} ⊂ ℤ → ℝ₊"), "points.bl"
     )
-    assert inline.bind({"θ": 2, "β": 0.9, "q": [10.25, 20.75]}).par[
-        "q"
-    ].value == (
+    assert inline.bind({"θ": 2, "β": 0.9, "q": [10.25, 20.75]}).par["q"].value == (
         10.25,
         20.75,
     )
@@ -807,20 +804,19 @@ def test_a_bound_of_a_range_that_is_no_integer_or_leaves_the_range_empty_is_refu
         pytest.param(EMPTY_RANGE, id="an empty range"),
     ],
 )
-def test_a_refused_calibration_leaves_the_location_versions_as_they_were(refused):
-    symbolic = stage_from_text(LOCATION_TEXT, "location.bl")
-    at_2 = symbolic.bind(LOCATION_CALIBRATION_J2)
-    at_3 = symbolic.bind(LOCATION_CALIBRATION_J3)
+def test_a_refused_calibration_leaves_the_location_versions_as_they_were(location_stage, refused):
+    at_2 = location_stage.bind(LOCATION_CALIBRATION_J2)
+    at_3 = location_stage.bind(LOCATION_CALIBRATION_J3)
     with pytest.raises(ValueError):
-        symbolic.bind(refused)
+        location_stage.bind(refused)
     # the first parameter value of the value line is J, as the parameters
     # stand in the order of their declarations
     assert aggregation_box(at_2).kernel.parameter_values[0] == 2
     assert aggregation_box(at_3).kernel.parameter_values[0] == 3
     assert at_2.par["δ"].value == (1.0, 2.0) and at_3.par["δ"].value == (1.0, 2.0, 3.0)
-    again = symbolic.bind(LOCATION_CALIBRATION_J2)
+    again = location_stage.bind(LOCATION_CALIBRATION_J2)
     assert again.par["dist"].value == at_2.par["dist"].value
-    assert symbolic.bindings.calibration is None
+    assert location_stage.bindings.calibration is None
 
 
 def test_a_table_on_the_ages_and_ten_labels_takes_a_row_for_each_age_and_refuses_two_rows(
@@ -849,7 +845,7 @@ def test_a_table_on_the_ages_and_ten_labels_takes_a_row_for_each_age_and_refuses
     assert "parameter 'wage_fn'" in message and "has 37 members" in message
 
 
-def test_a_parameter_on_a_product_of_five_factors_takes_five_entries_and_refuses_two(
+def test_a_parameter_on_a_product_of_five_factors_takes_five_coordinates_and_refuses_two(
     benhabib_stage,
 ):
     values = {

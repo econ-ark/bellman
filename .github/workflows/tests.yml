@@ -3,9 +3,9 @@ name: Tests
 # The tests of the language package, packages/bellman, and the checks of the documentation.
 # The public export carries this file unchanged, so it runs in both repositories alike.
 on:
-  # every push to a branch; the push of a tag alone starts no run
+  # a push to the branch main; a push to another branch or of a tag starts no run
   push:
-    branches: ['**']
+    branches: ['main']
     # the development repository keeps its internal records in the folder dev, which the public repository does not have;
     # a push that changes files of that folder alone starts no run
     paths-ignore: ['dev/**']

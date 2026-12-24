@@ -1,9 +1,11 @@
-"""The record of a builder's kernels and the compiled kernel used outside
-its call: the source of a compiled kernel and its text in another version,
-Numba, cloudpickle and pickle, a second calibration passed to a function
-compiled once, the operations that compile to no function and so stand in
-the record as relations, the record that `kernels()` answers, and the
-endogenous grid step of the cons-port tool built from two such records."""
+"""The record of a builder's kernels and the compiled kernel used apart from
+the stage that made it: the source of a compiled kernel and its text in
+another version, Numba, cloudpickle and pickle, a function compiled once that
+takes the values of a second calibration, the operators that compile to no
+function and so stand in the record as relations, the record that
+`kernels()` answers, and the endogenous grid step that the module
+`cons_port_tool` of the cons-port application builds from two such
+records."""
 
 import collections.abc
 import hashlib
@@ -104,7 +106,7 @@ def as_floats(value):
     return numpy.asarray(value, dtype=float).ravel().tolist()
 
 
-def at_twos(function):
+def value_at_twos(function):
     """The function's value with each of its arguments 2.0, as a list of
     floats."""
     return as_floats(function(*[2.0] * function.__code__.co_argcount))
@@ -245,7 +247,7 @@ def test_cloudpickle_saves_and_loads_the_function_compiled_from_a_kernel(
 
 # the program that a new process runs on the functions that pickle saved:
 # it loads each, calls it with its arguments and prints the values
-LOAD_THE_PICKLED_FUNCTIONS = """\
+PROGRAM_LOADING_THE_PICKLED_FUNCTIONS = """\
 import json, pickle, sys
 import numpy
 pickled = json.load(open(sys.argv[1], encoding='utf-8'))
@@ -275,7 +277,7 @@ def test_a_new_process_loads_the_function_that_pickle_saved_from_a_kernel_text_i
         expected[name] = as_floats(function(*values))
     (tmp_path / "pickled.json").write_text(json.dumps(pickled), encoding="utf-8")
     done = run_in_a_new_process(
-        LOAD_THE_PICKLED_FUNCTIONS, tmp_path / "pickled.json", path=[tmp_path]
+        PROGRAM_LOADING_THE_PICKLED_FUNCTIONS, tmp_path / "pickled.json", path=[tmp_path]
     )
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == expected
@@ -288,7 +290,7 @@ def derivative_function(version):
     return next(piece.func.compiled for piece in pieces if piece.kind == "Derivative")
 
 
-def test_a_second_calibration_reaches_the_aggregation_that_numba_compiled_once(
+def test_the_aggregation_that_numba_compiled_once_takes_the_values_of_a_second_calibration(
     cons_methodized, methodized_cons_at_rho_two
 ):
     six = operation(cons_methodized, "bwd", "Aggregation").kernel
@@ -307,7 +309,7 @@ def test_a_second_calibration_reaches_the_aggregation_that_numba_compiled_once(
     assert len(compiled.signatures) == 1
 
 
-def test_a_second_calibration_reaches_the_stated_derivative_that_numba_compiled_once(
+def test_the_stated_derivative_that_numba_compiled_once_takes_the_values_of_a_second_calibration(
     cons_methodized, methodized_cons_at_rho_two
 ):
     marginal = numba.njit(derivative_function(cons_methodized))
@@ -324,14 +326,14 @@ def test_the_stated_derivative_that_numba_compiles_gives_arrays_on_arrays(cons_m
     numpy.testing.assert_array_equal(marginal(numpy.full(3, 0.5), 6.0), numpy.full(3, 64.0))
 
 
-# what a record walked by `held_by` holds without being opened
-LEAVES = (
+# the classes whose objects `held_by` lists and does not open
+UNOPENED_CLASSES = (
     str, bytes, bool, int, float, complex, type(None), numpy.ndarray, numpy.generic,
     types.ModuleType, type,
 )  # fmt: skip
 
 
-def stage_objects(version):
+def stage_classes(version):
     """The classes whose objects hold a stage: the class of `version` and
     the handles by which its pieces are reached."""
     return (
@@ -340,9 +342,9 @@ def stage_objects(version):
     )  # fmt: skip
 
 
-def held_by(record, stops=(), into_functions=True):
-    """Every object that `record` holds, at any depth, itself included; an
-    object of a class in `LEAVES` or `stops` is held and not opened."""
+def held_by(record, unopened_stage_classes=(), into_functions=True):
+    """Every object that `record` holds at any depth, itself included; no
+    object of `UNOPENED_CLASSES` or `unopened_stage_classes` is opened."""
     seen, stack, found = set(), [record], []
     while stack:
         held = stack.pop()
@@ -350,7 +352,7 @@ def held_by(record, stops=(), into_functions=True):
             continue
         seen.add(id(held))
         found.append(held)
-        if isinstance(held, LEAVES + tuple(stops)):
+        if isinstance(held, UNOPENED_CLASSES + tuple(unopened_stage_classes)):
             continue
         if isinstance(held, collections.abc.Mapping):
             stack += list(held.keys()) + list(held.values())
@@ -395,12 +397,12 @@ def cell_holds(cell):
     return True
 
 
-def functions_of(record, stops=()):
+def functions_of(record, unopened_stage_classes=()):
     """The plain Python functions a record holds by name, a kernel's `func`
     read as `func.compiled`, and no function held only inside another."""
     return {
         held.__name__: getattr(held, "compiled", held)
-        for held in held_by(record, stops, into_functions=False)
+        for held in held_by(record, unopened_stage_classes, into_functions=False)
         if isinstance(held, types.FunctionType)
     }
 
@@ -419,9 +421,7 @@ def stated_derivatives(record):
 def adjuster_cons_with_egm_lines_calibrated(adjuster_cons_with_egm_lines):
     """The two-control durable-adjustment stage with endogenous grid lines in
     its stage file, calibrated by the durables calibration file."""
-    return adjuster_cons_with_egm_lines.bind(
-        str(DURABLES / "calibration/durables.yml")
-    )
+    return adjuster_cons_with_egm_lines.bind(str(DURABLES / "calibration/durables.yml"))
 
 
 @pytest.fixture(scope="module")
@@ -432,7 +432,7 @@ def cons_argmax_calibrated(cons_argmax):
 
 
 @pytest.fixture(scope="module")
-def sa_savings_calibrated(sa_savings):
+def smooth_ambiguity_savings_calibrated(sa_savings):
     """The smooth-ambiguity savings stage at its first calibration."""
     return sa_savings.bind(SA_SAVINGS_CALIBRATIONS[0])
 
@@ -465,7 +465,7 @@ def sa_savings_calibrated(sa_savings):
             id="maximizing-policy-builder",
         ),
         pytest.param(
-            "sa_savings_calibrated",
+            "smooth_ambiguity_savings_calibrated",
             "builder.policy",
             {
                 "objective:Expectation:2",
@@ -495,14 +495,16 @@ def test_the_function_of_a_kernel_is_refused_for_exactly_the_operations_that_app
 
 
 @pytest.mark.parametrize("builder", ["policy", "bwd"], ids=["policy-builder", "decision-builder"])
-def test_the_record_of_a_builders_kernels_is_a_named_tuple_that_holds_no_object_of_the_stage(
+def test_the_record_of_the_kernels_of_a_builder_is_a_named_tuple_that_holds_no_object_of_the_stage(
     cons_methodized, builder
 ):
     record = getattr(cons_methodized.dcsn.builder, builder).kernels()
-    stops = stage_objects(cons_methodized)
+    unopened_stage_classes = stage_classes(cons_methodized)
     assert isinstance(record, tuple) and hasattr(type(record), "_fields")
     assert [
-        type(item).__name__ for item in held_by(record, stops) if isinstance(item, stops)
+        type(item).__name__
+        for item in held_by(record, unopened_stage_classes)
+        if isinstance(item, unopened_stage_classes)
     ] == []
 
 
@@ -518,13 +520,13 @@ RECORDED_BUILDERS = [
 
 
 @pytest.mark.parametrize(("stage", "builder"), RECORDED_BUILDERS)
-def test_the_record_of_a_builders_kernels_holds_the_function_of_each_operation_with_a_text(
+def test_the_record_of_the_kernels_of_a_builder_holds_the_function_of_each_operator_with_a_text(
     request, stage, builder
 ):
     handle = attrgetter(builder)(request.getfixturevalue(stage))
     record = handle.kernels()
     derivatives = stated_derivatives(record)
-    functions = functions_of(record, stage_objects(handle.version))
+    functions = functions_of(record, stage_classes(handle.version))
     compiled = {
         piece.kernel.func.compiled.__name__: definition_block(piece.kernel.python)
         for _, piece in explicit_operations(handle)
@@ -575,7 +577,7 @@ def test_an_operation_that_compiles_to_no_function_stands_in_the_record_as_its_r
     assert refused.value.rule == "kernel-target"
     texts = [
         held
-        for held in held_by(handle.kernels(), stage_objects(handle.version))
+        for held in held_by(handle.kernels(), stage_classes(handle.version))
         if isinstance(held, str)
     ]
     assert handle[key].kernel.math in texts
@@ -586,7 +588,7 @@ def test_an_operation_that_compiles_to_no_function_stands_in_the_record_as_its_r
 # texts, which pickle saved, makes each text's function in a namespace holding
 # NumPy alone, and prints the value of every function of both at arguments
 # 2.0
-READ_THE_RECORDS = """\
+PROGRAM_READING_THE_RECORDS = """\
 import json, pickle, sys, types
 import numpy
 
@@ -601,7 +603,7 @@ def functions(held, found):
         [functions(value, found) for value in getattr(held, "__dict__", {}).values()]
     return found
 
-def at_twos(function):
+def value_at_twos(function):
     value = function(*[2.0] * function.__code__.co_argcount)
     return numpy.asarray(value, dtype=float).ravel().tolist()
 
@@ -615,8 +617,8 @@ for builder, held in json.load(open(sys.argv[1], encoding="utf-8")).items():
         namespace = {"np": numpy}
         exec(text, namespace)
         made[name] = namespace[name]
-    answers[builder] = [{name: at_twos(f) for name, f in functions(record, {}).items()},
-                        {name: at_twos(f) for name, f in made.items()}]
+    answers[builder] = [{name: value_at_twos(f) for name, f in functions(record, {}).items()},
+                        {name: value_at_twos(f) for name, f in made.items()}]
 print(json.dumps(answers))
 """
 
@@ -624,11 +626,11 @@ print(json.dumps(answers))
 def test_a_new_process_with_numpy_alone_gives_the_values_of_the_functions_of_two_records(
     cons_methodized, tmp_path
 ):
-    stops = stage_objects(cons_methodized)
+    unopened_stage_classes = stage_classes(cons_methodized)
     saved, expected = {}, {}
     for builder in ("policy", "bwd"):
         record = getattr(cons_methodized.dcsn.builder, builder).kernels()
-        functions = functions_of(record, stops)
+        functions = functions_of(record, unopened_stage_classes)
         texts = {name: inspect.getsource(function) for name, function in functions.items()}
         saved[builder] = {
             "record": cloudpickle.dumps(record).hex(),
@@ -636,16 +638,16 @@ def test_a_new_process_with_numpy_alone_gives_the_values_of_the_functions_of_two
             "type": type(record).__name__,
             "fields": list(type(record)._fields),
         }
-        expected[builder] = {name: at_twos(function) for name, function in functions.items()}
+        expected[builder] = {name: value_at_twos(function) for name, function in functions.items()}
     (tmp_path / "saved.json").write_text(json.dumps(saved), encoding="utf-8")
-    done = run_in_a_new_process(READ_THE_RECORDS, tmp_path / "saved.json")
+    done = run_in_a_new_process(PROGRAM_READING_THE_RECORDS, tmp_path / "saved.json")
     assert done.returncode == 0, done.stderr
     assert json.loads(done.stdout) == {
         builder: [expected[builder], expected[builder]] for builder in saved
     }
 
 
-# the folder of the portfolio-consumption application
+# the folder of the cons-port application
 APPLICATION = ROOT / "applications/cons-port"
 
 
@@ -718,20 +720,22 @@ def test_the_cons_port_tool_builds_its_step_by_one_call_of_egm_on_two_records_an
         for name, value in list(vars(module).items()):
             if value is original:
                 monkeypatch.setattr(module, name, counted)
-    # the complete mapping of the fields that the stage takes in at its
+    # the complete mapping of the variables that the stage takes in at its
     # continuation perch: the value zero after the terminal decision
     tool.stage_operator(stage, {"V[>]": tool.zero_value})
     assert len(calls) == 1, calls
     policy, decision, savings, evaluation = list(calls[0].arguments.values())[:4]
-    stops = stage_objects(stage)
-    assert sorted(functions_of(policy, stops)) == sorted(
-        functions_of(stage.builder.policy.kernels(), stops)
+    unopened_stage_classes = stage_classes(stage)
+    assert sorted(functions_of(policy, unopened_stage_classes)) == sorted(
+        functions_of(stage.builder.policy.kernels(), unopened_stage_classes)
     )
     kernels = stage.dcsn.builder.bwd.kernels()
     operators = kernels._replace(
         pieces=tuple(piece for piece in kernels.pieces if piece.kind != "Derivative")
     )
-    assert sorted(functions_of(decision, stops)) == sorted(functions_of(operators, stops))
+    assert sorted(functions_of(decision, unopened_stage_classes)) == sorted(
+        functions_of(operators, unopened_stage_classes)
+    )
     numpy.testing.assert_array_equal(savings, tool.savings_grid(stage.builder.policy.kernels()))
     numpy.testing.assert_array_equal(evaluation, tool.evaluation_grid(kernels))
 
@@ -791,18 +795,18 @@ def test_the_step_of_the_cons_port_tool_reads_no_stage_and_gives_the_step_of_its
 
     with monkeypatch.context() as guard:
         guard.setattr(type(stage), "__getattribute__", refuse, raising=False)
-        solved = operator(continuation)
-    numpy.testing.assert_array_equal(solved.grid, before["grid"])
+        one_step = operator(continuation)
+    numpy.testing.assert_array_equal(one_step.grid, before["grid"])
     numpy.testing.assert_allclose(
-        [solved.values, solved.dvalues, solved.policy["c"], solved.policy["a"]],
+        [one_step.values, one_step.dvalues, one_step.policy["c"], one_step.policy["a"]],
         [before["values"], before["dvalues"], before["c"], before["a"]],
         rtol=1e-12,
         atol=1e-12,
     )
 
 
-# the lesson of the tutorials that composes kernels, compiles them with
-# Numba and passes them a second calibration
+# the lesson of the tutorials that composes kernels and compiles them with
+# Numba, where a compiled function takes the values of a second calibration
 LESSON = "topics/kernels"
 
 

@@ -139,12 +139,14 @@ def test_each_function_of_the_perfect_foresight_module_takes_its_listed_argument
     """Each of the twelve functions of the module of the perfect-foresight
     application, which its notebook imports, takes the arguments listed here,
     in their order."""
-    check = closed_form_check()
-    # the Bellman and the Euler residual take a `policy`, so that the check
-    # near the limit reads the converged policy, and the gridded route its
-    # `initial` pairs, so that an infeasible extrapolation can be provoked
+    perfect_foresight_module = closed_form_check()
+    # `bellman_residual` and `euler_residual` take a `policy`, so that the
+    # checks near the natural borrowing limit, `near_limit`, read the
+    # converged policy; `gridded_route`, which computes the solution by the
+    # endogenous grid method, takes `initial` pairs, so that a test can
+    # provoke an extrapolation that leaves the feasible set
     assert {
-        name: tuple(inspect.signature(getattr(check, name)).parameters)
+        name: tuple(inspect.signature(getattr(perfect_foresight_module, name)).parameters)
         for name in (
             "closed_form_stage",
             "gridded_stage",
@@ -179,38 +181,38 @@ def test_the_path_constants_of_the_perfect_foresight_module_name_the_files_of_it
     """The path constants of the module name the application's declaration
     folder, its stage file, the two methods files beside it and its
     calibration, each of the four files standing."""
-    check = closed_form_check()
-    folder = check.DECLARATION / "stages" / "perfect_foresight"
+    perfect_foresight_module = closed_form_check()
+    folder = perfect_foresight_module.DECLARATION / "stages" / "perfect_foresight"
     assert (
-        check.DECLARATION,
-        check.STAGE,
-        check.METHODS,
-        check.GRIDDED_METHODS,
-        check.CALIBRATION,
+        perfect_foresight_module.DECLARATION,
+        perfect_foresight_module.STAGE,
+        perfect_foresight_module.METHODS,
+        perfect_foresight_module.GRIDDED_METHODS,
+        perfect_foresight_module.CALIBRATION,
     ) == (
-        check.FOLDER / "declaration",
+        perfect_foresight_module.FOLDER / "declaration",
         folder / "perfect_foresight.bl",
         folder / "methods.bl",
         folder / "methods.egm.bl",
-        check.DECLARATION / "calibration" / "perfect_foresight.yml",
+        perfect_foresight_module.DECLARATION / "calibration" / "perfect_foresight.yml",
     )
     assert all(
         path.is_file()
         for path in (
-            check.STAGE,
-            check.METHODS,
-            check.GRIDDED_METHODS,
-            check.CALIBRATION,
+            perfect_foresight_module.STAGE,
+            perfect_foresight_module.METHODS,
+            perfect_foresight_module.GRIDDED_METHODS,
+            perfect_foresight_module.CALIBRATION,
         )
     )
 
 
 def test_the_closed_form_record_of_the_perfect_foresight_module_holds_its_eleven_fields():
-    """The record of the closed form of the perfect-foresight stage holds
-    exactly its eleven fields: the continuation inputs that it supplies, their
-    conditions, and the nine fields of the closed form."""
-    check = closed_form_check()
-    form = check.closed_form(check.closed_form_stage())
+    """The record of the closed-form solution of the perfect-foresight
+    application holds exactly its eleven fields: the continuation inputs that
+    it supplies, their conditions, and the nine fields of the closed form."""
+    perfect_foresight_module = closed_form_check()
+    form = perfect_foresight_module.closed_form(perfect_foresight_module.closed_form_stage())
     assert set(vars(form)) == {
         "inputs",
         "input_conditions",
@@ -226,16 +228,18 @@ def test_the_closed_form_record_of_the_perfect_foresight_module_holds_its_eleven
     }
 
 
-def test_the_record_of_the_gridded_route_has_an_evaluation_that_does_not_extrapolate_by_default():
-    """The record of the gridded route holds its knots, its consumption, its
-    iterations and `evaluate(m, extrapolate=False)`."""
-    check = closed_form_check()
+def test_the_record_of_gridded_route_has_an_evaluation_that_does_not_extrapolate_by_default():
+    """The record that `gridded_route` returns holds its knots, its
+    consumption, its iterations and `evaluate(m, extrapolate=False)`."""
+    perfect_foresight_module = closed_form_check()
     # gridded_stage(n_a, a_min, a_max): a grid of five points of a, from -40
     # to 60
-    route = check.gridded_route(check.gridded_stage(5, -40.0, 60.0))
-    assert {"knots", "consumption", "iterations", "evaluate"} <= set(vars(route))
-    assert tuple(inspect.signature(route.evaluate).parameters) == ("m", "extrapolate")
-    assert inspect.signature(route.evaluate).parameters["extrapolate"].default is False
+    solution = perfect_foresight_module.gridded_route(
+        perfect_foresight_module.gridded_stage(5, -40.0, 60.0)
+    )
+    assert {"knots", "consumption", "iterations", "evaluate"} <= set(vars(solution))
+    assert tuple(inspect.signature(solution.evaluate).parameters) == ("m", "extrapolate")
+    assert inspect.signature(solution.evaluate).parameters["extrapolate"].default is False
 
 
 # --- the notebook of the perfect-foresight application ---
@@ -276,7 +280,7 @@ def notebook_code_cells(text_of):
     return [cell for cell in cells if cell["cell_type"] == "code"]
 
 
-def test_the_cells_of_the_notebook_were_executed_once_in_order_from_a_fresh_kernel(
+def test_the_execution_counts_of_the_code_cells_of_the_notebook_run_in_order_from_one(
     notebook_code_cells,
 ):
     """Every code cell of the notebook of the perfect-foresight application
@@ -308,15 +312,15 @@ def test_each_tagged_cell_of_the_notebook_shows_its_intended_refusal(notebook_co
     """Each cell of the notebook tagged `raises-exception` holds one error, of
     the intended class, whose message names the condition that the cell
     breaks."""
-    cell, name, condition = INTENDED_REFUSALS[refusal]
+    cell_id, exception_class, condition = INTENDED_REFUSALS[refusal]
     (error,) = [
         output
-        for held in notebook_code_cells
-        if held["id"] == cell
-        for output in held["outputs"]
+        for cell in notebook_code_cells
+        if cell["id"] == cell_id
+        for output in cell["outputs"]
         if output["output_type"] == "error"
     ]
-    assert error["ename"] == name
+    assert error["ename"] == exception_class
     assert condition in error["evalue"]
 
 
@@ -332,13 +336,13 @@ def lesson_cells(text_of):
     return json.loads(text_of(LESSON))["cells"]
 
 
-def calibrating_cell(cells):
-    """The index of the first code cell of `cells` that hands `Stage` a
-    record with the calibration `portfolio.yml`. The cell is found by the
-    text `Stage(`, which a cell written with the former name of the class
-    also holds. Two later cells each make a stage of their own by `Stage`
-    and calibrate it, for the refused addition and for the second methods
-    file."""
+def calibrating_cell_index(cells):
+    """The index of the first code cell of `cells` whose source calls `Stage`
+    and names the calibration `calibration/portfolio.yml`."""
+    # the first such cell, since two later cells each make a stage of their
+    # own by `Stage` and calibrate it, for the refused addition and for the
+    # second methods file; a cell written with the former name of the class
+    # also holds the text `Stage(`
     return next(
         index
         for index, cell in enumerate(cells)
@@ -351,12 +355,8 @@ def calibrating_cell(cells):
 def test_lesson_04_introduces_the_stage_calibrated_by_one_call_after_the_symbolic_stage(
     lesson_cells,
 ):
-    """In lesson 04 the cell that makes and calibrates a stage in one call, by
-    `Stage` on a record holding a calibration, stands after the cell that
-    constructs the symbolic `cons_described`, and
-    after a sentence that names the symbolic stage."""
     constructed = [cell.get("id") for cell in lesson_cells].index("l4-c-describes-stage")
-    index = calibrating_cell(lesson_cells)
+    index = calibrating_cell_index(lesson_cells)
     assert index > constructed and lesson_cells[index - 1]["cell_type"] == "markdown"
     assert "symbolic" in "".join(lesson_cells[index - 1]["source"])
 
@@ -364,10 +364,7 @@ def test_lesson_04_introduces_the_stage_calibrated_by_one_call_after_the_symboli
 def test_lesson_04_records_the_parameters_of_the_stage_that_one_call_calibrates(
     lesson_cells,
 ):
-    """The recorded output of the cell of lesson 04 that makes and calibrates
-    a stage in one call is the table of parameters, with ρ at 6.0
-    beside its description."""
-    (output,) = lesson_cells[calibrating_cell(lesson_cells)]["outputs"]
+    (output,) = lesson_cells[calibrating_cell_index(lesson_cells)]["outputs"]
     # the consumption stage of the cons-port application declares ρ in (1, inf)
     assert "".join(output["data"]["text/plain"]) == (
         "name  set       value  describes\nρ     (1, inf)  6.0    relative risk aversion"

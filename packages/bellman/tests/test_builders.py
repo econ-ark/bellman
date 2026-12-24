@@ -33,11 +33,11 @@ BEQUEST = ROOT / "applications/durables/declaration/stages/bequest/bequest.bl"
 RET_CHOICE = ROOT / CONTROL_BRANCHING_STAGE_FILES["ret_choice"]
 
 
-# a stage of two controls with its policy written as one block for each
-# control, `policy_c` and `policy_l`: two backward builders write the
-# controls, so that the key `policy` names no one builder. Each block
-# maximizes the right side of the value V over its own control, read at the
-# other control, which its header lists
+# a stage of two controls with a policy block for each control, `policy_c`
+# and `policy_l`: two backward builders write the controls, so that the key
+# `policy` names no one builder. Each block maximizes the right side of the
+# value V over its own control, read at the other control, which its header
+# lists
 TWO_POLICY_BLOCKS = """@stage: joint_choice
 [id=arvl_to_dcsn, (x : ℝ) : !arvl -> (x_d : ℝ) : !dcsn] {
  x_d = x
@@ -79,7 +79,7 @@ TWO_FORWARD_BLOCKS_INTO_DECISION = """@stage: two_forward
 # a stage with two backward blocks and no forward block: the construction
 # refuses its forward builders graph, "no forward builder", under the rule
 # not-constructed, and constructs its backward builders graph
-FORWARD_REFUSED = """@stage: backward_only
+BACKWARD_ONLY_STAGE = """@stage: backward_only
 [id=cntn_to_dcsn, (V[>] : ℝ @ !vlu) -> (V : ℝ @ !vlu) : !dcsn] {
  V = V[>]
 }
@@ -142,14 +142,14 @@ STAGE_BUILD = re.compile(r"\bstage\.build\b")
 
 
 @pytest.fixture(scope="module")
-def two_policy_builders():
+def stage_with_two_policy_builders():
     """The stage of `TWO_POLICY_BLOCKS`, whose controls two backward
     builders write."""
     return stage_from_text(TWO_POLICY_BLOCKS)
 
 
 @pytest.fixture(scope="module")
-def two_forward_builders():
+def stage_with_two_forward_builders():
     """The stage of `TWO_FORWARD_BLOCKS_INTO_DECISION`, in which two forward
     builders join arrival to decision."""
     return stage_from_text(TWO_FORWARD_BLOCKS_INTO_DECISION)
@@ -164,9 +164,9 @@ def stage_without_backward_blocks():
 
 @pytest.fixture(scope="module")
 def stage_without_forward_blocks():
-    """The stage of `FORWARD_REFUSED`, whose forward builders graph the
+    """The stage of `BACKWARD_ONLY_STAGE`, whose forward builders graph the
     construction refuses."""
-    return stage_from_text(FORWARD_REFUSED)
+    return stage_from_text(BACKWARD_ONLY_STAGE)
 
 
 @pytest.fixture(scope="module")
@@ -198,7 +198,7 @@ def test_the_keys_of_the_builders_are_their_pairs_and_policy_in_the_order_of_the
         ),
         # four keys, and six builders in the listing
         pytest.param(
-            "two_policy_builders",
+            "stage_with_two_policy_builders",
             "Builders('joint_choice', 6 by their perches)",
             id="two policy builders that no key reads",
         ),
@@ -238,7 +238,7 @@ def test_an_unknown_builder_name_identifies_the_listing(cons):
 
 
 @pytest.mark.parametrize(
-    ("stage_name", "pair", "phrase"),
+    ("stage_name", "pair", "pair_phrase"),
     [
         pytest.param(
             "cons",
@@ -255,7 +255,7 @@ def test_an_unknown_builder_name_identifies_the_listing(cons):
         # the two policy builders stand at the decision perch and join no
         # pair of perches
         pytest.param(
-            "two_policy_builders",
+            "stage_with_two_policy_builders",
             ("dcsn", "dcsn"),
             "no builder joins dcsn → dcsn",
             id="decision to decision in a stage of two policy builders",
@@ -263,14 +263,14 @@ def test_an_unknown_builder_name_identifies_the_listing(cons):
     ],
 )
 def test_a_pair_that_no_builder_joins_is_no_key_and_is_refused_naming_the_builders(
-    stage_name, pair, phrase, request
+    stage_name, pair, pair_phrase, request
 ):
     stage = request.getfixturevalue(stage_name)
     assert pair not in list(stage.builder) and pair not in stage.builder
     with pytest.raises(KeyError) as refusal:
         stage.builder[pair]
-    phrases = [phrase, "arvl → dcsn", "cntn → dcsn"]
-    assert [held for held in phrases if held not in str(refusal.value)] == []
+    phrases = [pair_phrase, "arvl → dcsn", "cntn → dcsn"]
+    assert [phrase for phrase in phrases if phrase not in str(refusal.value)] == []
 
 
 def test_a_pair_with_a_word_that_names_no_perch_is_refused_naming_the_word(cons):
@@ -292,21 +292,20 @@ def test_the_perch_words_that_bellman_stage_exports_read_the_builders_as_the_str
 def test_the_methods_bound_within_the_builders_are_those_bound_within_the_two_graphs(
     cons_methodized,
 ):
-    bound = cons_methodized.builder
-    assert dict(bound.methods) and dict(bound.methods) == {
-        **bound.bwd.methods,
-        **bound.fwd.methods,
+    builders = cons_methodized.builder
+    assert dict(builders.methods) and dict(builders.methods) == {
+        **builders.bwd.methods,
+        **builders.fwd.methods,
     }
 
 
-def test_a_builder_read_through_calibrate_holds_the_calibrated_stage():
-    stage = stage_from_text(corpus_text("cons"), "cons.bl")
+def test_a_builder_read_through_bind_holds_the_calibrated_version(cons):
     calibration = str(ROOT / "applications/cons-port/declaration/calibration/portfolio.yml")
-    chained = stage.bind(calibration)
-    assert chained.builder["cntn", "dcsn"].version is chained
+    calibrated = cons.bind(calibration)
+    assert calibrated.builder["cntn", "dcsn"].version is calibrated
     # a version bound to no name holds the calibration that it was given;
     # portfolio.yml gives ρ the value 6.0
-    assert stage.bind(calibration).builder["cntn", "dcsn"].version.par["ρ"].value == 6.0
+    assert cons.bind(calibration).builder["cntn", "dcsn"].version.par["ρ"].value == 6.0
 
 
 @pytest.mark.parametrize(
@@ -323,19 +322,19 @@ def test_a_builder_read_through_calibrate_holds_the_calibrated_stage():
         pytest.param(lambda stage: stage.builder["policy"], KeyError, id="the key policy"),
     ],
 )
-def test_two_policy_builders_are_refused_at_the_policy_builder_naming_the_key_of_each(
-    read, error, two_policy_builders
+def test_each_reading_of_the_policy_builder_with_two_policy_blocks_is_refused_naming_both_keys(
+    read, error, stage_with_two_policy_builders
 ):
     with pytest.raises(error) as refusal:
-        read(two_policy_builders)
+        read(stage_with_two_policy_builders)
     phrases = ["two builders", "stage.builder.bwd['policy_c']", "stage.builder.bwd['policy_l']"]
     assert [phrase for phrase in phrases if phrase not in str(refusal.value)] == []
 
 
 def test_the_keys_that_the_refusal_of_two_policy_builders_names_read_each_builder(
-    two_policy_builders,
+    stage_with_two_policy_builders,
 ):
-    graph = two_policy_builders.builder.bwd
+    graph = stage_with_two_policy_builders.builder.bwd
     assert [graph[block].box.name for block in ("policy_c", "policy_l")] == [
         "policy_c",
         "policy_l",
@@ -343,9 +342,9 @@ def test_the_keys_that_the_refusal_of_two_policy_builders_names_read_each_builde
 
 
 def test_where_two_builders_write_the_controls_the_keys_are_the_four_pairs_without_policy(
-    two_policy_builders,
+    stage_with_two_policy_builders,
 ):
-    builders = two_policy_builders.builder
+    builders = stage_with_two_policy_builders.builder
     assert "policy" not in builders and "policy" not in list(builders)
     assert list(builders) == [
         ("arvl", "dcsn"),
@@ -356,21 +355,23 @@ def test_where_two_builders_write_the_controls_the_keys_are_the_four_pairs_witho
     assert len(builders) == len(list(builders)) == len(dict(builders))
 
 
-def test_the_listing_names_each_of_two_policy_builders_under_its_block_id(two_policy_builders):
-    listed = two_policy_builders.builder.list()
+def test_the_listing_names_each_of_two_policy_builders_under_its_block_id(
+    stage_with_two_policy_builders,
+):
+    listed = stage_with_two_policy_builders.builder.list()
     assert [block for block, (pair, _) in listed.items() if pair == "policy"] == [
         "policy_c",
         "policy_l",
     ]
     # an entry for each of the two policy builders beyond the keys
-    assert len(listed) == len(two_policy_builders.builder) + 2
+    assert len(listed) == len(stage_with_two_policy_builders.builder) + 2
 
 
 def test_a_pair_that_two_forward_builders_join_is_refused_naming_each_by_its_block_id(
-    two_forward_builders,
+    stage_with_two_forward_builders,
 ):
     with pytest.raises(KeyError) as refusal:
-        two_forward_builders.builder["arvl", "dcsn"]
+        stage_with_two_forward_builders.builder["arvl", "dcsn"]
     phrases = [
         "two builders join arvl → dcsn",
         "stage.builder.fwd['first']",
@@ -380,9 +381,9 @@ def test_a_pair_that_two_forward_builders_join_is_refused_naming_each_by_its_blo
 
 
 def test_a_pair_that_two_forward_builders_join_is_no_key_while_the_listing_names_all_three(
-    two_forward_builders,
+    stage_with_two_forward_builders,
 ):
-    builders = two_forward_builders.builder
+    builders = stage_with_two_forward_builders.builder
     assert list(dict(builders)) == [("dcsn", "cntn")] and len(builders.list()) == 3
 
 
@@ -467,7 +468,7 @@ def test_a_stage_without_a_policy_builder_refuses_the_policy_key_and_attribute_w
         ),
     ],
 )
-def test_a_read_of_a_builder_of_a_refused_direction_raises_the_refusal_of_that_direction(
+def test_a_reading_of_a_builder_of_a_refused_direction_raises_the_refusal_of_that_direction(
     stage_name, refused, read, request
 ):
     stage = request.getfixturevalue(stage_name)
@@ -545,7 +546,7 @@ def test_the_listing_and_the_keys_of_a_stage_with_a_refused_direction_are_those_
             id="no backward block",
         ),
         pytest.param(
-            FORWARD_REFUSED,
+            BACKWARD_ONLY_STAGE,
             "forward",
             {
                 "text": "@methods: backward_only\ncntn_to_dcsn.evaluate.method : !Linear\n",
@@ -559,21 +560,19 @@ def test_the_listing_and_the_keys_of_a_stage_with_a_refused_direction_are_those_
 def test_the_methods_of_a_stage_with_a_refused_direction_are_those_bound_within_the_other(
     text, refused, addition, methods
 ):
-    # the stage is built here, since a methodization binds the stage that it
-    # is called on
     stage = stage_from_text(text)
     with pytest.raises(NotConstructed):
         getattr(stage.builder, GRAPH_WORDS[refused][0]).graph
-    bound = methodize(stage, addition)
-    assert {place: str(held) for place, held in bound.builder.methods.items()} == methods
+    methodized = methodize(stage, addition)
+    assert {task: str(method) for task, method in methodized.builder.methods.items()} == methods
 
 
 @pytest.mark.parametrize(("perch", "word"), list(PERCH_PATHS), ids=PERCH_PATH_IDS)
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_a_perch_path_reads_the_builder_of_its_pair_or_is_refused_with_it(
-    src, perch, word, read_only_stage_from_file
+    stage_file, perch, word, read_only_stage_from_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     pair = PERCH_PATHS[perch, word]
     keys = list(stage.builder)
     # the stage has a key of some perch path, so that the rows of each stage
@@ -588,11 +587,11 @@ def test_a_perch_path_reads_the_builder_of_its_pair_or_is_refused_with_it(
             stage.builder[pair]
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_the_policy_path_reads_the_policy_builder_or_is_refused_with_it(
-    src, read_only_stage_from_file
+    stage_file, read_only_stage_from_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     if "policy" in list(stage.builder):
         assert stage.dcsn.builder.policy.box is stage.builder.policy.box
     else:
@@ -691,9 +690,9 @@ def test_the_short_form_of_a_perch_names_the_stage_and_the_perch(cons):
     ids=["the forward path", "the backward path", "the policy path"],
 )
 def test_a_word_that_names_no_perch_refuses_each_path_naming_the_three_perches(word, cons):
-    nowhere = PerchBuilders(cons, "somewhere")
+    builders_of_no_perch = PerchBuilders(cons, "somewhere")
     with pytest.raises(AttributeError) as refusal:
-        getattr(nowhere, word)
+        getattr(builders_of_no_perch, word)
     assert str(refusal.value) == "'somewhere' is no perch; the perches are arvl, dcsn, cntn"
 
 
@@ -710,9 +709,9 @@ def test_a_terminal_stage_refuses_the_forward_builder_from_decision_and_reads_th
 
 
 def test_the_path_refuses_two_forward_builders_from_decision_naming_both_and_no_terminal_stage():
-    two = stage_from_text(TWO_FORWARD_BLOCKS_FROM_DECISION)
+    two_forward_from_decision_stage = stage_from_text(TWO_FORWARD_BLOCKS_FROM_DECISION)
     with pytest.raises(AttributeError) as refusal:
-        two.dcsn.builder.fwd
+        two_forward_from_decision_stage.dcsn.builder.fwd
     message = str(refusal.value)
     phrases = [
         "two builders join dcsn → cntn",
@@ -753,7 +752,7 @@ def test_the_policy_builder_is_read_by_the_policy_key_whatever_its_block_id(
     assert stage.builder.policy.box.name == stage.dcsn.builder.policy.box.name == "choose"
 
 
-def test_the_listing_of_the_builders_names_each_by_the_block_id_that_the_file_writes(
+def test_the_listing_of_the_builders_names_each_by_its_block_id_as_written(
     stage_with_new_block_ids,
 ):
     # each block id stands once in the stage file, so that its replacement
@@ -804,7 +803,7 @@ def test_a_verb_asked_of_an_object_that_does_not_answer_it_is_refused_naming_the
     assert STAGE_BUILD.search(str(refusal.value)) is None
 
 
-def test_the_section_builder_of_the_stage_listing_is_the_listing_of_the_builders(cons):
+def test_the_listing_of_the_stage_holds_the_listing_of_the_builders_under_the_key_builder(cons):
     section = cons.list()["builder"]
     assert list(section) == [
         "arvl_to_dcsn",
@@ -842,7 +841,9 @@ def test_operators_of_reads_the_direction_backward_or_forward_and_refuses_any_ot
 
 
 def test_operators_of_a_stage_whose_forward_graph_is_refused_lists_the_backward_operations_alone():
-    opaque = stage_from_text(UNADMITTED_FAMILY_AT_ARRIVAL)
+    unadmitted_family_stage = stage_from_text(UNADMITTED_FAMILY_AT_ARRIVAL)
     with pytest.raises(NotConstructed):
-        operators_of(opaque, "forward")
-    assert operators_of(opaque) == operators_of(opaque, "backward")
+        operators_of(unadmitted_family_stage, "forward")
+    assert operators_of(unadmitted_family_stage) == operators_of(
+        unadmitted_family_stage, "backward"
+    )

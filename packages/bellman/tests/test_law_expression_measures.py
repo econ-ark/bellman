@@ -35,8 +35,10 @@ POSITIVE = T.Interval(
     T.Range(left=T.Open(), lower=T.Number(0), upper=T.Number(float("inf")), right=T.Open())
 )
 
-# the lines of CDC's paper in the composed form (Listing 1 of the acceptance
-# items), each with the shock it draws
+# the two shock distributions of the paper of Carroll (2024) on buffer-stock
+# saving and a third distribution of ψ, each with the shock it draws, in the
+# composed form, which writes a distribution with the operations of the
+# language
 PAPER_LINES = (
     ("ψ", "Truncated(LogNormal(μ_ψ, s_ψ), ψ_min, ψ_max)"),
     (
@@ -123,13 +125,14 @@ def test_a_law_expression_has_the_set_that_its_form_gives(stage_of, shock, law, 
 def test_a_spelling_of_today_and_its_composed_form_have_one_set_and_one_measure(
     stage_of, composed, today
 ):
-    new, old = stage_of("ψ", composed), stage_of("ψ", today)
-    new_record, old_record = record_of(new, "ψ"), record_of(old, "ψ")
-    assert law_expression_set(new_record.equations[0].law) == law_expression_set(
-        old_record.equations[0].law
+    composed_stage, today_stage = stage_of("ψ", composed), stage_of("ψ", today)
+    composed_record, today_record = record_of(composed_stage, "ψ"), record_of(today_stage, "ψ")
+    assert law_expression_set(composed_record.equations[0].law) == law_expression_set(
+        today_record.equations[0].law
     )
     assert alpha_equivalent(
-        definition_measure(new, new_record), definition_measure(old, old_record)
+        definition_measure(composed_stage, composed_record),
+        definition_measure(today_stage, today_record),
     )
 
 

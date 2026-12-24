@@ -1,7 +1,7 @@
-"""The skip of a test that needs a package outside the list `dev` of the
-package's requirements: it skips where the package is absent, and raises the
-error of an installed package that cannot import a module of its own or a
-package on which it depends."""
+"""The skip of a test that needs a package outside the extra `dev` of the
+package: it skips where the package is absent, and raises the error of an
+installed package that cannot import a module of its own or a package on
+which it depends."""
 
 import pytest
 from skips import require_package

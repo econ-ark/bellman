@@ -170,17 +170,6 @@ def focused(locator) -> bool:
 def test_item_1_one_refusal_reads_the_same_in_the_editor_the_list_details_and_the_binding(
     open_in_app, scratch_lifecycle, cagetti_folder
 ):
-    """A backward-state error of the lifecycle registry's consumption stage,
-    its value line reading the savings `a` directly: the loop's one record
-    carries the rule, the range, the action and the three occurrences of
-    the file; the editor's record, the line of the list and the box in
-    Details read that record; the trellis's reading of the same text, which
-    binds the three occurrences, gives a record of the same rule and range
-    listing them, and the list holds one line for both. The forward graph
-    the construction holds refused on `entrepreneur_death.bl`: the loop's
-    one record is of the kind `held` with its direction; the editor's
-    record, the line of the list, the box in Details and the refusing
-    node's piece name the same rule, range and direction."""
     written(scratch_lifecycle / CONS, VALUE_LINE, STATE_READ)
     open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
@@ -239,25 +228,6 @@ def test_item_1_one_refusal_reads_the_same_in_the_editor_the_list_details_and_th
 def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are_two(
     open_in_app, scratch_lifecycle, tmp_path, caplog
 ):
-    """The lifecycle registry's consumption stage stands at three periods: a
-    refusal of its text, read by the trellis, is one line of the list with
-    the three occurrences and the file's line. The terminal discount factor
-    outside its set and a bound of the savings grid outside its declared
-    set are two refusals: the trellis stops at the terminal calibration
-    and the open consumption stage reaches its settings. The list gives
-    each its own verb, occurrence and source links. The trellis reaches
-    the same settings refusal once the discount factor is corrected. Every entry
-    the page's log receives while the trellis binds names the verb and the
-    recipe read, and no entry names no file. A trellis
-    file writing `periods` twice is one refusal of the source's reading,
-    which the trellis's reading and the consumption stage bound through the
-    source both meet while that stage is open: one line, each record with
-    the revision of the file as its reading read it. In the pension model,
-    an exception of no refusal class, which the loop and the trellis's
-    construction both meet in the contribution stage's text, is one line in
-    that stage file, with the three occurrences the factory's note names,
-    and the Details box of the trellis view names the operation that
-    stopped and the log entry, as the stage view's box does."""
     stage = scratch_lifecycle / CONS
     before = written(stage, VALUE_LINE, STATE_READ)
     open_in_app(scratch_lifecycle)
@@ -349,23 +319,9 @@ def test_item_2_one_problem_at_three_occurrences_is_one_row_and_two_problems_are
 def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cycle(
     open_in_app, scratch_folder, tmp_path, monkeypatch, caplog
 ):
-    """An exception of no class of the package's refusals, raised by the
-    elaboration of an edited buffer: the loop's one record is an internal
-    failure under the operation `elaborate`, with no rule, no position and
-    the identifier of the entry of the page's log that holds its
-    traceback; the list and Details name the operation and the entry, and
-    the list gives no Rule link; the view keeps the drawing of the earlier
-    text. Raised after the elaboration, by the binding, the exception is
-    the loop's one record under the operation `bind`, and the view keeps
-    the drawing. A period template repeated over two periods whose
-    authored connectors form a cycle: the findings of the routes that rest
-    on the cycle are left out of the list, the cycle, which the package
-    records once per period, is one line listing both periods and linking
-    both connectors, and the connectors' entries are marked in the editor
-    of the period file. Where a gesture
-    of the Workbench typed the cycle, the mark at the typed line carries
-    the action that restores the text before it, after which the trellis
-    is drawn again."""
+    # an exception of no refusal class is one record of an internal failure,
+    # and the findings of the routes resting on a cycle of connectors are
+    # left out of the list, which shows the cycle as one line
     open_in_app(scratch_folder)
     app.source.value = None
     app.open_file(CONS)
@@ -518,14 +474,9 @@ def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cyc
 def test_item_4_a_malformed_trellis_file_a_duplicate_key_and_a_setting_outside_its_set(
     open_in_app, scratch_lifecycle, tmp_path
 ):
-    """A standalone file tagged `!trellis` whose contents do not read is a
-    source of the folder, and its refusal stands in the list with the file;
-    a YAML file beside it without the tag is none. A trellis file writing
-    `periods` twice is refused at the second key, with the first as a
-    related location. A setting's value outside the set its declaration in
-    the addition names is refused at that declaration: the list's line
-    links the declaration as its place and the settings file's key as a
-    related location, each button opening its own line."""
+    # each stands in the list as a refusal of its file: a trellis file that
+    # does not read, a trellis file writing `periods` twice, refused at the
+    # second key, and a setting outside its set, refused at its declaration
     standalone = tmp_path / "standalone"
     standalone.mkdir()
     (standalone / "model.yml").write_text("!trellis\nperiods: [\n", encoding="utf-8")
@@ -582,16 +533,6 @@ def test_item_4_a_malformed_trellis_file_a_duplicate_key_and_a_setting_outside_i
 def test_item_5_severity_in_text_and_the_keyboard_reach_the_rows_the_links_and_the_rule(
     browser, server_on, scratch_folder
 ):
-    """In the browser, the policy line of `cons.bl` edited to name a field
-    the stage does not declare: every line of the list under the error mark
-    prints its severity in text; the refused line takes the focus from the
-    keyboard, and Enter on it opens the file at the refused line; Tab moves
-    the focus to the line's source button, and Enter on the button opens
-    the same line; the Rule link, a link to the rule's entry on the
-    Refusals page, takes the focus too. The refusal after a character
-    outside the basic Unicode plane is underlined at the refused text by
-    the existing test of `test_page.py`,
-    `test_a1_item_1_the_refusal_after_an_astral_character_is_underlined_at_the_refused_text`."""
     context, tab = new_tab(browser)
     try:
         open_cons(tab, server_on(scratch_folder))
@@ -670,15 +611,10 @@ def test_item_5_severity_in_text_and_the_keyboard_reach_the_rows_the_links_and_t
 def test_item_6_a_stale_mark_a_late_result_the_text_checked_and_the_copy(
     open_in_app, scratch_folder, monkeypatch
 ):
-    """With a refused policy line saved in `cons.bl`: the loop's line of
-    the list is marked stale once the buffer holds a newer revision than
-    the one the loop answered; a result the loop finishes after a newer
-    revision was given is dropped, the recorded revision unchanged; the
-    trellis's reading of the file on disk while the buffer holds edits
-    gives a line marked `checked on disk`, whose places name the file and
-    no line of the changed text; and the copy of that line gives the rule,
-    the two package versions, the sentence and the model-relative places,
-    and no absolute path."""
+    # a line of the list is marked stale once the buffer holds a newer
+    # revision, a late result of the loop is dropped, a reading of the file
+    # on disk is marked `checked on disk`, and the copy of a line holds no
+    # absolute path
     stage = scratch_folder / CONS
     written(stage, POLICY_LINE, NAME_READ)
     open_in_app(scratch_folder)
@@ -759,18 +695,6 @@ def test_item_6_a_stale_mark_a_late_result_the_text_checked_and_the_copy(
 def test_d5_item_4_the_rule_link_shows_the_installed_entry_offline_and_the_identifier_without_it(
     open_in_app, scratch_folder, monkeypatch
 ):
-    """Unit D5, item 4: with the network disabled, the line of the list for
-    the policy line of `cons.bl` edited to name a field the stage does not
-    declare links its rule, `name-in-scope`, to the rule's entry on the
-    published Refusals page at the address the catalogue of the imported
-    Bellman gives, and holds under its facts the catalogue's entry of the
-    rule as the installed package prints it, its four parts labeled as the
-    package's example; the copy of the line records the installed versions
-    of the two packages. Under a Bellman whose catalogue has no `entry`, a
-    module built for the test standing in for a release before Model
-    Interface 0.9, and under one whose `entry` fails, the line shows the
-    sentence and the identifier alone, with no link and no entry."""
-
     def disabled(*args, **kwargs):
         raise OSError("the network is disabled for this test")
 
@@ -813,6 +737,7 @@ def test_d5_item_4_the_rule_link_shows_the_installed_entry_offline_and_the_ident
         def failing(rule):
             raise FileNotFoundError(f"the stage file of the example of {rule} is not installed")
 
+        # a catalogue without `entry` stands in for an earlier release
         older = types.ModuleType("bellman.refusal_catalogue")
         older.catalogue = refusal_catalogue.catalogue
         older.refusal_of = refusal_catalogue.refusal_of

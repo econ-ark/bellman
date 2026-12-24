@@ -33,6 +33,7 @@ from workbench_support import (
     panel_heads,
     property_color,
     record_layouts,
+    restrict,
     restriction_shown,
     select_node,
     status_text,
@@ -182,9 +183,6 @@ def trellis_at_rest(tab, direction: str) -> None:
 
 
 def test_the_forward_graph_of_tenure_keeps_two_measure_lines_into_outputs(browser, server_on, durables_folder):
-    """Design pass 14 §1, rule 1 (S-D2). The forward graph of `tenure.bl` draws its five measure wires as five
-    lines with no count: the two measures `μ_keep≻` and `μ_adjust≻` from the pushforward into `Outputs` stay two
-    lines at two ports, as the forward trellis draws one cable per route."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -195,6 +193,8 @@ def test_the_forward_graph_of_tenure_keeps_two_measure_lines_into_outputs(browse
         wait_until(lambda: view_still(tab), 30.0, "the forward graph at rest")
         lines = tab.evaluate(LINES_JS)
         assert len(lines) == 5 and not any(line["count"] or line["slash"] for line in lines), lines
+        # the two measures into `Outputs` stay two lines at two ports, as the
+        # forward trellis draws one cable per route
         into = sorted((line["source"], line["out"], line["into"]) for line in lines if line["target"] == "GraphOutputs")
         assert into == [
             ("dcsn_to_cntn:Pushforward", "tenure:measure:cntn:adjust", "tenure:measure:cntn:adjust"),
@@ -270,13 +270,6 @@ def test_expanded_forward_occurrence_shows_operators_and_measure_wires(
 def test_the_page_opens_laid_out_downward_and_keeps_a_turn_across_graphs_and_tabs(
     browser, server_on, durables_folder
 ):
-    """Design pass 14 §2 (S-D5, S-D6). The page opens its trellis laid out from top to bottom, the three period
-    frames on one left edge, the foot's button offering `Lay out from left to right` and the browser's storage
-    holding nothing under `bellman-workbench layout`. A click turns every graph to the right: the frames stand on
-    one top edge, the button offers `Lay out from top to bottom`, the storage holds `horizontal`, and the direction
-    is kept while `tenure.bl` is opened, whose graph then runs from left to right, and when the trellis is opened
-    again, and in a new tab of the same browser context. Turning back lays the frames on one left edge again and
-    removes the stored value."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -332,9 +325,6 @@ def test_the_page_opens_laid_out_downward_and_keeps_a_turn_across_graphs_and_tab
 
 
 def test_no_marker_label_meets_another_label_or_a_card_laid_out_downward(browser, server_on, durables_folder):
-    """Design pass 14 §3 (S-D7). In each trellis graph of the durables model at periods 0 to 2, laid out downward
-    at scale 1, no boundary marker's label meets another marker's label or a card; in the backward graph the two
-    `outside` markers of periods[3] stand with their marks' centers at least their widest label plus 8 px apart."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -438,8 +428,9 @@ RECIPE_ADD_JS = r"""
 """
 
 # The trellis's initial diagram as the page draws it (design pass 14 §7):
-# the graph named by the bar, the field boxes by perch layer, the join
-# wires that carry a route, and the kind select's presence.
+# the graph named by the bar, the field boxes by perch layer, the closed
+# cards of its stage occurrences, the join wires that carry a route, and
+# the kind select's presence.
 TRELLIS_INITIAL_JS = r"""
 () => {
   const host = document.querySelector('.bl-view-host') || document;
@@ -457,19 +448,26 @@ TRELLIS_INITIAL_JS = r"""
     kindSelect: !!document.querySelector('.bl-view-kind'),
     fields: fields.length,
     perches: perches.length,
+    closed: host.querySelectorAll('.react-flow__node > .bf-card.bf-closed').length,
     wires: wires.length,
     errors: (window.__errors || []).slice(0, 3),
   };
 }
 """
+# Every closed card of the graph shown opened by its chevron, as a reader
+# opens each stage occurrence of the trellis's Initial view, which opens
+# with every one closed.
+OPEN_CARDS_JS = """
+() => document.querySelectorAll('.bl-view-host .bf-card.bf-closed > .bf-chevron')
+  .forEach((chevron) => chevron.click())
+"""
+# the node of the occurrence of the tenure stage in the terminal period, in either kind of trellis graph
+TENURE = '.bl-view-host .react-flow__node[data-id="periods[0]/tenure___group___"]'
+# the hover and the spoken name of the foot's control that closes every stage occurrence
+CLOSE_ALL_STAGES = "Close all stages in every graph"
 
 
 def test_no_hover_label_or_type_of_the_stage_page_prints_result(browser, server_on, durables_folder):
-    """Design pass 14 §4 (S-D8). On the stage page of `tenure.bl`, with the
-    aggregation box of `cntn_to_dcsn` selected, no hover, title or text
-    holds the mark `:result`; the expectation's writing ports read their
-    coordinate-lambda text with the identity spelled without the mark,
-    `(a, h, z) ↦ dcsn_to_arvl.value:Expectation:1(a, h, z)`."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -482,6 +480,8 @@ def test_no_hover_label_or_type_of_the_stage_page_prints_result(browser, server_
         drawn = tab.evaluate(RESULT_JS)
         assert drawn["found"] == [] and drawn["texts"] == [], drawn
         assert drawn["sample"], drawn
+        # the expectation's port hovers spell the identity without the mark,
+        # `(a, h, z) ↦ dcsn_to_arvl.value:Expectation:1(a, h, z)`
         assert all("Expectation:1(" in text for text in drawn["sample"]), drawn["sample"]
         print(f"unit S: no ':result' on the stage page; {len(drawn['sample'])} expectation hovers")
     finally:
@@ -491,17 +491,6 @@ def test_no_hover_label_or_type_of_the_stage_page_prints_result(browser, server_
 def test_the_composer_is_a_text_area_of_one_line_whose_text_and_button_stand_on_one_axis(
     browser, server_on, durables_folder
 ):
-    """Design pass 14 §5 (S-D9, S-D10), as amendment 07 of spec 0.4 §2 item
-    2 rewrites it. Matsya's composer is a text area, one line of 26 px
-    while the draft is empty, its placeholder `Matsya query?` and its
-    spoken name `Matsya query`; its one line stands centered in it within 1
-    px, read on the line's band, from the inner element's top with its
-    border and padding to the line's height of 18 px below, which stands as
-    far from the control's top as from its foot (amendment 07 §6 case 2);
-    and the icon button `Ask` is centered within 1 px on the axis of the
-    composer's foot row `.bl-matsya-foot`, its right edge 8 px inside the
-    composer box's right edge within 1 px (amendment 06 §6.2, which rewrites
-    design pass 14 §5 and S-D9; SG4-11)."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -533,9 +522,6 @@ def test_the_composer_is_a_text_area_of_one_line_whose_text_and_button_stand_on_
 
 
 def test_the_recipe_s_add_glyph_is_12_px_on_the_word_s_cap_height(browser, server_on, durables_folder):
-    """Design pass 14 §8 (S-D15). The Codicon `add` before `Stage` at the
-    Recipe's foot is 12 px, and its center stands within 1.5 px of the
-    middle of the word's cap height."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -558,20 +544,20 @@ def test_the_recipe_s_add_glyph_is_12_px_on_the_word_s_cap_height(browser, serve
 def test_the_trellis_offers_the_initial_view_whose_joins_run_between_fields(
     browser, server_on, durables_folder
 ):
-    """Design pass 14 §7 (S-D12, S-D13). The graph bar of the trellis view
-    holds the kind select; `Initial` shows the trellis's initial diagram of
-    the direction shown, the bar naming it, with field boxes in open perch
-    layers of the terminal period's occurrences, `periods[0]/bequest/cntn`,
-    and wires between them, and no error from the region; `Operator` shows
-    the builders graph again."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
         open_trellis(tab, url, RECIPE_FILE)
         assert tab.evaluate("() => !!document.querySelector('.bl-view-kind')")
         choose_view(tab, "initial", None)
+        # the view opens on the periods alone, each of the ten stage occurrences closed, as its card
+        wait_until(lambda: tab.evaluate(TRELLIS_INITIAL_JS)["closed"] == 10, 60.0, "the ten closed cards")
+        first = tab.evaluate(TRELLIS_INITIAL_JS)
+        assert (first["graph"], first["fields"], first["perches"]) == ("backward initial diagram", 0, 0), first
+        assert sorted(flow_handle(tab, "openLayers")) == ["periods[0]", "periods[1]", "periods[2]"]
+        tab.evaluate(OPEN_CARDS_JS)
         wait_until(
-            lambda: tab.evaluate(TRELLIS_INITIAL_JS)["fields"] > 0,
+            lambda: (now := tab.evaluate(TRELLIS_INITIAL_JS))["closed"] == 0 and now["fields"] > 0,
             60.0,
             "the fields of the initial diagram",
         )
@@ -665,7 +651,6 @@ def test_tab_moves_past_a_closed_initial_occurrence(browser, server_on, durables
         choose_view(tab, "initial", "forward")
         wait_until(lambda: view_still(tab), 40, "the forward initial diagram")
         occurrence = '.bl-view-host .react-flow__node[data-id="periods[0]/adjuster_cons___group___"]'
-        tab.locator(occurrence + " > .bf-layer > .bf-toggle").click()
         card = occurrence + " > .bf-card"
         tab.locator(card + " > .bf-toggle").focus()
         tab.keyboard.press("Tab")
@@ -687,6 +672,12 @@ def test_initial_join_arrows_point_to_the_reading_fields(browser, server_on, dur
         record_layouts(tab)
         choose_view(tab, "initial", "forward")
         wait_until(lambda: view_still(tab), 40, "the forward initial diagram")
+        tab.evaluate(OPEN_CARDS_JS)
+        wait_until(
+            lambda: tab.evaluate(TRELLIS_INITIAL_JS)["closed"] == 0 and view_still(tab),
+            40,
+            "every occurrence of the forward initial diagram open",
+        )
         across = [
             [f"periods[1]/{writer}", "periods[0]/tenure", "", 3]
             for writer in ("adjuster_cons", "keeper_cons")
@@ -729,6 +720,69 @@ def test_initial_join_arrows_point_to_the_reading_fields(browser, server_on, dur
     finally:
         context.close()
 
+
+
+def test_close_all_stages_closes_the_stages_of_the_graph_shown_and_of_another_graph(
+    browser, server_on, durables_folder
+):
+    context, tab = new_tab(browser)
+    try:
+        url = server_on(durables_folder)
+        open_trellis(tab, url, RECIPE_FILE)
+        record_layouts(tab)
+        first = {}
+        for kind in ("initial", "operator"):
+            choose_view(tab, kind, "forward")
+            wait_until(lambda: view_still(tab), 40, f"the forward {kind} graph")
+            first[kind] = sorted(flow_handle(tab, "openLayers"))
+            tab.locator(TENURE + " .bf-chevron").first.click()
+            wait_until(
+                lambda: len(flow_handle(tab, "openLayers")) > len(first[kind]) and view_still(tab),
+                40,
+                "the open tenure occurrence",
+            )
+        assert first["initial"] == ["periods[0]", "periods[1]", "periods[2]"]
+        button = tab.locator(".bl-close-stages-button")
+        signs = [button.get_attribute(name) for name in ("title", "label", "icon")]
+        assert signs == [CLOSE_ALL_STAGES, CLOSE_ALL_STAGES, "collapse-all"]
+        # one press closes the stages of the graph shown and of the graph shown before it
+        button.click()
+        for kind in ("operator", "initial"):
+            choose_view(tab, kind, "forward")
+            wait_until(
+                lambda: sorted(flow_handle(tab, "openLayers")) == first[kind],
+                40,
+                f"the forward {kind} graph as at its first drawing",
+            )
+        # a stage's view holds no stage occurrence, and its foot no such control
+        open_file(tab, url, TENURE_FILE)
+        assert (tab.locator(".bl-graph-icon").count(), button.count()) == (4, 0)
+    finally:
+        context.close()
+
+
+def test_a_period_alone_opens_the_initial_view_on_closed_stages_and_a_chevron_opens_one_whole(
+    browser, server_on, durables_folder
+):
+    context, tab = new_tab(browser)
+    try:
+        open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
+        record_layouts(tab)
+        choose_view(tab, "initial", "forward")
+        wait_until(lambda: view_still(tab), 40, "the forward initial diagram")
+        restrict(tab, "periods 0")
+        closed = tab.locator(".bl-view-host .react-flow__node > .bf-card.bf-closed")
+        wait_until(
+            lambda: flow_handle(tab, "openLayers") == ["periods[0]"] and closed.count() == 4,
+            60,
+            "period 0 alone, its four stages closed",
+        )
+        tab.locator(TENURE + " .bf-chevron").click()
+        tenure = "periods[0]/tenure"
+        whole = ["periods[0]", tenure, *(f"{tenure}/{perch}" for perch in ("arvl", "cntn", "dcsn"))]
+        wait_until(lambda: sorted(flow_handle(tab, "openLayers")) == whole, 40, "the tenure occurrence whole")
+    finally:
+        context.close()
 
 
 BEQUEST_SHARED_POINT_JS = """

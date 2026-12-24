@@ -1,6 +1,11 @@
-"""Shocks in expectations: conditioning, joint laws and their factorization,
-the rows of a Markov matrix, the edge that draws each shock, and the reads of
-a shock and its law at the forward builder of that edge."""
+"""Shocks in expectations: conditioning, joint distributions and their
+factorization, the rows of a Markov matrix, the edge that draws each shock,
+and the readings of a shock and its distribution at the forward builder of
+that edge.
+
+The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+with the parameters β and R, the shocks y and z, the four blocks that join
+its perches and its policy block."""
 
 import hashlib
 import math
@@ -43,20 +48,20 @@ def stage_listing_one_shock_of_a_joint_law():
     return stage_from_text(changed(text, listed), "one_listed.bl")
 
 
-def test_the_printed_stage_says_both_shocks_of_a_joint_law_are_drawn_where_one_is_listed(
+def test_the_sheet_says_both_shocks_of_a_joint_distribution_are_drawn_where_one_is_listed(
     stage_listing_one_shock_of_a_joint_law,
 ):
     printed = str(stage_listing_one_shock_of_a_joint_law)
     assert "y, z drawn after decision, before continuation" in printed
 
 
-# --- a law that reads a parent shock and a state through an indexed tuple ---
+# --- a distribution reading a parent shock and a Markov state by a tuple ---
 
 
 @pytest.fixture(scope="module")
 def indexed_law_stage():
-    """The stage of `TWO_PARENT_SHOCKS_TEXT`, whose law of θ reads the shock η
-    directly and the two-point state s through the tuple `(σ, 0)[s]`."""
+    """The stage of `TWO_PARENT_SHOCKS_TEXT`, whose distribution of θ reads
+    the shock η directly and the Markov state s by the tuple `(σ, 0)[s]`."""
     return stage_from_text(TWO_PARENT_SHOCKS_TEXT)
 
 
@@ -67,7 +72,7 @@ def indexed_law_expectation(indexed_law_stage):
     return indexed_law_stage.builder.bwd["dcsn_to_arvl", "value:Expectation:1"].math
 
 
-def test_a_law_denotes_a_kernel_reading_its_parent_shock_by_name_and_a_state_by_an_indexed_tuple(
+def test_the_distribution_of_theta_denotes_a_kernel_reading_eta_by_name_and_s_by_a_tuple(
     indexed_law_stage,
 ):
     conditional = indexed_law_stage.definitions["key_selection_reads:distribution:θ"].math.denoted[
@@ -100,7 +105,7 @@ def test_the_input_of_an_expectation_is_the_value_composed_with_the_law_of_motio
     )
 
 
-def test_the_kernel_of_an_expectation_denotes_each_law_it_integrates_as_the_law_s_definition_does(
+def test_the_kernel_of_an_expectation_denotes_each_distribution_it_integrates_as_defined(
     indexed_law_expectation,
 ):
     laws = {str(item.identity): item for item in indexed_law_expectation.kernel.denoted}
@@ -123,20 +128,22 @@ def test_the_kernel_of_an_expectation_denotes_each_law_it_integrates_as_the_law_
     )
 
 
-def test_an_expectation_binds_one_variable_for_each_shock_under_the_shock_s_name(
+def test_an_expectation_binds_one_variable_for_each_shock_under_the_name_of_the_shock(
     indexed_law_expectation,
 ):
     output = indexed_law_expectation.outputs[0].expression
     assert isinstance(output, typed_expressions.Lambda) and isinstance(output.body, terms.Operator)
     assert output.body.head == "E"
-    assert {typed_expressions.variable_identity(sub.name).field for sub in output.body.subs} == {
+    assert {
+        typed_expressions.variable_identity(subscript.name).field for subscript in output.body.subs
+    } == {
         "s",
         "θ",
         "η",
     }
 
 
-def test_an_integrand_evaluates_the_value_at_the_law_of_motion_of_the_state_and_shocks_by_name(
+def test_an_integrand_evaluates_the_value_at_the_law_of_motion_of_k_s_and_theta_by_name(
     indexed_law_expectation,
 ):
     value = indexed_law_expectation.outputs[0].expression.body.args[0]
@@ -194,7 +201,7 @@ def residual_expectation(residual_alias_port):
     return residual_alias_port.builder.bwd["policy", "residual:Expectation:1"].math
 
 
-def test_an_expectation_in_an_alias_is_a_piece_of_its_own_reading_the_aggregation_of_its_integrand(
+def test_an_alias_expectation_is_a_primitive_of_its_own_reading_the_aggregation_of_its_integrand(
     residual_alias_port, residual_aggregation, residual_expectation
 ):
     assert residual_expectation.inputs[0].identity == residual_aggregation.outputs[0].identity
@@ -230,37 +237,42 @@ def test_the_aggregation_of_the_integrand_of_an_alias_reads_the_shock_and_the_st
 def test_the_compiled_aggregation_of_the_integrand_of_an_alias_evaluates_the_integrand(
     residual_alias_port,
 ):
-    residual = kernel_of(residual_alias_port, "policy.residual:Aggregation:1").parameter_values
+    parameter_values = kernel_of(
+        residual_alias_port, "policy.residual:Aggregation:1"
+    ).parameter_values
     integrand = kernel_of(residual_alias_port, "policy.residual:Aggregation:1").func.compiled
     # the arguments are (V≻, w_d, ς, φ, D_{k_next}(V≻)) and then the parameter
     # R = 1.03: (1.2 - 1.03) * 2 * 4 = 1.36
-    assert integrand(0.0, 2.0, 0.3, 1.2, 4.0, *residual) == pytest.approx(1.36)
+    assert integrand(0.0, 2.0, 0.3, 1.2, 4.0, *parameter_values) == pytest.approx(1.36)
 
 
 @pytest.fixture(scope="module")
-def solve_reading_the_alias_twice():
+def aggregation_reading_the_alias_twice():
     """The record that the aggregation of `ς = solve_{ς}(q + q)` denotes, on
     the calibrated stage `port` with the alias `q`."""
     stage = port_with_the_residual_alias("    ς = solve_{ς}(q + q)   :: [id=foc]")
     return stage.builder.bwd["policy", "foc:Aggregation"].math
 
 
-def test_two_reads_of_an_alias_share_its_one_expectation(solve_reading_the_alias_twice):
-    assert [str(wire.identity) for wire in solve_reading_the_alias_twice.inputs] == [
+def test_two_readings_of_an_alias_share_its_one_expectation(aggregation_reading_the_alias_twice):
+    assert [str(wire.identity) for wire in aggregation_reading_the_alias_twice.inputs] == [
         "policy.residual:Expectation:1:result"
     ]
-    residual_line, _ = solve_reading_the_alias_twice.outputs[0].rules
+    residual_line, _ = aggregation_reading_the_alias_twice.outputs[0].rules
     shared_formula = residual_line.statement.right
     assert isinstance(shared_formula, terms.Add)
     assert shared_formula.left == shared_formula.right
 
 
-def test_the_aggregation_of_a_solve_denotes_the_set_of_policies_at_which_its_residual_vanishes(
-    solve_reading_the_alias_twice,
+def test_the_aggregation_of_the_form_solve_denotes_the_set_of_controls_with_a_zero_residual(
+    aggregation_reading_the_alias_twice,
 ):
-    assert isinstance(solve_reading_the_alias_twice.expression.body, terms.Comprehension)
-    _, head = solve_reading_the_alias_twice.outputs[0].rules
-    assert typed_expressions.format_expression(head.statement, width=None) == "ς = solve_{ς}(r₁)"
+    assert isinstance(aggregation_reading_the_alias_twice.expression.body, terms.Comprehension)
+    _, solve_line = aggregation_reading_the_alias_twice.outputs[0].rules
+    assert (
+        typed_expressions.format_expression(solve_line.statement, width=None)
+        == "ς = solve_{ς}(r₁)"
+    )
 
 
 def test_an_expectation_written_again_beside_an_alias_is_a_second_expectation():
@@ -280,10 +292,12 @@ def test_an_expectation_written_again_beside_an_alias_is_a_second_expectation():
 # --- a law that reads a row of a matrix ---
 
 
+# the row of the matrix from which the stage draws z is the one that the
+# previous state `z_prev` selects
 @pytest.fixture(scope="module")
 def hafiscal_stage():
-    """The stage of the copied HAFiscal stage file, whose employment state z is
-    drawn from the row of a matrix that the previous state `z_prev` selects."""
+    """The stage of `HAFiscal/HAFiscal.bl`, a copy of a stage file kept with
+    the tests, whose employment state z is drawn from a row of a matrix."""
     path = ROOT / COPIED_FILES_FOLDER / "HAFiscal/HAFiscal.bl"
     return stage_from_text(path.read_text(encoding="utf-8"))
 
@@ -295,7 +309,7 @@ def hafiscal_stage():
         pytest.param("builder.bwd.graph", id="backward-builders-graph"),
     ],
 )
-def test_the_backward_graphs_of_a_stage_whose_laws_read_rows_of_matrices_keep_each_row_s_state(
+def test_the_printed_kernel_of_the_arrival_block_names_the_state_that_selects_each_row(
     hafiscal_stage, graph
 ):
     attrgetter(graph)(hafiscal_stage)
@@ -309,7 +323,7 @@ def test_the_backward_graphs_of_a_stage_whose_laws_read_rows_of_matrices_keep_ea
     )
 
 
-def test_the_forward_measure_of_a_stage_is_extended_by_a_categorical_law_of_its_employment_state(
+def test_the_hafiscal_stage_extends_its_forward_measure_by_a_categorical_distribution_of_z(
     hafiscal_stage,
 ):
     extension = hafiscal_stage.builder.fwd.primitives["arvl_to_dcsn:ShockDraw:z"]
@@ -350,7 +364,7 @@ def test_a_markov_law_given_the_preceding_state_is_a_kernel_from_the_set_of_that
     assert str(distribution.mathematical_type) == expected
 
 
-def test_a_bernoulli_law_with_a_compound_probability_owes_one_condition_on_its_two_weights():
+def test_a_bernoulli_distribution_with_probability_1_minus_chi_owes_one_condition_on_its_weights():
     stage = stage_from_text(
         two_nodes_text_with_changes(
             declarations="χ : [0,1]\ny ~ Bernoulli(1 - χ)\nz : ℝ\nz ~ N(0,1)\n"
@@ -371,15 +385,15 @@ def test_a_bernoulli_law_with_a_compound_probability_owes_one_condition_on_its_t
 # --- the paths on which an expectation integrates the shocks of its edge ---
 
 
-def test_a_shock_stays_an_argument_through_a_sibling_input_until_an_expectation_integrates_it():
-    joined = stage_from_text(
+def test_the_expectation_of_a_sum_integrates_a_shock_that_one_term_integrates_and_another_reads():
+    stage_of_the_sum = stage_from_text(
         two_nodes_text_with_changes(
             backward="    W1 = E_{y}(V[>])\n    W2 = V[>]\n"
             "    V = E_{y,z}(W1 + W2) :: [id=value]\n",
             objective="E_{y,z}(E_{y}(V[>]) + V[>])",
         )
     )
-    expectation = joined.builder.bwd.primitives["cntn_to_dcsn.value:Expectation:1"]
+    expectation = stage_of_the_sum.builder.bwd.primitives["cntn_to_dcsn.value:Expectation:1"]
     assert expectation.kernel.math.splitlines()[:2] == [
         "distribution of (y, z): y ~ N(0, 1) · z ~ N(0, 1)",
         "conditioned on none declared; drawn on the edge dcsn_to_cntn; "
@@ -389,13 +403,15 @@ def test_a_shock_stays_an_argument_through_a_sibling_input_until_an_expectation_
 
 
 def test_a_term_whose_path_integrates_some_shocks_may_read_a_constant():
-    constant = stage_from_text(
+    stage_with_a_constant_term = stage_from_text(
         two_nodes_text_with_changes(
             backward="    V = E_{y,z}(V[>]) + E_{y}(1) :: [id=value]\n",
             objective="E_{y,z}(V[>]) + E_{y}(1)",
         )
     )
-    aggregation = constant.builder.bwd.primitives["cntn_to_dcsn.value:Aggregation:2"]
+    aggregation = stage_with_a_constant_term.builder.bwd.primitives[
+        "cntn_to_dcsn.value:Aggregation:2"
+    ]
     assert aggregation.kernel.math.splitlines() == [
         "𝐺_value:2≻(V≻, k_d, c) = 1,  V≻ ∈ ℝ, k_d ∈ ℝ, c ∈ [0, 1], c ∈ Γ(k_d)",
     ]
@@ -444,7 +460,7 @@ def test_a_term_whose_expectation_leaves_a_shock_of_its_edge_unbound_is_refused(
 # --- the factorization of the joint law of an edge ---
 
 
-def test_a_factorization_states_the_independence_of_separate_laws_and_none_in_a_hierarchy(
+def test_a_factorization_states_independence_of_separate_shocks_and_not_of_shocks_with_a_parent(
     two_nodes_stage,
 ):
     [factorization] = [
@@ -532,24 +548,24 @@ def test_nested_expectations_of_a_joint_normal_law_integrate_a_conditional_insid
 
 
 def test_an_expectation_over_both_shocks_of_a_joint_normal_law_integrates_the_joint_law():
-    joint = stage_from_text(
+    joint_normal_stage = stage_from_text(
         two_nodes_text_with_joint_normal_law(
             backward="    V = E_{y,z}(V[>]) :: [id=value]\n", objective="E_{y,z}(V[>])"
         )
     )
-    assert kernel_of(joint, "cntn_to_dcsn.value:Expectation:1").math.splitlines()[0] == (
-        "distribution of (y, z): (y, z) ~ N((0, 0), ((1, r), (r, 1)))"
-    )
+    assert kernel_of(joint_normal_stage, "cntn_to_dcsn.value:Expectation:1").math.splitlines()[
+        0
+    ] == ("distribution of (y, z): (y, z) ~ N((0, 0), ((1, r), (r, 1)))")
 
 
 def test_a_joint_normal_covariance_is_admitted_where_singular_and_refused_where_not_semidefinite():
     # r = 1 gives the conditional law of y given z the variance 1 - 1*1 = 0
-    one = stage_from_text(two_nodes_text_with_joint_normal_law()).bind(
+    stage_at_r_equal_to_one = stage_from_text(two_nodes_text_with_joint_normal_law()).bind(
         {"β": 0.96, "R": 1.03, "r": 1.0}
     )
-    assert kernel_of(one, "cntn_to_dcsn.value:Expectation:2").math.splitlines()[2] == (
-        "at the calibration: y | z ~ N(1.0*z, 0.0)"
-    )
+    assert kernel_of(
+        stage_at_r_equal_to_one, "cntn_to_dcsn.value:Expectation:2"
+    ).math.splitlines()[2] == ("at the calibration: y | z ~ N(1.0*z, 0.0)")
     # a singular joint covariance, integrated with no conditioning, elaborates
     stage_from_text(
         two_nodes_text_with_joint_normal_law(
@@ -568,7 +584,7 @@ def test_a_joint_normal_covariance_is_admitted_where_singular_and_refused_where_
     assert "not positive semidefinite" in refused.value.message
 
 
-# --- the reads of a shock at the forward builder of its edge ---
+# --- the readings of a shock at the forward builder of its edge ---
 
 
 def test_the_shocks_of_an_edge_are_read_at_its_forward_builder_in_the_order_of_their_draws(
@@ -582,10 +598,10 @@ def test_the_shocks_of_an_edge_are_read_at_its_forward_builder_in_the_order_of_t
 
 
 # the first sixteen hexadecimal digits of the SHA-256 digest of each printed
-# read of the two shocks of the buffer-stock stage file at their forward
-# builder, recorded before the read `tree` was added: the population variable,
-# the law, and the sort of the law
-SHOCK_READ_DIGESTS = {
+# reading of the two shocks of the buffer-stock stage file at their forward
+# builder, recorded before the reading `tree` was added: the population
+# variable, the distribution, and the sort of the distribution
+SHOCK_READING_DIGESTS = {
     ("ψ", "var.math"): "db5772f5f5c87922",
     ("ψ", "dist.math"): "8cd800ed618b6936",
     ("ψ", "dist.sort"): "7c9944e9749b45a1",
@@ -595,24 +611,23 @@ SHOCK_READ_DIGESTS = {
 }
 
 
-def test_the_printed_reads_of_each_shock_of_the_buffer_stock_stage_keep_their_digests(
+def test_the_printed_readings_of_each_shock_of_the_buffer_stock_stage_keep_their_digests(
     buffer_stock,
 ):
     shocks = buffer_stock.builder["arvl_to_dcsn"].shocks
     printed = {
-        (name, read): text
+        (name, reading): text
         for name in ("ψ", "ξ")
-        for read, text in (
+        for reading, text in (
             ("var.math", str(shocks[name].var.math)),
             ("dist.math", str(shocks[name].dist.math)),
             ("dist.sort", repr(shocks[name].dist.sort)),
         )
     }
     digests = {
-        key: hashlib.sha256(text.encode()).hexdigest()[:16]
-        for key, text in printed.items()
+        key: hashlib.sha256(text.encode()).hexdigest()[:16] for key, text in printed.items()
     }
-    assert digests == SHOCK_READ_DIGESTS
+    assert digests == SHOCK_READING_DIGESTS
 
 
 # the parameters that the three lines of the paper's two shocks read, beside
@@ -711,7 +726,7 @@ MU_XI = -math.log(1 - 0.005) - 0.1**2 / 2
         ),
     ],
 )
-def test_each_line_of_the_papers_two_shocks_takes_parameters_and_reads_its_tree(
+def test_each_line_of_the_two_shocks_of_the_paper_takes_parameters_and_reads_its_tree(
     buffer_stock_file_text, shock, law, tree
 ):
     text = changed(
@@ -756,7 +771,7 @@ def test_the_tree_is_read_where_one_declaration_states_the_law_alone(sa_savings)
 
 
 @pytest.mark.parametrize(
-    ("read", "phrase"),
+    ("reading", "phrase"),
     [
         pytest.param(
             lambda stage: stage.arvl["ψ"],
@@ -782,10 +797,10 @@ def test_the_tree_is_read_where_one_declaration_states_the_law_alone(sa_savings)
     ],
 )
 def test_a_shock_read_away_from_its_builder_and_a_name_that_is_no_shock_of_the_edge_are_refused(
-    buffer_stock, read, phrase
+    buffer_stock, reading, phrase
 ):
     with pytest.raises((AttributeError, KeyError)) as refused:
-        read(buffer_stock)
+        reading(buffer_stock)
     assert phrase in refused.value.args[0]
 
 
@@ -839,7 +854,7 @@ def test_a_shock_that_bears_the_name_of_a_named_space_is_refused_with_the_line_o
     assert [phrase for phrase in phrases if phrase not in refused.value.message] == []
 
 
-def test_the_reversed_order_of_the_expectations_is_refused_naming_the_undeclared_conditional(
+def test_the_reversed_expectations_are_refused_naming_the_undeclared_conditional_distribution(
     corpus_path,
 ):
     text = corpus_path("sa_savings").read_text(encoding="utf-8")

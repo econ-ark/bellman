@@ -3,7 +3,7 @@ index set, a component by a label or a factor of a product by a position:
 the parameters they read, the entry that each key selects, as the Python
 function `func.compiled` of its kernel and as that function compiled with
 Numba, at keys beyond double precision and at the ends of the signed 64-bit
-integers, the component of a shock with a component per key, and the
+integers, the component of a shock with a component for each key, and the
 selection by a label of a draw that NumPy cannot convert or that JAX
 traces. The index sets themselves and the calibration of the collections on
 them are tested in test_index_sets.py."""
@@ -45,8 +45,8 @@ POINTS_REORDERED = POINTS_TEXT.replace("S_θ := {0, θ} ⊂ ℤ", "S_θ := {θ, 
 TWO_KEY_RANGE = POINTS_TEXT.replace("θ   : ℝ₊", "θ   : ℤ").replace("{0, θ} ⊂ ℤ", "{θ, …, θ+1}")
 
 
-# three points stages whose second member is 2**53 + 1 at θ = 2**53 + 1: the
-# members written as numbers, 2**53 and 2**53 + 1; the member written as a
+# three points stages whose second member is 2^53 + 1 at θ = 2^53 + 1: the
+# members written as numbers, 2^53 and 2^53 + 1; the member written as a
 # quotient of numbers; and the member written as a quotient of θ
 WRITTEN_MEMBERS = POINTS_TEXT.replace("{0, θ} ⊂ ℤ", "{9007199254740992, 9007199254740993} ⊂ ℤ")
 WRITTEN_QUOTIENT = POINTS_TEXT.replace("{0, θ} ⊂ ℤ", "{0, (9007199254740993/1)} ⊂ ℤ")
@@ -82,15 +82,16 @@ x : ℝ × ℝ
 """
 
 
-# the rows of the tests that compare the Python function of a kernel with
-# that function compiled with Numba: the row python in the default set, and
-# the row numba, which compiles for seconds, in the complete set
+# the rows of the tests that evaluate a kernel as the Python function
+# `func.compiled` and as that function compiled with Numba: the row python in
+# the default set, and the row numba, which takes seconds to compile, in the
+# complete set
 EVALUATORS = one_row_by_default(("python", "numba"))
 
 
 class UnconvertibleValue:
-    """A value that NumPy cannot convert and that arithmetic carries, as a
-    value that JAX is tracing is."""
+    """A value that NumPy cannot convert, like a value that JAX traces: its
+    sum or its product with a number or an array is another such value."""
 
     __array_ufunc__ = None
 
@@ -116,16 +117,16 @@ class UnconvertibleValue:
 
 
 @pytest.fixture(scope="module")
-def value_line(location_stage):
-    """The kernel of the value line of the symbolic location stage, by
-    evaluator: the Python function and that function compiled with Numba."""
+def value_statement_functions(location_stage):
+    """The function of the value statement of the symbolic location stage, by
+    evaluator: its `func.compiled` and that function compiled with Numba."""
     function = aggregation_box(location_stage).kernel.func.compiled
     return {"python": function, "numba": numba.njit(function)}
 
 
 @pytest.fixture(scope="module")
-def value_line_values(location_stage):
-    """The parameter values of the value line at the two calibrations of
+def value_statement_parameter_values(location_stage):
+    """The parameter values of the value statement at the two calibrations of
     the location stage, by the value of J."""
     return {
         calibration["J"]: aggregation_box(location_stage.bind(calibration)).kernel.parameter_values
@@ -135,8 +136,8 @@ def value_line_values(location_stage):
 
 @pytest.fixture(scope="module")
 def law_of_motion(read_only_stage_from_text):
-    """`law_of_motion(text, evaluator)`: the kernel of the law of motion of
-    the arrival builder of a stage text, in Python or compiled with Numba."""
+    """`law_of_motion(text, evaluator)`: the function of the law of motion of
+    `arvl_to_dcsn` in a stage text, in Python or compiled with Numba."""
 
     @functools.cache
     def python_function(text):
@@ -152,9 +153,9 @@ def law_of_motion(read_only_stage_from_text):
 
 
 @pytest.fixture(scope="module")
-def law_values(read_only_stage_from_text):
-    """`law_values(text, calibration)`: the parameter values of the law of
-    motion of the arrival builder of a stage text, at `calibration`."""
+def law_parameter_values(read_only_stage_from_text):
+    """`law_parameter_values(text, calibration)`: the parameter values of the
+    law of motion of `arvl_to_dcsn` in a stage text, at `calibration`."""
     return lambda text, calibration: pushforward_box(
         read_only_stage_from_text(text).bind(calibration)
     ).kernel.parameter_values
@@ -197,10 +198,10 @@ def test_a_kernel_reads_the_parameter_that_defines_the_index_set_of_its_collecti
 
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_one_kernel_compiled_on_the_symbolic_stage_evaluates_at_two_calibrations(
-    value_line, value_line_values, evaluator
+    value_statement_functions, value_statement_parameter_values, evaluator
 ):
-    function = value_line[evaluator]
-    values_2, values_3 = value_line_values[2], value_line_values[3]
+    function = value_statement_functions[evaluator]
+    values_2, values_3 = value_statement_parameter_values[2], value_statement_parameter_values[3]
     # the arguments are V≻, i_d and j, then the parameters J, β, m_0, m_1, δ
     # and dist: V(1, 2) = δ(2) − m_0 − m_1·dist(2, 1) + β·10
     # = 2 − 0.5 − 2·1.5 + 0.9·10 = 7.5 at J = 2, and
@@ -211,10 +212,10 @@ def test_one_kernel_compiled_on_the_symbolic_stage_evaluates_at_two_calibrations
 
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_the_kernel_of_the_value_line_evaluates_arrays_of_keys_entry_by_entry(
-    value_line, value_line_values, evaluator
+    value_statement_functions, value_statement_parameter_values, evaluator
 ):
-    function = value_line[evaluator]
-    values_2 = value_line_values[2]
+    function = value_statement_functions[evaluator]
+    values_2 = value_statement_parameter_values[2]
     # the arguments are V≻, i_d and j, then the parameters: at J = 2,
     # V(1, 2) = 7.5 and V(2, 1) = 1 − 0.5 − 2·1.5 + 0.9·10 = 6.5
     assert function(10.0, np.array([1, 2]), np.array([2, 1]), *values_2).tolist() == [7.5, 6.5]
@@ -225,12 +226,13 @@ def test_the_kernel_of_the_value_line_evaluates_arrays_of_keys_entry_by_entry(
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_the_kernel_of_the_value_line_gives_no_value_at_a_key_outside_the_range(
-    value_line, value_line_values, evaluator, key
+    value_statement_functions, value_statement_parameter_values, evaluator, key
 ):
-    function = value_line[evaluator]
-    values_2 = value_line_values[2]
+    function = value_statement_functions[evaluator]
+    values_2 = value_statement_parameter_values[2]
     # the arguments are V≻, i_d and j, then the parameters: V(1, 2) = 7.5
     assert float(function(10.0, 1, 2, *values_2)) == 7.5
+    # at a key outside the range the kernel gives no value, that is NaN
     assert np.isnan(function(10.0, 1, key, *values_2))
 
 
@@ -239,10 +241,10 @@ def test_the_kernel_of_the_value_line_gives_no_value_at_a_key_outside_the_range(
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_a_key_of_a_listed_set_selects_the_entry_of_its_member_not_of_a_position(
-    law_of_motion, law_values, evaluator, member
+    law_of_motion, law_parameter_values, evaluator, member
 ):
     evaluate = law_of_motion(POINTS_TEXT, evaluator)
-    values = law_values(POINTS_TEXT, points_calibration(member))
+    values = law_parameter_values(POINTS_TEXT, points_calibration(member))
     assert (float(evaluate(member, *values)), float(evaluate(0, *values))) == (20.75, 10.25)
 
 
@@ -277,6 +279,8 @@ def test_a_key_of_a_listed_set_selects_the_entry_of_its_member_not_of_a_position
             [20.75, 10.25],
             id="unsigned 64-bit keys in the other order",
         ),
+        # `float(2**53)` is a double, that is a double-precision floating-point
+        # number, and denotes the member 2^53
         pytest.param(
             ADJACENT_MEMBERS_TEXT,
             ADJACENT_CALIBRATION,
@@ -309,10 +313,10 @@ def test_a_key_of_a_listed_set_selects_the_entry_of_its_member_not_of_a_position
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_an_array_of_keys_selects_the_entry_of_each_key_exactly(
-    law_of_motion, law_values, evaluator, text, calibration, keys, entries
+    law_of_motion, law_parameter_values, evaluator, text, calibration, keys, entries
 ):
     evaluate = law_of_motion(text, evaluator)
-    values = law_values(text, calibration)
+    values = law_parameter_values(text, calibration)
     assert evaluate(keys, *values).tolist() == entries
 
 
@@ -352,7 +356,7 @@ def test_an_array_of_keys_selects_the_entry_of_each_key_exactly(
             2**53 + 1,
             10.0,
             float(2**53 + 1),
-            id="the double 2**53 below a range from 2**53 + 1",
+            id="the double 2^53 below a range from 2^53 + 1",
         ),
         pytest.param(
             TWO_KEY_RANGE,
@@ -376,7 +380,7 @@ def test_an_array_of_keys_selects_the_entry_of_each_key_exactly(
             2**53 + 1,
             20.75,
             float(2**53 + 1),
-            id="the double 2**53 where a written quotient is 2**53 + 1",
+            id="the double 2^53 where a written quotient is 2^53 + 1",
         ),
         pytest.param(
             PARAMETER_QUOTIENT,
@@ -384,16 +388,16 @@ def test_an_array_of_keys_selects_the_entry_of_each_key_exactly(
             2**53 + 1,
             20.75,
             float(2**53 + 1),
-            id="the double 2**53 where a quotient of theta is 2**53 + 1",
+            id="the double 2^53 where a quotient of theta is 2^53 + 1",
         ),
     ],
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_a_key_that_is_no_member_selects_no_entry_where_a_member_selects_its_entry(
-    law_of_motion, law_values, evaluator, text, calibration, member, entry, key
+    law_of_motion, law_parameter_values, evaluator, text, calibration, member, entry, key
 ):
     evaluate = law_of_motion(text, evaluator)
-    values = law_values(text, calibration)
+    values = law_parameter_values(text, calibration)
     assert float(evaluate(member, *values)) == entry
     assert np.isnan(evaluate(key, *values)).all()
 
@@ -406,23 +410,23 @@ def test_a_key_that_is_no_member_selects_no_entry_where_a_member_selects_its_ent
             ADJACENT_CALIBRATION,
             float(2**53),
             10.25,
-            id="the double 2**53 on two members written with theta",
+            id="the double 2^53 on two members written with theta",
         ),
         pytest.param(
             WRITTEN_MEMBERS,
             points_calibration(2**53 + 1),
             float(2**53 + 1),
             10.25,
-            id="the double of 2**53 + 1, which is 2**53, on two written members",
+            id="the double of 2^53 + 1, which is 2^53, on two written members",
         ),
     ],
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_a_double_selects_the_entry_of_the_integer_that_it_denotes(
-    law_of_motion, law_values, evaluator, text, calibration, key, entry
+    law_of_motion, law_parameter_values, evaluator, text, calibration, key, entry
 ):
     evaluate = law_of_motion(text, evaluator)
-    values = law_values(text, calibration)
+    values = law_parameter_values(text, calibration)
     assert float(evaluate(key, *values)) == entry
 
 
@@ -468,10 +472,10 @@ def test_a_double_selects_the_entry_of_the_integer_that_it_denotes(
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
 def test_each_key_beyond_double_precision_selects_its_own_entry(
-    law_of_motion, law_values, evaluator, text, calibration, keys, entries
+    law_of_motion, law_parameter_values, evaluator, text, calibration, keys, entries
 ):
     evaluate = law_of_motion(text, evaluator)
-    values = law_values(text, calibration)
+    values = law_parameter_values(text, calibration)
     assert (float(evaluate(keys[0], *values)), float(evaluate(keys[1], *values))) == entries
 
 
@@ -479,10 +483,10 @@ def test_each_key_beyond_double_precision_selects_its_own_entry(
 # integer, so this test has no row that compiles with Numba
 @pytest.mark.parametrize("key", [pytest.param(0 + 0j, id="0+0j"), pytest.param(2 + 0j, id="2+0j")])
 def test_a_complex_key_selects_no_entry_where_the_integer_key_2_selects_one(
-    law_of_motion, law_values, key
+    law_of_motion, law_parameter_values, key
 ):
     function = law_of_motion(POINTS_TEXT, "python")
-    values = law_values(POINTS_TEXT, points_calibration(2))
+    values = law_parameter_values(POINTS_TEXT, points_calibration(2))
     assert float(function(2, *values)) == 20.75
     # discarding the imaginary part of the key would raise NumPy's warning
     with warnings.catch_warnings():
@@ -490,12 +494,14 @@ def test_a_complex_key_selects_no_entry_where_the_integer_key_2_selects_one(
         assert np.isnan(function(key, *values))
 
 
-# each row: the index expression, a value of θ at which the expression lies
-# within the signed 64-bit integers and the key it then equals, a value of θ
-# at which it lies outside them, and a key to evaluate there, the integer that
-# the expression would wrap to in 64-bit arithmetic or the other member 0
+# each row: the member written as arithmetic of θ, a value of θ at which the
+# arithmetic lies within the signed 64-bit integers and the key it then
+# equals, a value of θ at which it lies outside them, and a key to evaluate
+# there: the wrapped key, which 64-bit arithmetic gives in place of the true
+# result and which differs from it by a multiple of 2^64, or the other
+# member 0
 @pytest.mark.parametrize(
-    ("expression", "safe_parameter", "safe_key", "parameter", "key"),
+    ("expression", "theta_within", "key_within", "theta_outside", "key_outside"),
     [
         pytest.param("θ+1", 1, 2, 2**63 - 1, -(2**63), id="theta+1 at the wrapped key"),
         pytest.param("θ+1", 1, 2, 2**63 - 1, 0, id="theta+1 at the key 0"),
@@ -509,21 +515,28 @@ def test_a_complex_key_selects_no_entry_where_the_integer_key_2_selects_one(
     ],
 )
 @pytest.mark.parametrize("evaluator", EVALUATORS)
-def test_an_index_expression_selects_its_entry_within_64_bit_arithmetic_and_raises_outside_it(
-    law_of_motion, law_values, evaluator, expression, safe_parameter, safe_key, parameter, key
+def test_a_member_written_as_arithmetic_of_theta_selects_its_entry_and_raises_outside_64_bits(
+    law_of_motion,
+    law_parameter_values,
+    evaluator,
+    expression,
+    theta_within,
+    key_within,
+    theta_outside,
+    key_outside,
 ):
     text = POINTS_TEXT.replace("θ   : ℝ₊", "θ   : ℤ").replace(
         "{0, θ} ⊂ ℤ", f"{{{expression}, 0}} ⊂ ℤ"
     )
     evaluate = law_of_motion(text, evaluator)
-    safe_values = law_values(text, points_calibration(safe_parameter, (20.75, 10.25)))
-    invalid_values = law_values(text, points_calibration(parameter, (20.75, 10.25)))
-    assert float(evaluate(safe_key, *safe_values)) == 20.75
+    values_within = law_parameter_values(text, points_calibration(theta_within, (20.75, 10.25)))
+    values_outside = law_parameter_values(text, points_calibration(theta_outside, (20.75, 10.25)))
+    assert float(evaluate(key_within, *values_within)) == 20.75
     with pytest.raises(ValueError):
-        evaluate(key, *invalid_values)
+        evaluate(key_outside, *values_outside)
 
 
-def test_the_law_of_motion_reads_the_component_of_a_vector_shock_at_the_drawn_key(
+def test_the_law_of_motion_reads_a_shock_with_a_component_for_each_key_at_the_drawn_key(
     read_only_stage_from_text,
 ):
     at_2 = read_only_stage_from_text(CHAIN_TEXT).bind(CHAIN_CALIBRATION_J2_WITH_JOINT_NORMAL_LAW)
@@ -550,10 +563,10 @@ def test_reordering_the_members_and_the_entries_together_keeps_the_entry_of_each
 
 def test_the_kernel_compiles_theta_over_one_and_refuses_theta_over_two_plus_theta_over_two(
     law_of_motion,
-    law_values,
+    law_parameter_values,
 ):
     function = law_of_motion(PARAMETER_QUOTIENT, "python")
-    values = law_values(PARAMETER_QUOTIENT, points_calibration(3))
+    values = law_parameter_values(PARAMETER_QUOTIENT, points_calibration(3))
     # the argument is the key θ/1 = 3, then the parameters
     assert float(function(3, *values)) == 20.75
     divided = stage_from_text(
@@ -610,7 +623,7 @@ def test_a_selection_by_a_label_is_written_through_where_label_and_one_by_an_int
     ("draw", "label", "resources"),
     [
         pytest.param(0.9, "emp", 1.92, id="emp selects the draw"),
-        pytest.param(0.9, "unemp", 1.32, id="unemp selects the income"),
+        pytest.param(0.9, "unemp", 1.32, id="unemp selects xi_u"),
         pytest.param(
             UnconvertibleValue(0.9),
             "unemp",
@@ -639,7 +652,7 @@ def test_a_label_selects_its_component_of_the_pair(labelled_law, draw, label, re
         ),
     ],
 )
-def test_a_label_of_neither_name_gives_no_value_where_unemp_gives_the_income(
+def test_a_label_that_is_neither_emp_nor_unemp_gives_no_value_where_unemp_selects_xi_u(
     labelled_law, draw, shape
 ):
     record, function = labelled_law
@@ -715,7 +728,7 @@ def test_a_compiled_selection_compares_the_labels_in_the_order_of_their_declared
     assert text.index("np.asarray(z_d) == 'low'") < text.index("np.asarray(z_d) == 'high'")
 
 
-def test_a_new_calibration_passes_new_prices_to_the_compiled_selection(
+def test_at_new_prices_the_kernel_keeps_its_text_and_the_compiled_selection_selects_a_new_price(
     stage_selecting_a_price_by_label,
 ):
     held = kernel_of(stage_selecting_a_price_by_label, DECISION_PULLBACK)
@@ -815,18 +828,18 @@ def test_a_label_that_selects_a_draw_numpy_cannot_convert_returns_such_a_value(
     record, function = labelled_law
     # the arguments are k = 1, θ and j, then the parameters R = 1.02 and ξ_u:
     # m = 1.02 + 0.9 = 1.92 at the draw 0.9
-    carried = function(1.0, draw, label, *record.parameter_values)
-    assert isinstance(carried, UnconvertibleValue) and carried.shape == shape
-    np.testing.assert_allclose(carried.held, resources)
+    result = function(1.0, draw, label, *record.parameter_values)
+    assert isinstance(result, UnconvertibleValue) and result.shape == shape
+    np.testing.assert_allclose(result.held, resources)
 
 
-def test_an_array_of_labels_refuses_a_draw_numpy_cannot_convert_that_one_label_carries(
+def test_an_array_of_labels_raises_a_type_error_on_a_draw_that_numpy_cannot_convert(
     labelled_law,
 ):
     record, function = labelled_law
     # the arguments are k = 1, θ and j, then the parameters R and ξ_u
-    carried = function(1.0, UnconvertibleValue(0.9), "emp", *record.parameter_values)
-    assert isinstance(carried, UnconvertibleValue)
+    result = function(1.0, UnconvertibleValue(0.9), "emp", *record.parameter_values)
+    assert isinstance(result, UnconvertibleValue)
     # an array of two labels converts the operands as `np.where` does
     with pytest.raises(TypeError, match="no array"):
         function(
@@ -875,7 +888,7 @@ def test_the_kernel_compiled_by_jax_for_an_array_of_draws_gives_the_array_that_n
     ("label", "derivative"),
     [
         pytest.param("emp", 1.0, id="emp selects the draw"),
-        pytest.param("unemp", 0.0, id="unemp selects the income"),
+        pytest.param("unemp", 0.0, id="unemp selects xi_u"),
     ],
 )
 def test_the_derivative_that_jax_takes_in_the_draw_is_one_where_the_label_selects_the_draw(

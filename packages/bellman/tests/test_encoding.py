@@ -13,8 +13,8 @@ from pathlib import Path
 
 import jsonschema
 import pytest
-from application_files import CONS_CALIBRATION, CORPUS, FIRST_CALIBRATIONS
-from stage_builders import differing_sections, name_term, stage_from_file, stage_from_text
+from application_files import CONS_CALIBRATION, FIRST_CALIBRATIONS
+from stage_builders import differing_sections, name_term, stage_from_text
 from stage_texts import SMALL_CONS, SMALL_CONS_METHODS
 from two_sets import one_row_by_default
 
@@ -33,9 +33,10 @@ from bellman.typing import typed_expressions
 # then holds no infinity and no NaN as a number, and the text read back is
 # the same mapping, as the printed encoding read back is.
 
-# The reserved key `$bellman`: the encoding writes a nonfinite float that an
-# author gives, in a binding or in the provenance, as `{"$bellman": ["float",
-# "inf"]}`, and a mapping of the author that holds the reserved key itself as
+# The reserved key `$bellman`: the encoding writes a nonfinite float, an
+# infinity or NaN, that an author gives in a binding or in the provenance in
+# the float form of the key, `{"$bellman": ["float", "inf"]}`, and a mapping of
+# the author that holds the reserved key itself in the mapping form,
 # `{"$bellman": ["mapping", ...]}`.
 
 # A document reference, `{"ref": "document", "id": ...}`, names an entry of
@@ -57,7 +58,7 @@ from bellman.typing import typed_expressions
 NONFINITE = ("inf", "-inf", "nan")
 
 
-# the block of a stage of one backward block, whose one line reads the
+# the text of one backward block, `cntn_to_dcsn`, whose one line reads the
 # continuation value
 ONE_BACKWARD_BLOCK = """[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {
     V = V[>]
@@ -71,16 +72,17 @@ ONE_BACKWARD_BLOCK = """[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu) : !cntn -> (V : �
 ONE_BACKWARD = "@stage: one_backward\n" + ONE_BACKWARD_BLOCK
 
 
-# the same block with one parameter declared in a union of two intervals and
-# one declared as the positive reals without the point 1
+# the stage `one_backward` with two parameters declared before the same
+# block: ρ in a union of two intervals, and σ in the positive reals without
+# the point 1
 UNION_AND_DIFFERENCE = (
     "@stage: one_backward\nρ : (0,1) \\/ (1, inf)\nσ : ℝ₊₊ \\ {1}\n" + ONE_BACKWARD_BLOCK
 )
 
 
-# a stage of one backward block whose continuation value has the set alias
+# a stage of one backward block whose continuation value has the named space
 # Xv as its type
-ALIASED = """@stage: aliased
+CONTINUATION_VALUE_IN_A_NAMED_SPACE = """@stage: aliased
 Xv := ℝ
 [id=cntn_to_dcsn, (V[>] : Xv @ !vlu) : !cntn -> (V : ℝ @ !vlu) : !dcsn] {
     V = V[>]
@@ -88,7 +90,7 @@ Xv := ℝ
 """
 
 
-# a stage whose policy writes its first-order condition with a clause
+# a stage whose policy block writes its first-order condition with a clause
 CLAUSE = """@stage: clause
 [id=dcsn_to_cntn, (m_d : ℝ₊₊, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ₊) : !cntn] {
     a = m_d - c
@@ -98,6 +100,9 @@ CLAUSE = """@stage: clause
 }
 """
 
+
+# the small stage is the stage of `SMALL_CONS`, with one forward block,
+# `a = m_d`, and one backward block, `V = V[>]/(1-ρ)`
 
 # the settings that `SMALL_CONS_METHODS` declares, which its grid names
 SMALL_CONS_SETTINGS = {"n_m": 8, "m_min": 0.1, "m_max": 10.0}
@@ -121,8 +126,8 @@ HANDLER_METHODS = {
 
 # the versions that the three tables of the encoding of a version read, each
 # a fixture of the session: five symbolic stages of the applications, then
-# the consumption stage calibrated, calibrated and methodized, calibrated,
-# methodized and configured, and methodized alone
+# the consumption stage calibrated, calibrated and methodized, specified, and
+# methodized alone
 VERSIONS = (
     "cons",
     "port",
@@ -131,13 +136,13 @@ VERSIONS = (
     "sa_savings",
     "cons_calibrated",
     "cons_methodized",
-    "cons_configured",
+    "cons_specified",
     "cons_methodized_without_calibration",
 )
 
 
 def calibrated_at(value, domain):
-    """The stage of one forward block whose parameter `r` is declared in
+    """The stage of one forward block whose parameter `r` is declared on
     `domain`, calibrated at `r = value`."""
     text = (
         f"@stage: parameters\nr : {domain}\n"
@@ -146,7 +151,7 @@ def calibrated_at(value, domain):
     return stage_from_text(text).bind({"r": value})
 
 
-def with_provenance(value):
+def stage_whose_provenance_holds(value):
     """The stage of `ONE_BACKWARD` elaborated from a record whose provenance
     holds `value` under the key `review_value`."""
     return elaborate_stage(
@@ -175,7 +180,7 @@ def authored_values(spelling):
 
 def small_stage_with_a_handler_and_settings(settings):
     """A stage of `SMALL_CONS` of its own, methodized with `HANDLER_METHODS`
-    and configured with `settings`."""
+    and settingized with `settings`."""
     return configure(methodize(stage_from_text(SMALL_CONS, "cons.bl"), HANDLER_METHODS), settings)
 
 
@@ -220,7 +225,7 @@ def first_mapping(encoding, **entries):
 
 def mathematical_content(value):
     """The encoded answer `value` without the keys `method` and `methods`, and
-    with only the identities that each value reaches by document references."""
+    with only the identities its document references name, transitively."""
     if isinstance(value, list):
         return [mathematical_content(item) for item in value]
     if isinstance(value, dict):
@@ -283,7 +288,7 @@ def joint_argmax(first, second):
     )
 
 
-def selection(head):
+def operator_selecting_x(head):
     """The operator `head` whose one subscript selects the name `x`, of the
     symbol `f`."""
     return terms.Operator(head, subs=(terms.Var("x"),), args=(name_term("f"),))
@@ -328,16 +333,16 @@ def small_stage_methodized_alone():
 
 
 @pytest.fixture(scope="module")
-def small_stage_configured():
+def small_stage_specified():
     """The small stage calibrated at ρ = 6, methodized with
-    `SMALL_CONS_METHODS` and configured with `SMALL_CONS_SETTINGS`."""
+    `SMALL_CONS_METHODS` and settingized with `SMALL_CONS_SETTINGS`."""
     calibrated = stage_from_text(SMALL_CONS, "cons.bl").bind(FIRST_CALIBRATIONS["cons"])
     return calibrated.bind(SMALL_CONS_METHODS).bind(SMALL_CONS_SETTINGS)
 
 
 @pytest.fixture(scope="module")
 def small_stage_with_a_handler_and_an_infinite_setting():
-    """The small stage methodized with `HANDLER_METHODS` and configured with
+    """The small stage methodized with `HANDLER_METHODS` and settingized with
     the settings of `nonfinite_settings`, with `n_m` infinite."""
     return small_stage_with_a_handler_and_settings(nonfinite_settings("inf"))
 
@@ -347,7 +352,7 @@ def stage_with_provenance():
     """`stage_with_provenance(written, spelling)`: the stage of `ONE_BACKWARD`
     whose provenance holds `authored_values(spelling)[written]`."""
     return functools.cache(
-        lambda written, spelling: with_provenance(authored_values(spelling)[written])
+        lambda written, spelling: stage_whose_provenance_holds(authored_values(spelling)[written])
     )
 
 
@@ -359,9 +364,9 @@ def one_backward_encoding():
 
 
 @pytest.fixture(scope="module")
-def aliased_stage():
-    """The stage of `ALIASED`."""
-    return stage_from_text(ALIASED, "aliased.bl")
+def named_space_stage():
+    """The stage of `CONTINUATION_VALUE_IN_A_NAMED_SPACE`."""
+    return stage_from_text(CONTINUATION_VALUE_IN_A_NAMED_SPACE, "aliased.bl")
 
 
 @pytest.fixture(scope="module")
@@ -403,8 +408,8 @@ def encoding_refusal():
     "name",
     one_row_by_default(VERSIONS)
     + [
-        pytest.param("small_stage_configured"),
-        pytest.param("clause_stage", id="a-policy-with-a-clause"),
+        pytest.param("small_stage_specified"),
+        pytest.param("clause_stage", id="a-policy-builder-with-a-clause"),
     ],
 )
 def test_the_encoding_of_each_version_is_a_strict_json_document_of_the_schema(
@@ -418,7 +423,9 @@ def test_the_encoding_of_each_version_is_a_strict_json_document_of_the_schema(
 
 
 @pytest.mark.parametrize("name", one_row_by_default(VERSIONS))
-def test_the_encoding_prints_as_strict_json_indented_with_sorted_keys(name, request):
+def test_the_encoding_prints_and_is_represented_as_strict_json_indented_with_sorted_keys(
+    name, request
+):
     encoding = request.getfixturevalue(name).encoding()
     assert repr(encoding) == str(encoding)
     assert str(encoding) == json.dumps(
@@ -440,19 +447,19 @@ def test_each_call_of_encoding_answers_a_new_mapping_that_no_earlier_answer_shar
     "name,word",
     [
         pytest.param("small_stage_methodized_alone", "methods", id="methodized-alone"),
-        pytest.param("small_stage_configured", "specified", id="calibrated-methodized-configured"),
+        pytest.param("small_stage_specified", "specified", id="calibrated-methodized-settingized"),
     ],
 )
 def test_the_encoding_names_the_version_of_its_stage(name, word, request):
     assert request.getfixturevalue(name).encoding()["version"] == word
 
 
-def test_the_encoding_of_a_configured_version_writes_the_settings_bound_on_it(
-    small_stage_configured,
+def test_the_encoding_of_a_specified_version_writes_the_settings_bound_on_it(
+    small_stage_specified,
 ):
-    assert set(small_stage_configured.bindings.settings) == {"n_m", "m_min", "m_max"}
-    encoding = small_stage_configured.encoding()
-    assert encoding["bindings"]["settings"] == dict(small_stage_configured.bindings.settings)
+    assert set(small_stage_specified.bindings.settings) == {"n_m", "m_min", "m_max"}
+    encoding = small_stage_specified.encoding()
+    assert encoding["bindings"]["settings"] == dict(small_stage_specified.bindings.settings)
 
 
 # --- the values that an author writes: nonfinite floats, the reserved key ---
@@ -502,7 +509,7 @@ AUTHORED = (
 
 @pytest.mark.parametrize("spelling", NONFINITE)
 @pytest.mark.parametrize("written", AUTHORED)
-def test_the_encoding_writes_each_authored_value_of_the_provenance_in_its_own_form(
+def test_the_encoding_writes_each_authored_provenance_value_unchanged_or_in_a_reserved_key_form(
     written, spelling, stage_with_provenance
 ):
     tag = {"$bellman": ["float", spelling]}
@@ -538,7 +545,7 @@ def test_the_encoding_writes_a_nonfinite_setting_and_a_mapping_setting_with_the_
 
 
 @pytest.mark.parametrize("spelling", NONFINITE)
-def test_a_version_configured_with_a_nonfinite_setting_encodes_to_strict_json_of_the_schema(
+def test_a_version_with_a_nonfinite_setting_encodes_to_strict_json_of_the_schema(
     spelling, encoding_validator
 ):
     encoding = small_stage_with_a_handler_and_settings(nonfinite_settings(spelling)).encoding()
@@ -549,7 +556,7 @@ def test_a_version_configured_with_a_nonfinite_setting_encodes_to_strict_json_of
     encoding_validator.validate(encoding)
 
 
-def test_the_encoding_writes_the_components_typed_at_a_place_under_its_bindings(
+def test_the_encoding_writes_the_components_typed_at_a_task_under_its_bindings(
     small_stage_with_a_handler_and_an_infinite_setting,
 ):
     encoding = small_stage_with_a_handler_and_an_infinite_setting.encoding()
@@ -561,7 +568,7 @@ def test_the_encoding_writes_the_components_typed_at_a_place_under_its_bindings(
     assert components["handler_settings"] == {"points": "n_points"}
 
 
-def test_the_box_of_a_builder_holds_the_components_that_the_bindings_write_at_its_place(
+def test_the_box_of_a_builder_holds_the_components_that_the_bindings_write_at_its_task(
     small_stage_with_a_handler_and_an_infinite_setting,
 ):
     encoding = small_stage_with_a_handler_and_an_infinite_setting.encoding()
@@ -670,18 +677,18 @@ SCHEMA_CHANGES = [
         False,
         id="symbolic-with-an-unknown-key-in-the-diagnostics",
     ),
-    pytest.param("small_stage_configured", unchanged, True, id="configured"),
+    pytest.param("small_stage_specified", unchanged, True, id="specified"),
     pytest.param(
-        "small_stage_configured",
+        "small_stage_specified",
         without_the_list_of_methods_of_a_box,
         False,
-        id="configured-with-a-box-without-its-list-of-methods",
+        id="specified-with-a-box-without-its-list-of-methods",
     ),
     pytest.param(
-        "small_stage_configured",
+        "small_stage_specified",
         with_the_source_text_of_the_parent,
         False,
-        id="configured-with-the-source-text-of-its-parent",
+        id="specified-with-the-source-text-of-its-parent",
     ),
     pytest.param(
         "small_stage_with_a_handler_and_an_infinite_setting",
@@ -713,7 +720,8 @@ def test_the_schema_admits_an_encoding_as_written_and_refuses_it_after_one_chang
 def test_the_encoding_writes_each_constructor_of_the_terms_under_its_own_kind(
     term_constructors,
 ):
-    # a guard that the constructors of the terms were found
+    # a guard that the constructors of the terms were found, since
+    # `bellman.syntax.terms` defines more than a hundred dataclasses
     assert len(term_constructors) > 100
     assert [
         constructor.__name__
@@ -730,7 +738,8 @@ def test_the_schema_admits_the_kind_of_each_constructor_of_the_terms_as_a_node(
         for node in ("ordinaryNode", "scopedNode")
         for kind in schema["$defs"][node]["properties"]["node"]["enum"]
     }
-    # a guard that the constructors of the terms were found
+    # a guard that the constructors of the terms were found, since
+    # `bellman.syntax.terms` defines more than a hundred dataclasses
     assert len(term_constructors) > 100
     # a constructor added to the grammar would otherwise be left out of the
     # lists of kinds of the schema
@@ -744,7 +753,8 @@ def test_the_schema_admits_the_kind_of_each_constructor_of_the_terms_as_a_node(
 def test_the_schema_lists_the_fields_of_each_constructor_of_the_terms_in_order(
     term_constructors, schema
 ):
-    # a guard that the constructors of the terms were found
+    # a guard that the constructors of the terms were found, since
+    # `bellman.syntax.terms` defines more than a hundred dataclasses
     assert len(term_constructors) > 100
     assert [
         constructor.__name__
@@ -792,10 +802,10 @@ def test_the_schema_lists_the_fields_that_the_encoding_writes_of_each_record_in_
 
 
 # six stages of the applications, one in the default set; the five stages
-# `cons`, `port`, `ez_savings`, `cons_savings_iid` and `sa_savings` in the
-# complete set; and, in the default set, two stage texts of this file and the
-# two branching stages `tenure` and `retiree_death`, whose encodings hold
-# branches
+# `cons`, the portfolio stage `port`, `ez_savings`, `cons_savings_iid` and
+# `sa_savings` in the complete set; and, in the default set, two stage texts
+# of this file and the two branching stages `tenure` and `retiree_death`,
+# whose encodings hold branches
 VALIDATED_STAGES = (
     one_row_by_default(
         (
@@ -812,7 +822,7 @@ VALIDATED_STAGES = (
         for name in ("cons", "port", "ez_savings", "cons_savings_iid", "sa_savings")
     ]
     + [
-        pytest.param("clause_stage", id="a-policy-with-a-clause"),
+        pytest.param("clause_stage", id="a-policy-builder-with-a-clause"),
         pytest.param("union_and_difference_stage", id="a-union-and-a-difference"),
         pytest.param("tenure"),
         pytest.param("retiree_death"),
@@ -848,7 +858,7 @@ def test_the_json_of_the_parsed_term_of_a_stage_text_reads_back_to_the_same_term
     assert from_json(json.loads(json.dumps(to_json(term)))) == term
 
 
-def without_a_declaration(encoding):
+def with_a_document_reference_to_no_identity(encoding):
     """A document reference changed to name no identity of the encoding."""
     first_mapping(encoding, ref="document")["id"] = "missing-declaration"
 
@@ -866,8 +876,8 @@ def with_a_shape_on_a_function(encoding):
 
 
 def with_a_source_entry_that_lists_no_wire(encoding):
-    """An entry that lists no wire added to the backward builders graph in
-    `structural_sources` of the section `derived`."""
+    """An entry with an empty list of outputs, added to the backward builders
+    graph in `structural_sources` of the section `derived`."""
     encoding["derived"]["structural_sources"]["builders"]["backward"].append(
         {"path": [], "kind": "Spider", "outputs": []}
     )
@@ -879,7 +889,8 @@ def with_an_unknown_field_of_a_wire_type(encoding):
 
 
 def with_a_bound_reference_outside_every_scope(encoding):
-    """A bound reference moved 999 scopes outward."""
+    """A bound reference given the depth 999, more scopes than stand around
+    it."""
     first_mapping(encoding, ref="bound")["depth"] = 999
 
 
@@ -902,7 +913,7 @@ def with_an_identity_written_twice(encoding):
     "change,message",
     [
         pytest.param(
-            without_a_declaration,
+            with_a_document_reference_to_no_identity,
             "document identity 'missing-declaration' is not defined",
             id="a-document-reference-to-no-identity",
         ),
@@ -924,7 +935,7 @@ def with_an_identity_written_twice(encoding):
         pytest.param(
             with_an_unknown_field_of_a_wire_type,
             "records.WireType fields are",
-            id="a-wire-type-with-a-field-of-no-kind",
+            id="a-wire-type-with-a-field-that-its-kind-does-not-have",
         ),
         pytest.param(
             with_a_bound_reference_outside_every_scope,
@@ -953,9 +964,9 @@ def test_validate_encoding_refuses_an_encoding_changed_in_one_place(
         validate_encoding(changed)
 
 
-# the discounting stage in the default set, and the five stages `cons`,
-# `port`, `ez_savings`, `cons_savings_iid` and `sa_savings` in the complete
-# set
+# the discounting stage `disc` whose continuation variable is `k_next`, in
+# the default set, and the five stages `cons`, `port`, `ez_savings`,
+# `cons_savings_iid` and `sa_savings` in the complete set
 @pytest.mark.parametrize(
     "name",
     one_row_by_default(
@@ -986,12 +997,14 @@ def test_the_operator_row_of_each_primitive_holds_the_parts_of_its_encoded_answe
     assert found == expected
 
 
-# the stage whose continuation value has a set alias as its type in the
+# the stage whose continuation value has a named space as its type in the
 # default set, and the two stages of the applications whose wire types name a
 # declaration, `cons` and `cons_savings_iid`, in the complete set
 @pytest.mark.parametrize(
     "name",
-    one_row_by_default(("aliased_stage", "cons", "cons_savings_iid"), default="aliased_stage"),
+    one_row_by_default(
+        ("named_space_stage", "cons", "cons_savings_iid"), default="named_space_stage"
+    ),
 )
 def test_each_declaration_that_a_wire_type_names_is_a_document_reference(name, request):
     document = json.loads(json.dumps(request.getfixturevalue(name).encoding(), allow_nan=False))
@@ -1092,28 +1105,28 @@ SELECTING_HEADS = ("D", "E", "argmax", "solve")
 def test_an_operator_whose_subscript_selects_a_name_is_written_as_a_node_with_fields(head):
     # the schema gives fields to a node that binds no variable; a node that
     # binds variables holds its parts outside and inside its scope instead
-    value = encode_answer(selection(head))["value"]
+    value = encode_answer(operator_selecting_x(head))["value"]
     assert value["node"] == "terms.Operator"
     assert "fields" in value
 
 
 @pytest.mark.parametrize("head", SELECTING_HEADS)
 def test_two_operators_whose_subscripts_select_different_names_have_different_encodings(head):
-    left = selection(head)
+    left = operator_selecting_x(head)
     assert encode_answer(left) != encode_answer(replace(left, subs=(terms.Var("y"),)))
 
 
 @pytest.mark.parametrize("head", SELECTING_HEADS)
 def test_a_name_that_a_subscript_selects_is_not_the_variable_of_an_enclosing_function(head):
     function = typed_expressions.Lambda(
-        bindings=((real_state("x"), terms.Named("ℝ")),), body=selection(head)
+        bindings=((real_state("x"), terms.Named("ℝ")),), body=operator_selecting_x(head)
     )
     enclosed = encode_answer(function)
     selected = enclosed["value"]["body"][0]["fields"]["subs"][0]["fields"]["name"]
     assert selected == {"ref": "unresolved", "target": "x", "reason": "definition not retained"}
 
 
-def test_a_later_domain_of_a_quantifier_reads_its_first_variable_and_an_enclosing_one_by_depth():
+def test_the_second_domain_of_a_quantifier_reads_its_first_variable_and_an_outer_one_by_depth():
     x, y, z, w = map(real_state, ("x", "y", "z", "w"))
     second_domain = terms.Add(name_term("z"), name_term("x"))
     quantifier = terms.Operator(
@@ -1154,7 +1167,7 @@ def test_encode_answer_writes_an_answer_without_calling_a_function_that_prints_i
     answer = cons.builder.bwd["cntn_to_dcsn"].math
     expected = encode_answer(answer)
 
-    def forbidden(*args, **kwargs):
+    def forbidden(*arguments, **keyword_arguments):
         pytest.fail("the encoding of an answer called a function that prints it")
 
     monkeypatch.setattr(typed_expressions, "format_expression", forbidden)
@@ -1164,34 +1177,53 @@ def test_encode_answer_writes_an_answer_without_calling_a_function_that_prints_i
     assert encode_answer(answer) == expected
 
 
-# --- what a calibration changes in the encoding ---
+def test_the_encoded_answer_of_a_policy_function_is_a_wire(buffer_stock):
+    policy = buffer_stock.dcsn["c"].func.math
+    assert encode_answer(policy)["value"]["node"] == "records.Wire"
 
 
-def test_calibration_leaves_the_encoded_definitions_unchanged(small_stage, small_stage_calibrated):
-    symbolic, calibrated = small_stage.encoding(), small_stage_calibrated.encoding()
-    assert symbolic["bindings"]["calibration"] != calibrated["bindings"]["calibration"]
-    assert symbolic["definitions"] == calibrated["definitions"]
+# --- the encoding before and after a calibration ---
 
 
-def test_calibration_changes_the_encoded_conditions(small_stage, small_stage_calibrated):
+def test_parameterization_leaves_the_encoded_definitions_unchanged(
+    small_stage, small_stage_calibrated
+):
+    symbolic_encoding, calibrated_encoding = (
+        small_stage.encoding(),
+        small_stage_calibrated.encoding(),
+    )
+    assert (
+        symbolic_encoding["bindings"]["calibration"]
+        != calibrated_encoding["bindings"]["calibration"]
+    )
+    assert symbolic_encoding["definitions"] == calibrated_encoding["definitions"]
+
+
+def test_parameterization_changes_the_encoded_conditions(small_stage, small_stage_calibrated):
     assert (
         small_stage.encoding()["obligations"] != small_stage_calibrated.encoding()["obligations"]
     )
 
 
-def test_calibration_leaves_the_rule_of_each_operator_row_unchanged(
+def test_parameterization_leaves_the_rule_of_each_operator_row_unchanged(
     small_stage, small_stage_calibrated
 ):
-    symbolic, calibrated = small_stage.encoding(), small_stage_calibrated.encoding()
-    assert symbolic["bindings"]["calibration"] != calibrated["bindings"]["calibration"]
-    assert [row["rule"] for row in operators(symbolic)] == [
-        row["rule"] for row in operators(calibrated)
+    symbolic_encoding, calibrated_encoding = (
+        small_stage.encoding(),
+        small_stage_calibrated.encoding(),
+    )
+    assert (
+        symbolic_encoding["bindings"]["calibration"]
+        != calibrated_encoding["bindings"]["calibration"]
+    )
+    assert [row["rule"] for row in operators(symbolic_encoding)] == [
+        row["rule"] for row in operators(calibrated_encoding)
     ]
 
 
-def test_a_calibration_changes_the_section_bindings_of_the_encoding_of_a_stage_file():
-    # this shows that the comparison of sections in the test above finds a
-    # section that differs
-    stage = stage_from_file(CORPUS["cons"])
-    calibrated = stage.bind(CONS_CALIBRATION)
-    assert "bindings" in differing_sections(stage.encoding(), calibrated.encoding())
+def test_a_calibration_changes_the_section_bindings_of_the_encoding_of_a_stage_file(cons):
+    # this shows that `differing_sections` finds a section that differs; the
+    # test of `test_parsing.py` on two colons before every body or spaces on
+    # every blank line calls it and finds that only `provenance` differs
+    calibrated = cons.bind(CONS_CALIBRATION)
+    assert "bindings" in differing_sections(cons.encoding(), calibrated.encoding())

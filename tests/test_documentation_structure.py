@@ -32,8 +32,9 @@ from bellman.stage.method_table import METHOD_TYPES
 from bellman.typing.primitive_definitions import PRIMITIVE_DEFINITIONS
 
 # a folder named `old` under docs/ is passed over wherever the tests read
-# docs/: `.gitignore`'s `**/old/` keeps such a folder outside git, so it
-# stands only as a leftover of a checkout and never in a clone
+# docs/: `.gitignore`'s line `old/`, which matches a folder named `old` at any
+# depth, keeps such a folder outside git, so it stands only as a leftover in
+# one copy of the repository and never in a clone
 LEFTOVER = "old"
 
 
@@ -55,8 +56,9 @@ PARTS = (
 )
 
 
-# the part of a page by its folder, the first entry that holds it deciding:
-# a path under docs/ that equals the entry or starts with it
+# the part of a page by its folder: the first entry that holds the page
+# decides, and an entry holds each path under docs/ that equals the entry or,
+# where the entry ends in `/`, starts with it
 FOLDER_PARTS = (
     ("index.md", "home"),
     ("changelog.md", "changelog"),
@@ -101,8 +103,8 @@ RETIRED = (
     "Bellman-Sym/reference/primitives.md",
     "Bellman-Sym/reference/dolang_plus_schema.md",
     "bellman-calculus/catalogues/methods.md",
-    # the page of the stage object, whose content stands in the nine pages of
-    # API/stage/, and the folder of the factory pages, whose pages stand in
+    # the page of the stage object, whose content stands in the pages 01 to 09
+    # of API/stage/, and the folder of the factory pages, whose pages stand in
     # API/factory/
     "Bellman-Sym/02-the-stage-object.md",
     "Bellman-Sym/syntax-API/",
@@ -132,11 +134,10 @@ LANGUAGE_GROUPS = {
 }
 
 
-# the pages that stand outside the navigation: the pages of the HARK models
-# and the output under housing_renting/converged_output/; a page of the list
-# that the navigation comes to name, or that goes, is a fault until it is
-# deleted from the list
-OUTSIDE_THE_NAV_TODAY = (
+# the pages that stand outside the navigation, the pages of the HARK models;
+# a page of the list that the navigation names, or that no longer stands
+# under docs/, is a fault until it is deleted from the list
+PAGES_OUTSIDE_THE_NAVIGATION = (
     "examples/HARK-models-lean-experimental/ConsExtMargMed_mdp.md",
     "examples/HARK-models-lean-experimental/ConsGenIncProcess_mdp.md",
     "examples/HARK-models-lean-experimental/ConsIndShock_mdp.md",
@@ -151,12 +152,49 @@ OUTSIDE_THE_NAV_TODAY = (
     "examples/HARK-models-lean-experimental/ConsPrefShock_mdp.md",
     "examples/HARK-models-lean-experimental/ConsRiskyAsset_mdp.md",
     "examples/HARK-models-lean-experimental/consumer_mdp.md",
-    "examples/housing_renting/converged_output/non_convergence_report.md",
-    "examples/housing_renting/converged_output/owner_cons.md",
-    "examples/housing_renting/converged_output/owner_housing.md",
-    "examples/housing_renting/converged_output/renter_cons.md",
-    "examples/housing_renting/converged_output/renter_housing.md",
-    "examples/housing_renting/converged_output/tenure_choice.md",
+)
+
+
+# the problems of the folders, the part tags and the navigation that are known
+# and not yet repaired, in the words of the test; a repaired problem is
+# deleted from this list. The pages of the Matsya service and of the
+# Workbench stand in folders that no entry of FOLDER_PARTS names
+RECORDED_PROBLEMS_OF_THE_PARTS = (
+    "docs/Bellman-Sym/img/ does not exist, and BELLMAN_SYM_FOLDERS names it",
+    *(
+        f"{page} belongs to no part of FOLDER_PARTS by its folder"
+        for page in (
+            "matsya/dev-guide/01-the-retrieval-index.md",
+            "matsya/dev-guide/02-what-matsya-reads.md",
+            "matsya/dev-guide/03-matsya-handlers.md",
+            "matsya/dev-guide/04-updating-configurations.md",
+            "matsya/dev-guide/index.md",
+            "matsya/index.md",
+            "matsya/user-guide/00-for-a-local-model.md",
+            "matsya/user-guide/01-the-roles-and-the-work-of-a-job.md",
+            "matsya/user-guide/02-working-from-the-command-line.md",
+            "matsya/user-guide/03-working-on-a-project-folder.md",
+            "matsya/user-guide/04-the-service-by-http.md",
+            "matsya/user-guide/05-the-command-reference.md",
+            "matsya/user-guide/06-the-python-module.md",
+            "matsya/user-guide/07-collections-and-weights.md",
+            "matsya/user-guide/index.md",
+            "workbench/00-quickstart.md",
+            "workbench/01-matsya.md",
+            "workbench/02-open-and-edit.md",
+            "workbench/03-inspect-a-model.md",
+            "workbench/04-edit-equations.md",
+            "workbench/05-create-and-connect.md",
+            "workbench/06-recipes-and-variants.md",
+            "workbench/07-share-and-troubleshoot.md",
+            "workbench/index.md",
+        )
+    ),
+    "the navigation's parts are ['Home', 'Install', 'Overview', 'Workbench', 'Language', "
+    "'Foundations', 'Examples', 'Asva', 'Wiki', 'Matsya', 'About us', 'Changelog'], and "
+    "NAV_PARTS orders them ['Home', 'Overview', 'Language', 'Foundations', 'Examples', "
+    "'Asva', 'Wiki', 'About us', 'Changelog']",
+    "wiki/modularity.md stands outside the navigation",
 )
 
 
@@ -185,7 +223,7 @@ RENAMED_ROWS = {"evaluate": "PolicyInsertion", "Function evaluation": "Evaluatio
 
 # the anchors of the rows of the forms page whose object Appendix E.3 does not
 # define, which link no section of it; every other row of that page links one
-FORMS_WITHOUT_DENOTES = ("exp", "log", "min", "inv", "arithmetic", "laws")
+FORMS_WITHOUT_A_DENOTES_LINK = ("exp", "log", "min", "inv", "arithmetic", "laws")
 
 
 # the six tables of the package whose entries stand in the reference rows,
@@ -206,22 +244,12 @@ PACKAGE_TABLES = {
 READ_FROM = re.compile(r'`([^`]+)`, `"([^"`]+)"`')
 
 
-# the lines of a page's intro box, the callout `[!info]- Relationship with
-# other documents`, from which a page of the calculus, under
-# docs/bellman-calculus/, may link a page of the language, under
-# docs/Bellman-Sym/, each by the label that opens the line in bold
+# the labels in bold that open the lines of a page's intro box from which a
+# page of the calculus may link a page of the language: the intro box is the
+# callout `[!info]- Relationship with other documents`, the pages of the
+# calculus stand under docs/bellman-calculus/ and those of the language under
+# docs/Bellman-Sym/
 LINKING_LABELS = ("Builds on", "Used by")
-
-
-# The links of a page of the calculus into the language that stand outside
-# the lines of `LINKING_LABELS` and are no `realized by` link of Appendix
-# E.3, each as (the page under docs/, the text of the link, its target as
-# written): in the body of a page, and on another line of its intro box. Both
-# lists are empty; tests/test_documentation_content.py reads them.
-BODY_LINKS_TODAY = ()
-
-
-BOX_LINKS_TODAY = ()
 
 
 def leftover(path):
@@ -296,8 +324,9 @@ def intro_box(text):
     return box
 
 
-def mkdocs():
-    """The site's configuration, a tag of Python's own ignored."""
+def site_configuration():
+    """The site's configuration, mkdocs.yml, read as YAML, with each value
+    tagged `!!python/` read as None."""
 
     class Loader(yaml.SafeLoader):
         pass
@@ -355,9 +384,8 @@ def table_rows(text):
 
 
 def entry_rows(text):
-    """The entries of the methods page as the rows that the other reference
-    pages hold: the word with its anchor, the places it is bound at, its
-    `denotes` link and its `read from` reference."""
+    """The entries of the methods page as reference rows: the word with its
+    anchor, its tasks, its `denotes` link and its `read from` reference."""
     rows = []
     for anchor, word, parts, _ in reference_entries(text):
         link_parts = parts.get("Links", "").split("; ")
@@ -374,8 +402,8 @@ def entry_rows(text):
     return rows
 
 
-def shown(row):
-    """The first cell of a reference row, its anchor apart."""
+def first_cell_text(row):
+    """The first cell of a reference row, without its anchor."""
     return re.sub(r'<a id="[^"]*"></a>', "", row[next(iter(row))])
 
 
@@ -422,7 +450,7 @@ def realized_by_links(text):
     ]
 
 
-def reported(problems):
+def problem_lines(problems):
     """The problems a test found, one to a line."""
     return "\n".join(f"- {problem}" for problem in problems)
 
@@ -455,11 +483,13 @@ def reference_rows():
 
 @pytest.fixture(scope="module")
 def calculus_links_into_the_language():
-    """The relative links of the pages of docs/bellman-calculus/ into
-    docs/Bellman-Sym/ that stand on no line of `LINKING_LABELS` and are no
-    `realized by` link of Appendix E.3, counted by (the page, the text of the
-    link, its target) apart for each place: `body`, outside the page's intro
-    box, and `intro box`, on another line of the box."""
+    """The links of the pages of the calculus into the language that stand on
+    no line of `LINKING_LABELS` and are no `realized by` link, by place."""
+    # a relative link of a page under docs/bellman-calculus/ into
+    # docs/Bellman-Sym/, other than a `realized by` link of Appendix E.3, is
+    # counted by (the page, the text of the link, its target), separately for
+    # each place: `body`, outside the page's intro box, and `intro box`, on
+    # another line of the box
     held = {"body": Counter(), "intro box": Counter()}
     for page in pages():
         if not page.startswith("bellman-calculus/"):
@@ -486,28 +516,9 @@ def calculus_links_into_the_language():
     return held
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="The test expects the folders, the part tags and the navigation of the "
-    "documentation to follow the parts that `PARTS`, `FOLDER_PARTS` and `NAV_PARTS` list. "
-    "Today they do not: for example, the pages under `docs/workbench/` belong to no part.",
-)
-def test_the_folders_the_part_tags_and_the_navigation_of_the_documentation_follow_its_parts():
-    """docs/Bellman-Sym/ holds index.md, its root pages and the five folders
-    of `BELLMAN_SYM_FOLDERS` and nothing else, a folder named `old` and a
-    file whose name starts with `.` being passed over; docs/Bellman-Term/ and
-    docs/semantics/ are gone; every page belongs to one part by its folder
-    and carries no part tag but its own, the pages of
-    `PAGES_WITH_THEIR_PART_TAG` carry theirs, and the other pages that lack
-    their tag are counted in a warning; the navigation names every page of
-    the site once, in its part and in the order of `NAV_PARTS` and
-    `LANGUAGE_GROUPS`, and names no retired page; the index of the wiki
-    links every page of the wiki; and only the pages that `exclude_docs` and
-    `not_in_nav` of `mkdocs.yml` name and the pages of
-    `OUTSIDE_THE_NAV_TODAY` stand outside the navigation, each page of that
-    list among them."""
+def test_the_folders_part_tags_and_navigation_of_the_documentation_have_no_unrecorded_problem():
     # the strict build of the site, `mkdocs build --strict`, is checked in the
-    # complete set by the test of tests/test_package_documentation.py that
+    # complete set by the test of tests/test_documentation_content.py that
     # builds the documentation site under the strict option
     problems = []
     held = {
@@ -569,7 +580,7 @@ def test_the_folders_the_part_tags_and_the_navigation_of_the_documentation_follo
             stacklevel=1,
         )
 
-    config = mkdocs()
+    config = site_configuration()
     excluded = patterns(config.get("exclude_docs"))
     not_in_nav = patterns(config.get("not_in_nav"))
     entries = [
@@ -616,11 +627,12 @@ def test_the_folders_the_part_tags_and_the_navigation_of_the_documentation_follo
         if page not in named
         and not any(matches(page, pattern) for pattern in excluded + not_in_nav)
     ]
-    for page in sorted(set(outside) - set(OUTSIDE_THE_NAV_TODAY)):
+    for page in sorted(set(outside) - set(PAGES_OUTSIDE_THE_NAVIGATION)):
         problems.append(f"{page} stands outside the navigation")
-    for page in sorted(set(OUTSIDE_THE_NAV_TODAY) - set(outside)):
+    for page in sorted(set(PAGES_OUTSIDE_THE_NAVIGATION) - set(outside)):
         problems.append(
-            f"{page} is now in the navigation or gone; delete it from OUTSIDE_THE_NAV_TODAY"
+            f"{page} is now in the navigation or gone; delete it from "
+            "PAGES_OUTSIDE_THE_NAVIGATION"
         )
 
     index = (DOCS / "wiki/index.md").read_text(encoding="utf-8")
@@ -628,13 +640,27 @@ def test_the_folders_the_part_tags_and_the_navigation_of_the_documentation_follo
     for page in pages():
         if page.startswith("wiki/") and page != "wiki/index.md" and page not in listed:
             problems.append(f"the wiki's index names no link to {page}")
-    if problems:
-        pytest.fail("\n" + reported(problems), pytrace=False)
+    # a recorded problem that no longer occurs is reported without a failure,
+    # so that a repair of the documentation passes before the list is updated
+    repaired = sorted(set(RECORDED_PROBLEMS_OF_THE_PARTS) - set(problems))
+    if repaired:
+        warnings.warn(
+            "these recorded problems no longer occur; delete them from "
+            "RECORDED_PROBLEMS_OF_THE_PARTS:\n" + problem_lines(repaired),
+            stacklevel=1,
+        )
+    unrecorded = [problem for problem in problems if problem not in RECORDED_PROBLEMS_OF_THE_PARTS]
+    if unrecorded:
+        pytest.fail(
+            "problems of the folders, the part tags and the navigation beyond the recorded "
+            f"ones, {len(unrecorded)} in all:\n" + problem_lines(unrecorded),
+            pytrace=False,
+        )
 
 
 # the two scripts elaborate every stage file under applications/, assemble
-# the two-stage durables trellis whole and print the refusal catalogue, so
-# both rows are in the complete set
+# the durables trellis without the tenure stage whole and write the refusal
+# catalogue, so both rows are in the complete set
 @pytest.mark.complete_set
 @pytest.mark.parametrize(
     "script",
@@ -671,8 +697,10 @@ def test_the_script_writes_a_source_link_at_the_line_of_the_definition_that_it_n
     """A link from a page to a definition of the package, held at another
     line, is written at the line of the statement that defines its name: a
     function, and a name that a module-level statement assigns."""
-    held = f"[`law_tree`]({FAMILIES_LINK}#L1) and [`FAMILY_ARGUMENTS`]({FAMILIES_LINK}#L1)"
-    written = [fresh for _, fresh in source_link_lines(DISTRIBUTIONS_PAGE, held)]
+    links_at_line_one = (
+        f"[`law_tree`]({FAMILIES_LINK}#L1) and [`FAMILY_ARGUMENTS`]({FAMILIES_LINK}#L1)"
+    )
+    written = [fresh for _, fresh in source_link_lines(DISTRIBUTIONS_PAGE, links_at_line_one)]
     source = (ROOT / FAMILIES_MODULE).read_text(encoding="utf-8").splitlines()
     statements = [source[int(link.rpartition("#L")[2].rstrip(")")) - 1] for link in written]
     assert statements[0].startswith("def law_tree(")
@@ -738,7 +766,7 @@ def test_no_row_of_the_refusals_page_has_a_denotes_link(reference_rows):
     """No row of the refusals page has a `denotes` link, since the generator
     names no section of Appendix E.3 for a rule and writes a dash."""
     linked = [
-        shown(row)
+        first_cell_text(row)
         for row in reference_rows["Bellman-Sym/reference/refusals.md"]
         if links(row.get("denotes", ""))
     ]
@@ -752,16 +780,18 @@ def test_every_row_of_the_operations_page_and_the_laws_page_has_a_denotes_link(
 ):
     """Every row of the operations page and of the laws page has a `denotes`
     link."""
-    unlinked = [shown(row) for row in reference_rows[page] if not links(row.get("denotes", ""))]
+    unlinked = [
+        first_cell_text(row) for row in reference_rows[page] if not links(row.get("denotes", ""))
+    ]
     assert unlinked == []
 
 
-def test_every_method_bound_at_an_operator_has_a_denotes_link(reference_rows):
-    """Every entry of the methods page whose places name an operator has a
-    `denotes` link; a method whose places name none is bound on a whole
+def test_every_method_type_bound_at_an_operator_has_a_denotes_link(reference_rows):
+    """Every entry of the methods page whose tasks name an operator has a
+    `denotes` link; a method type whose tasks name none is bound on a whole
     builder, whose direction the methods page does not state."""
     unlinked = [
-        shown(row)
+        first_cell_text(row)
         for row in reference_rows["Bellman-Sym/reference/methods.md"]
         if re.search(r"\boperator\b", row.get("bound at", ""))
         and not links(row.get("denotes", ""))
@@ -769,18 +799,18 @@ def test_every_method_bound_at_an_operator_has_a_denotes_link(reference_rows):
     assert unlinked == []
 
 
-def test_every_form_but_those_of_forms_without_denotes_has_a_denotes_link(
+def test_every_row_of_the_forms_page_but_those_of_forms_without_a_denotes_link_has_one(
     reference_rows,
 ):
-    """Every row of the forms page whose anchor `FORMS_WITHOUT_DENOTES` does
-    not name has a `denotes` link."""
+    """Every row of the forms page whose anchor
+    `FORMS_WITHOUT_A_DENOTES_LINK` does not name has a `denotes` link."""
     unlinked = []
     for row in reference_rows["Bellman-Sym/reference/forms.md"]:
         anchor = re.search(r'<a id="([^"]+)"></a>', row[next(iter(row))])
-        if anchor is None or anchor.group(1) in FORMS_WITHOUT_DENOTES:
+        if anchor is None or anchor.group(1) in FORMS_WITHOUT_A_DENOTES_LINK:
             continue
         if not links(row.get("denotes", "")):
-            unlinked.append(shown(row))
+            unlinked.append(first_cell_text(row))
     assert unlinked == []
 
 
@@ -851,7 +881,7 @@ def test_no_row_of_a_kind_on_the_operations_page_is_reached_by_two_realized_by_l
     assert sorted(kind for kind, count in reached.items() if count > 1) == []
 
 
-def test_every_kind_of_a_cards_row_has_a_definition_among_the_primitive_definitions():
+def test_every_kind_of_the_rows_of_a_card_has_a_definition_among_the_primitive_definitions():
     """Every kind of `KINDS` has a definition in `PRIMITIVE_DEFINITIONS`."""
     assert [kind for kind in KINDS if kind not in PRIMITIVE_DEFINITIONS["definitions"]] == []
 
@@ -918,16 +948,11 @@ def test_no_page_links_to_a_retired_page_or_folder():
     assert linking == []
 
 
-@pytest.mark.parametrize(
-    ("place", "allowed"),
-    [("body", BODY_LINKS_TODAY), ("intro box", BOX_LINKS_TODAY)],
-    ids=["body", "intro-box"],
-)
+@pytest.mark.parametrize("place", ["body", "intro box"], ids=["body", "intro-box"])
 def test_the_calculus_links_the_language_only_from_linking_lines_and_realized_by_links(
-    calculus_links_into_the_language, place, allowed
+    calculus_links_into_the_language, place
 ):
-    """The links of the pages of the calculus into the language that stand
-    neither on a line of `LINKING_LABELS` nor among Appendix E.3's `realized
-    by` links, in the body of a page or on another line of its intro box,
-    are those of `allowed`, which is empty."""
-    assert calculus_links_into_the_language[place] == Counter(allowed)
+    """No link of the pages of the calculus into the language stands outside
+    the lines of `LINKING_LABELS` and Appendix E.3's `realized by` links, in
+    the body of a page or on another line of its intro box."""
+    assert calculus_links_into_the_language[place] == Counter()

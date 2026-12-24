@@ -74,6 +74,7 @@ from workbench_support import (
     shown_of,
     shown_panel,
     wait_until,
+    with_periods,
     with_required_connectors,
     written_from_the_forms,
 )
@@ -115,17 +116,6 @@ def press_tab(tab) -> None:
 
 
 def test_the_header_offers_the_two_selects_and_the_trellis_button():
-    """Spec 0.4 §2.1; R-D56; amendment 02 rulings 4 and 5; design pass 8
-    §§4 and 6: in a stage's view the select `graph`, `Operator` or
-    `Initial`, and the select `direction`, `Backward` or `Forward`, each a
-    select of VSCode Elements with its hover and no label, show the graph
-    shown; each pair of words shows its graph, the four graphs of a stage,
-    and no choice is a place of the history. The view tabs `Stage` and
-    `Trellis` stand after them (unit K, K-D20), `Stage` marked and
-    `Trellis` not acting without a composition. In the trellis view the
-    select `graph` stands as well (design pass 14 §7; S-D12), `Initial`
-    showing the trellis's initial diagram of the direction, the direction
-    shows the trellis's graph and `Trellis` is marked."""
     app.view_mode.value = "stage"
     app.graph.value = "backward"
     history = app.history.value
@@ -184,15 +174,6 @@ def test_the_header_offers_the_two_selects_and_the_trellis_button():
 
 
 def test_the_legend_of_cons_with_its_methods_lists_its_levels_methods_and_marks(cons_text):
-    """On `cons` with its methods, the legend of `backward` is titled by the
-    collection's label, `cons methodized`, and lists the three levels the
-    graph draws, each with its swatch, the two bound methods by tag and
-    place, and the three marks its labels hold, each with its sentence; the
-    perches only while the overlays are on, each with its overlay name
-    (`model.edge_overlays`) as its swatch key, `arrival`,
-    `decision` and `continuation`. The legend of `forward` lists the method
-    bound at the builder `arvl_to_dcsn` and no mark `· !tag`, since no
-    label of the forward graph holds one."""
     # a stage of its own, since `methodize` binds the stage it is given in
     # place and the fixture `cons` is the session's
     methodized = methodize(elaborate_text(cons_text, CONS_PATH), str(CONS_METHODS))
@@ -226,13 +207,6 @@ def test_the_legend_of_cons_with_its_methods_lists_its_levels_methods_and_marks(
 
 
 def test_the_legend_of_a_trellis_lists_each_place_of_a_bound_method_once(consport_folder):
-    """On the trellis of `port-cons.yml`, whose six periods each hold the
-    stages `port`, `cons` and `disc`, the legend of `backward` lists the
-    levels from the period to the builder's output, and each bound method's
-    tag and place once, though six occurrences hold it: the place is named
-    with its stage's key and without its period, so that the evaluations of
-    `port` and of `cons`, each `cntn_to_dcsn:Evaluation` within its stage,
-    read apart."""
     folder = model.open_folder(consport_folder)
     shown = trellis.show_trellis(folder, recipe.Source("recipe", PORT_CONS_RECIPE)).shown
     title, groups = app.legend_entries(shown.collection, "backward", None)
@@ -266,11 +240,6 @@ def test_the_legend_of_a_trellis_lists_each_place_of_a_bound_method_once(conspor
 
 
 def test_the_legend_of_an_initial_diagram_lists_each_role_with_its_fields(cons_text):
-    """The legend of `backward initial diagram` of `cons` lists its levels,
-    the perches, the fields and the blocks, and each role of its fields with
-    the fields' labels, `value  V≻, V∼, V≺`, a value's derivative being a
-    term of its wire and no field; no method and no mark, since
-    the diagram carries none."""
     # a stage of its own, as in the legend of cons with its methods
     stage = methodize(elaborate_text(cons_text, CONS_PATH), str(CONS_METHODS))
     collection = model.collection(stage)
@@ -280,17 +249,13 @@ def test_the_legend_of_an_initial_diagram_lists_each_role_with_its_fields(cons_t
         ("field", "field"),
         ("block", "block"),
     ]
+    # cons.bl writes the derivative D_{m_d}V at line 22, a term of the wire
+    # of its value and no variable, so the role `value` lists no derivative
     assert [entry.text for entry in groups["roles"]] == ["value  V≻, V∼, V≺", "control  c∼"]
     assert groups["methods"] == groups["marks"] == []
 
 
 def test_k_the_switch_shows_the_trellis_and_the_stage_again():
-    """Where the folder holds a source of a trellis the view's bar shows the
-    view tabs `Stage` and `Trellis` (design pass 8 §§4 and 6): a click on
-    `Trellis` shows the trellis view of the folder's first source, and a
-    second click on it changes nothing; with a stage file open, a click on
-    `Stage` shows the stage again, the file open unchanged (spec 0.4 §2.1;
-    R-D56; unit K, K-D20)."""
     first = recipe.Source("recipe", PORT_CONS_RECIPE)
     app.sources.value = [first]
     _, rendered = solara.render(app.ViewSwitch(True, True, False), handle_error=False)
@@ -315,16 +280,6 @@ def test_k_the_switch_shows_the_trellis_and_the_stage_again():
 def test_b_the_status_line_of_a_trellis_names_its_file_its_bindings_and_its_counts(
     consport_folder,
 ):
-    """The status line of the trellis view (specification §2.5 and §3.1;
-    spec 0.4 §5.7; design pass §1 item 10, unit K, Task 6): the line, the
-    file, `trellis`, the verbs applied and the loop's seconds, and then the
-    rest, the periods and the occurrences and the unjoined fields of the
-    forward graph (amendment 02, recommendation 17), none in lesson 05's
-    trellis, whose two ends the checklist's rule does not count (unit L,
-    Task 21), every term defined; where the line with the verbs
-    does not fit, the verbs head the rest (`narrow_status_parts`); before a
-    reading stands, the file and the word `refused` of a refused reading,
-    and no rest, which the narrow form leaves as it is."""
     outcome = trellis.show_trellis(
         model.open_folder(consport_folder), recipe.Source("recipe", PORT_CONS_RECIPE)
     )
@@ -353,11 +308,6 @@ def test_b_the_status_line_of_a_trellis_names_its_file_its_bindings_and_its_coun
 def test_b_a_stage_elaborated_in_the_trellis_view_does_not_mark_the_view_as_drawing(
     open_in_app, pension_folder
 ):
-    """With the pension recipe's trellis shown, a stage file opened in the
-    editor is elaborated by the loop and its result recorded, and the view
-    is not marked as drawing: the browser holds the trellis's collection, so
-    no processed event would clear the mark, and the trellis's status line
-    would never settle (specification §2.5)."""
     stage_file = WORKER_SAVING
     open_in_app(pension_folder)
     app.source.value = RECIPE
@@ -370,13 +320,6 @@ def test_b_a_stage_elaborated_in_the_trellis_view_does_not_mark_the_view_as_draw
 
 
 def test_b_a_new_trellis_reaches_the_view_already_marked_as_drawing(open_in_app, lifecycle_folder):
-    """A reading that records a new trellis in the trellis view marks the
-    view as drawing before the view is given the trellis's collection, so
-    that the view's processed event, which can only follow the collection,
-    clears the mark; a mark set after the collection stood on the status
-    line for good whenever the view processed the collection first, as it
-    did for the pension trellis restricted to `periods 1–1` with its
-    refusing node selected (specification §2.5)."""
     open_in_app(lifecycle_folder)
     app.source.value = RECIPE
     app.view_mode.value = "trellis"
@@ -395,13 +338,6 @@ def test_b_a_new_trellis_reaches_the_view_already_marked_as_drawing(open_in_app,
 def test_the_initial_diagrams_are_held_with_a_newer_trellis_recorded_while_they_were_computed(
     monkeypatch,
 ):
-    """`hold_initial_diagrams` computes the initial diagrams of the trellis
-    shown outside LOOP_LOCK. Where the trellis's task records a newer
-    reading under the lock meanwhile, the function computes the diagrams
-    again for the newer reading and writes that reading extended, so that
-    the newer reading is not replaced by the older one and the trellis
-    shown holds its diagrams; the outcome of the newer reading takes the
-    extended view."""
     older = SimpleNamespace(name="older", held=False)
     newer = SimpleNamespace(name="newer", held=False)
     computed = []
@@ -435,14 +371,6 @@ def test_the_initial_diagrams_are_held_with_a_newer_trellis_recorded_while_they_
 def test_b_a_draft_trellis_is_read_again_once_a_file_it_read_is_corrected_and_saved(
     monkeypatch, refused_pension, open_in_app
 ):
-    """The pension copy whose terminal connector names no field is shown
-    with a diagnostic; the watcher compares the files that reading read,
-    the recipe, the trellis file, the period file, the four stage files,
-    their four additions and the two saving stages' settings files,
-    so the corrected `declaration/trellis.yml`, saved as the editor saves it,
-    raises the count once, and the next reading removes that diagnostic.
-    The trellis re-elaborates when a file the model reads is saved
-    (specification §3.1)."""
     folder = model.open_folder(refused_pension)
     open_in_app(refused_pension)
     monkeypatch.setattr(app, "WATCH_SECONDS", 0.05)
@@ -501,11 +429,6 @@ def test_b_a_draft_trellis_is_read_again_once_a_file_it_read_is_corrected_and_sa
 
 
 def test_b_a_new_source_shows_no_trellis_of_the_source_before(open_in_app, consport_folder):
-    """With the trellis of `declaration/trellis.cons-port.yml` held, showing
-    the source `declaration/trellis.port-cons.yml` forgets that trellis, its
-    outcome and the digests of its files, so that the status line names the
-    new source with `reading` and no trellis of another source stands for it
-    until the new reading stands (specification §3.1)."""
     open_in_app(consport_folder)
     app.show_source(recipe.Source("recipe", CONS_PORT_RECIPE))
     app.run_trellis()
@@ -524,15 +447,6 @@ PERIODS_7 = "the trellis holds 6 periods, and periods[7] is none of them"
 def test_b_a_file_saved_while_its_trellis_is_read_is_read_again(
     monkeypatch, scratch_consport, open_in_app
 ):
-    """The final review's probe: the calibration of lesson 05's trellis is
-    saved while the trellis is bound, after the reading has read it, its
-    discount factor changed from 0.96 to 0.5. The reading records the digest
-    the file had when it was read, so the watcher finds the file changed and
-    raises the count once, and the next reading binds 0.5 at
-    `periods[0]/disc`; a digest taken after the binding would hold the saved
-    file, and the trellis would keep 0.96 until another save (specification
-    §3.1: the trellis re-elaborates when any file the model reads is
-    saved)."""
     open_in_app(scratch_consport)
     monkeypatch.setattr(app, "WATCH_SECONDS", 0.05)
     calibration = scratch_consport / "declaration/calibration/portfolio.yml"
@@ -569,13 +483,6 @@ def test_b_a_file_saved_while_its_trellis_is_read_is_read_again(
 def test_b_a_refused_restriction_leaves_each_later_reading_under_the_one_accepted_last(
     monkeypatch, scratch_consport, open_in_app
 ):
-    """Lesson 05's trellis restricted to `periods 0–1`, then to `periods 7`,
-    which the package refuses: the view is drawn under `periods 0–1`, the
-    restriction the package accepted last, with the package's sentence under
-    the input. The calibration then saved, the watcher reads the trellis
-    again, and that reading too reaches the view under `periods 0–1`, its
-    new discount factor bound and the sentence kept (specification §3.1;
-    Review Focus 2)."""
     folder = model.open_folder(scratch_consport)
     open_in_app(scratch_consport)
     monkeypatch.setattr(app, "WATCH_SECONDS", 0.05)
@@ -615,12 +522,6 @@ def test_b_a_refused_restriction_leaves_each_later_reading_under_the_one_accepte
 def test_b_a_restriction_that_names_stages_is_written_without_the_trellis_s_periods(
     consport_folder,
 ):
-    """The status line of lesson 05's trellis restricted to `stages cons`,
-    and to `periods 0–1, stages cons`, names the restriction and the
-    occurrences it shows but not the trellis's six periods after it, since
-    a number written after stage keys would read as a count of stages; the
-    line's rest names the six periods (specification §3.1; unit K, Task
-    6)."""
     folder = model.open_folder(consport_folder)
     lesson = recipe.Source("recipe", PORT_CONS_RECIPE)
     held = trellis.show_trellis(folder, lesson).shown
@@ -631,18 +532,13 @@ def test_b_a_restriction_that_names_stages_is_written_without_the_trellis_s_peri
         lines.append("".join(text for text, _ in line + rest))
     assert " · shown stages cons (6 occurrences) · " in lines[0]
     assert " · shown periods 0–1, stages cons (2 occurrences) · " in lines[1]
+    # a number written after stage keys would read as a count of stages
     assert all(" of " not in line and " · 6 periods, 18 occurrences" in line for line in lines)
 
 
 def test_b_a_first_reading_under_a_refused_restriction_draws_the_whole_trellis_with_the_sentence(
     open_in_app, consport_folder
 ):
-    """A restriction kept from another source, `periods 7`, which the six
-    periods of lesson 05 do not hold: the first reading of that trellis draws
-    the whole trellis with the package's sentence under the input, the
-    status line names the trellis and no restriction, never `reading` over an
-    empty view, and the files the reading read are watched (specification
-    §3.1)."""
     open_in_app(consport_folder)
     app.apply_restriction("periods 7")
     app.show_source(recipe.Source("recipe", PORT_CONS_RECIPE))
@@ -661,10 +557,6 @@ def test_b_a_first_reading_under_a_refused_restriction_draws_the_whole_trellis_w
 def test_b_a_lookup_error_while_a_recipe_is_read_is_recorded_as_a_refused_reading(
     monkeypatch, open_in_app, lifecycle_folder
 ):
-    """A lookup error while the recipe is read is an internal failure with
-    no rule. The trellis reading and the stage bound through that recipe
-    name the same error, and the Problems list holds one line in the
-    recipe's file. Both source files remain watched for changes."""
     open_in_app(lifecycle_folder)
     root = lifecycle_folder.resolve() / "declaration"
 
@@ -694,13 +586,6 @@ def test_b_a_lookup_error_while_a_recipe_is_read_is_recorded_as_a_refused_readin
 def test_a_trellis_file_the_factory_refuses_is_listed_whole_with_its_place_once(
     open_in_app, cagetti_folder
 ):
-    """The Cagetti–De Nardi trellis file names its stages by key, which the
-    factory refuses under `trellis-file-shape`: with that file the tab's
-    source, the trellis's refused reading and the one note of `worker.bl`,
-    bound through it, are the package's whole sentence, its message and, on
-    a line of its own, the words it says to write; the list under the
-    error mark holds that one refusal once, with the file and line 12, the
-    entry refused."""
     open_in_app(cagetti_folder)
     app.source.value = recipe.Source("trellis", "declaration/trellis.yml")
     sentence = (
@@ -714,12 +599,12 @@ def test_a_trellis_file_the_factory_refuses_is_listed_whole_with_its_place_once(
     assert app.shown.value.notes == [sentence]
     assert app.shown.value.refusal._replace(revision=None) == outcome.refusal
     listed = [(each.sentence, each.file, each.line) for each in app.standing_refusals()]
+    # line 12 of the trellis file begins the list under `periods[0].stages`,
+    # the entry that the factory refuses
     assert listed == [(sentence, "declaration/trellis.yml", 12)]
 
 
 def test_b_the_trellis_panel_with_nothing_selected_reads_no_selection():
-    """With nothing selected, the panel of the trellis view reads `No
-    selection` in the backward and in the forward graph."""
     app.view_mode.value = "trellis"
     texts = {}
     for name in ("backward", "forward"):
@@ -733,21 +618,6 @@ def test_b_the_trellis_panel_with_nothing_selected_reads_no_selection():
 
 
 def test_r_details_holds_the_legend_folded_at_its_end_with_or_without_a_selection(cons, cons_text):
-    """Details (spec 0.4 §§2.1 and 5.5; unit R, brief rule 6; G-R23;
-    R-D36; unit K, Task 3, design pass §2: `legend` folded): the panel of a
-    stage's view and the panel of the trellis view each stand under the
-    panels' one head named `Details` (AAS, L-D12; its capital, unit L,
-    Task 29, L-D28), and the legend passed to
-    either, the element `Legend` makes,
-    stands under a `details` element whose summary reads `Legend` after
-    its two twisties (design pass 8 §6), the
-    body's last element, whether nothing is selected or a node is selected
-    in the stage's view; the legend is never the body's first element. The
-    head's context is the selected node's name and position
-    (`app.details_context`): `𝑐∼(m_d) · policy` for the box
-    `policy:Evaluation`, the layer's name alone for the builder's layer
-    `cntn_to_dcsn`, and nothing with no selection or a node the view does
-    not hold."""
     collection = model.collection(cons)
     current = dataclasses.replace(shown_of(cons, cons_text, CONS), collection=collection)
 
@@ -804,12 +674,6 @@ def test_r_details_holds_the_legend_folded_at_its_end_with_or_without_a_selectio
 
 
 def test_b_a_new_stage_reaches_the_view_already_marked_as_drawing(open_in_app, model_folder):
-    """A stage's result recorded while the stage's view is shown marks the
-    view as drawing before the view is given the stage's collection, so that
-    the view's processed event, which can only follow the collection, clears
-    the mark; set after it, the mark stood on the status line for good
-    whenever the view processed the collection first, as it did for the
-    trellis before `7dc44a670` (specification §2.5)."""
     open_in_app(model_folder)
     marks = []
     unsubscribe = app.shown.subscribe(lambda shown: marks.append(app.drawing.value))
@@ -828,13 +692,6 @@ def test_b_a_new_stage_reaches_the_view_already_marked_as_drawing(open_in_app, m
 def test_b_a_stage_file_opened_from_the_trellis_view_leaves_the_trellis_s_drawing_mark(
     open_in_app, lifecycle_folder
 ):
-    """With the lifecycle recipe's trellis just read in the trellis view, its
-    drawing mark standing until the view processes the trellis's
-    collection, a stage file with no result opened in the editor leaves the
-    mark, which belongs to the collection the view holds, and the view's
-    processed event clears it; cleared by the opening, the mark would leave
-    the status line before the view had drawn the trellis (specification
-    §2.5)."""
     open_in_app(lifecycle_folder)
     app.source.value = RECIPE
     app.view_mode.value = "trellis"
@@ -847,12 +704,6 @@ def test_b_a_stage_file_opened_from_the_trellis_view_leaves_the_trellis_s_drawin
 
 
 def test_b_a_new_source_clears_the_trellis_view_s_selection(open_in_app, consport_folder):
-    """With the trellis view of `declaration/trellis.cons-port.yml` shown
-    and a period selected, showing the source
-    `declaration/trellis.port-cons.yml` clears the selection, so that the
-    panel describes no node of the new trellis by the id of the node
-    selected in the old one, while the view starts with nothing selected
-    (specification §3.1)."""
     open_in_app(consport_folder)
     app.show_source(recipe.Source("recipe", CONS_PORT_RECIPE))
     app.selected.value = {"nodeId": "periods[1]___group___", "graphId": "backward"}
@@ -863,15 +714,6 @@ def test_b_a_new_source_clears_the_trellis_view_s_selection(open_in_app, conspor
 def test_b_the_head_names_the_source_that_holds_no_occurrence_of_the_open_stage_file(
     open_in_app, scratch_consport
 ):
-    """In a stage's view the head names the occurrence the open stage file is
-    bound as, `periods[0] / cons` for the consumption file lesson 05's
-    trellis file reads; for a stage file no occurrence of that trellis file
-    uses, in a stage folder of the copy's `declaration/`, that
-    `declaration/trellis.port-cons.yml` holds no occurrence of it; and,
-    where no source binds the file, that no recipe holds it where no source
-    of the folder holds it, and nothing where one does, since the line then
-    prints `held by` and that source (specification §2.1 and §3.2; unit L's
-    final judgment, §6 item 3)."""
     # the demonstration's consumption stage file since decision SD-39
     shared = scratch_consport / "declaration/stages/cons/cons.bl"
     text = shared.read_text(encoding="utf-8")
@@ -891,22 +733,14 @@ def test_b_the_head_names_the_source_that_holds_no_occurrence_of_the_open_stage_
     assert app.recipe_head(alone, extra) == "no recipe holds this file"
     _, unbound = app.elaborate(SHARED_CONS, text, 1)
     assert PORT_CONS_RECIPE in [found.path for found, positions in unbound.uses if positions]
+    # where a source of the folder holds the file, the main bar names that
+    # source after `held by`, so the head is empty
     assert app.recipe_head(unbound, SHARED_CONS) == ""
 
 
 def test_k_the_switch_marks_the_graph_shown_and_disables_what_it_cannot_show(
     open_in_app, consport_folder, cons, cons_text
 ):
-    """Spec 0.4 §2.1; R-D56; amendment 02 ruling 5; unit K, K-D20; design
-    pass 2 §4; design pass 8 §§4 and 6: while the trellis is shown, the
-    view tab `Trellis` is marked and the select `graph` omitted; while the
-    editor holds the trellis file, `Stage` carries `aria-disabled` with the
-    hover `No stage file open`, and a click on it changes neither the view
-    nor the history. With a stage file open, `Stage` acts and a click on it
-    shows the stage's view, `Stage` marked, `Trellis` no longer marked and
-    the select `graph` standing; the place left, the trellis, is recorded
-    as the history records every place. Without a
-    composition `Trellis` carries `aria-disabled`."""
     open_in_app(consport_folder)
     app.open_from_tree(PORT_CONS)
     assert (app.view_mode.value, app.open_path.value) == ("trellis", PORT_CONS)
@@ -965,12 +799,6 @@ def test_k_the_switch_marks_the_graph_shown_and_disables_what_it_cannot_show(
 
 
 def test_b_apply_restriction_parses_the_text_and_keeps_a_refused_one_apart():
-    """A restriction chosen or typed in the view's bar is parsed into the
-    trellis's loop; a text the parser refuses leaves the restriction as it
-    stands and holds its sentence; an empty text, which `all` of the
-    restriction's menu writes with every stage key ticked, shows the whole
-    trellis, the text emptied (specification §3.1; amendment 02 ruling 6;
-    unit K, K-D17)."""
     app.apply_restriction("periods 0–1, stages cons")
     assert app.restriction.value == trellis.Restriction(
         (0, 1), ("cons",), "periods 0–1, stages cons"
@@ -981,17 +809,13 @@ def test_b_apply_restriction_parses_the_text_and_keeps_a_refused_one_apart():
     assert app.restriction_refusal.value["sentence"] == (
         "`periods two` is no period range; write `periods 0–2` or `periods 3`"
     )
+    # the empty text, which `all` of the restriction's menu writes
     app.apply_restriction("")
     assert app.restriction.value is None and app.restriction_refusal.value is None
     assert app.restriction_text.value == ""
 
 
 def test_b_the_package_s_sentence_leaves_once_another_restriction_is_applied():
-    """The sentence of a restriction the package refused, which the last
-    outcome holds, stands while the same text is applied again, and leaves
-    as soon as another restriction is applied, the empty text that `all`
-    of the restriction's menu writes among them, before the trellis's loop
-    reads the trellis again (specification §3.1; Review Focus 2)."""
     sentence = "the trellis holds 6 periods, and periods[7] is none of them"
     refused = trellis.TrellisOutcome(None, None, sentence, 0.0, {})
     app.restriction_text.value = "periods 7"
@@ -1004,19 +828,13 @@ def test_b_the_package_s_sentence_leaves_once_another_restriction_is_applied():
     assert app.trellis_outcome.value == trellis.TrellisOutcome(None, None, None, 0.0, {})
     app.restriction.value = trellis.parse_restriction("periods 7")
     app.trellis_outcome.value = refused
+    # the empty text, which `all` of the restriction's menu writes
     app.apply_restriction("")
     assert app.restriction.value is None
     assert app.trellis_outcome.value == trellis.TrellisOutcome(None, None, None, 0.0, {})
 
 
 def test_b_all_shows_no_sentence_of_the_restriction_it_removes(monkeypatch):
-    """With `periods 7` refused by the package and `periods two` then refused
-    by the parser, the select of the view's bar prints `periods two`, marked
-    as refused, and its menu, with no trellis read, lists `all` alone; the
-    choice of `all`, the event the menu sends, takes the list under the
-    error mark from the parser's sentence to none, with no render between
-    that shows the package's sentence of `periods 7`, and the select to
-    `all`, unmarked."""
     sentence = "the trellis holds 6 periods, and periods[7] is none of them"
     rendered_sentences = []
     original_line = app.ErrorLine
@@ -1037,6 +855,7 @@ def test_b_all_shows_no_sentence_of_the_restriction_it_removes(monkeypatch):
         select = rendered.find(ipyvue.VueTemplate).widget
         written = "periods two"
         assert (select.text, select.refused, select.typed) == (written, True, written)
+        # no trellis is read, so the menu lists `all` alone
         assert (select.ranges, select.stages) == (
             [{"label": "all", "text": "", "chosen": False}],
             [],
@@ -1055,11 +874,6 @@ def test_b_all_shows_no_sentence_of_the_restriction_it_removes(monkeypatch):
 
 
 def test_the_error_mark_names_its_count_to_a_screen_reader():
-    """The error mark's aria-label, which a screen reader reads, names the
-    count the mark shows: `nothing refused` while nothing stands, the words
-    its list reads then, `1 refusal` and `2 refusals`; its title, the hover
-    text, reads `Refusals`, with a capital (design
-    pass 8 §8, item 1)."""
     labels = []
     for count in (0, 1, 2):
         _, rendered = solara.render(app.ErrorButton(count, False), handle_error=False)
@@ -1078,13 +892,6 @@ def test_the_error_mark_names_its_count_to_a_screen_reader():
 def test_the_list_keeps_the_refusal_of_the_stage_shown_while_a_text_file_is_open(
     open_in_app, cagetti_folder
 ):
-    """With `entrepreneur_death.bl` of the Cagetti–De Nardi copy open and
-    elaborated, its forward builders graph refused at line 17, the list
-    under the error mark holds that refusal once, with the stage file and
-    line 17. With the stage's addition `methods.bl` then opened as text, the
-    view and the panel keep the stage, and the list keeps the refusal, once,
-    with the stage file and line 17 (the sentence the refusing node's panel
-    no longer prints stands in the list)."""
     stage_file = (ROOT / ENTREPRENEUR_DEATH_PATH).relative_to(CAGETTI_DENARDI).as_posix()
     methods_file = stage_file.rpartition("/")[0] + "/methods.bl"
     open_in_app(cagetti_folder)
@@ -1115,15 +922,6 @@ def test_the_list_keeps_the_refusal_of_the_stage_shown_while_a_text_file_is_open
 def test_the_list_keeps_the_refused_graph_of_the_stage_drawn_after_its_text_is_refused(
     open_in_app, cagetti_folder, opened
 ):
-    """With `entrepreneur_death.bl` of the Cagetti–De Nardi copy elaborated,
-    its forward builders graph refused at line 17, and an edit of line 24
-    to `a = a_ed - - θ_n` then refused by the loop, the view still draws
-    the stage made before the edit, whose refusing node's panel prints its
-    rows alone. The list under the error mark holds the text's refusal at
-    line 24 and the drawn stage's forward refusal at line 17, each once,
-    newest first, with the stage file: while the stage file stays open,
-    and while its addition `methods.bl` is open as text (the sentence a
-    place no longer shows stands in the list)."""
     stage_file = (ROOT / ENTREPRENEUR_DEATH_PATH).relative_to(CAGETTI_DENARDI).as_posix()
     methods_file = stage_file.rpartition("/")[0] + "/methods.bl"
     open_in_app(cagetti_folder)
@@ -1132,6 +930,7 @@ def test_the_list_keeps_the_refused_graph_of_the_stage_drawn_after_its_text_is_r
     drawn = app.shown.value
     forward = model.refused_directions(drawn.stage)["forward"]
     held = app.buffers.value[stage_file]
+    # the line `a = a_ed` is line 24 of the stage file
     refused_text = held["text"].replace("    a = a_ed\n", "    a = a_ed - - θ_n\n", 1)
     (text,) = model.elaborate_buffer(refused_text, stage_file).diagnostics
     expected = [(model.sentence(text), stage_file, 24), (model.sentence(forward), stage_file, 17)]
@@ -1164,15 +963,6 @@ def test_the_list_keeps_the_refused_graph_of_the_stage_drawn_after_its_text_is_r
 def test_b_a_restriction_typed_while_a_loop_writes_its_result_is_kept_and_applied(
     open_in_app, pension_folder
 ):
-    """With the pension trellis shown, a text typed at the foot of the
-    restriction's menu is kept when the loop of a stage file opened
-    meanwhile writes its result, which renders the page, and Enter then
-    applies it (specification §3.1; unit K, K-D17). The browser holds the
-    text typed until Enter, and writes its field again only where the
-    property `typed` changes: the render leaves `typed` as it was, so the
-    field keeps the text, as item 5's page test needs after the refusing
-    node's link opened `declaration/stages/retire_choice/retire_choice.bl`;
-    Enter sends the text by the event `chosen`, which applies it."""
     stage_file = RETIRE_CHOICE
     open_in_app(pension_folder)
     app.source.value = RECIPE
@@ -1192,6 +982,8 @@ def test_b_a_restriction_typed_while_a_loop_writes_its_result_is_kept_and_applie
         app.open_file(stage_file)
         app.run_loop()
         assert stage_file in app.results.value
+        # the browser writes its field again only where the property `typed`
+        # changes, so an unchanged `typed` keeps the text typed until Enter
         assert select.typed == typed
         # Enter at the menu's foot, as the browser sends it
         select.vue_chosen("periods 1–1")
@@ -1202,10 +994,6 @@ def test_b_a_restriction_typed_while_a_loop_writes_its_result_is_kept_and_applie
 
 
 def test_b_a_periods_occurrences_are_printed_by_address_and_select_their_layers():
-    """The panel of a period in the trellis view prints each occurrence by
-    its address, `periods[1]/cons`, without the viewer's ending of a layer's
-    id (specification §2.3: the viewer's words are mapped to the project's),
-    and a click on one selects the occurrence's layer in the view."""
     subject = trellis.Subject(
         "period",
         "periods[1]___group___",
@@ -1234,35 +1022,29 @@ def test_b_a_periods_occurrences_are_printed_by_address_and_select_their_layers(
         rendered.close()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "undecided: the pension trellis's backward graph is drawn since its stage files carry "
-        "values alone, so no model of these tests has the refusing backward node this test "
-        "reads; whether the test takes another model or is deleted is not decided"
-    ),
-)
-def test_b_the_refusing_node_lists_its_sixty_joins_though_several_link_to_one_line(
-    pension_folder,
+def test_the_refusing_node_lists_every_join_with_its_links_though_several_link_to_one_line(
+    lifecycle_with_a_refused_backward_graph,
 ):
-    """The panel of the pension trellis's refusing backward node draws its
-    sixty joins, each with its links, although the joins that leave the
-    retirement choice at several periods link to one line of
-    `declaration/stages/retire_choice/retire_choice.bl` with one text
-    (specification §3.1: a refusing trellis node links to the header and to
-    the connector); reacton allows each key once per component, so a link's
-    key names its join."""
-    folder = model.open_folder(pension_folder)
+    folder = model.open_folder(lifecycle_with_a_refused_backward_graph)
     shown = trellis.show_trellis(folder, RECIPE).shown
     joins = trellis.refusal_links(folder, shown)
-    links = [(link.text, link.line) for join in joins for link in join.links]
-    assert len(set(links)) < len(links)
     subject = trellis.describe_node(shown, "backward", "backward:refused", {})
     _, rendered = solara.render(app.TrellisSubject(subject, joins), handle_error=False)
     try:
-        assert len(rendered.find(v.Html, class_="bl-unpaired bl-code-small").widgets) == 60
+        # one entry for each of the two joins between the three periods of
+        # the lifecycle registry
+        assert len(rendered.find(v.Html, class_="bl-unpaired bl-code-small").widgets) == 2
         items = rendered.find(v.Html, tag="li", class_="bl-link").widgets
-        assert [(item.children[0], int(item.attributes["data-line"])) for item in items] == links
+        # both joins link to line 15 of disc.bl, the header that declares
+        # V[>], with one text, and to line 8 of trellis.yml, which writes the
+        # one inter-period mapping; reacton allows each key once in a
+        # component
+        assert [(item.children[0], int(item.attributes["data-line"])) for item in items] == [
+            ("disc.bl 15 V[>]", 15),
+            ("trellis.yml inter_connectors[1]", 8),
+            ("disc.bl 15 V[>]", 15),
+            ("trellis.yml inter_connectors[0]", 8),
+        ]
     finally:
         rendered.close()
 
@@ -1297,34 +1079,6 @@ def recipe_tab_values(rendered) -> dict:
 def test_m_10_the_recipe_tab_draws_each_binding_of_the_recipe_as_a_control(
     open_in_app, scratch_lifecycle
 ):
-    """Unit M, Task 10 (AAS, M-D17; design pass 9 §3), with the strip and
-    the cells of unit N, Task 2 (design pass 10 §4; N-D4, N-D5), and the
-    rows at rest of design pass 11 §2. The Recipe tab of the lifecycle
-    registry's recipe is the panel under the editor with data-panel
-    `recipe`, no head and no `h2`, its strip `.bl-inspector-strip` holding
-    the one view tab `Recipe` and the recipe's name `spec.yml`, its path
-    the name's hover; the five column heads, each with its hover; the
-    trellis row's select; one row per stage in the file's order, each at
-    rest, focusable, with no select, its key line the key alone in Code
-    name, its hover the stage file's path, the file's name `<key>.bl`
-    printed on no line (design pass 13 §§3 and 4; C1, C10), and the trash
-    the row's last child, in the table's last column (D2). Each row opened
-    in turn by a click, the others standing at rest: the key line the key
-    and the stage file's select; each entry a select whose value prints it
-    without its kind's folder or the stage's own, whose options are the files
-    of its kind and then the recipe's slots of that kind; the range list `0-0`
-    with its periods `0–0` on the line of its select, and of its text at
-    rest; `—` for a kind the recipe writes none of, the portfolio stage's
-    settings; each row's trash
-    button, its hover naming the key; no element reading `Replace`, the
-    select's hover alone naming the replacement; the icon button `new-file`
-    beside the slot whose own file is missing, the discount stage's
-    settings, its hover the file it writes, and no other; the periods
-    fields empty with the placeholder
-    `All` and the periods the trellis lists the stage in as their hover;
-    and the add row's `Stage`, which opens the stage list beside it and no
-    form, a second click closing the list (unit N, Task 5; design pass 10
-    §7)."""
     open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
     app.view_mode.value = "trellis"
@@ -1499,6 +1253,7 @@ def test_m_10_the_recipe_tab_draws_each_binding_of_the_recipe_as_a_control(
             )
         ]
         assert [drawn_text(child) for child in ranged.children] == ["0–0", "terminal"]
+        # the recipe writes no settings for the portfolio stage
         (none,) = rendered.find(v.Html, class_="bl-recipe-none bl-code-small").widgets
         assert (drawn_text(none), none.attributes["title"]) == ("—", app.NONE_WRITTEN_HOVER)
         removes = rendered.find(v.Html, class_="bl-remove-stage").widgets
@@ -1527,16 +1282,6 @@ def test_m_10_the_recipe_tab_draws_each_binding_of_the_recipe_as_a_control(
 def test_m_10_a_choice_edits_the_recipe_s_buffer_and_a_refused_one_marks_its_select(
     open_in_app, scratch_lifecycle
 ):
-    """Unit M, Task 10 (AAS, M-D17; design pass 9 §4). With no file open,
-    and disc's row of the Recipe tab opened by a click (design pass 11 §2),
-    a choice of `cons` in the select of the slot `$disc_settings` writes
-    `settings/cons` in the slot's place in the recipe's buffer, one change of
-    it, the file on disk unchanged, the status line's note naming the entry
-    written; a choice asked of the same entry, which the buffer no longer
-    writes, is refused in one sentence, nothing written, the sentence under
-    the error mark at the recipe's line, and its select marked, the same
-    element, answered at the refusal, and another select of the open row
-    the same element, answered at the reading alone."""
     open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
     app.view_mode.value = "trellis"
@@ -1567,6 +1312,7 @@ def test_m_10_a_choice_edits_the_recipe_s_buffer_and_a_refused_one_marks_its_sel
         sentence = "the file no longer writes $disc_settings at stages.disc.settings.all[0]"
         assert (refused["sentence"], refused["control"]) == (sentence, app.SELECT)
         (listed,) = [item for item in app.standing_refusals() if item.sentence == sentence]
+        # line 8 of the recipe holds the row of `disc`
         assert (listed.file, listed.line) == (RECIPE.path, 8)
         field = recipe_tab_fields(rendered)["stages.disc.settings.all[0]"]
         assert field.classes == "bl-code-small bl-refusal-mark"
@@ -1590,15 +1336,6 @@ def test_m_10_a_choice_edits_the_recipe_s_buffer_and_a_refused_one_marks_its_sel
 def test_m_10_the_periods_field_and_new_file_write_the_recipe_s_buffer(
     open_in_app, scratch_lifecycle
 ):
-    """Unit M, Task 10 (design pass 9 §4). The periods `0-1` typed for
-    `disc` add `periods: [0, 1]` at the end of its block in the recipe's
-    buffer, which disc's row prints at rest (design pass 11 §2); a text that
-    is no range is refused in the page's sentence, the field marked, in
-    cons's row opened, and no other; `New file` beside `$disc_settings`
-    writes the empty settings file of `disc` to disk and `settings/disc` in
-    the slot's place in the buffer, and opens the new file; asked again, it
-    is refused in the creation unit's sentence, since the file exists, its
-    button marked."""
     open_in_app(scratch_lifecycle)
     app.source.value = RECIPE
     app.view_mode.value = "trellis"
@@ -1672,16 +1409,6 @@ def test_m_10_the_periods_field_and_new_file_write_the_recipe_s_buffer(
 def test_m_10_the_panel_under_the_editor_shows_the_recipe_for_the_trellis_s_recipe_alone(
     open_in_app, lifecycle_folder
 ):
-    """Unit M, Task 10 (AAS, M-D3; design pass 9 §2), as unit N, Task 1
-    names the panel (design pass 10 §§3 and 4; N-D4). The panel under the
-    editor, the Inspector, shows the Recipe tab for the recipe the trellis
-    is read under and the four tabs of Types for a stage file, `lower_panel`
-    answering `inspector` for both, and nothing for the trellis file, for a
-    period file, for no file, or for a recipe the trellis is not read
-    under, `lower_panel` answering None. The main bar's Inspector toggle is
-    disabled while the panel shows nothing, its hover `Nothing to inspect
-    in <file>`, and enabled, its hover `Inspector`, while it shows the open
-    file."""
     open_in_app(lifecycle_folder)
     app.source.value = RECIPE
     assert app.inspector_content(RECIPE.path) == "recipe"
@@ -1724,9 +1451,6 @@ def test_m_10_the_panel_under_the_editor_shows_the_recipe_for_the_trellis_s_reci
 
 
 def test_m_10_a_change_of_source_clears_the_refusal_of_a_change_of_the_tab():
-    """With the refusal of a change of the Recipe tab standing, showing
-    another source clears it (specification §3.2), so that no mark stands
-    on a control of another recipe."""
     entry = recipe.Entry("$disc_settings", True, RECIPE.path, "stages.disc.settings.all[0]", None)
     app.source.value = RECIPE
     app.choice_refusal.value = {
@@ -1742,13 +1466,6 @@ def test_m_10_a_change_of_source_clears_the_refusal_of_a_change_of_the_tab():
 
 
 def test_k_a_block_prints_an_entry_without_its_kind_s_folder_or_the_stage_s_own():
-    """An entry of a stage's row of the Recipe tab prints without the kind's
-    folder or the stage's own folder at its start, which the column's head and
-    the row's key name (unit K, K-D30; design pass 9 §3):
-    `calibration/durables` prints `durables`, `stages/tenure/methods.bl`
-    `methods.bl` and the stage file `stages/tenure/tenure.bl` `tenure.bl`;
-    another stage's folder, a path that holds the stage's folder further in, a
-    slot and an entry that would print nothing stand as written."""
     assert app.block_text("calibration/durables", "tenure", "calibration") == "durables"
     assert app.block_text("stages/tenure/methods.bl", "tenure", "methods") == "methods.bl"
     assert app.block_text("stages/tenure/tenure.bl", "tenure") == "tenure.bl"
@@ -1763,13 +1480,6 @@ def test_k_a_block_prints_an_entry_without_its_kind_s_folder_or_the_stage_s_own(
 
 
 def test_a_place_in_the_open_file_withdraws_a_switch_to_another_file(open_in_app, pension_folder):
-    """A place asked in the file already open withdraws a switch to another
-    file that still waits for the editor's answer, as a click on the open
-    file does (`open_file`). On the pension trellis,
-    with the recipe open and a switch to the stage file of
-    `periods[1]/worker_saving` waiting, the recipe's line 3 asked
-    (`open_at`) keeps the recipe open once the editor answers, the cursor
-    asked at line 3; the stage file then opens in its view."""
     open_in_app(pension_folder)
     app.source.value = RECIPE
     app.run_trellis()
@@ -1798,18 +1508,6 @@ def test_a_place_in_the_open_file_withdraws_a_switch_to_another_file(open_in_app
 def test_b_a_folder_opened_in_the_tab_forgets_the_trellis_left_and_new_trellis_shows_its_own(
     repository, open_in_app, consport_folder, pension_folder
 ):
-    """With the trellis of `declaration/trellis.port-cons.yml` shown in the
-    copy of cons-port, `periods 0–1` applied and `periods[1] / cons` the head,
-    opening the pension copy in the tab (`open_model`) leaves nothing of the
-    folder left: no source, no trellis or reading of it, no restriction, no
-    head, the stage's view, and the pension's own sources. With the
-    pension's trellis shown, new trellis from the form opens the new folder
-    on its own trellis: its recipe `declaration/spec.yml` the source, the
-    trellis view, nothing of the pension's trellis standing, the recipe open
-    as text, and the next reading the new folder's; once its slots are
-    filled, `declaration/stages/cons/cons.bl` opened from the tree is bound
-    by the recipe as `periods[0] / cons`, the recipe among the files its
-    watcher compares (specification §3.1, §4)."""
     work, _ = repository
     open_in_app(work)
     app.open_model(consport_folder)
@@ -1859,12 +1557,6 @@ def test_b_a_folder_opened_in_the_tab_forgets_the_trellis_left_and_new_trellis_s
 
 
 def test_b_the_name_under_the_cursor_is_read_against_the_shown_text(cons, cons_text):
-    """The panel reads the name under the cursor from the shown object's own
-    text at the line and the column the last cursor event recorded
-    (specification §3.2, the reference view): the cursor on `ρ` at line 6,
-    column 1, of cons.bl gives `ρ`, under the label `name` (unit K, Task 6);
-    once the shown object is replaced by the elaboration of a text that
-    writes `γ` there, the panel gives `γ`, with no new cursor event."""
     held = {
         "text": cons_text,
         "revision": 1,
@@ -1899,24 +1591,16 @@ def test_b_the_name_under_the_cursor_is_read_against_the_shown_text(cons, cons_t
 
 
 def test_b_the_name_view_marks_one_declaration_and_names_the_file_that_sets_the_name():
-    """The panel's view of the name under the cursor (specification §3.2):
-    `μ_ξ` of buffer_stock.bl, a derived parameter, is defined at line 13,
-    column 1, and read again at line 18 by the law of ξ; the first
-    occurrence, on the line of its definition, alone carries the word
-    `declaration`, which carries its definition. The calibration location
-    the test passes, line 7 of `declaration/calibration/portfolio.yml`, is
-    written by hand and sets no `μ_ξ`; it shows how the view names such a
-    location, by its file and line, `given at <file>, line <n>`: the link's
-    own words hold no `calibration`, which names the digest of the status
-    line, though its path may. The boxes `μ_ξ` lists stand under the label
-    `boxes depending on μ_ξ` (unit K, Task 6), each of its two terms
-    carrying its definition."""
     path = "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
     text = (ROOT / path).read_text(encoding="utf-8")
     stage = model.elaborate_buffer(text, path).stage
     report = model.name_report(stage, model.collection(stage), text, "μ_ξ")
+    # μ_ξ, a derived parameter, is defined at line 13 of buffer_stock.bl and
+    # read at line 18 by the distribution of ξ
     assert report.declaration == 13
     assert [line for line, _ in report.occurrences[:2]] == [13, 18]
+    # line 7 of portfolio.yml is chosen by hand and sets no μ_ξ; the view
+    # names any such location by its file and line
     _, rendered = solara.render(
         app.NameView(report, ("declaration/calibration/portfolio.yml", 7)), handle_error=False
     )
@@ -1950,14 +1634,6 @@ def test_b_the_name_view_marks_one_declaration_and_names_the_file_that_sets_the_
 
 
 def test_t_a_table_change_asks_the_editor_for_its_replacements(cons, cons_text):
-    """A set changed in a cell (unit T, rule 3) asks the editor for the
-    replacements of both declarations of V[>] and names the text they were
-    read from; a refused change leaves its sentence for its group and asks
-    nothing. A change that arrives after the buffer changed is written into
-    the buffer's text through the spans of that text's own parse, a line
-    lower where a line was added above (Review Focus 1; unit R, R-D57); a
-    change while the buffer's text does not parse asks nothing and is
-    refused with the parse's sentence."""
     held = {
         "text": cons_text,
         "revision": 1,
@@ -1971,6 +1647,7 @@ def test_t_a_table_change_asks_the_editor_for_its_replacements(cons, cons_text):
     app.shown.value = shown_of(cons, cons_text, CONS)
     app.on_table_change(change)
     request = app.edit_request.value
+    # the set of V[>] at its two declarations in cons.bl, lines 20 and 29
     assert request["edits"] == [
         {"line": 20, "column": 27, "end_line": 20, "end_column": 38, "text": "ℝ"},
         {"line": 29, "column": 21, "end_line": 29, "end_column": 32, "text": "ℝ"},
@@ -2004,18 +1681,6 @@ def test_t_a_table_change_asks_the_editor_for_its_replacements(cons, cons_text):
 
 
 def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
-    """The BellmanType panel under the editor,
-    with no state of the loop (unit R, R-D50) and no head (unit N, Task 2;
-    design pass 10 §4): its strip `.bl-inspector-strip` holds the view tabs
-    of the four tabs, Fields shown (unit M, Task 6), the open file's name
-    `cons.bl` with its path as its hover, and the icon button `open wide`
-    (N-I31); no `h2` and no close button stand in the panel. Then the
-    component of the three tables with the rows of cons.bl, the role words,
-    the completions and the shortcuts. `open wide` stands the panel in its
-    wide panel, `.bl-wide`, and a second click returns it to its column.
-    The tab Parameters, chosen, shows the parameter cons.bl declares with no
-    value, since the stage is shown without a recipe: the tab names no file
-    and says `no recipe values them`."""
     current = shown_of(cons, cons_text, CONS)
     _, rendered = solara.render(app.BellmanTypeRegion(current, CONS, True), handle_error=False)
 
@@ -2062,6 +1727,7 @@ def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
             "line": 16,
             "editable": True,
             "linked": True,
+            "describes": [],
         }
         assert tables.role_choices == ["state", "!ctrl", "!vlu"]
         # the titles' texts and the roles' hovers (unit L, Task 29; design
@@ -2099,14 +1765,6 @@ def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
 
 
 def test_l_12_a_wide_panel_that_is_not_drawn_leaves_no_ground(open_in_app, scratch_folder):
-    """Task 12 (AAS, L-D12; unit L's final judgment, §6 item 11): the
-    BellmanType panel stands for a stage file alone, so its wide panel
-    closes where a file that is no stage file is opened, or where the last
-    file closes, while Details, which stands for every file, keeps its
-    wide panel; and a panel folded while it stands wide leaves its wide
-    panel (`on_region_folded`, which window.vue's fold calls), the fold of
-    another region leaving the wide panel standing. So `WideGround` is
-    drawn under no panel."""
     open_in_app(scratch_folder)
 
     def answer(path):
@@ -2114,6 +1772,8 @@ def test_l_12_a_wide_panel_that_is_not_drawn_leaves_no_ground(open_in_app, scrat
         held = app.buffers.value[path]
         app.on_change({"path": path, "text": held["text"], "revision": held["document_revision"]})
 
+    # the BellmanType panel stands for a stage file alone, and Details for
+    # every file
     app.open_file(CONS)
     app.show_wide("types")
     app.open_file(RECIPE_FILE)
@@ -2140,12 +1800,6 @@ def test_l_12_a_wide_panel_that_is_not_drawn_leaves_no_ground(open_in_app, scrat
 
 
 def test_t_a_refusal_is_shown_under_the_table_of_its_own_file(cons, cons_text):
-    """A refused change (unit T, rule 3) belongs to the file and the
-    revision on which it was made: the region of cons.bl at revision 1
-    gives its tables the mark of the refused cell of cons.bl at revision 1,
-    and no sentence, which stands in the list under the error mark,
-    and the region of a copy of cons.bl under
-    another name, also at revision 1, gives its tables none."""
     note = {
         "group": "cntn/",
         "kind": "set",
@@ -2164,6 +1818,8 @@ def test_t_a_refusal_is_shown_under_the_table_of_its_own_file(cons, cons_text):
         app.table_note.value = note
         tables = rendered.find(ipyvue.VueTemplate).widget
         assert tables.refused == {"group": "cntn/", "kind": "set", "identity": "cons:cntn:V"}
+        # the sentence of a refused change stands in the list under the error
+        # mark, not under the table
         assert tables.note is None
         copy = shown_of(cons, cons_text, "cons_copy.bl")
         rendered.render(app.BellmanTypeRegion(copy, copy.path, True))
@@ -2175,11 +1831,6 @@ def test_t_a_refusal_is_shown_under_the_table_of_its_own_file(cons, cons_text):
 def test_t_a_refusal_is_not_shown_after_another_folder_opens(
     cons, cons_text, tmp_path, open_in_app
 ):
-    """A refused change (unit T, rule 3) belongs to the file of the tab's
-    folder on which it was made: once another folder opens in the tab, as
-    `new trellis` opens the folder it wrote, the region of that folder's
-    file at the same path and revision gives its tables no note and no
-    mark."""
     (tmp_path / "first").mkdir()
     (tmp_path / "second").mkdir()
     open_in_app(tmp_path / "first")
@@ -2208,12 +1859,6 @@ def test_t_a_refusal_is_not_shown_after_another_folder_opens(
 def test_another_folder_opened_in_the_tab_clears_the_open_file_s_state_as_a_change_of_file_does(
     tmp_path, open_in_app
 ):
-    """With a box of a stage's view selected, the cursor in a block, a
-    sheet open and a switch to another file waiting on the editor's
-    answer, opening another folder in the tab (`open_model`) clears the
-    selection, the cursor's block, line and column, the sheet and the
-    waiting switch, as a change of the open file clears them, so that no
-    switch names a file of the folder left."""
     (tmp_path / "first").mkdir()
     (tmp_path / "second").mkdir()
     open_in_app(tmp_path / "first")
@@ -2236,18 +1881,6 @@ def test_another_folder_opened_in_the_tab_clears_the_open_file_s_state_as_a_chan
 def test_r_the_fields_tables_read_the_parse_of_a_refused_text_and_mark_the_row_it_names(
     cons, cons_text
 ):
-    """The Fields tab under a refusal of the construction (unit R, R-D57;
-    amendment 02 rulings 7, 8 and 10): the region given the construction
-    of cons.bl and the parse of a later text that lists h and k among the
-    outputs of dcsn_to_cntn, which the package refuses since no line
-    defines h, shows the rows of that parse, editable. The continuation
-    table lists a, h, k and V[>], h and k on line 16 with their sets
-    and roles and no link to a box, since the construction holds neither
-    field, the other rows linked. The row of h, whose listing the
-    refusal's record names as a related location, is marked with the
-    refusal's sentence, and no other row is (Model Interface 0.9 §4).
-    Given the same parse with `editable` false, as while a later text does
-    not parse, the tables keep those rows, locked."""
     later = cons_text.replace("(a : Xa) : !cntn", "(a : Xa, h : ℝ₊, k : ℝ₊) : !cntn")
     assert changed_lines(cons_text, later) == [16]
     (refusal,) = model.elaborate_buffer(later, CONS).diagnostics
@@ -2271,6 +1904,8 @@ def test_r_the_fields_tables_read_the_parse_of_a_refused_text_and_mark_the_row_i
             for row in group["rows"]
         ]
 
+    # the construction of cons.bl holds neither h nor k, so their rows link
+    # to no box
     rows = [
         ("a", "Xa", "state", 16, True, True),
         ("h", "ℝ₊", "state", 16, True, False),
@@ -2297,16 +1932,6 @@ def test_r_the_fields_tables_read_the_parse_of_a_refused_text_and_mark_the_row_i
 def test_trellis_load_item_3_the_window_writes_periods_0_2_into_the_bar_of_a_long_trellis(
     open_in_app, tmp_path, consport_folder
 ):
-    """Item 3 (specification §3.1: the full trellis is one click away): a
-    copy of the durables folder shown with the bar empty writes `periods
-    0–2` into the bar and applies it before the source is set, so that the
-    source's first reading, which the trellis's task begins when the source
-    changes, is under it; that reading draws the ten occurrences of periods
-    0 to 2, the status line naming the restriction and the trellis's 51
-    periods, `periods 0–2 of 51 (10 occurrences)`; the button `whole
-    trellis` then draws the 154 occurrences under no restriction. The
-    trellis of lesson 05, of six periods, shown with the bar empty, leaves
-    the bar empty and is drawn whole."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -2343,15 +1968,8 @@ def test_trellis_load_item_3_the_window_writes_periods_0_2_into_the_bar_of_a_lon
 def test_trellis_load_item_3_a_short_source_after_a_long_one_opens_whole_with_the_bar_empty(
     open_in_app, pension_folder, consport_folder, cagetti_folder
 ):
-    """The opening restriction belongs to the source the window wrote it
-    for (item 3: a trellis of six periods or fewer opens whole): the
-    pension trellis, of fifteen periods, writes `periods 0–2` into the
-    empty bar; lesson 05, of six periods, shown next, empties the bar, and
-    its reading draws the whole trellis, the status line naming no
-    restriction. The pension trellis shown again writes `periods 0–2`
-    again, and the Cagetti–De Nardi trellis file shown next, which the
-    package refuses to read, empties the bar, its reading answering the
-    refusal as before."""
+    # a trellis of six periods or fewer opens whole; the pension trellis has
+    # fifteen periods, and lesson 05's six
     open_in_app(pension_folder)
     app.show_source(RECIPE)
     assert app.restriction_text.value == "periods 0–2"
@@ -2374,14 +1992,11 @@ def test_trellis_load_item_3_a_short_source_after_a_long_one_opens_whole_with_th
 def test_trellis_load_item_3_a_restriction_the_reader_wrote_stays_for_a_short_source(
     open_in_app, pension_folder, consport_folder
 ):
-    """A text the reader wrote stays in the bar for the next source: the
-    pension trellis writes `periods 0–2` into the empty bar, the reader
-    applies `periods 0–1`, and lesson 05, of six periods, shown next, keeps
-    `periods 0–1` in the bar and as the restriction held."""
     open_in_app(pension_folder)
     app.show_source(RECIPE)
     assert app.restriction_text.value == "periods 0–2"
     app.apply_restriction("periods 0–1")
+    # lesson 05's trellis has six periods, few enough to open whole
     open_in_app(consport_folder)
     app.show_source(recipe.Source("recipe", PORT_CONS_RECIPE))
     assert app.restriction_text.value == "periods 0–1"
@@ -2391,32 +2006,6 @@ def test_trellis_load_item_3_a_restriction_the_reader_wrote_stays_for_a_short_so
 def test_a_link_s_restriction_is_replaced_by_the_next_recipe_s_opening_text(
     open_in_app, scratch_durables
 ):
-    """A restriction that a link into a position writes is the window's
-    text, not the reader's (ruling R39): on a copy of the durables folder,
-    with the recipe `declaration/spec.yml` shown under its opening text
-    `periods 0–2`, the link of the row `periods` of Details to
-    `periods[40]/keeper_cons` writes `periods 40` into the bar, and the
-    recipe `declaration/spec.two-stages.yml` shown next writes its own
-    opening text, `periods 0–2`; the breadcrumb's period at
-    `periods[40]/keeper_cons` of that recipe writes `periods 40` again, and
-    `declaration/spec.yml` shown next writes `periods 0–2`.
-
-    The copy holds a recipe of three periods, which opens whole:
-    `declaration/spec.short.yml`, the text of `spec.two-stages.yml` naming
-    the trellis file `declaration/trellis.short.yml`, the text of
-    `trellis.two-stages.yml` with its period template repeated twice, not
-    fifty times. A step back after the link restores the restriction that
-    stood before it, and a step forward restores the link's,
-    with `spec.yml` open in the editor, so that the link records
-    the place it leaves. A restriction restored is the window's text where
-    it is the recipe's opening text (ruling R57) or `periods h` of the
-    place's position (ruling R59), and otherwise the reader's. The text
-    `periods 1–2`, which the reader applied before the link, is restored by
-    the step back and stays in the bar when the short recipe is shown next.
-    The opening text `periods 0–2`, restored by the step back, and
-    `periods 40`, restored by the step forward, are each the window's
-    again, so that the short recipe shown next opens by its own rule,
-    whole, under the empty text."""
     declaration = scratch_durables / "declaration"
     trellis_text = (declaration / "trellis.two-stages.yml").read_text(encoding="utf-8")
     (declaration / "trellis.short.yml").write_text(
@@ -2430,6 +2019,7 @@ def test_a_link_s_restriction_is_replaced_by_the_next_recipe_s_opening_text(
     two_stages = recipe.Source("recipe", "declaration/spec.two-stages.yml")
     short = recipe.Source("recipe", "declaration/spec.short.yml")
     open_in_app(scratch_durables)
+    # the short recipe has three periods, few enough to open whole
     assert len(recipe.read_source(app.tab_folder.value, short)["periods"]) == 3
     app.show_recipe(RECIPE)
     assert app.restriction_text.value == "periods 0–2"
@@ -2449,6 +2039,9 @@ def test_a_link_s_restriction_is_replaced_by_the_next_recipe_s_opening_text(
     app.apply_restriction("periods 1–2")
     app.show_occurrence(RECIPE, (40, "keeper_cons"))
     assert app.restriction_text.value == "periods 40"
+    # a restriction restored is the window's text where it is the recipe's
+    # opening text or `periods h` of the place's position, and otherwise the
+    # reader's
     app.go_back()
     assert app.restriction_text.value == "periods 1–2"
     app.show_recipe(short)
@@ -2479,12 +2072,6 @@ def test_a_link_s_restriction_is_replaced_by_the_next_recipe_s_opening_text(
 def test_a_click_in_the_tree_on_the_open_stage_file_keeps_its_position(
     open_in_app, durables_folder
 ):
-    """A click in the tree on the stage file already open changes nothing:
-    `keeper_cons.bl` of the durables
-    recipe opened from the tree is bound as its first occurrence, the head
-    `periods[0] / keeper_cons`; `periods[3]` chosen on the occurrence line
-    becomes the head, and a second click on the file in the tree keeps that
-    head and the stage's view and records no place."""
     open_in_app(durables_folder)
     app.show_recipe(RECIPE)
     app.open_from_tree(KEEPER_CONS)
@@ -2503,14 +2090,6 @@ def test_a_click_in_the_tree_on_the_open_stage_file_keeps_its_position(
 def test_trellis_load_the_page_opens_the_durables_folder_with_one_reading_of_its_trellis(
     open_in_app, monkeypatch, tmp_path
 ):
-    """The page rendered over a copy of the durables folder opens on the
-    folder's recipe under `periods 0–2` and reads its trellis once:
-    `trellis.show_trellis`, the function the trellis's task calls, is called
-    once, for the source `declaration/spec.yml` and that restriction, and
-    the trellis it answers shows the ten occurrences of periods 0 to 2. Each
-    call of the task carries the values of the render that made it: the
-    first render names no source, so its run reads nothing, and the render
-    after the opening starts the only reading."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -2567,15 +2146,6 @@ def test_trellis_load_the_page_opens_the_durables_folder_with_one_reading_of_its
 def test_trellis_load_a_short_source_shown_after_durables_is_read_once_and_durables_not_again(
     open_in_app, monkeypatch, tmp_path
 ):
-    """The page rendered over a copy of the durables folder, once the trellis
-    of `declaration/spec.yml` stands under `periods 0–2`, is shown a recipe
-    of two periods that the test writes into the copy,
-    `declaration/spec.short.yml`: `trellis.show_trellis`, the function the
-    trellis's task calls, is called once more, for that recipe and the whole
-    trellis, and not again for `declaration/spec.yml`. The window empties the
-    bar for the short recipe before it sets the source, and the trellis's
-    effect makes no call while the window writes that text, so that the
-    change of restriction starts no reading of `declaration/spec.yml`."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -2660,20 +2230,13 @@ FILLED_ENTRY = "    connectors:\n      - {w: m}\n"
 
 
 def test_the_trellis_task_starts_again_when_an_unsaved_input_changes(open_in_app, tmp_path):
-    """Lesson 05's emptied trellis read by the trellis's task; its trellis
-    file then opened and typed into, the connector filled. The task's fourth
-    value, the unsaved inputs, now names the buffer and its revision, so the
-    page's effect starts the task again (brief rule 5). A run with the
-    values of the render before the typing records nothing; a run with the
-    current values records a trellis that draws the join, marks the buffer
-    in `buffered`, and whose status line reads `unsaved` after `trellis`
-    until the buffer is saved."""
     copy = emptied_port_cons(tmp_path)
     open_in_app(copy)
     app.source.value = LESSON
     app.view_mode.value = "trellis"
     first = app.run_trellis()
     assert app.trellis_outcome.value is first and app.unsaved_inputs() == ()
+    # the task's values before the typing, the fourth the unsaved inputs
     before = (app.source.value, app.restriction.value, app.trellis_rebuild.value, ())
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -2699,12 +2262,6 @@ def test_the_trellis_task_starts_again_when_an_unsaved_input_changes(open_in_app
 
 
 def test_the_watcher_leaves_a_buffered_input_alone(monkeypatch, open_in_app, tmp_path):
-    """Lesson 05's emptied trellis read with its trellis file's buffer, the
-    connector filled, unsaved: the watcher compares the text the reading
-    took, the buffer's, and raises the trellis's count at no tick, where a
-    comparison with the file on disk would raise it at every tick; a
-    calibration the reading read from disk, then saved with another
-    discount factor, raises the count once (spec 0.4 §3.1)."""
     copy = emptied_port_cons(tmp_path)
     open_in_app(copy)
     monkeypatch.setattr(app, "WATCH_SECONDS", 0.05)
@@ -2740,12 +2297,6 @@ def test_the_watcher_leaves_a_buffered_input_alone(monkeypatch, open_in_app, tmp
 def test_an_unsaved_stage_file_raises_the_trellis_count_at_no_tick(
     monkeypatch, open_in_app, scratch_consport
 ):
-    """Ruling J-P2: lesson 05's trellis read, then the consumption stage's
-    file it reads opened and typed into, unsaved. The trellis loop takes no
-    stage file's buffer, so the unsaved inputs name none, a reading with
-    the buffer answers the trellis held, and the watcher, which compares the
-    stage file on disk, raises the trellis's count at no tick; the inputs
-    are no longer current, so the gestures are disabled (spec 0.4 §3.3)."""
     open_in_app(scratch_consport)
     monkeypatch.setattr(app, "WATCH_SECONDS", 0.05)
     app.source.value = LESSON
@@ -2762,6 +2313,7 @@ def test_an_unsaved_stage_file_raises_the_trellis_count_at_no_tick(
                 "revision": buffer["document_revision"],
             }
         )
+        # the trellis's reading never takes a stage file's buffer
         assert app.unsaved_inputs() == ()
         unsaved = app.unsaved_texts()
         assert list(unsaved) == [str((scratch_consport / SHARED_CONS).resolve())]
@@ -2779,12 +2331,6 @@ def test_an_unsaved_stage_file_raises_the_trellis_count_at_no_tick(
 
 
 def test_the_export_of_a_trellis_records_which_inputs_were_buffers(open_in_app, tmp_path):
-    """Lesson 05's emptied trellis read with its trellis file's buffer, the
-    connector filled, unsaved, and exported from the trellis view: the
-    export's record marks the trellis file `buffer`, with the digest of the
-    buffer's text, and no other file; and the graph JSON exported is made
-    with the keyword `unjoined` off, so it marks no port unjoined, where
-    the view held marks the ports of the emptied mapping (brief rule 5)."""
     copy = emptied_port_cons(tmp_path)
     open_in_app(copy)
     app.source.value = LESSON
@@ -2804,6 +2350,7 @@ def test_the_export_of_a_trellis_records_which_inputs_were_buffers(open_in_app, 
     marked = {entry["path"]: entry for entry in record["source_files"] if "buffer" in entry}
     assert list(marked) == [PORT_CONS] and marked[PORT_CONS]["buffer"] is True
     assert marked[PORT_CONS]["sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
+    # the export writes the graph JSON with the keyword `unjoined` off
     (graph_name,) = [name for name in record["generated"] if name.endswith(".graph.json")]
     exported = json.loads((views / graph_name).read_text(encoding="utf-8"))
     assert collection_unjoined_ports(exported) == set()
@@ -2813,14 +2360,6 @@ def test_the_export_of_a_trellis_records_which_inputs_were_buffers(open_in_app, 
 
 
 def test_on_applied_records_the_editors_answer(cons, cons_text):
-    """Brief rule 7 and J-D12, J-D30: a role entered in a cell of the
-    classification table asks the editor for its replacement. The editor's
-    event `applied`, which carries the path and the revision of the document
-    it held, the request's counter and whether the edit applied, is
-    recorded in `edit_answer` as the path, the counter and the answer. It
-    changes nothing else: the buffer, the request and the table's note stand
-    as they were, since nothing reads the answer to a request of the table
-    (J-D13). A later answer, a false one, replaces the first."""
     held = {
         "text": cons_text,
         "revision": 1,
@@ -2880,16 +2419,6 @@ CALIBRATION = "declaration/calibration/portfolio.yml"
 
 
 def test_a_gesture_waits_for_the_editors_text_and_for_its_answer(open_in_app, tmp_path):
-    """Brief rules 6 and 7, J-D6 (spec 0.4 §3.3): lesson 05's emptied
-    trellis read, its trellis file open. The event of a drag within
-    `periods[2]` asks the editor for its text and for nothing else. At the
-    editor's change event the one replacement that types the line is asked
-    of the editor, with the text read as the document the editor must hold;
-    no buffer changes and no note stands before the editor answers. After a
-    true answer the status line's note is the line of §5, and the gesture's
-    file with its text before and after is recorded; the buffer takes the
-    line at the editor's next change event, and the file on disk is
-    unchanged."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -2919,12 +2448,6 @@ def test_a_gesture_waits_for_the_editors_text_and_for_its_answer(open_in_app, tm
 
 
 def test_a_gesture_with_no_file_open_edits_the_buffer_at_once(open_in_app, tmp_path):
-    """Brief rule 6, its first step skipped where no file is open (spec 0.4
-    §3.3): lesson 05's emptied trellis read and no file open. The event of a
-    drag within `periods[2]` asks the editor nothing: the trellis file is
-    read from disk, compared with the text the edit was made from, and
-    given a buffer that holds the line and the disk's digest, so that it is
-    unsaved; the note of §5 stands, and the file on disk is unchanged."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     assert app.open_path.value is None
     text = (copy / PORT_CONS).read_text(encoding="utf-8")
@@ -2946,14 +2469,6 @@ def test_a_gesture_with_no_file_open_edits_the_buffer_at_once(open_in_app, tmp_p
 def test_a_closed_destination_is_edited_only_after_the_open_document_is_confirmed(
     open_in_app, tmp_path
 ):
-    """J-D6 (spec 0.4 §3.3: a closed buffer receives the revision-checked
-    edit in Python): lesson 05's emptied trellis read, and the consumption
-    stage's file open, which the trellis reads. At the editor's change
-    event the editor is asked an edit with no replacement and the open
-    document as the text it must hold; nothing is written before its
-    answer. After a true answer the trellis file's buffer holds the line
-    and is unsaved, the note of §5 stands, and the file on disk is
-    unchanged."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     app.open_file(SHARED_CONS)
     stage = app.buffers.value[SHARED_CONS]
@@ -2977,12 +2492,6 @@ def test_a_closed_destination_is_edited_only_after_the_open_document_is_confirme
 
 
 def test_typing_seen_only_at_the_flush_prevents_the_insertion(open_in_app, tmp_path):
-    """Spec 0.4 §3.3 (typing made during the pause before the ordinary
-    change event): lesson 05's emptied trellis read, its trellis file open.
-    The editor's text, read at the drag's flush request, holds another
-    `repeat`, typed after the trellis was drawn: no edit is asked of the
-    editor, nothing is written, and the list under the error mark holds the
-    sentence "An old graph" of §5 at the trellis file."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -2999,14 +2508,6 @@ def test_typing_seen_only_at_the_flush_prevents_the_insertion(open_in_app, tmp_p
 def test_an_input_changed_while_the_query_runs_prevents_the_insertion(
     monkeypatch, open_in_app, tmp_path
 ):
-    """Spec 0.4 §3.3 (if an input changes while the query is running, no
-    insertion occurs, even when the destination text did not change):
-    lesson 05's emptied trellis read, its trellis file open. The query, here
-    replaced by one that answers the real query's edit and then gives the
-    calibration file, another input of the trellis, an unsaved buffer with
-    another discount factor, admits the line; the comparison under
-    LOOP_LOCK then finds the inputs changed, so no edit is asked of the
-    editor and the list holds the sentence "An old graph" of §5."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     query, answers = trellis.connector_edit, []
 
@@ -3041,14 +2542,6 @@ def test_an_input_changed_while_the_query_runs_prevents_the_insertion(
 
 
 def test_an_edit_the_editor_refuses_is_reported_as_not_written(open_in_app, tmp_path):
-    """Brief rule 7 (the status line names the line written only on a true
-    answer; otherwise the list holds the sentence that nothing was written):
-    lesson 05's emptied trellis read, its trellis file open, and the line
-    of a drag within `periods[2]` asked of the editor. The editor answers
-    that the edit did not apply: no note stands, no gesture is recorded,
-    the buffer is unchanged, and the list under the error mark holds the
-    sentence "An edit not applied" of §5, linked to the line of the address
-    it names, the connector's."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -3068,13 +2561,6 @@ def test_an_edit_the_editor_refuses_is_reported_as_not_written(open_in_app, tmp_
 
 
 def test_j_a_second_gesture_withdraws_the_one_waiting(open_in_app, tmp_path):
-    """Unit J's plan, review focus 5: lesson 05's emptied trellis read, its
-    trellis file open. A drag within `periods[2]`, then, while it waits for
-    the editor's text, a drag between `periods[3]` and `periods[2]`: each
-    asks the editor for its text, the second withdraws the first, and at the
-    editor's change event one edit is asked, the second's, which adds
-    `disc.a: k` to the inter-period mapping and leaves the connector
-    empty. After a true answer the note is the second drag's."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -3095,19 +2581,6 @@ def test_j_a_second_gesture_withdraws_the_one_waiting(open_in_app, tmp_path):
 
 
 def test_a_change_of_source_graph_or_restriction_withdraws_a_gesture(open_in_app, tmp_path):
-    """Brief rule 6 (a change of source, graph, restriction or elaboration
-    number withdraws the gesture that waits): lesson 05's emptied trellis
-    read, its trellis file open. A drag within `periods[2]` waits for the
-    editor's text while the graph `backward` is shown, while a restriction
-    is applied, while the trellis is read again from a changed buffer under
-    another elaboration number, while the consumption stage's file is
-    opened from the tree, and, with that file open, while the header's
-    switch shows the stage's view by `stage`: each withdraws it, and the
-    editor's change event then asks no edit and writes no note or sentence.
-    The last two leave the forward trellis graph for the stage's forward
-    graph, whose id is the same, `forward`. A drag that waits while another
-    source is shown is withdrawn too, and the change of source clears the
-    note, the sentence and the text of the last gesture."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -3141,6 +2614,8 @@ def test_a_change_of_source_graph_or_restriction_withdraws_a_gesture(open_in_app
         app.choose_trellis()
         assert (app.view_mode.value, app.graph.value) == ("trellis", "forward")
 
+    # the stage's forward graph has the id of the forward trellis graph,
+    # `forward`, so the last two changes leave the graph's id as it was
     for change, undo in (
         (lambda: app.switch_graph("backward"), lambda: app.switch_graph("forward")),
         (lambda: app.apply_restriction("periods 0–2"), lambda: app.apply_restriction("")),
@@ -3175,16 +2650,6 @@ REQUIRED = [(PORT_CONS, "periods[0].connectors[0]"), (PORT_CONS, "inter_connecto
 
 @pytest.mark.parametrize("opened", [PORT_CONS, SHARED_CONS, None])
 def test_the_checklist_no_longer_counts_a_connector_a_gesture_typed(open_in_app, tmp_path, opened):
-    """Spec 0.4 §3.3 and §8 J (1) (where answers.yml marks the connector
-    required, the checklist's count falls by one): lesson 05's emptied
-    trellis read, its answers.yml requiring the trellis file's connector and
-    inter-period mapping, so that the checklist counts both. A drag within
-    `periods[2]` types the connector into the trellis file's buffer, and the
-    checklist, read from the buffers, then counts the mapping alone. With a
-    file open the count is unchanged before the editor answers; with the
-    trellis file open it falls at the editor's change event that brings the
-    line, with a stage file open at the editor's true answer, and with no
-    file open at once. The file on disk is unchanged."""
     copy, shown = gesture_trellis(open_in_app, tmp_path)
     with_required_connectors(copy, REQUIRED)
     app.refresh_folder()
@@ -3211,12 +2676,6 @@ def test_the_checklist_no_longer_counts_a_connector_a_gesture_typed(open_in_app,
 
 
 def test_a_reload_of_the_file_s_text_on_disk_reads_the_checklist_again(open_in_app, tmp_path):
-    """Lesson 05's emptied trellis, its answers.yml requiring the trellis
-    file's connector and inter-period mapping, so that the checklist counts
-    both. The connector typed into the trellis file's buffer and not saved
-    leaves the mapping alone in the checklist. Once the choice `reload`
-    replaces the buffer by the file's text on disk, which writes the
-    connector empty, the checklist counts both again."""
     copy = with_required_connectors(emptied_port_cons(tmp_path), REQUIRED)
     open_in_app(copy)
     assert [(entry.file, entry.address) for entry in app.checklist.value] == REQUIRED
@@ -3240,22 +2699,6 @@ def test_a_reload_of_the_file_s_text_on_disk_reads_the_checklist_again(open_in_a
 
 
 def test_j_a_gesture_of_several_files_edits_the_open_document_last(repository, open_in_app):
-    """J-D36 (spec 0.4 §3.3: of a refusal, nothing is written): with the
-    recipe of a folder `new trellis` wrote open, "add stage" edits the
-    recipe, the closed `period.yml` and answers.yml, and writes the
-    template's files. At the editor's change event the editor is asked to
-    confirm the open document, with no replacement, and nothing is written
-    before its answer. On a true answer the closed files' buffers take their
-    edits and the new files are written, and only then is the recipe's own
-    edit asked of the editor. While that edit waits for the editor's
-    answer, a second press of the button, and then a change of source, each
-    take back what the gesture wrote: the two closed files hold no buffer,
-    and the new files and the stage's folder are gone from disk; the
-    editor's answer to the request of the gesture pressed first is taken by
-    no gesture. An editor that refuses that last edit leaves nothing written
-    in the same way, and the form holds the sentence that nothing was
-    written. Pressed again and answered true twice, the form closes and the
-    status line names what was written."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe_file, period = RECIPE_FILE, "declaration/period.yml"
@@ -3335,18 +2778,6 @@ REMOVED_NOTE = "trellis.port-cons.yml, periods[0].connectors[0]: {w: m} removed,
 def test_j_a_join_removed_from_details_goes_through_the_editor_and_opens_at_its_line(
     open_in_app, tmp_path
 ):
-    """Unit J's decisions J-D33, J-D39 and J-D40 (amendment 02, rulings 11
-    and 13, recommendation 16): lesson 05 read whole, its trellis file open.
-    The region's event `join-chosen` of the join wire within `periods[2]`
-    makes it the subject of Details, the box selected before no longer
-    selected. The button `remove` begins a gesture of the kind `removed`,
-    which asks the editor for its text and then for the one replacement
-    that takes the connector's item out, `- {}` left; nothing is written
-    before the editor answers. After a true answer the status line's note
-    names the removal, and the trellis file, the destination, stands open
-    with its line 15, `- {}`, selected. An event that ends the selection,
-    and a change of graph, leave Details with no join; the file on disk is
-    unchanged."""
     copy, shown = gesture_trellis(open_in_app, tmp_path, applications_copy)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -3386,6 +2817,7 @@ def test_j_a_join_removed_from_details_goes_through_the_editor_and_opens_at_its_
     assert app.gesture_made.value == {"path": PORT_CONS, "before": text, "after": removed}
     assert app.open_path.value == PORT_CONS
     goto = app.goto_request.value
+    # the selection covers `- {}`, the item left on the connector's line
     line = {
         "line": CONNECTOR_LINE,
         "column": 7,
@@ -3421,16 +2853,6 @@ WITHIN_JOIN = ("periods[2]/port", "periods[2]/cons")
 def test_j_a_removal_that_writes_nothing_asks_for_the_join_to_be_removed_again(
     open_in_app, tmp_path
 ):
-    """Spec 0.4 §3.1, the Workbench's sentences give what to do (unit J's
-    plan, Task 17): lesson 05 read whole, its trellis file open, and the
-    join within `periods[2]` removed by `remove` (J-D33), which is no drag.
-    Where the editor answers that the removal's edit did not apply, the
-    list under the error mark holds "An edit not applied", linked to the
-    connector's line, its last sentence asking for the join to be removed
-    again; where the editor's text, read at the next removal's flush
-    request, holds another `repeat`, the list holds "An old graph", asking
-    for the join to be removed again in the graph now drawn. Nothing is
-    written."""
     copy, shown = gesture_trellis(open_in_app, tmp_path, applications_copy)
     app.open_file(PORT_CONS)
     held = app.buffers.value[PORT_CONS]
@@ -3459,14 +2881,6 @@ def test_j_a_removal_that_writes_nothing_asks_for_the_join_to_be_removed_again(
 def test_j_an_input_changed_while_a_removal_is_queried_asks_for_it_again(
     monkeypatch, open_in_app, tmp_path
 ):
-    """Spec 0.4 §3.3 and §3.1 (unit J's plan, Task 17): lesson 05 read
-    whole, its trellis file open, and the join within `periods[2]` removed
-    by `remove`. The query, here replaced by one that answers the real
-    query's edit and then gives the calibration file, another input of the
-    trellis, an unsaved buffer with another discount factor, admits the
-    removal; the comparison under LOOP_LOCK then finds the inputs changed,
-    so no edit is asked of the editor and the list holds "An old graph",
-    its last sentence asking for the join to be removed again."""
     copy, shown = gesture_trellis(open_in_app, tmp_path, applications_copy)
     query, answers = trellis.removal_edit, []
 
@@ -3501,17 +2915,6 @@ def test_j_an_input_changed_while_a_removal_is_queried_asks_for_it_again(
 
 
 def test_r_one_tab_stands_per_buffer_in_the_order_opened():
-    """Spec 0.4 §5.1; brief rule 4; R-D4, R-D32: `Tabs` renders one button
-    `.bl-tab` for each buffer the tab holds, in the order the buffers were
-    opened, whatever the order of their paths. Each tab carries its path as
-    `data-path` and as its hover and reads the file's last name; the open
-    file's tab is `.bl-active`, marked as the current one for a screen
-    reader, and its name is `.bl-file-name`, carrying the path; a tab whose
-    path is among the dirty paths reads `unsaved` after its name, the
-    Codicon `circle-filled` that keeps the word in its text (design pass 8
-    §3; unit M, Task 6); no tab holds a close control. A click on another tab
-    asks the editor for its
-    document before the switch (`open_file`)."""
     opened = (PORT_CONS, RECIPE_FILE, CONS)
     buffer = {"text": "", "revision": 1, "digest": None, "document": "", "document_revision": 1}
     app.buffers.value = {path: dict(buffer) for path in opened}
@@ -3545,24 +2948,6 @@ def test_r_one_tab_stands_per_buffer_in_the_order_opened():
 
 
 def test_r_the_status_line_prints_place_file_stage_state_and_digest(cons, cons_text):
-    """The visible status line (spec 0.4 §5.7; unit R, brief rule 8, §5;
-    R-D19, R-D20, R-D33, R-D39): for cons.bl constructed, with the cursor
-    at line 8, column 12, `status_summary` answers the place, the file and
-    the stage, `8:12 · cons.bl · stage cons`, then the square, the Codicon
-    `pass-filled`, whose `data-state` is `constructed`, and `constructed
-    <digest> · 0 refused · indent 4 · BellmanSym`, the digest the first
-    seven characters of the digest of the text the state was computed from,
-    each separator kept in the line's text and not drawn (design pass 8
-    §6). The word `constructed` is focusable and carries `The language's
-    check, not a verification of the economics.` as its title and its
-    accessible description. A stage bound as an occurrence is named by the
-    occurrence. Under a refusal of a later text, the state and the digest
-    are those of the refused text, the count reads `1 refused`, the
-    square's state is `not parsed` and its Codicon `circle-large-outline`,
-    the stage named is the construction shown, and no sentence of the
-    refusal stands in the line. No method is printed. A file opened as text
-    prints its name and `indent 4`, and no state and no language; before
-    the loop answers, nothing."""
     digest = hashlib.sha256(cons_text.encode("utf-8")).hexdigest()
     current = dataclasses.replace(shown_of(cons, cons_text, CONS), digest=digest)
     constructed = app.Outcome(
@@ -3626,6 +3011,7 @@ def test_r_the_status_line_prints_place_file_stage_state_and_digest(cons, cons_t
         "tabindex": "0",
         "aria-description": sentence,
     }
+    # a method word begins with `!`, so the line prints no method
     assert "!" not in where + loop
 
     bound = dataclasses.replace(current, occurrence="periods[0] / cons")
@@ -3662,19 +3048,6 @@ def test_r_the_status_line_prints_place_file_stage_state_and_digest(cons, cons_t
 
 
 def test_r_a_tab_closes_its_saved_buffer_and_never_an_unsaved_one(open_in_app, scratch_consport):
-    """R-D53; amendment 02 rulings 1 and 2. Three files of a copy of
-    cons-port opened from the tree, the third open: each tab's close
-    control, the icon button `close` (design pass 8 §3; unit M, Task 6), is
-    named `Close` and the file's name, its hover `Close`; the control of an
-    unsaved buffer is disabled, its hover `Save the file first.`, and a
-    click on it closes nothing. The second tab, not open,
-    closes at once, its buffer and its result leaving the tab's state. A
-    step back shows the second file's place again, its text read from the
-    disk, which changed while the file was closed. Closing the open file
-    waits for the editor's document: text typed within the pause keeps the
-    tab, which reads unsaved; with the text as saved, the tab closes and
-    the tab to its left opens. The first tab closed while open opens the
-    tab to its right, and the last tab closed leaves no file open."""
     open_in_app(scratch_consport)
     first, second, third = (
         "declaration/calibration/portfolio.yml",
@@ -3768,19 +3141,6 @@ def test_r_a_tab_closes_its_saved_buffer_and_never_an_unsaved_one(open_in_app, s
 def test_r_the_commands_of_goto_anything_follow_the_folder(
     open_in_app, scratch_folder, monkeypatch
 ):
-    """Spec 0.4 §5.8; unit R, brief rule 9: the commands of Goto Anything,
-    `>`, each offered where its control is, in one order: `save` while a
-    file is open; `hide types`, or `show types` while the types are hidden;
-    `fold folder`; `fold Matsya`, absent with the setting off; `high
-    contrast`; `notebook` while the tab has a source and the folder holds
-    no notebook; `new trellis`; `new variant` where the folder holds the
-    recipe `declaration/spec.yml`; and `add stage` and `add period` where
-    `creation.can_add` holds, which each reading of the commands calls once,
-    with its defaults, and which asks for the recipe and the trellis file it
-    names and for no answers.yml (unit J, J-D7). Each command is a result of
-    kind `command` whose address is empty. `run_command` runs a command
-    offered as its control does, and a command not offered, `add stage`
-    where `can_add` does not hold, does nothing."""
     open_in_app(scratch_folder)
     calls = []
     can_add = creation.can_add
@@ -3864,13 +3224,6 @@ def test_r_the_commands_of_goto_anything_follow_the_folder(
 
 
 def test_r_each_term_carries_one_sentence_on_hover():
-    """The interface-text review of unit R (the project's lean-implementation
-    rule,
-    last section; Task 16): a hover carries at most one short sentence, so
-    the definition each term carries on hover holds one sentence, with no
-    second clause after a semicolon and no second sentence. The definitions
-    of `kind` and `period`, which each held a second clause after a
-    semicolon, now read as one clause."""
     assert app.TERMS["kind"] == (
         "the kind of the box's operator, or block or field in an initial diagram"
     )
@@ -3947,16 +3300,6 @@ def _details(result, current) -> tuple:
 def test_k_details_of_a_refused_text_describe_its_file_s_last_construction_alone(
     open_in_app, scratch_folder
 ):
-    """Unit K, Task 13 (usability walkthrough §4 item 11; spec 0.4 §5.7):
-    on a copy of the portfolio model, with cons.bl constructed and the
-    cursor on ρ at line 6, Details prints the name under the cursor with the
-    line of the calibration file that values it, and the legend names cons.
-    After an edit the construction refuses, Details holds the refusal's row
-    and describes the last construction of cons.bl, the legend naming cons,
-    and prints nothing the cursor reads, no line of another file among
-    them; the cursor then enters no block and selects no box. With no
-    construction of the refused file, the stage shown of another file or
-    none, Details holds the refusal's row alone."""
     open_in_app(scratch_folder)
     app.source.value = RECIPE
     app.open_file(CONS)
@@ -3999,14 +3342,6 @@ def test_k_details_of_a_refused_text_describe_its_file_s_last_construction_alone
 def test_details_lists_the_boxes_of_the_cursor_s_block_in_the_builders_the_graph_shows(
     open_in_app, demonstration_folder
 ):
-    """In the demonstration's consumption stage, bound by the recipe
-    `spec.port-cons.yml`, the addition writes the endogenous grid method's
-    lines in the block `policy`, whose boxes differ between the declared
-    and the operative builders. With the cursor on the block's header,
-    Details lists the block's boxes in the declared builders the graph
-    shows; once the layers button shows the operative builders, Details
-    lists the block's boxes in those, and none of the graph no longer
-    shown."""
     open_in_app(demonstration_folder)
     app.source.value = recipe.Source("recipe", PORT_CONS_RECIPE)
     app.graph.value = "backward"
@@ -4038,22 +3373,10 @@ def test_details_lists_the_boxes_of_the_cursor_s_block_in_the_builders_the_graph
 def test_k_the_list_under_the_error_mark_holds_the_notes_of_the_last_reading_alone(
     open_in_app, scratch_folder
 ):
-    """Unit K, Task 13 (usability walkthrough §4 item 15): on a copy of the
-    portfolio model whose cons addition names the stage port, the notes of
-    cons.bl's binding stand in the list under the error mark. The trellis
-    binds the calibration and refuses the methods under `metadata-mismatch`,
-    since an addition's first line names the stage it adds to.
-    The list prints that problem once, on
-    one line that names the six occurrences of `cons` while that reading
-    is the last; once a later reading is refused, the later refusal stands
-    in the list too, and the line names the stage's own reading alone,
-    which still meets the problem (unit L, Task 21). Once the addition is
-    written back on disk, before any reading binds cons.bl again, the list
-    holds none of the stage's notes. Each sentence is compared as the list
-    prints it, its paths relative to the folder (K-D11), since the package's
-    refusal names the files by their absolute paths."""
     methods = scratch_folder / "declaration/stages/cons/methods.bl"
     written = methods.read_text(encoding="utf-8")
+    # an addition's first line names the stage it adds to, so the methods
+    # step refuses this addition of cons under `metadata-mismatch`
     _rewrite(methods, "@methods: cons\n", "@methods: port\n")
     open_in_app(scratch_folder)
     app.source.value = RECIPE
@@ -4089,10 +3412,6 @@ def test_k_the_list_under_the_error_mark_holds_the_notes_of_the_last_reading_alo
 
 
 def test_k_a_save_clears_the_note_of_the_last_gesture(open_in_app, scratch_folder):
-    """Unit K, Task 13 (usability walkthrough §4 item 15; J-D20 amended):
-    the status line's note of the last gesture of the trellis graph stands
-    while the file is edited and while a save meets a file changed on disk,
-    which writes nothing, and leaves once a save writes the file."""
     open_in_app(scratch_folder)
     note = "period.yml, connectors[0]: {m_next: m} written, flat, periods 0–5"
     app.open_file(PERIOD_FILE)
@@ -4160,13 +3479,6 @@ def test_k_a_problem_source_follows_an_unsaved_edit(open_in_app, tmp_path):
 
 
 def test_k_the_slots_line_reads_each_slot_once_with_the_lists_it_stands_in(tmp_path):
-    """Unit K, Task 26 (K-D29; design pass 2 §11): `recipe.slots` reads
-    from the rows `recipe.table` answers for a folder of the forms, whose
-    recipe also writes `$cons_calibration` and `$late` in a period-range
-    list of cons, each slot once, in the order the recipe first writes it,
-    with every list that writes it, a range list named by its range; the
-    keywords are those `load_recipe` takes, and a trellis file's rows hold
-    no slot."""
     folder = written_from_the_forms(tmp_path / "demo")
     path = folder / RECIPE_FILE
     _rewrite(
@@ -4217,14 +3529,6 @@ M_D_PLACE = (13, 5)
 
 
 def test_k_a_sentence_prints_each_absolute_path_from_the_folder_and_nothing_else(model_folder):
-    """Unit K, Task 14 (usability walkthrough §4 item 6; K-D11): a sentence
-    the page prints keeps every character but its absolute paths, each
-    printed relative to the model folder: a file of the folder from the
-    folder, the line after a file's name kept; the folder itself by its
-    name, with a full stop or a colon after it kept; a file outside it by
-    `..` steps. A slash after a character, as in `1/ρ`, a link's address
-    and a path whose folder this machine does not hold are left as
-    written."""
     folder = model.open_folder(model_folder)
     root = folder.root
     cases = {
@@ -4254,17 +3558,6 @@ def test_k_a_sentence_prints_each_absolute_path_from_the_folder_and_nothing_else
 def test_k_the_list_under_the_error_mark_prints_the_package_s_sentence_with_paths_from_the_folder(
     open_in_app, scratch_folder
 ):
-    """Unit K, Task 14 (usability walkthrough §4 item 6; K-D11; the texts'
-    rule that a refusal is the package's sentence): on a copy of the
-    portfolio model whose period file no longer lists disc, the package
-    refuses the trellis's reading in a sentence that writes the trellis
-    file's absolute path twice. The trellis's refusal and the one note of
-    cons.bl bound through the recipe give it alike, and the list under the
-    error mark holds it once (unit L, Task 21; defect 17 of the UX
-    simulation), each path printed from the folder and every other
-    character the package's, and no line of the list holds the folder's
-    absolute path; the record of the refusal's underline in the editor,
-    whose message is its hover, prints the same sentence."""
     _rewrite(scratch_folder / PERIOD_FILE, DISC_LISTED, "")
     open_in_app(scratch_folder)
     app.source.value = RECIPE
@@ -4289,11 +3582,6 @@ def test_k_the_list_under_the_error_mark_prints_the_package_s_sentence_with_path
 def test_k_the_name_under_the_cursor_stands_as_written_above_the_block_s_record(
     open_in_app, scratch_folder
 ):
-    """Unit K, Task 14 (usability walkthrough §4 item 19 and §5, "Find where
-    a field is used"): with the cursor on m_d at line 13 of cons.bl,
-    Details prints the label `name m_d`, the name as the file writes it,
-    with its occurrences and the boxes that depend on it, above the fold
-    `cursor`, which holds the block's record."""
     open_in_app(scratch_folder)
     app.source.value = RECIPE
     app.open_file(CONS)
@@ -4331,17 +3619,6 @@ def test_k_the_name_under_the_cursor_stands_as_written_above_the_block_s_record(
 
 
 def test_l_the_note_and_the_selection_after_add_follow_the_declaration(cons, cons_text):
-    """Unit L, Task 5 (Task 1's review, Minor 1; AAS, L-D1; amendment 02
-    ruling 9): `q`, `ℝ₊`, `state` added in the decision group asks the editor
-    for the declaration `q : ℝ₊` on the outputs of arvl_to_dcsn and the name
-    `q` alone on the inputs of dcsn_to_cntn. The group's note names the
-    declaration with its set and its line and, in one clause, the block that
-    lists the name, and the editor selects the declaration's whole line,
-    the focus given to it. The same holds on a copy of cons.bl whose two
-    forward blocks stand in the reverse order, where the listing comes
-    first in the text: only the line numbers differ. A control added in the
-    decision group, declared on the side that takes the listing, is noted
-    with no listing."""
     lines = cons_text.split("\n")
     # the three lines of arvl_to_dcsn (12 to 14) and of dcsn_to_cntn (16 to
     # 18), written in the reverse order
@@ -4379,6 +3656,8 @@ def test_l_the_note_and_the_selection_after_add_follow_the_declaration(cons, con
         "q : ℝ₊ written to line 16 and listed on dcsn_to_cntn",
         {"line": 16, "column": 1, "end_line": 16, "end_column": None, "focus": True},
     )
+    # a control is declared on the inputs of dcsn_to_cntn, where a state is
+    # only listed, so its edit has no listing
     control = {**add, "field": "k", "set": "ℝ₊", "role": "!ctrl"}
     assert asked(reversed_stage, swapped, control) == (
         [(12, ", k : ℝ₊ @ !ctrl")],
@@ -4398,12 +3677,6 @@ TASK_7_CODICONS = {
 
 
 def test_m_7_lucide_leaves_and_the_graph_column_and_matsya_draw_codicons():
-    """Unit M, Task 7 (design pass 8 §§3 and 8, item 2): Lucide's glyphs,
-    their drawing and their CSS image leave `icons` with their last reader,
-    and the page's stylesheet holds no image of a glyph; `icons.CODICONS`
-    names the Codicon of the foot's `Perch overlays`, of Matsya's fold and
-    of the question sent to Matsya, each drawn by `icons.codicon` as the
-    element Codicons' stylesheet draws."""
     assert not any(hasattr(icons, name) for name in ("GLYPHS", "icon", "mask", "STROKE"))
     assert "--bl-icon-" not in app.BRAND_CSS and not hasattr(app, "PANEL_ICONS")
     assert {name: icons.CODICONS[name] for name in TASK_7_CODICONS} == TASK_7_CODICONS
@@ -4428,23 +3701,6 @@ TOGGLE_ICONS = {
 def test_n_1_the_main_bar_draws_the_mark_the_history_the_path_and_the_four_toggles(
     open_in_app, scratch_folder
 ):
-    """Unit N, Task 1 (design pass 10 §§2 and 3; N-D4, N-D10): the rail of
-    icons, its buttons and its glyphs leave the page with their names, and
-    the main bar takes their toggles. `icons.toggle_icon` draws each
-    toggle's icon, a span `.bl-toggle-icon` hidden from assistive
-    technology holding the Codicon `icons.TOGGLE_ICONS` names and its
-    glyph, a span `.bl-toggle-glyph` whose data-glyph is the glyph.
-    `MainBar` draws one `nav.bl-main-bar` of three groups: at the left the
-    brand's mark, the silhouette, a link to the page of the Workbench in the
-    documentation, and Back and Forward, both drawn and disabled while no
-    place stands behind or ahead; in the middle the path, in Label, its
-    parts parted by the Codicon `chevron-right` (design pass 13 §3; C4), its
-    hover the whole path; one toggle per panel, `.bl-fold` with data-fold
-    `folder`, `inspector`, `details`, `matsya`, its accessible name and
-    hover the panel's name, which is also the name its panel's head prints,
-    at the end of the bar on which its panel opens: the Files column's and
-    the Inspector's after `Forward` at the left, `Go to` and then Details'
-    and Matsya's at the right (design pass 14 §10; S-D16)."""
     retired = ("Rail", "RailButton", "RAIL", "Breadcrumb", "OccurrenceLine")
     assert not any(hasattr(app, name) for name in retired)
     assert not any(hasattr(icons, name) for name in ("RAIL_ICONS", "rail_icon"))
@@ -4514,15 +3770,6 @@ def test_n_1_the_main_bar_draws_the_mark_the_history_the_path_and_the_four_toggl
 def test_n_1_the_page_draws_no_rail_and_no_running_head_and_one_main_bar(
     open_in_app, scratch_folder
 ):
-    """Unit N, Task 1 (design pass 10 §2; the brief's top bar): the regions
-    draw no rail of icons, `.bl-rail` and its buttons, no running head
-    `.bl-title`, `BellmanSym` over the editor or `Semantic graph` over the
-    graph's bar, and no occurrence line under the tree; the main bar draws
-    one `nav.bl-main-bar`; the graph column opens with one bar,
-    `.bl-graph-bar`, holding `Semantic graph` and Problems; the tabs' row
-    holds `Types`, pressed while the types are shown, `Notes`, pressed
-    while the notes are shown, which a click sets in the editor's property
-    `show_notes` (Task 4), and `Save`."""
     open_in_app(scratch_folder)
     regions = [
         app.MainBar(None),
@@ -4579,15 +3826,6 @@ def test_n_1_the_page_draws_no_rail_and_no_running_head_and_one_main_bar(
 def test_l_23_a_form_draws_its_head_its_refusal_under_its_field_and_its_foot(
     open_in_app, scratch_folder
 ):
-    """Unit L, Task 23 (AAS, L-D14; design pass 4 §§2 and 3; K-D11), in the
-    system of design pass 8 (unit M, Task 6): the form `new stage` draws
-    its head, the Codicon `new-file`, the heading `New stage` and the icon
-    button `close`, which closes the form, with its note under it, its
-    paths from the model folder; a refusal standing, its one line stands
-    right after the key's field, its absolute paths printed from the model
-    folder, whole in its hover; its foot holds the text button `Cancel` and
-    last the primary of VSCode Elements `Write the stage`, which while no
-    key is typed does not act and names in its hover what it waits for."""
     open_in_app(scratch_folder)
     root = app.tab_folder.value.root
     app.open_form("new stage")
@@ -4644,14 +3882,12 @@ TENURE_MATRIX = "[[0.6, 0.4], [0.3, 0.7]]"
 def test_l_16_three_values_typed_in_a_second_are_written_in_turn_and_a_matrix_is_passed_on(
     scratch_durables, open_in_app
 ):
-    """Three queued edits return before their writers obtain the lock.
-    R changes in its original source. R_H and δ, deliberately omitted from
-    the temporary source, append to the final source in order. The matrix
-    for δ is written unchanged and then refused by the package; its row
-    carries that diagnostic. The income tables remain intact."""
     open_in_app(scratch_durables)
     calibration = scratch_durables / "declaration/calibration/durables.yml"
     text = calibration.read_text(encoding="utf-8")
+    # R_H and δ taken out of durables.yml, so that their values are appended
+    # to wage_schedule.yml, the last calibration file the recipe names for
+    # tenure
     for entry in ("  R_H: 1.0\n", "  δ: 0.0\n"):
         assert text.count(entry) == 1
         text = text.replace(entry, "")
@@ -4716,12 +3952,6 @@ def test_l_16_three_values_typed_in_a_second_are_written_in_turn_and_a_matrix_is
 def test_l_16_a_value_whose_write_raises_leaves_the_steps_after_the_earlier_write_taken(
     scratch_durables, open_in_app, monkeypatch
 ):
-    """Task 16 (unit L's final judgment, §6 item 6). With `tenure.bl` of
-    the durables model shown at `periods[3]/tenure`, `1.05` typed for `R`
-    and `1.01` for `R_H` within a second, where the write of `R_H` raises: the
-    writer writes `R`, answers both values and raises, and the steps after
-    a write (`_after_write`) are taken once, for the calibration file that
-    `R` was written to, so that the stage is bound again with its value."""
     open_in_app(scratch_durables)
     calibration = "declaration/calibration/durables.yml"
     write_value, after_write = recipe.write_value, app._after_write
@@ -4765,25 +3995,13 @@ def test_l_16_a_value_whose_write_raises_leaves_the_steps_after_the_earlier_writ
 
 
 def test_l_17_one_undo_takes_a_drop_back_in_both_files_it_edited(repository, open_in_app):
-    """Task 17 (defect 6 of the UX simulation: one undo per gesture, across
-    all the files the gesture edited). In a folder `new trellis` wrote,
-    whose trellis file writes its earliest period's stages in its own entry
-    and whose recipe gives `port` the periods 0 to 5, the stage `port`
-    dropped on periods[6] edits the trellis file's entry and widens port's
-    range in the recipe. With the trellis file open, the request of its own
-    edit carries the gesture's key, and the gesture's step holds both files'
-    texts. The editor's undo of that edit, with the key, takes the recipe's
-    buffer back, so that neither file is unsaved; its redo makes the edit
-    again in the recipe, and a second undo takes it back again. Made again,
-    and the recipe opened, whose editor history the change of file began
-    again, Mod-z with no step of the history to undo asks the editor for the
-    recipe's part, kept out of its history, where the editor holds the text
-    the gesture left, and at the editor's true answer the trellis file
-    follows; a second Mod-z asks nothing."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     folder = created.folder
     trellis_file, recipe_file = "declaration/trellis.yml", RECIPE_FILE
+    # the earliest period, periods[6], given an entry of its own, and port
+    # given the periods 0 to 5, so that a drop of port on periods[6] edits
+    # both files
     six = "  - {template: period.yml, repeat: 6}\n"
     earliest = "  - {stages: [cons, disc], connectors: [{}]}\n"
     texts = {}
@@ -4882,10 +4100,6 @@ V_RATE_EXCEPTION = (
 def test_l_21_an_exception_names_its_operation_and_log_entry_without_a_rule_or_line(
     open_in_app, tmp_path, monkeypatch, caplog
 ):
-    """An unexpected exception in the contribution stage has no rule or
-    source position. The loop, trellis reading and Details name the stopped
-    operation and its log entry; the Problems list holds one line for the
-    three occurrences, and the log holds each exception's traceback."""
     copy = pensions_copy(tmp_path / "models" / "durables", PENSIONS_WORKING_YEARS)
     stage = copy / CONTRIBUTION
     lines = stage.read_text(encoding="utf-8").splitlines(keepends=True)
@@ -4964,14 +4178,6 @@ def test_l_21_an_exception_names_its_operation_and_log_entry_without_a_rule_or_l
 def test_l_21_the_list_holds_each_refusal_once_and_no_line_of_a_verb_skipped(
     open_in_app, scratch_folder, tmp_path
 ):
-    """Task 21 (defect 17 of the UX simulation; K-D29; A2-D13). On a copy
-    of the portfolio model whose cons addition names the stage port, the
-    stage shown and the trellis both refuse the addition at the methods
-    step. The list holds that refusal once, and each other refusal once. On
-    a folder of the forms,
-    whose bindings are slots, every verb is skipped: neither the trellis's
-    binding nor cons.bl's gives a note, and no line of the list names a
-    source, since a slot is a parameter of the load and no refusal."""
     methods = scratch_folder / "declaration/stages/cons/methods.bl"
     _rewrite(methods, "@methods: cons\n", "@methods: port\n")
     open_in_app(scratch_folder)
@@ -5004,18 +4210,14 @@ def test_l_21_the_list_holds_each_refusal_once_and_no_line_of_a_verb_skipped(
     app.open_file(CONS)
     app.run_loop()
     assert app.shown.value.occurrence == "periods[0] / cons" and app.shown.value.notes == []
+    # a slot is a parameter of the load and no refusal, so no line of the
+    # list names a source
     assert not [sentence for sentence in listed() if " source" in sentence]
 
 
 def test_l_21_a_target_error_of_the_elaboration_is_a_refusal_under_its_own_rule(
     open_in_app, scratch_folder, monkeypatch, caplog
 ):
-    """Task 21 (unit L's final judgment, §6 item 8; Task 21's review, Minor
-    3): a `TargetError` that the elaboration of the open text raises is of
-    a class of the package's refusals (`model.is_refusal`), so the loop's
-    one refusal is its sentence under the rule of the identity table it
-    names, the state is `parsed, refused`, and
-    the page's log holds no exception where a refusal was due."""
     sentence = "'no_such_builder' in stage 'cons' names no builder"
 
     def raising(record):
@@ -5036,8 +4238,6 @@ def test_l_21_a_target_error_of_the_elaboration_is_a_refusal_under_its_own_rule(
 def test_a_refused_methods_source_of_a_stage_without_parameters_reads_partially_bound(
     open_in_app, tmp_path
 ):
-    """The empty calibration of bequest is applied before its methods
-    source is refused, so that the version is `partially bound`."""
     root = repository_copy(RETIREMENT_CHOICE, tmp_path / "retirement-choice")
     spec = root / "declaration/spec.yml"
     spec.write_text(
@@ -5059,9 +4259,6 @@ def test_a_refused_methods_source_of_a_stage_without_parameters_reads_partially_
 def test_a_syntax_error_of_a_methods_file_is_listed_as_a_refusal_of_methodize(
     open_in_app, scratch_folder
 ):
-    """A methods file that the grammar does not read is a refusal of the
-    methods step, listed once under the error mark at the methods file,
-    where the trellis has read the same file."""
     methods = "declaration/stages/cons/methods.bl"
     with open(scratch_folder / methods, "a", encoding="utf-8") as file:
         file.write("@@@ broken\n")
@@ -5086,7 +4283,6 @@ def test_a_syntax_error_of_a_methods_file_is_listed_as_a_refusal_of_methodize(
 
 
 def test_l_21_the_status_line_and_problems_count_the_same_unjoined_fields(open_in_app, tmp_path):
-    """Status and Problems count native unjoined internal inputs, once per field."""
     from workbench_support import composition_folder
 
     path = composition_folder(tmp_path / "counts", repeat=2)
@@ -5104,11 +4300,6 @@ def test_l_21_the_status_line_and_problems_count_the_same_unjoined_fields(open_i
 
 
 def test_l_22_a_tree_name_is_divided_into_words_each_with_the_separators_before_it():
-    """Task 22 (defect 23 of the UX simulation): the tree divides a name
-    into words before each separator, `_`, `.`, `-` or a space, that follows
-    another character, so that brand.css cuts the name after a whole word;
-    the words make the name, and a name that begins with separators keeps
-    them on its first word."""
     cases = {
         "period.pensions.yml": ["period", ".pensions", ".yml"],
         "adjuster_cons_pa/": ["adjuster", "_cons", "_pa/"],
@@ -5125,19 +4316,6 @@ def test_l_22_a_tree_name_is_divided_into_words_each_with_the_separators_before_
 def test_l_25_a_removal_is_one_undo_and_deletes_its_files_when_the_recipe_is_saved(
     scratch_folder, open_in_app
 ):
-    """Unit L, Task 25 (AAS, L-D18; J-D33 and J-D39). On a copy of the
-    portfolio model with no file open, `remove stage` of `port` puts the
-    recipe, period.yml and trellis.yml in their unsaved buffers as one
-    gesture, whose step lists `stages/port/` and `settings/port.yml`, which
-    join the files to delete on save under its key; nothing is deleted from
-    disk. The recipe opens at the row's line, and Mod-z there, with no step
-    of the editor's history to undo, takes the gesture back in all three
-    files and withdraws the two files. Made again, a save of the recipe
-    deletes them, the status line naming them, `deleted: stages/port/,
-    settings/port.yml`, and none stays listed. The tree offers the stage
-    folders no row names, `cons_obs` and `noport`; `remove` marks
-    `stages/noport/`, `keep` withdraws the mark, and marked again, the next
-    save of any file deletes it."""
     root = scratch_folder
     open_in_app(root)
     app.source.value = RECIPE
@@ -5212,14 +4390,6 @@ def test_l_25_a_removal_is_one_undo_and_deletes_its_files_when_the_recipe_is_sav
 def test_m_2_a_stage_removal_that_cannot_act_lists_its_sentence_under_the_error_mark(
     scratch_folder, open_in_app
 ):
-    """Unit M, Task 2 (AAS, M-D2). On a copy of the portfolio model with no
-    file open and its recipe the source, `remove stage` of `port` before
-    the trellis view holds a reading writes nothing and lists the page's
-    sentence under the error mark, at the line of `port`'s row in the
-    recipe: the trellis is still being read. Once the trellis is read and
-    its next reading is refused, the earlier trellis still drawn, the same
-    gesture writes nothing and its sentence says that the trellis stands
-    refused, in place of the sentence of an old graph."""
     root = scratch_folder
     open_in_app(root)
     app.source.value = RECIPE
@@ -5267,16 +4437,6 @@ def test_m_2_a_stage_removal_that_cannot_act_lists_its_sentence_under_the_error_
 def test_m_5_the_recipe_tab_reads_the_recipe_as_the_trellis_reading_reads_it(
     scratch_durables, open_in_app
 ):
-    """Unit M, Task 5 (M-D7; spec 0.4 §3.1), on the Recipe tab of Task 10
-    (design pass 9 §4). On a copy of the durables model with no file open
-    and its recipe the source, `remove stage` of `bequest` takes its row out
-    of the recipe's unsaved buffer; once the trellis is read from the
-    buffers, the Recipe tab holds no row of `bequest`, while the recipe on
-    disk still writes its row. Then the row of `keeper_cons` typed out of
-    the buffer, a text the package refuses since the trellis file still
-    lists that stage, leaves the rows the last reading read, `keeper_cons`
-    among them, and the reading's refusal stands in the list under the
-    error mark."""
     root = scratch_durables
     open_in_app(root)
     app.source.value = RECIPE
@@ -5311,6 +4471,8 @@ def test_m_5_the_recipe_tab_reads_the_recipe_as_the_trellis_reading_reads_it(
                 "revision": held["document_revision"],
             }
         )
+        # the package refuses this text, since the trellis file still lists
+        # keeper_cons
         assert app.run_trellis().refusal is not None
         assert stages() == ["tenure", "keeper_cons", "adjuster_cons"]
         (listed,) = app.standing_refusals()
@@ -5339,16 +4501,7 @@ def undo_in(path: str, made: str, before: str) -> None:
 
 
 def test_n_5_a_gesture_that_edits_one_closed_file_is_one_undo_step(scratch_durables, open_in_app):
-    """Unit N, Task 5 (the brief's "Verify graph, recipe, source and undo
-    agree"). On a copy of the durables model with no file open and its
-    recipe the source, `Remove from periods 0` of `periods[0]/keeper_cons`
-    (`remove_occurrence`) takes the key and its connector's pairs out of
-    trellis.yml alone, the stage standing in period.yml still, so the
-    recipe keeps its row. The gesture is one step among the tab's gestures,
-    though it edits one file, since the editor did not hold that file; the
-    file opens at its line, and Mod-z there, with no step of the editor's
-    history to undo, takes the gesture back."""
-    root = scratch_durables
+    root = with_periods(scratch_durables, 3)
     open_in_app(root)
     app.source.value = RECIPE
     app.view_mode.value, app.graph.value = "trellis", "forward"
@@ -5373,14 +4526,6 @@ def test_n_5_a_gesture_that_edits_one_closed_file_is_one_undo_step(scratch_durab
 def test_n_5_a_removal_from_the_stage_s_only_list_takes_its_row_in_one_undo_step(
     scratch_durables, open_in_app
 ):
-    """Unit N, Task 5 (N-D8; design pass 10 §7). On a copy of the durables
-    model with no file open, `Remove from periods 0` of `periods[0]/bequest`,
-    whose list in trellis.yml is the only one that holds it, takes the key,
-    its connector and the recipe's row out as one gesture, one step among
-    the tab's gestures that lists no file to delete; its note names the list
-    and the row; the next reading is constructed and holds no bequest, and
-    the Recipe tab reads it so. Mod-z in trellis.yml, which opens at the
-    line, takes the gesture back in both files."""
     root = scratch_durables
     open_in_app(root)
     app.source.value = RECIPE
@@ -5410,18 +4555,8 @@ def test_n_5_a_removal_from_the_stage_s_only_list_takes_its_row_in_one_undo_step
 def test_n_5_the_recipe_tab_s_add_stage_list_adds_an_item_as_a_drop_on_its_period_file(
     scratch_durables, open_in_app
 ):
-    """Unit N, Task 5 (design pass 10 §7: the Recipe tab's `+ Stage` opens
-    the list a period's `+ stage` opens). On a copy of the durables model
-    with no file open and its recipe the source, the button `Stage` of the
-    Recipe tab, pressed, draws the stage list beside it, its head `Stages`
-    and the items of the graph's list, the folder's stages dimmed with
-    `listed` where period.yml's list holds them, no select of the period
-    file, since the trellis names one; a click on cons-port's `noport`,
-    whose key no stage folder of the durables model holds, closes the list
-    and adds it to period.yml as a drop on periods[1] adds it, the note
-    ending `noport unconnected`, and the item is marked chosen when the
-    list opens again."""
-    root = scratch_durables
+    # eleven periods: the range in the note ends at a number of two digits
+    root = with_periods(scratch_durables, 11)
     open_in_app(root)
     app.source.value = RECIPE
     app.view_mode.value, app.graph.value = "trellis", "forward"
@@ -5438,13 +4573,14 @@ def test_n_5_the_recipe_tab_s_add_stage_list_adds_an_item_as_a_drop_on_its_perio
             if "bf-stage-item" in item.class_.split()
         }
         assert list(items)[:4] == ["tenure", "keeper_cons", "adjuster_cons", "bequest"]
+        # `listed` marks the stages that the list of period.yml holds
         listed = [key for key, item in items.items() if "bf-listed" in item.class_.split()]
         assert listed == ["tenure", "keeper_cons", "adjuster_cons"]
         assert not rendered.find(ipyvue.VueTemplate, class_="bl-chooser-period-file").widgets
         items[NOPORT_ID].fire_event("click", {})
         assert app.recipe_chooser.value is False
         assert app.gesture_note.value["sentence"].startswith(
-            "period.yml, stages: noport written, periods 1–50;"
+            "period.yml, stages: noport written, periods 1–10;"
         )
         assert app.gesture_note.value["sentence"].endswith("; noport unconnected")
         add = rendered.find(v.Html, class_="bl-text-button bl-recipe-add-stage").widget
@@ -5462,21 +4598,16 @@ def test_n_5_the_recipe_tab_s_add_stage_list_adds_an_item_as_a_drop_on_its_perio
 def test_n_5_the_recipe_tab_s_add_stage_list_asks_the_period_file_where_the_trellis_names_two(
     scratch_durables, open_in_app
 ):
-    """Unit N, Task 5 (design pass 10 §7: "with a select of the period file
-    at its head when the trellis names more than one template"). On a copy
-    of the durables model whose trellis file writes its earliest period
-    from `period.young.yml`, a copy of `period.yml`, the Recipe tab's stage
-    list draws the select `Period file` with the two files, `period.yml`
-    first; `period.young.yml` chosen, the stage `bequest` chosen from the
-    list is written into that file's list alone, periods[50]."""
-    root = scratch_durables
+    root = with_periods(scratch_durables, 3)
     declaration = root / "declaration"
     shutil.copy(declaration / "period.yml", declaration / "period.young.yml")
     trellis_file = declaration / "trellis.yml"
     text = trellis_file.read_text(encoding="utf-8")
-    entry = "  - {template: period.yml, repeat: 50}\n"
+    entry = "  - {template: period.yml, repeat: 2}\n"
     assert text.count(entry) == 1
-    split = "  - {template: period.yml, repeat: 49}\n  - {template: period.young.yml, repeat: 1}\n"
+    # periods[1] from period.yml, and the earliest period, periods[2], from
+    # period.young.yml
+    split = "  - {template: period.yml, repeat: 1}\n  - {template: period.young.yml, repeat: 1}\n"
     trellis_file.write_text(text.replace(entry, split), encoding="utf-8")
     open_in_app(root)
     app.source.value = RECIPE
@@ -5503,7 +4634,7 @@ def test_n_5_the_recipe_tab_s_add_stage_list_asks_the_period_file_where_the_trel
         }
         items["bequest"].fire_event("click", {})
         assert app.gesture_note.value["sentence"].startswith(
-            "period.young.yml, stages: bequest written, periods 50;"
+            "period.young.yml, stages: bequest written, periods 2;"
         )
         assert sorted(app.unsaved_texts()) == sorted(
             str((root / name).resolve())
@@ -5515,11 +4646,6 @@ def test_n_5_the_recipe_tab_s_add_stage_list_asks_the_period_file_where_the_trel
 
 
 def test_n_5_the_last_gesture_s_note_stands_in_a_stage_s_view_too(scratch_durables, open_in_app):
-    """Unit N, Task 5 (the brief's "show success or the actual refusal"):
-    the status line holds the note of the last gesture that wrote,
-    `.bl-gesture-note`, in a stage's view as in the trellis view, so that a
-    removal made from Details or the Recipe tab with a stage file open names
-    what it wrote."""
     open_in_app(scratch_durables)
     note = "trellis.yml, periods[0].stages: bequest removed, periods 0"
     app.gesture_note.value = {"sentence": note, "made": time.monotonic()}
@@ -5538,16 +4664,7 @@ def test_n_5_the_last_gesture_s_note_stands_in_a_stage_s_view_too(scratch_durabl
 def test_n_5_backspace_where_the_removal_cannot_act_lists_one_sentence(
     scratch_durables, open_in_app
 ):
-    """Unit N, Task 5 (N-D12; design pass 10 §7). On a copy of the durables
-    model with its recipe the source and its trellis read, Backspace on the
-    selected card of `periods[0]/bequest` in the backward trellis graph,
-    which the region sends with no reading, writes nothing and lists the
-    one sentence `Backspace acts in the forward trellis view` under the
-    error mark; in the forward view, where the region sends no reading while
-    the inputs are being read again, the sentence of `remove stage` that
-    cannot act. A removal that waits for the editor and is withdrawn by a
-    new reading leaves the sentence that asks for it again."""
-    root = scratch_durables
+    root = with_periods(scratch_durables, 3)
     open_in_app(root)
     app.source.value = RECIPE
     app.view_mode.value, app.graph.value = "trellis", "backward"
@@ -5560,6 +4677,8 @@ def test_n_5_backspace_where_the_removal_cannot_act_lists_one_sentence(
     assert app.buffers.value == {} and app.gesture_steps.value == ()
     assert app.gesturing.value is None
 
+    # in the forward graph the region sends no reading while the inputs are
+    # read again
     app.graph.value = "forward"
     app.on_removed(event)
     assert app.gesture_refusal.value["sentence"] == (
@@ -5583,13 +4702,6 @@ def test_n_5_backspace_where_the_removal_cannot_act_lists_one_sentence(
 def test_m_14_a_models_declaration_opened_by_itself_opens_the_model_folder(
     open_in_app, tmp_path
 ):
-    """AAS, M-D14 ("somehow the trellis view does not work"): the desktop
-    application had opened the `declaration/` of the durables model, chosen
-    in its dialog, where the Workbench finds no recipe at
-    `declaration/spec.yml` and so reads no trellis. The page's first open
-    makes the model folder above the tab's folder and opens its recipe, so
-    that the trellis is read; a link that still names the `declaration/`
-    the window was opened on is accepted, the file named from the model folder."""
     durables = shutil.copytree(
         ROOT / "applications/durables",
         tmp_path / "durables",
@@ -5716,7 +4828,6 @@ def test_comp_diagnostic_links_name_each_authored_key_after_unsaved_edits(open_i
 
 
 def test_comp_an_undrawable_current_trellis_keeps_its_diagnostics_and_recovers(open_in_app, tmp_path):
-    """A refused graph does not replace the current model with an older reading."""
     from workbench_support import composition_folder
 
     path = composition_folder(tmp_path / "cyclic", repeat=2)

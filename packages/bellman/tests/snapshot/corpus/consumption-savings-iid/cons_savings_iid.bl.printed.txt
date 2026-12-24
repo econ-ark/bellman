@@ -92,15 +92,11 @@ Conditions
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
   13  y ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_y, σ_y)))
-  21  w = y + b*R
-        :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R                             :: [id=cash_on_hand]
   25  a = w - c
-  28  V = 𝑢(c) + β*V[>]
-        :: [id=value]
-  31  V[<] = E_{y}(V)
-        :: [id=value]
-  34  c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])
-        :: [id=optimality]
+  28  V = 𝑢(c) + β*V[>]                       :: [id=value]
+  31  V[<] = E_{y}(V)                         :: [id=value]
+  34  c = argmax_{cp : Γ(w)}(𝑢(cp) + β*V[>])  :: [id=optimality]
 
 Definitions referenced
   Γ     cons_savings_iid:correspondence:Γ
@@ -171,7 +167,7 @@ Signature
   out  w∼  : ℝ₊ @ !state @ !dcsn
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
-  21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R  :: [id=cash_on_hand]
 
 Definitions referenced
   Y     cons_savings_iid:set:Y
@@ -347,7 +343,7 @@ Rule
   (𝑉∼ ∘ 𝑔≺)(b, y) = 𝑉∼(𝑔≺(b, y))
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
-  21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R  :: [id=cash_on_hand]
 
 Definitions referenced
   Y     cons_savings_iid:set:Y
@@ -574,7 +570,7 @@ Operations
      rule: μ∼(B) = μ≺⊗P_y({b, y ∈ ℝ₊ × Y | 𝑔≺(b, y) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
-  21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R  :: [id=cash_on_hand]
 
 Definitions referenced
   Y     cons_savings_iid:set:Y
@@ -639,7 +635,7 @@ Rule
   μ∼(B) = μ≺⊗P_y({b, y ∈ ℝ₊ × Y | 𝑔≺(b, y) ∈ B})
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
-  21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R  :: [id=cash_on_hand]
 
 Definitions referenced
   Y     cons_savings_iid:set:Y
@@ -850,7 +846,7 @@ Source  cons_savings_iid.bl
 STAGE cons_savings_iid / FORWARD BLOCK arvl_to_dcsn / cash_on_hand
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Source  cons_savings_iid.bl
-  21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R  :: [id=cash_on_hand]
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ==== dcsn_to_cntn.1 ====
@@ -895,7 +891,7 @@ Defines
   w = 𝑔≺(b, y) = y + b · R
 ──────────────────────────────────────────────────────────────────────────────
 Source  cons_savings_iid.bl
-  21  w = y + b*R  :: [id=cash_on_hand, "market_resources are blah blah"]
+  21  w = y + b*R  :: [id=cash_on_hand]
 
 Definitions referenced
   Y     cons_savings_iid:set:Y

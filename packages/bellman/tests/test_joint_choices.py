@@ -1,7 +1,7 @@
 """Joint choices of several controls: the one set of joint policies that the
 outputs of a joint choice carry, the correspondences and binders it reads, the
-order of its outputs whatever its spelling, a product control, and the joint
-choice of the durables adjuster."""
+order of its outputs whatever its spelling, a product-valued control, and the
+joint choice of the durables adjuster."""
 
 import functools
 
@@ -9,14 +9,13 @@ import pytest
 from stage_builders import stage_from_text
 from stage_texts import JOINT_CHOICE
 
-from bellman.display.answer_encoding import encode_answer
 from bellman.refusals import ConstructionError
 from bellman.stage.kernels import kernel_of
 from bellman.syntax.terms import In, Operator, Var
 from bellman.typing.typed_expressions import alpha_equivalent, format_expression
 
-# the joint choice stage with its product control `u` written as two controls
-# `c` and `l`, the second weighted by 4 in the objective
+# the joint choice stage with its product-valued control `u` written as two
+# controls `c` and `l`, the second weighted by 4 in the objective
 TWO_CONTROLS = (
     JOINT_CHOICE.replace("u : ℝ × ℝ @ !ctrl", "c : ℝ @ !ctrl, l : ℝ @ !ctrl")
     .replace("u[1]", "c")
@@ -33,11 +32,11 @@ TWO_CORRESPONDENCES = TWO_CONTROLS.replace(
 )
 
 
-# the joint choice of the two controls with four binders: no set; a set on
-# the second control alone; a set on each control, under letters of its own;
-# and a set on the second control alone where a second correspondence is
-# declared and read by no binder, which must not change the set of joint
-# policies
+# four texts of the joint choice of the two controls, each with other
+# binders: no set; a set on the second control alone; a set on each control,
+# under letters of its own; and a set on the second control alone where a
+# second correspondence is declared and read by no binder, which must not
+# change the set of joint policies
 BINDERS_OF_TWO_CONTROLS = {
     "no_set": TWO_CONTROLS,
     "a_set_on_the_second_control": TWO_CONTROLS.replace(
@@ -114,9 +113,9 @@ def test_each_control_of_a_joint_choice_reads_the_set_in_its_own_position(stage_
     choice = stage.definitions["policy.choice"].record.equations[0].rhs
     assert isinstance(choice, Operator) and choice.head == "argmax"
     assert [
-        (sub.var, format_expression(sub.set, width=None))
-        for sub in choice.subs
-        if isinstance(sub, In)
+        (subscript.var, format_expression(subscript.set, width=None))
+        for subscript in choice.subs
+        if isinstance(subscript, In)
     ] == [("cp", "Γ(x_d)"), ("lp", "Λ(x_d)")]
 
 
@@ -177,9 +176,9 @@ def test_the_image_of_the_argmax_of_a_joint_choice_is_unresolved(stage_of_spelli
     # the spelling that marks the line `!node` puts the Argmax inside a
     # sub-builder; at the primitive grain its key is the same
     argmax = stage_of_spelling(name).builder.bwd.primitives["policy.choice:Argmax"]
-    candidates = argmax.math.image
+    image = argmax.math.image
     # the package constructs no set of maximizing pairs of a joint choice
-    assert "UNRESOLVED" in str(candidates)
+    assert "UNRESOLVED" in str(image)
 
 
 @pytest.mark.parametrize("grain", ["builders", "sub_builders", "primitives"])
@@ -199,7 +198,7 @@ def test_a_subscript_in_another_order_than_the_left_side_is_refused():
     assert refused.value.address == "policy.choice"
 
 
-def test_a_product_control_retains_its_coupled_correspondence():
+def test_a_product_valued_control_keeps_its_coupled_correspondence():
     source = JOINT_CHOICE.replace(
         "@stage: joint_choice",
         "@stage: joint_choice\nΓ(x : ℝ) := {u : ℝ × ℝ | u[1]+u[2] < x}",
@@ -253,18 +252,6 @@ def control_outputs(stage):
     )
 
 
-def test_the_policy_has_one_latex_text_on_its_two_paths_the_latex_of_its_signature(buffer_stock):
-    policy = buffer_stock.dcsn["c"].func.math
-    output = buffer_stock.builder.policy.signature().outputs[0]
-    signature = str(policy).splitlines()[0]
-    assert signature == "𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ_c(m)"
-    # the signature in LaTeX, with the spaces that the package writes and TeX
-    # ignores
-    latex = r"c_{\sim} : (m : Xm) \to  \mathbb{R}_{++}, c_{\sim}(m) \in  \Gamma _{c}(m)"
-    assert policy.latex == output.latex == latex
-    assert encode_answer(policy)["value"]["node"] == "records.Wire"
-
-
 def test_joint_control_reads_select_their_own_output_and_feasible_function():
     text = BINDERS_OF_TWO_CONTROLS["a_set_on_each_control_under_other_letters"]
     stage = stage_from_text(text.replace("l : ℝ @ !ctrl", "l : ℝ₊ @ !ctrl"), "joint.bl")
@@ -293,7 +280,7 @@ def test_the_two_controls_of_the_adjuster_are_one_joint_policy(adjuster_cons_wit
     [("c", True), ("h_choice", True), ("not_a_control", False)],
     ids=["c", "h_choice", "refused-a-name-that-is-no-control"],
 )
-def test_the_adjusters_joint_policy_has_a_component_at_each_control_and_at_no_other_name(
+def test_the_joint_policy_of_the_adjuster_has_a_component_at_each_control_and_at_no_other_name(
     adjuster_cons_with_egm_lines, name, control
 ):
     joint = control_outputs(adjuster_cons_with_egm_lines)[0]

@@ -1,19 +1,27 @@
-"""Refusals: the smallest example of each rule and the catalogue of the
-rules, the position and the four parts of a refusal, and its related
-locations, the earlier items or the files that a refusal names in its field
-`related` beside its own position."""
+"""Refusals: the words of the refusals, the smallest example of each rule,
+the catalogue of the rules, the position and the four parts of a refusal
+under `syntax`, the perch marks of a stage file, the refusals of graph
+construction beside their acceptances, the refusals of supplied numerical
+objects, the related locations of a refusal, and the action of a refusal and
+the command line. The action of a refusal is the part that the public page of
+the refusals heads "What to write", which the field `write` of the refusal
+holds."""
 
 import io
 import re
 from contextlib import redirect_stdout
+from dataclasses import replace
 from types import MappingProxyType
 
+import numpy as np
 import pytest
-from application_files import CORPUS, ROOT
-from stage_builders import stage_from_text
+from application_files import CORPUS, PERFECT_FORESIGHT_CALIBRATION, ROOT, TENURE_CALIBRATION
+from stage_builders import methodized_by, stage_from_text
 from stage_texts import (
     GRID_STAGE,
+    JOINT_CHOICE,
     KEPT_BOUND,
+    LINEAR_EVALUATION,
     branching_text,
     changed,
     corpus_text,
@@ -34,9 +42,15 @@ from bellman.refusals import (
     NotConstructed,
     TargetError,
 )
-from bellman.stage import Stage
+from bellman.stage import PopulationSample, Stage, TransitionMatrix
 from bellman.stage.binding_verbs import configure
-from bellman.trellis import load_trellis, methodize_trellis, specify_trellis
+from bellman.trellis import (
+    accrete,
+    load_trellis,
+    methodize_trellis,
+    specify_trellis,
+    supply_trellis,
+)
 
 # the tests of this module run in one process of a run with -n, which computes
 # the catalogue of refusals once for the tests that read it
@@ -44,21 +58,27 @@ pytestmark = pytest.mark.xdist_group(REFUSAL_CATALOGUE_GROUP)
 
 # --- the stage texts and the helpers ---
 
-# the value line of the branching stage, after which its tests write a
-# derivative line of the choice value
+# the value statement of the branching stage, the text `BRANCHING` of
+# `bellman.refusal_examples`, whose control d chooses between the branch of
+# work, with the saving a_w and the value V_w, and the branch of retirement,
+# with a_r and V_r; its tests write a derivative line of the choice value after
+# this statement
 CHOICE_VALUE = "    V = (V_w[>], V_r[>])[d]                :: [id=choice_value]\n"
 
 
-# the grid line and the identification of the inverse Euler form, which the
-# tests of the candidate lines change
+# the grid line and the identification of the inverse Euler form, the text
+# `INVERSE_EULER` of `bellman.refusal_examples`: a consumption stage whose
+# policy block writes the candidate c[>] by the inverse Euler line, then the
+# grid line and the identification c = c[>]; the tests of the candidate lines
+# change these two lines
 GRID_LINE = "    m[>] = a + c[>]        :: [id=grid]\n"
 
 
 IDENTIFICATION = "    c = c[>]               :: [id=identification]\n"
 
 
-# the derivative line of the backward value block of the consumption stage
-CONS_MARGINAL_LINE = "    D_{m_d}V = 𝑑𝑢(c)                :: [id=marginal]\n"
+# the derivative line of the block `cntn_to_dcsn` of the consumption stage
+CONS_DERIVATIVE_LINE = "    D_{m_d}V = 𝑑𝑢(c)                :: [id=marginal]\n"
 
 
 # a header that writes `!contrl`, a word the vocabulary of the language does
@@ -69,7 +89,7 @@ MISSPELLED_WORD = "@stage: t\n[id=b, (x : ℝ) : !contrl -> (y : ℝ) : !dcsn] {
 # a stage whose forward measures cannot be built: the distribution of its
 # shock names a family that the package does not admit, so the graph is
 # refused where the distribution is written
-OPAQUE_LAW = """@stage: opaque_law
+STAGE_WITH_A_DISTRIBUTION_THE_PACKAGE_DOES_NOT_ADMIT = """@stage: opaque_law
 z : ℝ₊
 z ~ Weird(0.2, 0.8)
 [id=flow, (x:ℝ₊,z):!arvl -> (y:ℝ₊):!dcsn] { y=x+z }
@@ -84,17 +104,18 @@ z ~ Weird(0.2, 0.8)
 SETTINGS_OUTSIDE_THE_SET = "settings:\n  n_a: 30\n  a_min: -1.0\n  a_max: 20.0\n"
 
 
-def cons_stage_with(line_as_written, line_as_changed):
-    """The consumption stage's text with one line changed, elaborated."""
+def cons_stage_with_a_changed_line(line_as_written, line_as_changed):
+    """The stage that the elaboration makes of the text of the consumption
+    stage with the line `line_as_written` replaced by `line_as_changed`."""
     text = changed(corpus_text("cons"), (line_as_written, line_as_changed))
     return stage_from_text(text, CORPUS["cons"])
 
 
-def branching_with_marginal(term):
-    """The branching stage with a derivative line of its choice value that
-    reads `term` in the branch of work."""
-    marginal = f"    D_{{a_d}}V = ({term}, D_{{a_r}}V_r[>])[d]  :: [id=marginal]\n"
-    return branching_text((CHOICE_VALUE, CHOICE_VALUE + marginal))
+def branching_text_with_a_derivative_line(term):
+    """The text of the branching stage with a derivative line of its choice
+    value that reads `term` in the branch of work."""
+    derivative_line = f"    D_{{a_d}}V = ({term}, D_{{a_r}}V_r[>])[d]  :: [id=marginal]\n"
+    return branching_text((CHOICE_VALUE, CHOICE_VALUE + derivative_line))
 
 
 def printed_from_fields(error):
@@ -158,17 +179,17 @@ def test_no_catalogue_sentence_misnames_a_backward_block_law_of_motion_edge_or_d
         pytest.param(
             "y ~ N(0,1)\nz : ℝ\nz ~ N(0,1)\ny ~ N(0,2)\n",
             None,
-            id="a-second-distribution-of-y",
+            id="a second distribution of y",
         ),
         pytest.param(
             "y ~ N(0,1)\nz : ℝ\n(y, z) ~ N((0,0),((1,0),(0,1)))\n",
             None,
-            id="y-again-in-a-joint-distribution",
+            id="y again in a joint distribution",
         ),
         pytest.param(
             "y ~ N(0,1)\nz : ℝ\nz ~ N(0,1)\nq : ℝ\n",
             "    V = E_{q}(V[>]) :: [id=value]\n",
-            id="an-expectation-over-q-which-has-no-distribution",
+            id="an expectation over q which has no distribution",
         ),
     ],
 )
@@ -195,17 +216,17 @@ def test_the_refusal_of_a_transition_without_an_expectation_asks_for_a_backward_
         pytest.param(
             "shock-observed",
             "; the edge from the arvl perch to the dcsn perch draws the shock y,",
-            id="the-edge-that-draws-a-shock",
+            id="the edge that draws a shock",
         ),
         pytest.param(
             "forward-composite",
             "Write the cntn-perch variable the law of motion defines",
-            id="the-law-of-motion",
+            id="the law of motion",
         ),
         pytest.param(
             "branch-law",
             "has no distribution; the branches are weighted by the distribution of the shock",
-            id="the-distribution-of-a-shock",
+            id="the distribution of a shock",
         ),
     ],
 )
@@ -274,8 +295,8 @@ def test_the_catalogue_lists_every_rule_of_the_three_vocabularies_in_their_order
 
 
 def test_the_example_of_every_rule_is_refused_and_its_corrected_form_is_not(catalogue_entries):
-    without = [item.rule for item in catalogue_entries if not item.refusal]
-    assert without == [], without
+    rules_without_a_refusal = [item.rule for item in catalogue_entries if not item.refusal]
+    assert rules_without_a_refusal == [], rules_without_a_refusal
     assert {item.rule: item.corrected for item in catalogue_entries if item.corrected} == {}
 
 
@@ -300,28 +321,34 @@ def test_a_second_example_of_a_rule_is_refused_and_its_corrected_form_is_not(nam
     assert refusal is None, str(refusal).splitlines()[0]
 
 
-# the checkout row runs every example and takes over two seconds
+# the row `checkout` runs every example from the repository and takes over
+# two seconds
 @pytest.mark.parametrize(
     "installed", one_row_by_default([False, True], default=True), ids=["checkout", "installed"]
 )
-def test_entry_answers_every_rule_from_the_checkout_or_the_installed_package(
+def test_entry_answers_every_rule_from_the_repository_or_the_installed_package(
     installed, tmp_path, monkeypatch
 ):
-    # the installed package is outside the checkout: the repository's root,
-    # from which an example reads a stage file, is an empty folder
+    # the installed package stands outside the repository: the root of the
+    # repository, from which an example reads a stage file, is an empty folder
     if installed:
         monkeypatch.setattr(refusal_catalogue, "ROOT", tmp_path)
     wrong = {}
     for _, _, table in VOCABULARIES:
         for rule in table:
-            found = entry(rule)
+            catalogue_entry = entry(rule)
             example = EXAMPLES[rule]
             if installed and (example.corpus or example.stages):
-                answered = not found.refusal and bool(found.why)
+                answered = not catalogue_entry.refusal and bool(catalogue_entry.why)
             else:
-                answered = bool(found.refusal) and refusal_of(example).rule == rule
-            if not (found.vocabulary and found.operation and found.condition and answered):
-                wrong[rule] = (found.operation, found.why)
+                answered = bool(catalogue_entry.refusal) and refusal_of(example).rule == rule
+            if not (
+                catalogue_entry.vocabulary
+                and catalogue_entry.operation
+                and catalogue_entry.condition
+                and answered
+            ):
+                wrong[rule] = (catalogue_entry.operation, catalogue_entry.why)
     assert wrong == {}
 
 
@@ -336,6 +363,10 @@ def test_a_name_that_no_vocabulary_holds_has_no_entry():
 def test_the_refusal_of_the_syntax_example_prints_its_line_with_a_mark_under_its_column():
     example = EXAMPLES["syntax"]
     error = refusal_of(example)
+    # line 16 of cons.bl, as the example changes it, is the header of the
+    # block `dcsn_to_cntn`, in which the `]` written after ℝ₊₊ is the 40th
+    # character:
+    # [id=dcsn_to_cntn, (m_d, c : !ctrl @ ℝ₊₊] : !dcsn -> (a : Xa) : !cntn] {
     assert (error.file, error.line, error.column) == ("cons.bl", 16, 40)
     assert str(error).startswith("cons.bl:16:")
     # line 16 of the changed text
@@ -362,7 +393,7 @@ def test_a_word_the_vocabulary_does_not_hold_is_refused_under_syntax_at_the_word
 
 # three texts of the parser that a refusal under `syntax` does not print: the
 # opening of the error that the parsing library raises when a step of the
-# reading fails, and the rule `word_type` and the token `TAGBANG` of the
+# parsing fails, and the rule `word_type` and the token `TAGBANG` of the
 # grammar of the language
 PARSER_NAMES = ("Error trying to process rule", "word_type", "TAGBANG")
 
@@ -373,7 +404,7 @@ PARSER_NAMES = ("Error trying to process rule", "word_type", "TAGBANG")
         EXAMPLES["syntax"],
         Example(rule="syntax", address=None, words=(), text=MISSPELLED_WORD),
     ],
-    ids=["a-side-closed-by-a-bracket", "a-word-the-vocabulary-does-not-hold"],
+    ids=["a side closed by a bracket", "a word the vocabulary does not hold"],
 )
 def test_a_syntax_refusal_prints_neither_the_parsers_error_text_nor_two_names_of_its_grammar(
     example,
@@ -497,10 +528,9 @@ FORMS_REFUSED_UNDER_SYNTAX = [
 
 
 # four texts that a refusal under `syntax` does not print: `@in`, a spelling
-# of membership that the language no longer reads and that no sentence of
-# the package now writes; `Select(` and `Sym(`, the openings of the printed
-# forms of two terms of the package; and `NotImplementedError`, an error of
-# Python
+# of membership that the language does not read and that no sentence of the
+# package writes; `Select(` and `Sym(`, the openings of the printed forms of
+# two terms of the package; and `NotImplementedError`, an error of Python
 INTERNAL_TEXTS = ("@in", "Select(", "Sym(", "NotImplementedError")
 
 
@@ -570,32 +600,33 @@ def test_a_top_level_declaration_written_with_the_decision_mark_is_refused():
 # --- the refusals of graph construction beside their acceptances ---
 
 
-def test_a_field_defined_twice_in_a_block_is_refused_unless_the_first_is_documentation():
+def test_a_variable_defined_twice_in_a_block_is_refused_unless_the_first_is_a_documentation_line():
     example = EXAMPLES["defined-once"]
     error = refusal_of(example)
     assert error.rule == "defined-once"
     # the second definition of W stands on line 4, indented by four spaces
     assert (error.line, error.column) == (4, 5)
-    documentary = example.text.replace("[id=first, !node]", "[id=first, !doc]")
-    assert stage_from_text(documentary).name == "t"
+    # a documentation line is a line marked `!doc`
+    text_with_a_documentation_line = example.text.replace("[id=first, !node]", "[id=first, !doc]")
+    assert stage_from_text(text_with_a_documentation_line).name == "t"
 
 
 def test_the_entry_of_defined_once_gives_the_four_parts_of_the_refusal_of_its_example():
     error = refusal_of(EXAMPLES["defined-once"])
-    held = entry("defined-once")
-    assert held.where == "t.bl, line 4, column 5 (address 'b.second')"
-    assert "W = 2*V[>]" in held.what and "^" in held.what
-    assert held.why == error.message
-    assert "t.bl:3:5 (term address 'b.first')" in held.why
-    assert held.write == error.write
+    catalogue_entry = entry("defined-once")
+    assert catalogue_entry.where == "t.bl, line 4, column 5 (address 'b.second')"
+    assert "W = 2*V[>]" in catalogue_entry.what and "^" in catalogue_entry.what
+    assert catalogue_entry.why == error.message
+    assert "t.bl:3:5 (term address 'b.first')" in catalogue_entry.why
+    assert catalogue_entry.write == error.write
     phrases = ("Remove one of the two definitions of W", "another name", "`!doc`")
-    assert [phrase for phrase in phrases if phrase not in held.write] == []
+    assert [phrase for phrase in phrases if phrase not in catalogue_entry.write] == []
 
 
 def test_a_derivative_stated_twice_in_one_block_is_refused_at_the_second_line_naming_the_first():
-    second = "    D_{m_d}V = 2*𝑑𝑢(c)              :: [id=marginal2]\n"
+    repeated_line = "    D_{m_d}V = 2*𝑑𝑢(c)              :: [id=marginal2]\n"
     with pytest.raises(ConstructionError) as refused:
-        cons_stage_with(CONS_MARGINAL_LINE, CONS_MARGINAL_LINE + second)
+        cons_stage_with_a_changed_line(CONS_DERIVATIVE_LINE, CONS_DERIVATIVE_LINE + repeated_line)
     assert (refused.value.rule, refused.value.address) == (
         "defined-once",
         "cntn_to_dcsn.marginal2",
@@ -606,7 +637,9 @@ def test_a_derivative_stated_twice_in_one_block_is_refused_at_the_second_line_na
 
 # Each address below is the term address of the item that names the set: for
 # a top-level item, its order among the items of the consumption stage,
-# counting the `@stage` line as the first.
+# counting the `@stage` line as the first. The items of that stage before its
+# blocks are the `@stage` line, Xm, Xa, ρ, 𝑢, 𝑑𝑢 and Γ, items 1 to 7, so a
+# declaration written after ρ is item 5 and a set written after Xa is item 4.
 @pytest.mark.parametrize(
     "line_as_written, line_as_changed, address, named_by",
     [
@@ -615,28 +648,28 @@ def test_a_derivative_stated_twice_in_one_block_is_refused_at_the_second_line_na
             "ρ : [1, inf)\nn_m : Foo\n",
             "5",
             "the declaration of 'n_m'",
-            id="a-declaration",
+            id="a declaration",
         ),
         pytest.param(
             "(m_d, c : !ctrl @ ℝ₊₊) : !dcsn",
             "(m_d, c : !ctrl @ Foo) : !dcsn",
             "dcsn_to_cntn",
             "the header of block 'dcsn_to_cntn', which types c",
-            id="a-block-header",
+            id="a block header",
         ),
         pytest.param(
             "𝑑𝑢(c : ℝ₊₊) := c^(-ρ)",
             "𝑑𝑢(c : Foo) := c^(-ρ)",
             "6",
             "the argument 'c' of the function '𝑑𝑢'",
-            id="an-argument-of-a-function",
+            id="an argument of a function",
         ),
         pytest.param(
             "Xa := ℝ₊\n",
             "Xa := ℝ₊\nXq := Xm × Foo\n",
             "4",
             "the definition of the set 'Xq'",
-            id="a-factor-of-a-product-set",
+            id="a factor of a product set",
         ),
     ],
 )
@@ -644,14 +677,16 @@ def test_a_set_the_stage_does_not_define_is_refused_where_it_is_named_with_the_s
     line_as_written, line_as_changed, address, named_by
 ):
     with pytest.raises(ConstructionError) as refused:
-        cons_stage_with(line_as_written, line_as_changed)
+        cons_stage_with_a_changed_line(line_as_written, line_as_changed)
     assert (refused.value.rule, refused.value.address) == ("name-in-scope", address)
     assert f"{named_by} names the set 'Foo'" in refused.value.message
     assert "the sets in scope here: Xm, Xa" in refused.value.message
     assert "ℝ, ℝ₊, ℝ₊₊, ℤ, ℕ" in refused.value.message
 
 
-# The addresses are term addresses, counted as in the table above.
+# The addresses are term addresses, counted as in the table above; the
+# definition of 𝑑𝑢𝑖𝑛𝑣 and the declaration of n_m written after Γ are items 8
+# and 9.
 @pytest.mark.parametrize(
     "line_as_written, line_as_changed, address, named_by, function",
     [
@@ -661,7 +696,7 @@ def test_a_set_the_stage_does_not_define_is_refused_where_it_is_named_with_the_s
             "5",
             "the declaration of 'n_m'",
             "𝑑𝑢",
-            id="a-declaration",
+            id="a declaration",
         ),
         pytest.param(
             "Xa := ℝ₊\n",
@@ -669,7 +704,7 @@ def test_a_set_the_stage_does_not_define_is_refused_where_it_is_named_with_the_s
             "4",
             "the definition of the set 'Xq'",
             "𝑑𝑢",
-            id="a-factor-of-a-product-set",
+            id="a factor of a product set",
         ),
         pytest.param(
             "Γ(x : ℝ₊₊) := (0, x]\n",
@@ -677,7 +712,7 @@ def test_a_set_the_stage_does_not_define_is_refused_where_it_is_named_with_the_s
             "9",
             "the declaration of 'n_m'",
             "𝑑𝑢𝑖𝑛𝑣",
-            id="a-declaration-by-a-function-defined-as-an-inverse",
+            id="a declaration by a function defined as an inverse",
         ),
     ],
 )
@@ -685,7 +720,7 @@ def test_a_function_of_the_stage_written_where_a_set_stands_is_refused_naming_it
     line_as_written, line_as_changed, address, named_by, function
 ):
     with pytest.raises(ConstructionError) as refused:
-        cons_stage_with(line_as_written, line_as_changed)
+        cons_stage_with_a_changed_line(line_as_written, line_as_changed)
     assert (refused.value.rule, refused.value.address) == ("name-in-scope", address)
     assert (
         f"{named_by} names the set {function!r}, which the stage defines as a function at"
@@ -695,7 +730,9 @@ def test_a_function_of_the_stage_written_where_a_set_stands_is_refused_naming_it
 
 
 def test_a_call_to_a_function_the_file_does_not_declare_is_recorded_as_a_condition():
-    stage = cons_stage_with(CONS_MARGINAL_LINE, CONS_MARGINAL_LINE.replace("𝑑𝑢(c)", "𝑓𝑜𝑜(c)"))
+    stage = cons_stage_with_a_changed_line(
+        CONS_DERIVATIVE_LINE, CONS_DERIVATIVE_LINE.replace("𝑑𝑢(c)", "𝑓𝑜𝑜(c)")
+    )
     assert "external-callable-signature-and-provider" in {
         obligation.condition for obligation in stage.obligations()
     }
@@ -703,7 +740,7 @@ def test_a_call_to_a_function_the_file_does_not_declare_is_recorded_as_a_conditi
 
 def test_a_derivative_of_a_branch_value_is_taken_only_in_the_coordinates_of_that_branch():
     with pytest.raises(ConstructionError) as refused:
-        stage_from_text(branching_with_marginal("D_{a_r}V_w[>]"))
+        stage_from_text(branching_text_with_a_derivative_line("D_{a_r}V_w[>]"))
     assert (refused.value.rule, refused.value.address) == (
         "derivative-coordinate",
         "cntn_to_dcsn.marginal",
@@ -715,7 +752,7 @@ def test_a_derivative_of_a_branch_value_is_taken_only_in_the_coordinates_of_that
     assert (
         "the coordinates of the branch 'work' of the cntn perch are a_w" in refused.value.message
     )
-    assert stage_from_text(branching_with_marginal("D_{a_w}V_w[>]")).name == "t"
+    assert stage_from_text(branching_text_with_a_derivative_line("D_{a_w}V_w[>]")).name == "t"
 
 
 def test_a_value_candidate_is_admitted_only_where_an_upper_envelope_compares_it():
@@ -736,12 +773,12 @@ def test_a_value_candidate_is_admitted_only_where_an_upper_envelope_compares_it(
 
 
 def test_the_grid_line_reads_the_candidate_of_the_control_and_needs_no_reader_itself():
-    closed = "    c = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])     :: [id=closed]\n"
+    closed_form_line = "    c = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])     :: [id=closed]\n"
     with pytest.raises(ConstructionError) as refused:
-        stage_from_text(INVERSE_EULER.replace(GRID_LINE + IDENTIFICATION, closed))
+        stage_from_text(INVERSE_EULER.replace(GRID_LINE + IDENTIFICATION, closed_form_line))
     assert (refused.value.rule, refused.value.address) == ("candidate-read", "policy.InvEuler")
     # the Evaluation reads the grid line as the knots of the policy
-    assert stage_from_text(INVERSE_EULER.replace(IDENTIFICATION, closed)).name == "t"
+    assert stage_from_text(INVERSE_EULER.replace(IDENTIFICATION, closed_form_line)).name == "t"
 
 
 @pytest.mark.parametrize(
@@ -752,17 +789,19 @@ def test_the_grid_line_reads_the_candidate_of_the_control_and_needs_no_reader_it
             "    V = 2*𝑢(c) + V[>]    :: [id=value]\n}\n",
             "value2",
             "cntn_to_dcsn",
-            id="a-second-backward-block-writing-the-value",
+            id="a second backward block writing the value",
         ),
         pytest.param(
             "[id=step2, (m, c : !ctrl @ ℝ₊₊) : !dcsn -> (a : ℝ₊) : !cntn] {\n    a = m - 2*c\n}\n",
             "step2",
             "dcsn_to_cntn",
-            id="a-second-forward-block-writing-the-saving",
+            id="a second forward block writing the saving",
         ),
     ],
 )
-def test_a_second_block_writing_a_field_between_the_same_perches_is_refused(block, address, first):
+def test_a_second_block_writing_a_variable_between_the_same_perches_is_refused(
+    block, address, first
+):
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(INVERSE_EULER + block)
     assert (refused.value.rule, refused.value.address) == ("one-builder-per-output", address)
@@ -771,7 +810,7 @@ def test_a_second_block_writing_a_field_between_the_same_perches_is_refused(bloc
 
 def test_a_forward_graph_the_construction_refused_names_its_file_its_position_and_its_rule():
     with pytest.raises(NotConstructed) as refused:
-        stage_from_text(OPAQUE_LAW).builder.fwd.list()
+        stage_from_text(STAGE_WITH_A_DISTRIBUTION_THE_PACKAGE_DOES_NOT_ADMIT).builder.fwd.list()
     error = refused.value
     # the distribution `z ~ Weird(0.2, 0.8)` stands on line 3
     assert (error.stage, error.address, error.rule, error.line, error.column) == (
@@ -796,7 +835,8 @@ def test_a_refusal_with_no_position_and_no_address_ends_its_text_with_its_rule()
 # Two stage texts after their `@stage: t` line, each with a line `LINE` that
 # the rows below replace: two functions 𝑓 and 𝑔 and a parameter β, read in
 # the line of a forward block, which is line 6 of the file; and a shock y,
-# read in the backward value line, which is line 11 of the file.
+# read in the value statement of a backward block, which is line 11 of the
+# file.
 FUNCTIONS_AND_A_FORWARD_LINE = (
     "𝑓(x : ℝ₊) := x + 1\n𝑔(x : ℝ × ℝ) := x[1]\nβ : ℝ₊₊\n"
     "[id=b, (v : ℝ₊) : !arvl -> (w : ℝ₊) : !dcsn] {\n    w = LINE\n}\n"
@@ -872,11 +912,17 @@ def test_a_fault_found_when_a_line_is_typed_is_refused_at_the_line_under_its_rul
     # each line is indented by four spaces, so it begins at column 5
     assert (error.rule, error.line, error.column) == (rule, line, 5), (error.rule, error.line)
     assert all(word in error.message for word in words), (words, error.message)
-    # the texts of two plain errors that the typing raised before it refused
-    # a fault of a line under a rule; no code of the package writes either
-    # text now, and a fault of a line is refused with the package's own
-    # sentence
+    # two texts that a refusal of a fault of a line does not hold, since no
+    # code of the package writes either: a fault of a line is refused with a
+    # sentence of the package
     assert "requires scalar operands" not in error.message and "task file" not in error.message
+
+
+# --- the refusals of supplied numerical objects ---
+
+# Each refusal below falls under the rule supplied-result. A test whose call
+# of supply is accepted binds a stage of its own, since supply and discard
+# attach to the stage that they are called on.
 
 
 @pytest.mark.parametrize(
@@ -904,6 +950,120 @@ def test_a_call_with_nothing_supplied_is_refused_at_its_read_naming_the_key_that
     )
 
 
+def test_a_read_of_paths_with_nothing_supplied_is_refused_at_the_variable(buffer_stock):
+    with pytest.raises(ConstructionError) as refused:
+        buffer_stock.cntn["V"].val.num
+    assert (refused.value.rule, refused.value.address) == (
+        "supplied-result",
+        "buffer_stock:cntn:V",
+    )
+    assert refused.value.message == "No numerical object was supplied at this item."
+
+
+@pytest.mark.parametrize(
+    ("bind", "missing"),
+    [
+        pytest.param(lambda stage: stage, ["parameters", "methods", "settings"], id="symbolic"),
+        pytest.param(
+            lambda stage: stage.bind(PERFECT_FORESIGHT_CALIBRATION),
+            ["methods", "settings"],
+            id="parameters bound",
+        ),
+    ],
+)
+def test_supply_refuses_a_stage_that_lacks_a_layer_and_names_it(perfect_foresight, bind, missing):
+    stage = bind(perfect_foresight)
+    with pytest.raises(ConstructionError) as refused:
+        stage.supply({stage.cntn["V"].func: abs})
+    assert (refused.value.rule, refused.value.address) == ("supplied-result", "supply")
+    named = re.findall(r"its (\w+) \(stage = stage\.bind\((\w+)\)\)", refused.value.message)
+    assert named == [(layer, layer) for layer in missing]
+
+
+def test_supply_refuses_a_policy_value_that_is_not_a_function_on_its_coordinates():
+    stage = methodized_by(stage_from_text(JOINT_CHOICE, "joint.bl"), LINEAR_EVALUATION)
+    stage = stage.bind({}).bind({})
+    with pytest.raises(ConstructionError) as refused:
+        stage.supply({stage.dcsn["u"].func: (0, 0)})
+    assert (refused.value.rule, refused.value.address) == (
+        "supplied-result",
+        "joint_choice:dcsn:u",
+    )
+    assert "requires a representing function on (x_d)" in refused.value.message
+
+
+def test_supply_refuses_samples_on_one_path_that_differ_in_their_histories(
+    perfect_foresight_explicit,
+):
+    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+    sample = PopulationSample(np.array([[-2.0, -1.0]]), ("first",), (0, 1), (1.0,))
+    other = PopulationSample(np.array([[1.0, 2.0]]), ("second",), (0, 1), (1.0,))
+    with pytest.raises(ConstructionError) as refused:
+        stage.supply({stage.cntn["V"].var: sample, stage.cntn["a"].var: other})
+    assert (refused.value.rule, refused.value.address) == (
+        "supplied-result",
+        "perfect_foresight:cntn:a",
+    )
+    assert "share dates, history order and weights" in refused.value.message
+    assert stage.result_record is None
+
+
+def test_a_branching_builder_matrix_requires_all_labelled_destination_grids(tenure):
+    stage = methodized_by(tenure, LINEAR_EVALUATION).bind(TENURE_CALIBRATION).bind({})
+    pair = ("dcsn", "cntn")
+    matrix = TransitionMatrix(
+        np.array([[0.6, 0.1, 0.2]]),
+        ((2.0, 1.0, 0.0),),
+        {"keep": ((1.0, 1.0, 0.0), (2.0, 1.0, 0.0)), "adjust": ((3.0, 0.0),)},
+        ("a_d", "h_d", "z_d"),
+        {"keep": ("w_kp", "h_kp", "z_kp"), "adjust": ("w_adj", "z_adj")},
+        "point allocation",
+        "rows",
+        "finite mass",
+    )
+    omitted = replace(matrix, target_grid={"keep": matrix.target_grid["keep"]})
+    with pytest.raises(ConstructionError) as refused:
+        stage.supply({stage.builder[pair]: omitted})
+    assert (refused.value.rule, refused.value.address) == ("supplied-result", "dcsn_to_cntn")
+    assert "labels keep, adjust" in refused.value.message
+    stage.supply({stage.builder[pair]: matrix})
+    assert stage.builder[pair].tmat is matrix
+
+
+def test_supply_trellis_refuses_to_reuse_a_run_after_a_change_to_the_connectors(
+    perfect_foresight_explicit,
+):
+    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+    base = accrete({"periods": [], "inter_connectors": []}, {"stages": {"cons": stage}})
+    supplied = supply_trellis(base, {(0, "cons", stage.cntn["V"].func): abs})
+    supplied["periods"][0]["connectors"].append({})
+    with pytest.raises(ConstructionError) as refused:
+        supply_trellis(supplied)
+    assert (refused.value.rule, refused.value.address) == ("supplied-result", "supply_trellis")
+    assert refused.value.message == (
+        "Cannot reuse this run after a change to the connectors in period 0."
+    )
+
+
+def test_discard_refuses_a_reading_never_supplied_and_keeps_the_supplied_function(
+    perfect_foresight_explicit,
+):
+    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
+    function = stage.cntn["V"].func
+    stage.supply({function: abs})
+    # the value function is supplied and the assets are not, so that the
+    # refusal shows that discard checks each reading that it names before it
+    # releases any
+    with pytest.raises(ConstructionError) as refused:
+        stage.discard(function, stage.cntn["a"].var)
+    assert (refused.value.rule, refused.value.address) == (
+        "supplied-result",
+        "perfect_foresight:cntn:a",
+    )
+    assert refused.value.message == "No numerical object was supplied at this item."
+    assert function(-2) == 2
+
+
 # --- the related locations of a refusal ---
 
 # A related location is a `Location` of the field `related` of a refusal: an
@@ -917,8 +1077,13 @@ def test_a_call_with_nothing_supplied_is_refused_at_its_read_naming_the_key_that
 
 # The four refusals of the union of a stage file with a methods file, each
 # raised at the later item and naming the earlier one as its original
-# declaration: the rule, the later item's file, range and address, and the
-# earlier item's file and address.
+# declaration: the rule, the file, the range and the address of the later
+# item, and the file and the address of the earlier item. The later items
+# stand in the methods file m.bl of each example of `bellman.refusal_examples`:
+# `policy.method : !valuemax` on line 2 from column 29; the branch
+# `[label=rent, …]` from line 3, column 5 to line 5, column 6; `V : ℝ @ !vlu`
+# on line 2 from column 26; and `@methods: port`, of fourteen characters, on
+# line 1 from column 1. Each range ends one column after its last character.
 @pytest.mark.parametrize(
     "rule, later, file, address",
     [
@@ -1050,15 +1215,15 @@ def test_after_a_refused_configuration_a_file_without_a_value_is_refused_naming_
     settings.write_text(SETTINGS_OUTSIDE_THE_SET, encoding="utf-8")
     with pytest.raises(ConstructionError):
         configure(stage, settings)
-    unvalued = tmp_path / "unvalued.yml"
-    unvalued.write_text("settings:\n  a_min: 0.0\n  a_max: 20.0\n", encoding="utf-8")
+    unvalued_settings_file = tmp_path / "unvalued.yml"
+    unvalued_settings_file.write_text("settings:\n  a_min: 0.0\n  a_max: 20.0\n", encoding="utf-8")
     # a stage that refused one settings file keeps none of its values
     with pytest.raises(ConstructionError) as refused:
-        configure(stage, unvalued)
+        configure(stage, unvalued_settings_file)
     assert refused.value.rule == "setting-unvalued"
     assert tuple(refused.value.related[0]) == (
         "settings source",
-        str(unvalued),
+        str(unvalued_settings_file),
         None,
         None,
         None,
@@ -1086,21 +1251,21 @@ GRID_WITH_JOINT_SHOCK = GRID_WITH_VALUEMAX + "(y,z) ~ N((0,0),((1,0),(0,1)))\n"
             "cntn_to_dcsn.grid : !Cartesian(m=(B, hi, n))",
             "cntn_to_dcsn",
             "names 'B'",
-            id="set-as-bound",
+            id="set as bound",
         ),
         pytest.param(
             GRID_WITH_VALUEMAX + "r : ℝ\n",
             "cntn_to_dcsn.grid : !Cartesian(m=r)",
             "cntn_to_dcsn",
             "names 'r'",
-            id="parameter-as-nodes",
+            id="parameter as nodes",
         ),
         pytest.param(
             GRID_WITH_VALUEMAX,
             "cntn_to_dcsn.grid : !Points(nodes=c)",
             "cntn_to_dcsn",
             "names 'c' as its points",
-            id="header-field",
+            id="a header variable",
         ),
         pytest.param(
             KEPT_BOUND.replace("[id=policy, (W[>])", "[id=policy, (W[>], L)"),
@@ -1114,21 +1279,21 @@ GRID_WITH_JOINT_SHOCK = GRID_WITH_VALUEMAX + "(y,z) ~ N((0,0),((1,0),(0,1)))\n"
             "cntn_to_dcsn.grid : !Cartesian(m=(y, hi, n))",
             "cntn_to_dcsn",
             "the factor m=(y, hi, n) of the grid names 'y'",
-            id="undrawn-shock",
+            id="undrawn shock",
         ),
         pytest.param(
             GRID_WITH_JOINT_SHOCK,
             "cntn_to_dcsn.grid : !Cartesian(m=y)",
             "cntn_to_dcsn",
             "the factor m=y of the grid names 'y'",
-            id="joint-shock-first",
+            id="joint shock first",
         ),
         pytest.param(
             GRID_WITH_JOINT_SHOCK,
             "cntn_to_dcsn.grid : !Points(nodes=z)",
             "cntn_to_dcsn",
             "names 'z' as its points",
-            id="joint-shock-second",
+            id="joint shock second",
         ),
     ],
 )
@@ -1182,15 +1347,15 @@ def test_a_trellis_record_whose_setting_lies_outside_its_set_is_refused_naming_i
     settings.write_text(SETTINGS_OUTSIDE_THE_SET, encoding="utf-8")
     (tmp_path / "t.bl").write_text(text_of(example), encoding="utf-8")
     (tmp_path / "methods.bl").write_text(example.additions[0][1], encoding="utf-8")
-    bound = tmp_path / "bound.yml"
-    bound.write_text(
+    trellis_file = tmp_path / "bound.yml"
+    trellis_file.write_text(
         "periods:\n  - stages:\n"
         "      t: {stage: t.bl, methods: methods.bl, settings: settings.yml}\n"
         "    connectors: []\ninter_connectors: []\n",
         encoding="utf-8",
     )
     with pytest.raises(ConstructionError) as refused:
-        specify_trellis(load_trellis(bound))
+        specify_trellis(load_trellis(trellis_file))
     assert (refused.value.rule, refused.value.address) == (
         "setting-outside-set",
         f"{tmp_path / 'methods.bl'}:3",
@@ -1218,7 +1383,7 @@ def test_a_typing_of_the_derivative_operator_is_refused_over_the_range_of_its_en
     )
 
 
-def test_a_method_typed_twice_at_one_place_is_refused_at_the_second_naming_the_first():
+def test_a_method_typed_twice_at_one_task_is_refused_at_the_second_naming_the_first():
     error = refusal_of(EXAMPLES["component-typed-twice"])
     # line 10 reads `    | evaluate.method : !Linear | evaluate[V].method :
     # !pchip] {`: the first typing, of 25 characters, stands from column 7 to

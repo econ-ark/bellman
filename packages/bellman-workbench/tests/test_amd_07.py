@@ -156,11 +156,6 @@ def _model_files(folder: Path) -> dict:
 def test_case_1_shift_enter_begins_a_line_enter_sends_and_the_question_keeps_its_break(
     browser, server_on, durables_folder
 ):
-    """Amendment 07 §6 case 1 (§2 items 1 and 3). In the composer's text
-    area Shift+Enter begins a new line and Enter sends the draft: the
-    question of two lines is listed with its break, the exchange's text
-    holding the newline and its box two lines of 20 px high within 1 px,
-    and the field is emptied."""
     question = "What is a perch?\nAnd what is a stage?"
     context, tab, _ = _open_tenure(browser, server_on, durables_folder)
     try:
@@ -192,12 +187,7 @@ def test_case_1_shift_enter_begins_a_line_enter_sends_and_the_question_keeps_its
 
 
 def test_case_1_enter_during_an_input_method_s_composition_sends_nothing(node):
-    """Amendment 07 §6 case 1, its last sentence (§2 item 1), on the
-    handler of `field.vue` run under Node, since the browser cannot compose.
-    Enter during an input method's composition, `isComposing`, or with the
-    key code 229 of a key the input method reads, sends nothing and leaves
-    the key's default to the input method; Shift+Enter sends nothing and
-    begins a line; Enter alone sends the draft and begins no line."""
+    # the key code 229 marks a key that the input method reads
     events = [
         {"key": "Enter", "shiftKey": False, "isComposing": True, "keyCode": 13},
         {"key": "Enter", "shiftKey": False, "isComposing": False, "keyCode": 229},
@@ -223,17 +213,6 @@ def test_case_1_enter_during_an_input_method_s_composition_sends_nothing(node):
 def test_case_2_the_field_is_one_centered_line_when_empty_and_grows_to_eight_lines(
     browser, server_on, durables_folder
 ):
-    """Amendment 07 §6 case 2 (§2 items 2 and 4). With an empty draft the
-    field's control is 26 px high within 0.5 px and carries no `rows`, and
-    its one line stands centered within 1 px: the band from the inner
-    element's top, with its border and padding, to 18 px below stands as
-    far from the control's top as from its foot. Two, five and eight lines
-    give 44, 98 and 152 px within 1 px; nine lines give 152 px, the inner
-    element's scroll height exceeding its client height; emptied by a send,
-    the field is 26 px again. Text pasted from the clipboard, written under
-    the browser's clipboard permission and pasted with the primary modifier
-    and V, keeps its line break, and the field is two lines high; the
-    clipboard's text is written back after the paste."""
     context, tab, url = _open_tenure(browser, server_on, durables_folder)
     try:
         drawn = tab.evaluate(COMPOSER_JS)
@@ -290,20 +269,6 @@ def test_case_2_the_field_is_one_centered_line_when_empty_and_grows_to_eight_lin
 def test_case_3_the_handle_sizes_the_field_its_height_is_kept_and_a_double_click_releases_it(
     browser, server_on, durables_folder
 ):
-    """Amendment 07 §6 case 3 (§2 items 5 and 6). A drag upward by 80 px on
-    the handle `composer` raises the field by 80 px within 1 px, and the
-    conversation gives up the same; the height is kept after the page is
-    reloaded on the same folder, within 0.5 px, the test opening `tenure.bl`
-    again before measuring, since the durables copy opens on its recipe's
-    trellis, which folds Matsya (K-D6); a double click on the handle removes
-    it and the field returns to its text's height, one line; a drag of 2,000
-    px downward stops at 26 px and one of 2,000 px upward stops where the
-    conversation is 80 px, each within 1 px; and the record's
-    `sizes.composer` holds the field's height. Where the window is too
-    short for the dragged height beside the conversation's 80 px, the field
-    gives up the difference (§2 item 5, its last sentence): the conversation
-    stays at 80 px within 1 px and the foot row inside the box, and the
-    window made high again returns the dragged height within 0.5 px."""
     context, tab, _ = _open_tenure(browser, server_on, durables_folder)
     try:
         before = tab.evaluate(COMPOSER_JS)
@@ -321,6 +286,8 @@ def test_case_3_the_handle_sizes_the_field_its_height_is_kept_and_a_double_click
         assert abs(kept - dragged["host"]["height"]) <= 0.5, (kept, dragged["host"])
 
         tab.reload()
+        # the reloaded page opens on the recipe's trellis, which folds Matsya,
+        # so the test opens tenure.bl again before it measures
         reveal_in_tree(tab, TENURE_FILE)
         tab.click(f'.bl-tree-file[data-path="{TENURE_FILE}"]')
         wait_until(lambda: status_settled_on(tab, TENURE_FILE), 60.0, "tenure.bl after the reload")
@@ -389,10 +356,6 @@ def test_case_3_the_handle_sizes_the_field_its_height_is_kept_and_a_double_click
 def test_case_4_escape_in_the_field_moves_the_focus_to_the_conversation_and_keeps_the_draft(
     browser, server_on, durables_folder
 ):
-    """Amendment 07 §6 case 4 (§2 item 7). Escape in the field moves the
-    keyboard's focus to the conversation, `.bl-matsya-exchanges`, and the
-    draft stands: the field keeps its text, and the send control stays
-    ready, as Python's draft holds the text."""
     draft = "A draft that Escape keeps"
     context, tab, _ = _open_tenure(browser, server_on, durables_folder)
     try:
@@ -423,14 +386,6 @@ def test_case_4_escape_in_the_field_moves_the_focus_to_the_conversation_and_keep
 def test_case_5_the_text_stands_on_the_box_s_text_edge_and_the_handle_on_its_top_border(
     browser, server_on, durables_folder
 ):
-    """Amendment 07 §6 case 5 (§2 items 2 and 5). With an empty draft the
-    field's text stands on the box's text edge, 8 px inside its outer edge,
-    within 1 px; the send control stands on the foot row's axis within 1
-    px, its right edge 8 px inside the box's within 1 px; the handle
-    `composer` is the box's first child, 7 px high, centered on the box's
-    1-px top border within 1 px and as wide as the box within its side
-    borders, with the cursor `row-resize`. At eight lines the box stands at
-    the column's foot as before, the field 152 px high."""
     context, tab, _ = _open_tenure(browser, server_on, durables_folder)
     try:
         drawn = tab.evaluate(COMPOSER_JS)
@@ -442,6 +397,8 @@ def test_case_5_the_text_stands_on_the_box_s_text_edge_and_the_handle_on_its_top
         assert abs((box["right"] - 8) - ask["right"]) <= 1, (ask, box)
         assert drawn["first"] and handle is not None, drawn
         assert abs(handle["height"] - 7) <= 0.5, handle
+        # the handle is centered on the box's top border of 1 px and spans the
+        # box within its two side borders of 1 px
         assert abs((handle["top"] + handle["height"] / 2) - (box["top"] + 0.5)) <= 1, (handle, box)
         assert abs(handle["width"] - (box["width"] - 2)) <= 1, (handle, box)
         assert drawn["cursor"] == "row-resize", drawn["cursor"]
@@ -466,11 +423,6 @@ def test_case_5_the_text_stands_on_the_box_s_text_edge_and_the_handle_on_its_top
 def test_case_6_the_dragged_height_is_kept_in_the_browser_s_storage_and_in_no_model_file(
     browser, server_on, durables_folder
 ):
-    """Amendment 07 §6 case 6 (§2 item 6; §4). After a drag of the handle
-    `composer`, the record window.vue keeps in the browser's storage under
-    the folder's path holds the field's height under `sizes.composer`,
-    within 0.5 px, and no file of the model folder is written or changed by
-    the drag or by its release."""
     context, tab, _ = _open_tenure(browser, server_on, durables_folder)
     try:
         files = _model_files(durables_folder)

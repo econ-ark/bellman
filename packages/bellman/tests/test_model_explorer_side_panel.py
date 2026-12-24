@@ -16,7 +16,7 @@ from model_explorer_views import (
     needs_viewer,
     stage_rows,
 )
-from stage_builders import control_branching_stage, stage_from_text
+from stage_builders import stage_from_text
 from stage_graphs import operator_boxes
 from stage_texts import corpus_text
 
@@ -28,8 +28,8 @@ from bellman.stage.binding_verbs import methodize
 from bellman.stage.kernels import kernel_of
 
 # the durables keeper's consumption stage, and the methods file beside it
-KEEPER_CONS = "applications/durables/declaration/stages/keeper_cons/keeper_cons.bl"
-KEEPER_CONS_METHODS = "applications/durables/declaration/stages/keeper_cons/methods.bl"
+KEEPER_CONS_FILE = "applications/durables/declaration/stages/keeper_cons/keeper_cons.bl"
+KEEPER_CONS_METHODS_FILE = "applications/durables/declaration/stages/keeper_cons/methods.bl"
 
 # the methods file beside the stage file of the house choice
 HOUSE_CHOICE_METHODS = "applications/housing-frictions/declaration/stages/house_choice/methods.bl"
@@ -47,7 +47,7 @@ NUMBERED_STAGES = (
     "adjuster_saving",
     "keeper_cons_methodized",
     "cons_methodized_without_calibration",
-    "cons_configured",
+    "cons_specified",
 )
 
 
@@ -59,11 +59,11 @@ def box_named(stage, direction, name):
 def boxes_before(stage, direction, box):
     """The primitive boxes of the builders graph of `direction` that write a
     wire `box` reads."""
-    read = {ob.identity for ob in box.dom.inside}
+    read = {wire.identity for wire in box.dom.inside}
     return [
         other
         for other in operator_boxes(stage, direction)
-        if read & {ob.identity for ob in other.cod.inside}
+        if read & {wire.identity for wire in other.cod.inside}
     ]
 
 
@@ -77,7 +77,7 @@ def printed_sections(card):
     """The sections of a printed card, each its heading line and its rows,
     read from its text as a reader reads it."""
     lines = card.splitlines()
-    heavy = [place for place, line in enumerate(lines) if line.startswith("━")]
+    heavy = [index for index, line in enumerate(lines) if line.startswith("━")]
     found = []
     for line in lines[heavy[0] + 1 : heavy[-1]]:
         if not line.strip() or line.startswith("─"):
@@ -115,10 +115,10 @@ def printed_rules(card):
     """The rules of a printed card's `Rule` section as a reader reads them,
     each on one line with single spaces."""
     rules = []
-    for heading, held in printed_sections(card):
+    for heading, rows in printed_sections(card):
         if heading != "Rule":
             continue
-        for row in held:
+        for row in rows:
             text = with_single_spaces(one_line(row))
             if text.startswith("on ") and rules:
                 rules[-1] = f"{rules[-1]} {text}"
@@ -130,9 +130,9 @@ def printed_rules(card):
 def quoted_lines(card):
     """The file and the line numbers of the printed card's `Source` section,
     or None where the card prints no `Source` section."""
-    for heading, held in printed_sections(card):
+    for heading, rows in printed_sections(card):
         if heading.startswith("Source"):
-            return heading[len("Source") :].strip(), [int(row[0].split()[0]) for row in held]
+            return heading[len("Source") :].strip(), [int(row[0].split()[0]) for row in rows]
     return None
 
 
@@ -149,42 +149,46 @@ def named_lines(lines):
     return file, numbers
 
 
-def values_of(attrs, word):
+def values_of(shown, word):
     """The values of the row `word` of a node or of a layer, in order, read
     from the rows `word 1`, `word 2`, … where it has several."""
-    if word in attrs:
-        return [attrs[word]]
-    return [attrs[key] for key in attrs if re.fullmatch(rf"{word} \d+", key)]
+    if word in shown:
+        return [shown[word]]
+    return [shown[key] for key in shown if re.fullmatch(rf"{word} \d+", key)]
 
 
-def words_numbered_wrongly(attrs):
+def words_numbered_wrongly(shown):
     """The words of the numbered rows of a node or a layer whose numbers do
     not run 1, 2, …, number one value alone, or stand beside a row `word`."""
     numbers = {}
-    for key in attrs:
+    for key in shown:
         found = re.fullmatch(r"(.+) (\d+)", key)
         if found:
             numbers.setdefault(found[1], []).append(int(found[2]))
     return [
         word
-        for word, held in numbers.items()
-        if held != list(range(1, len(held) + 1)) or len(held) == 1 or word in attrs
+        for word, word_numbers in numbers.items()
+        if word_numbers != list(range(1, len(word_numbers) + 1))
+        or len(word_numbers) == 1
+        or word in shown
     ]
 
 
 @pytest.fixture(scope="module")
 def keeper_cons_methodized():
-    """The keeper's consumption stage of durables bound with its methods file,
-    whose lines of the endogenous grid method open its policy builder."""
-    stage = stage_from_text((ROOT / KEEPER_CONS).read_text(encoding="utf-8"), KEEPER_CONS)
-    return methodize(stage, ROOT / KEEPER_CONS_METHODS)
+    """The durables keeper's consumption stage methodized by its methods file,
+    whose lines of the endogenous grid method replace its maximization."""
+    stage = stage_from_text(
+        (ROOT / KEEPER_CONS_FILE).read_text(encoding="utf-8"), KEEPER_CONS_FILE
+    )
+    return methodize(stage, ROOT / KEEPER_CONS_METHODS_FILE)
 
 
 @pytest.fixture(scope="module")
-def house_choice_methodized():
-    """The house choice bound with its methods file, whose derivative lines
+def house_choice_methodized(house_choice):
+    """The house choice methodized by its methods file, whose derivative lines
     name the continuation coordinates of the keep branch."""
-    return methodize(control_branching_stage("house_choice"), ROOT / HOUSE_CHOICE_METHODS)
+    return methodize(house_choice, ROOT / HOUSE_CHOICE_METHODS)
 
 
 # The signature of a builder on its layer
@@ -242,15 +246,15 @@ def test_a_layer_shows_a_signature_that_the_printing_breaks_on_one_line(adjuster
 def test_no_row_of_a_primitive_holds_a_line_break(name, direction, request):
     stage = request.getfixturevalue(name)
     for box in operator_boxes(stage, direction):
-        attrs = box_attributes(stage, direction, box)
-        assert all("\n" not in value for value in attrs.values()), box.name
+        shown = box_attributes(stage, direction, box)
+        assert all("\n" not in value for value in shown.values()), box.name
 
 
 @needs_viewer
 @pytest.mark.parametrize(
     "name", stage_rows("cons_methodized_without_calibration", "adjuster_saving")
 )
-def test_no_value_of_the_view_holds_a_line_break(name, request, view_of):
+def test_no_row_of_a_node_a_port_or_a_layer_of_the_view_holds_a_line_break(name, request, view_of):
     for graph in view_of(request.getfixturevalue(name)).graphs:
         for node in graph.nodes:
             items = [node, *node.inputsMetadata, *node.outputsMetadata]
@@ -276,7 +280,7 @@ def test_the_row_kind_of_a_node_is_the_kind_of_its_box(
 
 
 @needs_viewer
-def test_a_node_held_at_a_policy_shows_the_policy_in_its_row_policy(
+def test_the_node_of_an_operator_stated_at_a_policy_shows_the_policy_in_its_row_policy(
     cons_methodized_without_calibration, view_of
 ):
     nodes = {
@@ -292,8 +296,8 @@ def test_the_kernel_rows_of_a_primitive_are_the_lines_that_its_kernel_prints(
 ):
     stage = request.getfixturevalue(name)
     for box in operator_boxes(stage, direction):
-        attrs = box_attributes(stage, direction, box)
-        assert "\n".join(values_of(attrs, "kernel")) == kernel_of(stage, box).math, box.name
+        shown = box_attributes(stage, direction, box)
+        assert "\n".join(values_of(shown, "kernel")) == kernel_of(stage, box).math, box.name
 
 
 @pytest.mark.parametrize(("name", "direction"), direction_rows("cons", "port", "ret_choice"))
@@ -325,8 +329,8 @@ def test_the_row_lines_names_the_file_and_the_lines_that_the_card_quotes(name, d
     stage = request.getfixturevalue(name)
     for box in operator_boxes(stage, direction):
         card = str(piece_handle(stage, direction, box).math)
-        attrs = box_attributes(stage, direction, box)
-        assert named_lines(attrs.get("lines")) == quoted_lines(card), box.name
+        shown = box_attributes(stage, direction, box)
+        assert named_lines(shown.get("lines")) == quoted_lines(card), box.name
 
 
 @pytest.mark.parametrize(
@@ -368,19 +372,19 @@ def test_a_primitive_shows_none_of_the_conditions_that_its_card_prints(name, req
     stage = request.getfixturevalue(name)
     conditions = 0
     for box in operator_boxes(stage, "backward"):
-        attrs = box_attributes(stage, "backward", box)
-        assert not [key for key in attrs if key.startswith("condition")], box.name
+        shown = box_attributes(stage, "backward", box)
+        assert not [key for key in shown if key.startswith("condition")], box.name
         card = str(piece_handle(stage, "backward", box).math)
         conditions += sum(
-            len(held)
-            for heading, held in printed_sections(card)
+            len(rows)
+            for heading, rows in printed_sections(card)
             if heading.split("  ")[0] == "Conditions"
         )
     # the cards print conditions, which the view leaves out
     assert conditions > 0
 
 
-def test_an_evaluation_omits_the_rule_of_the_box_before_it_although_printed_differently(
+def test_an_evaluation_omits_the_rule_of_the_box_before_it_though_their_cards_differ_in_its_region(
     cons_obs,
 ):
     box = box_named(cons_obs, "backward", "policy:Evaluation")
@@ -392,26 +396,26 @@ def test_the_decision_aggregation_of_cons_shows_its_rows_in_reading_order_with_t
     cons,
 ):
     aggregation = box_named(cons, "backward", "cntn_to_dcsn:Aggregation")
-    attrs = box_attributes(cons, "backward", aggregation)
-    # the order an economist reads: what the box is, the policy it is held
-    # at, the rules it states, the function it computes, and the lines; a
-    # method bound within the box stands before the lines
-    assert list(attrs) == ["kind", "policy", "rule", "kernel 1", "kernel 2", "lines"]
-    assert attrs["kind"] == "Aggregation"
-    assert values_of(attrs, "kernel") == [
+    shown = box_attributes(cons, "backward", aggregation)
+    # the order an economist reads: what the box is, the policy it is
+    # stated at, the rules it states, the function it computes, and the
+    # lines; a method bound within the box stands before the lines
+    assert list(shown) == ["kind", "policy", "rule", "kernel 1", "kernel 2", "lines"]
+    assert shown["kind"] == "Aggregation"
+    assert values_of(shown, "kernel") == [
         "𝐺≻ : (V≻ : [−∞, ∞), m_d : Xm, c : ℝ₊₊) → [−∞, ∞),  c ∈ Γ(m_d)",
         "V∼ = 𝐺≻(V≻, m_d, c) = 𝑢(c) + V≻",
     ]
-    assert values_of(attrs, "rule") == [
+    assert values_of(shown, "rule") == [
         "𝑉∼(m_d) = 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))",
     ]
-    assert attrs["lines"] == "cons.bl 21"
+    assert shown["lines"] == "cons.bl 21"
 
 
 def test_a_rule_that_the_card_breaks_over_several_lines_is_one_row(ret_choice):
     pushforward = box_named(ret_choice, "forward", "dcsn_to_cntn:Pushforward")
-    attrs = box_attributes(ret_choice, "forward", pushforward)
-    assert values_of(attrs, "rule") == [
+    shown = box_attributes(ret_choice, "forward", pushforward)
+    assert values_of(shown, "rule") == [
         "μ_work≻(B) = μ∼({a_d ∈ ℝ₊ | 𝑑∼(a_d) = work ∧ 𝑔_work≻(a_d) ∈ B})",
         "μ_retire≻(B) = μ∼({a_d ∈ ℝ₊ | 𝑑∼(a_d) = retire ∧ 𝑔_retire≻(a_d) ∈ B})",
     ]
@@ -419,12 +423,12 @@ def test_a_rule_that_the_card_breaks_over_several_lines_is_one_row(ret_choice):
 
 def test_a_section_of_one_row_or_a_kernel_of_one_line_is_named_by_its_word_alone(ret_choice):
     argmax = box_named(ret_choice, "backward", "policy.choice:Argmax")
-    attrs = box_attributes(ret_choice, "backward", argmax)
-    assert attrs["rule"] == (
+    shown = box_attributes(ret_choice, "backward", argmax)
+    assert shown["rule"] == (
         "𝑑∼(a_d) ∈ argmax_{d ∈ {work, retire}} [(𝑉_w≻(𝑔_work≻(a_d)) − δ, 𝑉_r≻(𝑔_retire≻(a_d)))[d]]"
     )
-    assert attrs["kernel"] == kernel_of(ret_choice, argmax).math
-    assert not {"rule 1", "kernel 1"} & set(attrs)
+    assert shown["kernel"] == kernel_of(ret_choice, argmax).math
+    assert not {"rule 1", "kernel 1"} & set(shown)
 
 
 def test_a_primitive_whose_card_prints_no_rule_shows_no_rule(keeper_cons_methodized):
@@ -442,8 +446,8 @@ def test_an_identification_shows_the_equation_and_the_unknowns_of_its_kernel(
 ):
     stage = keeper_cons_methodized
     box = box_named(stage, "backward", "policy.cons_choice:Pullback")
-    attrs = box_attributes(stage, "backward", box)
-    assert values_of(attrs, "kernel") == ["equation 𝑐∼ = 𝑐≻", "unknowns c"]
+    shown = box_attributes(stage, "backward", box)
+    assert values_of(shown, "kernel") == ["equation 𝑐∼ = 𝑐≻", "unknowns c"]
 
 
 @pytest.mark.parametrize(("name", "direction"), direction_rows(*NUMBERED_STAGES))
@@ -467,7 +471,7 @@ def test_several_values_of_one_row_of_a_layer_are_numbered_from_one(name, reques
     "name",
     [
         *stage_rows("cons", "port", "ret_choice", "cons_methodized_without_calibration"),
-        pytest.param("sa_savings", id="sa_savings, a builder that holds sub-builders"),
+        pytest.param("sa_savings", id="sa_savings, whose decision builder holds sub-builders"),
     ],
 )
 def test_card_sections_answers_the_sections_that_the_card_prints(name, request):
@@ -490,11 +494,11 @@ def test_card_sections_answers_the_sections_that_the_card_prints(name, request):
 
 @needs_viewer
 @pytest.mark.parametrize("name", stage_rows("cons", "port", "ret_choice"))
-def test_a_symbolic_version_shows_no_method(name, request, view_of):
-    plain = view_of(request.getfixturevalue(name))
+def test_no_node_of_a_symbolic_version_shows_a_method_a_grid_or_a_handler(name, request, view_of):
+    view = view_of(request.getfixturevalue(name))
     assert all(
         not {"method", "handler", "grid"} & set(attributes(n))
-        for graph in plain.graphs
+        for graph in view.graphs
         for n in graph.nodes
     )
 
@@ -557,11 +561,11 @@ def test_a_builders_layer_shows_the_where_rows_of_the_builders_card(
     expected = {
         namespace: [
             one_line(row)
-            for heading, held in printed_sections(
+            for heading, rows in printed_sections(
                 str(getattr(stage.builder, word)[namespace].math)
             )
             if heading == "Where"
-            for row in held
+            for row in rows
         ]
         for namespace in layers
     }
@@ -586,12 +590,14 @@ def test_every_where_row_of_a_primitives_card_stands_on_the_layer_of_its_builder
     )
     for box in boxes:
         card = cards[box.name]
-        builder = {
+        layer_where_rows = {
             with_single_spaces(row) for row in values_of(layers[box_identity(box).block], "where")
         }
-        for heading, held in printed_sections(card):
+        for heading, rows in printed_sections(card):
             if heading == "Where":
-                assert {with_single_spaces(one_line(row)) for row in held} <= builder, box.name
+                assert {with_single_spaces(one_line(row)) for row in rows} <= layer_where_rows, (
+                    box.name
+                )
 
 
 @needs_viewer
@@ -620,7 +626,7 @@ def test_a_builders_layer_lists_the_parameter_that_its_primitives_read(cons, vie
 
 
 @needs_viewer
-def test_a_layer_lists_the_parameters_read_through_a_law_of_motion_in_the_files_order(
+def test_a_layer_lists_the_parameters_of_a_law_of_motion_and_a_distribution_in_the_files_order(
     house_choice, view_of
 ):
     layers = graph_named(view_of(house_choice), "backward").groupNodeAttributes
@@ -640,25 +646,26 @@ def test_no_layer_of_a_symbolic_version_lists_a_setting(cons, view_of):
 
 @needs_viewer
 def test_the_layer_of_a_calibrated_version_lists_the_value_of_its_parameter(
-    cons_configured, view_of
+    cons_specified, view_of
 ):
-    layers = graph_named(view_of(cons_configured), "backward").groupNodeAttributes
-    assert layers["cntn_to_dcsn"]["parameter"] == str(cons_configured.par["ρ"])
+    layers = graph_named(view_of(cons_specified), "backward").groupNodeAttributes
+    assert layers["cntn_to_dcsn"]["parameter"] == str(cons_specified.par["ρ"])
     assert layers["cntn_to_dcsn"]["parameter"] == "ρ = 6.0 : [1, inf)"
 
 
 @needs_viewer
-def test_every_builders_layer_of_a_configured_version_lists_every_setting_it_binds(
-    cons_configured, view_of
+def test_every_builders_layer_of_a_specified_version_lists_every_setting_it_binds(
+    cons_specified, view_of
 ):
-    bound = view_of(cons_configured)
-    settings = [str(cons_configured.settings[name]) for name in cons_configured.settings]
+    view = view_of(cons_specified)
+    settings = [str(cons_specified.settings[name]) for name in cons_specified.settings]
     # a setting that no method names
     assert "n_k = 800" in settings
-    # a method bound at a builder, which lists no setting of its own there
-    forward = graph_named(bound, "forward")
+    # the layer `arvl_to_dcsn`, whose builder has a method bound at it, lists
+    # no setting of its own
+    forward = graph_named(view, "forward")
     assert forward.groupNodeAttributes["arvl_to_dcsn"]["method"] == "!deterministic"
-    for graph in builders_graphs(bound):
+    for graph in builders_graphs(view):
         for namespace, shown in graph.groupNodeAttributes.items():
             assert values_of(shown, "setting") == settings, namespace
 

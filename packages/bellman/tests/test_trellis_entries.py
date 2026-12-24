@@ -41,10 +41,10 @@ from bellman.trellis import (
 # the pension model's trellis file
 PENSION_TRELLIS_FILE = PENSION / "trellis.yml"
 
-# the portfolio model's copied folder, and cons-port's copied trellis file of
-# records, which writes each stage occurrence as a record of its stage file and
-# its sources; each path is written from the folder into which
-# `declarations_copy` copies
+# the copied declaration folder of the portfolio application, and the copied
+# trellis file of records of the cons-port application, which writes each
+# stage occurrence as a record of its stage file and its sources; each path
+# is written from the folder into which `declarations_copy` copies
 PORTFOLIO_COPY = "applications/portfolio-choice/declaration"
 PORT_CONS_COPY = "applications/cons-port/declaration/trellis.port-cons-vfi.yml"
 
@@ -76,11 +76,11 @@ MAPPINGS_THAT_NO_READER_TAKES = [
 
 # the addresses of the trellis file of `spans_trellis` that `written_spans` is
 # asked for: at positions 0 to 39 the key `S.a` of the connector of each period
-# that the period file writes; at 40 and 41 the keyed connector of the second
-# entry and the last pair of the inter-period mapping, both written in the
-# trellis file; at 42 a stage of the period file; and at 43 to 45 three
-# addresses that no file writes: a period past the expansion, a key that the
-# connector does not hold, and no address
+# that the period file writes; at 40 the key `a` of the connector of the second
+# entry, a connector that names its two stages, and at 41 the last pair of the
+# inter-period mapping, both written in the trellis file; at 42 a stage of the
+# period file; and at 43 to 45 three addresses that no file writes: a period
+# past the expansion, a key that the connector does not hold, and no address
 ADDRESSES = tuple(f"periods[{h}].connectors[0]['S.a']" for h in range(40)) + (
     "periods[40].connectors[0].fields.a",
     "inter_connectors[39]['S.a']",
@@ -212,7 +212,7 @@ def emptied_portfolio(folder):
 
 def emptied_portfolio_entry(folder):
     """The copy `emptied_portfolio` whose entry of `trellis.yml` writes its own
-    `connectors: [{}]`, which stands over those of the period file it names."""
+    `connectors: [{}]`, taking precedence over those of its period file."""
     registry = emptied_portfolio(folder)
     rewrite_once(
         registry / "trellis.yml",
@@ -293,8 +293,8 @@ def written_file(folder, name, text):
 def value_written_at(trellis, address):
     """The value at the file and the address that `written_at` answers for
     the address `address` of the trellis file `trellis`."""
-    file, place = written_at(trellis, address)
-    return entry_value(Path(file).read_text(encoding="utf-8"), place)
+    file, address_in_file = written_at(trellis, address)
+    return entry_value(Path(file).read_text(encoding="utf-8"), address_in_file)
 
 
 def sha256_of(text):
@@ -313,8 +313,8 @@ def spans_on_disk(file):
     `entry_span` give on disk, or None for the three that no file writes."""
     spans = []
     for address in ADDRESSES[:43]:
-        path, place = written_at(file, address)
-        spans.append((path, entry_span(Path(path).read_text(), place)))
+        path, address_in_file = written_at(file, address)
+        spans.append((path, entry_span(Path(path).read_text(), address_in_file)))
     return (*spans, None, None, None)
 
 
@@ -326,7 +326,7 @@ def unsaved_period_text(file):
 
 
 @pytest.mark.parametrize(
-    ("trellis", "address", "file", "place"),
+    ("trellis", "address", "file", "address_in_file"),
     [
         pytest.param(
             PENSION_TRELLIS_FILE,
@@ -366,9 +366,9 @@ def unsaved_period_text(file):
     ],
 )
 def test_written_at_answers_the_file_and_the_address_that_write_a_part_of_the_trellis(
-    trellis, address, file, place
+    trellis, address, file, address_in_file
 ):
-    assert written_at(trellis, address) == (str(file), place)
+    assert written_at(trellis, address) == (str(file), address_in_file)
 
 
 def test_written_at_refuses_a_period_that_the_trellis_does_not_hold():
@@ -384,11 +384,13 @@ def test_written_at_refuses_a_period_that_the_trellis_does_not_hold():
         pytest.param(
             "  - {template: period.yml, repeat: 2}\n",
             2,
-            id="the-entry-repeat-stands-over-the-period-file",
+            id="the-entry-repeat-takes-precedence-over-the-period-file",
         ),
     ],
 )
-def test_written_at_counts_the_periods_of_a_repeat_as_the_loader_does(tmp_path, entry, repeated):
+def test_written_at_counts_the_periods_of_a_repeat_as_read_trellis_file_does(
+    tmp_path, entry, repeated
+):
     period = written_file(tmp_path, "period.yml", PERIOD_FILE)
     trellis = written_file(
         tmp_path, "trellis.yml", "!trellis\nperiods:\n" + entry + TERMINAL_PERIOD
@@ -406,34 +408,34 @@ def test_written_at_counts_the_periods_of_a_repeat_as_the_loader_does(tmp_path, 
 
 
 @pytest.mark.parametrize(
-    ("text", "places"),
+    ("text", "addresses_in_file"),
     [
         pytest.param(
             "!trellis\nperiods:\n  - {template: period.yml}\ninter_connectors:\n  - {a: k}\n",
             ["inter_connectors[0]"] * 2,
-            id="one-mapping-for-every-pair",
+            id="one-mapping-that-stands-for-every-pair",
         ),
         pytest.param(
             TEMPLATE_AND_TERMINAL + "inter_connectors:\n  - {a: k}\n  - {b: k}\n  - {c: k}\n",
             ["inter_connectors[0]", "inter_connectors[1]", "inter_connectors[2]"],
-            id="one-mapping-for-each-pair",
+            id="a-mapping-of-its-own-for-each-pair",
         ),
     ],
 )
 def test_written_at_answers_each_inter_period_pair_at_the_mapping_that_writes_it(
-    tmp_path, text, places
+    tmp_path, text, addresses_in_file
 ):
     written_file(tmp_path, "period.yml", PERIOD_FILE)
     trellis = written_file(tmp_path, "trellis.yml", text)
     mappings = read_trellis_file(trellis)["inter_connectors"]
-    assert len(mappings) == len(places)
+    assert len(mappings) == len(addresses_in_file)
     pair_addresses = [f"inter_connectors[{h}]" for h in range(len(mappings))]
     assert [written_at(trellis, pair) for pair in pair_addresses] == [
-        (str(trellis), place) for place in places
+        (str(trellis), address_in_file) for address_in_file in addresses_in_file
     ]
     assert [value_written_at(trellis, pair) for pair in pair_addresses] == mappings
     with pytest.raises(KeyError):
-        written_at(trellis, f"inter_connectors[{len(places)}]")
+        written_at(trellis, f"inter_connectors[{len(addresses_in_file)}]")
 
 
 @pytest.mark.parametrize(
@@ -533,7 +535,9 @@ def test_written_at_counts_the_periods_that_an_unsaved_text_of_a_period_file_rep
 
 
 @pytest.mark.parametrize("untaken_texts", MAPPINGS_THAT_NO_READER_TAKES)
-def test_load_recipe_answers_as_without_texts_where_it_takes_none_of_them(tmp_path, untaken_texts):
+def test_load_recipe_answers_as_it_does_without_texts_given_texts_that_it_does_not_take(
+    tmp_path, untaken_texts
+):
     registry, _ = declarations_copy(tmp_path)
     answer = load_recipe(registry, "spec.yml", texts_under(tmp_path, untaken_texts))
     assert "texts" not in answer["provenance"]
@@ -541,7 +545,7 @@ def test_load_recipe_answers_as_without_texts_where_it_takes_none_of_them(tmp_pa
 
 
 @pytest.mark.parametrize("untaken_texts", MAPPINGS_THAT_NO_READER_TAKES)
-def test_load_trellis_answers_as_without_texts_where_it_takes_none_of_them(
+def test_load_trellis_answers_as_it_does_without_texts_given_texts_that_it_does_not_take(
     tmp_path, untaken_texts
 ):
     _, port_cons = declarations_copy(tmp_path)
@@ -551,7 +555,7 @@ def test_load_trellis_answers_as_without_texts_where_it_takes_none_of_them(
 
 
 @pytest.mark.parametrize("untaken_texts", MAPPINGS_THAT_NO_READER_TAKES)
-def test_read_trellis_file_answers_as_without_texts_where_it_takes_none_of_them(
+def test_read_trellis_file_answers_as_it_does_without_texts_given_texts_that_it_does_not_take(
     tmp_path, untaken_texts
 ):
     registry, _ = declarations_copy(tmp_path)
@@ -622,15 +626,15 @@ def test_period_entries_reads_an_unsaved_text_of_the_trellis_file(tmp_path):
     assert period_entries(port_cons, texts) == [(str(port_cons), "periods[0]", (0, 1, 2, 3))] * 4
 
 
-# a port is written (period index, stage occurrence, field), periods[0] being
-# the last period in time; an answer of `connector_entry` is the record (file,
-# address, periods, line, reason, shared, held): the file and the address at
-# which the line is written, the periods that it reaches, the line, the reason
-# that no line may be written or None, the stage occurrence of the period that
-# shares a dragged name, and the perch, the name and the occurrences that hold
-# it
+# a port is written (period index, stage occurrence, variable), periods[0]
+# being the last period in time; an answer of `connector_entry` is the record
+# (file, address, periods, line, reason, shared, held): the file and the
+# address at which the line is written, the periods that it reaches, the line,
+# the reason that no line may be written or None, the stage occurrence of the
+# period that shares a dragged name, and the perch, the name and the stage
+# occurrences that hold it
 @pytest.mark.parametrize(
-    ("copy", "read", "written", "address", "field"),
+    ("copy", "read", "written", "address", "variable"),
     [
         pytest.param(
             port_cons_vfi_trellis_file_without_connectors,
@@ -654,19 +658,19 @@ def test_period_entries_reads_an_unsaved_text_of_the_trellis_file(tmp_path):
             f"{PORTFOLIO_COPY}/trellis.yml",
             "periods[0].connectors[0]",
             "m_next",
-            id="the-entry-writes-connectors-over-its-period-file",
+            id="the-entry-writes-connectors-that-take-precedence-over-its-period-file",
         ),
     ],
 )
 def test_connector_entry_answers_a_flat_connector_in_the_list_that_writes_the_period(
-    tmp_path, copy, read, written, address, field
+    tmp_path, copy, read, written, address, variable
 ):
     trellis = read(copy(tmp_path))
-    assert connector_entry(trellis, (2, "port", field), (2, "cons", "m")) == (
+    assert connector_entry(trellis, (2, "port", variable), (2, "cons", "m")) == (
         str(tmp_path / written),
         address,
         SIX_PERIODS,
-        f"{{{field}: m}}",
+        f"{{{variable}: m}}",
         None,
         None,
         None,
@@ -752,7 +756,7 @@ def test_connector_entry_appends_to_a_connectors_list_written_empty(tmp_path):
         ),
     ],
 )
-def test_connector_entry_answers_no_mapping_where_no_list_can_hold_the_line(
+def test_connector_entry_answers_the_reason_no_mapping_where_no_list_can_hold_the_line(
     tmp_path, copy, read, written, removed, writing, reading, address, periods, line
 ):
     copied = copy(tmp_path)
@@ -771,10 +775,13 @@ def test_connector_entry_answers_no_mapping_where_no_list_can_hold_the_line(
             port_cons_vfi_trellis_file_without_connectors,
             "inter_connectors[0]",
             SIX_PERIODS,
-            id="one-mapping-for-every-pair",
+            id="one-mapping-that-stands-for-every-pair",
         ),
         pytest.param(
-            five_mappings_port_cons, "inter_connectors[2]", (2, 3), id="one-mapping-for-each-pair"
+            five_mappings_port_cons,
+            "inter_connectors[2]",
+            (2, 3),
+            id="a-mapping-of-its-own-for-each-pair",
         ),
     ],
 )
@@ -910,7 +917,7 @@ def test_connector_entry_names_an_occurrence_of_a_later_entry_sharing_the_arriva
     )
 
 
-def test_written_spans_answers_what_written_at_and_entry_span_answer_reading_each_file_once(
+def test_written_spans_answers_what_written_at_and_entry_span_answer_parsing_each_file_once(
     spans_trellis, counted_reads
 ):
     reads, parsed = counted_reads
@@ -921,7 +928,7 @@ def test_written_spans_answers_what_written_at_and_entry_span_answer_reading_eac
     assert reads == [spans_trellis] and len(parsed) == 2
 
 
-def test_written_spans_reads_an_unsaved_period_text_in_its_place_reading_each_file_once(
+def test_written_spans_reads_an_unsaved_period_text_in_its_place_parsing_each_text_once(
     spans_trellis, counted_reads
 ):
     reads, parsed = counted_reads

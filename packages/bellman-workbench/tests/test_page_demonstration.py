@@ -96,22 +96,6 @@ CONNECTOR_JOINS = {f"inter_connectors[{h}] a → k" for h in range(5)} | {"m_nex
 def test_item_5_the_demonstration_runs_in_headless_chrome(
     browser, server_on, repository, tmp_path
 ):
-    """The demonstration's eight steps in one page, a screenshot at each:
-    the folder written from three templates inside a test repository, its
-    six slots counted and its first commit offered, not made; cons.bl's
-    backward graph and the counts of the object; the Evaluation box's
-    kernel with the editor at the policy block's header; the refusal at
-    line 18, column 15, the line then restored; the six slots filled in
-    spec 0.2 §11's order, cons, port and disc, the count falling from six
-    to four, two and zero, and cons.bl bound, the operative builders
-    showing `!Linear` on the continuation's Evaluation and `!egm` on the
-    policy builder, since the declared builders print no method row
-    (decision S7-U7); the connectors typed
-    and the trellis of six periods drawn with the joins they make, the
-    period periods[0] listing its three stages; the view exported, the
-    folder's files committed alone and pushed, with git's sentence and the
-    tree's letters cleared; a box of the trellis view followed back to the
-    block of its stage (spec 0.3 §13; C item 5)."""
     work, bare = repository
     folder = work / "lifecycle-demo"
     shots = Path(os.environ.get("BELLMAN_WORKBENCH_SCREENSHOTS") or tmp_path)

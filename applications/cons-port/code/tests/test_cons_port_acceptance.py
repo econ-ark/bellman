@@ -1,7 +1,7 @@
-"""The acceptance of step D of the spec 0.3 order of work: the portfolio-consumption application on the .bl
-stages (task file 50, A09 and A10). One test per item, then the tests of the review focus. The fixed reference is
-read, never regenerated.
-Item 6 is retired: the model's lessons are in tutorials/models/cons-port/, checked by tutorials/tests/test_lessons.py."""
+"""The acceptance of step D of the spec 0.3 order of work: the cons-port application on the .bl
+stages (task file 50, A09 and A10). The fixed reference is read, never regenerated.
+Item 6 of the acceptance is retired: the model's lessons are in tutorials/models/cons-port/, checked by
+tutorials/tests/test_lessons.py."""
 from __future__ import annotations
 
 import hashlib
@@ -23,19 +23,18 @@ from bellman.trellis import (
     load_trellis,
     specify_trellis,
 )
-from .conftest import (ARCHIVE_SHA256, BACKWARD, CONFIGURATIONS, DECLARATION, EVIDENCE, LEGACY_SOURCES, REFERENCE, STAGES,
-                       consumption_stage, stage_file,
-                       TERMINAL, specified, tool)
+from .cons_port_files import (ARCHIVE_SHA256, BACKWARD, CONFIGURATIONS, DECLARATION, EVIDENCE, LEGACY_SOURCES,
+                              REFERENCE, STAGES, TERMINAL, consumption_stage, specified, stage_file, tool)
 from bellman.stage.binding_verbs import calibrate
 
 
-def test_item_1_port_continues_to_w_and_each_period_is_ordered_by_its_fields():
+def test_port_continues_to_w_and_each_period_is_ordered_by_its_variables():
     stage = {name: elaborate_stage(load_stage(str(stage_file(name))))
              for name in ("cons", "port", "noport", "disc")}
     assert "port:cntn:w" in str(stage["port"].variables())
-    # (stages, connectors, forward order, the continuation fields that leave the period); in cons then port the
+    # (stages, connectors, forward order, the continuation variables that leave the period); in cons then port the
     # connector names disc.a, as trellis.cons-port.yml writes it, since the consumption and the discount stage
-    # both continue to a field a (SD-38)
+    # both continue to a variable a (SD-38)
     periods = {"port then cons": ({"port", "cons", "disc"}, [{"w": "m"}], ["port", "cons", "disc"], [("disc", "a")]),
                "cons then port": ({"cons", "disc", "port"}, [{"disc.a": "k"}], ["cons", "disc", "port"], [("port", "w")]),
                "noport then cons": ({"noport", "cons", "disc"}, [], ["noport", "cons", "disc"], [("disc", "a")]),
@@ -64,7 +63,7 @@ def test_item_1_port_continues_to_w_and_each_period_is_ordered_by_its_fields():
     assert inter_period_joins({"disc.a": "k"}, period, period) == [{"from": ("disc", "a"), "to": ("port", "k")}]
 
 
-def test_item_2_the_reference_structure_is_reproduced(reference_runs, manifest, archive):
+def test_the_reference_structure_is_reproduced(reference_runs, manifest, archive):
     runs, opened = reference_runs
     digest = hashlib.sha256((REFERENCE / "port_cons_h5.npz").read_bytes()).hexdigest()
     assert digest == ARCHIVE_SHA256 == manifest["archive"]["sha256"]
@@ -161,22 +160,23 @@ def share_ties(port, continuation, computed, reference):
     return np.array(tied, dtype=int)
 
 
-def test_item_3_the_reference_values_are_reproduced_to_1e_12(reference_runs, manifest, archive, ending, corrected_vfi):
-    """Every array of the fixed reference is reproduced to 1e-12, except that the portfolio share may lie one step
-    of its grid from the reference's share at a state where the share objective takes the same value at both.
-
-    The reference was recorded under Python 3.12, where numpy computes a dot product with the OpenBLAS library.
-    Under Python 3.14 on macOS numpy computes it with Apple's Accelerate library, which can round the dot product
-    of the same numbers differently in the last binary digit according to where in memory the numbers begin. At
-    many levels of capital the share objective, the expected continuation value, is exactly the same at several
-    adjacent shares, because every outcome of the shocks gives resources at which the continuation value is
-    constant, beyond the end of its grid or near the top of the capital grid. The search chooses the first share
-    at which the objective is largest, so the rounding decides which of those shares it chooses, and under
-    Accelerate it chooses the share one step above the reference's at some of these states. Such a share is
-    accepted where the objective, evaluated at both shares with the same continuation value, differs by no more
-    than TIE_TOLERANCE times the larger of its two values in absolute value; every other element of the share,
-    and every element of every other array, must agree with the reference to 1e-12. The number of shares accepted
-    in this way depends on the library, so it is reported in a warning and in the evidence, not asserted."""
+def test_the_reference_values_are_reproduced_to_1e_12(reference_runs, manifest, archive, ending, corrected_vfi):
+    # The portfolio share may lie one step of its grid from the reference's
+    # share where the share objective takes the same value at both shares.
+    # The reference was recorded under Python 3.12, where numpy computes a dot
+    # product with OpenBLAS. Under Python 3.14 on macOS numpy uses Apple's
+    # Accelerate, which can round the dot product of the same numbers
+    # differently in the last binary digit, by where in memory they begin. At
+    # many levels of capital the objective, the expected continuation value,
+    # is exactly equal at several adjacent shares, because every outcome of
+    # the shocks gives resources at which the continuation value is constant:
+    # beyond the end of its grid, or near the top of the capital grid. The
+    # search chooses the first share at which the objective is largest, so the
+    # rounding decides among those shares. Such a share is accepted where the
+    # objective at both shares, with the same continuation value, differs by
+    # at most TIE_TOLERANCE times the larger of its two values in absolute
+    # value. In the four configurations other than beginning_vfi, every other
+    # element of every array agrees with the reference to 1e-12.
     runs, _ = reference_runs
     rows, ties = [], {}
     for configuration, (model, solutions) in runs.items():
@@ -204,6 +204,8 @@ def test_item_3_the_reference_values_are_reproduced_to_1e_12(reference_runs, man
                 largest = max(largest, float(np.max(np.abs(actual[key][compared] - archive[key][compared]), initial=0.0)))
             rows.append({"configuration": configuration, "h": h, "arrays": len(keys), "result": "equal to 1e-12",
                          "largest difference": largest, "share ties": tied_here})
+    # the count of accepted shares depends on the library, so it is reported
+    # in a warning and in the evidence, not asserted
     if ties:
         warnings.warn(f"item 3 accepted {sum(ties.values())} elements of the portfolio share, each one step of the share "
                       f"grid from the reference's share, as ties of the share objective to within {TIE_TOLERANCE:g} of "
@@ -261,7 +263,7 @@ def test_corrected_fifth_configuration_has_finite_feasible_solutions(corrected_v
     assert solutions[0]["port"].values[0] < tool.LOW
 
 
-def test_item_4_the_reference_quadrature_adds_the_mean_of_the_logarithms_twice(reference_runs, ending):
+def test_the_reference_quadrature_adds_the_mean_of_the_logarithms_twice(reference_runs, ending):
     runs, _ = reference_runs
     port = runs["beginning_egm"][0]["periods"][0]["stages"]["port"]
     noport = runs["cons_only"][0]["periods"][0]["stages"]["noport"]
@@ -281,7 +283,7 @@ def test_item_4_the_reference_quadrature_adds_the_mean_of_the_logarithms_twice(r
                                   tool.reference_normal_nodes(mean_1, covariance_1, [7])[0])
 
 
-def test_item_5_a_trellis_accreted_by_hand_equals_the_trellis_its_recipe_writes():
+def test_a_trellis_accreted_by_hand_equals_the_trellis_its_recipe_writes():
     # each stage a Stage taken through its three layering steps before accrete places it
     stage = {name: Stage(load_stage(str(stage_file(name))))
              .bind(str(DECLARATION / "calibration" / "portfolio.yml")) for name in ("port", "cons", "disc")}
@@ -353,12 +355,6 @@ def test_the_terminal_value_is_the_utility_of_consuming_the_resources(ending, ma
 
 
 def test_the_endogenous_grid_operator_is_built_from_the_records_under_a_new_calibration_and_new_grids(ending, manifest):
-    """The operator of `!egm` is one call of asva's egm on the kernels of the policy builder and the backward decision
-    builder, and it holds no stage. Under ρ = 3 and grids other than the application's settings it gives what the
-    reference's own expressions give at ρ = 3 on those grids: the consumption the inverse Euler equation gives at each
-    saving, interpolated onto the grid of resources at the resources the endogenous grid gives and held in
-    (1e-10, m_d − 1e-10); the saving the law of motion gives, held to the savings grid; the value and the marginal
-    value of the aggregation."""
     ρ = 3.0
     settings = {"n_m": 150, "m_min": 0.05, "m_max": 20.0, "n_a": 300, "a_min": 1.0e-6, "a_max": 40.0}
     # the methods file's grids are multi-exponential, the word !expmult of their factors
@@ -375,6 +371,12 @@ def test_the_endogenous_grid_operator_is_built_from_the_records_under_a_new_cali
     savings, resources = tool.savings_grid(stage.builder.policy.kernels(inputs={stage.cntn["V"].func: continuation})), tool.evaluation_grid(stage.dcsn.builder.bwd.kernels(inputs={stage.cntn["V"].func: continuation}))
     assert (len(savings), len(resources)) == (300, 150)
 
+    # The expected values come from the reference's own expressions at ρ = 3
+    # on these grids: the consumption that the inverse Euler equation gives at
+    # each saving, interpolated onto the grid of resources at the resources of
+    # the endogenous grid and held in (1e-10, m_d − 1e-10); the saving that
+    # the law of motion gives, held to the savings grid; and the value and the
+    # marginal value of the aggregation.
     def expression(role, **names):
         return eval(manifest["expressions"][role], {"__builtins__": {}}, {"rho": ρ, **names})
 

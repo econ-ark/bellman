@@ -10,6 +10,52 @@ The one changelog of the project, published as the Changelog page of the documen
 
 ## After the release 0.061
 
+### 2026-12-24 — Notes of variables in the package and in Bellman Workbench
+
+- A variable's address answers `describes`, the note that the stage file writes for the variable: the quoted entries of the declaration line of its name, joined by `; `, as a parameter's `describes` joins them. One note stands at every perch, and a shock without a note on the line of its set takes the note of the line of its law. A name without a note answers the empty text. No record of the definitions table changes. See [Variables and functions](Bellman-Sym/API/stage/01a-variables-and-functions.md) §2.
+- While `Notes` is pressed, the tables of the tabs `Fields` and `Parameters` hold a column `Note`, which prints each variable's and each parameter's note on one line, its mathematics typeset. See [Bellman Workbench](overview/07-workbench.md) §2.
+- While `Notes` is released, the pointer resting on the name of a variable or a parameter with a note opens a band over its row, which prints the name whole and then the note on up to four lines. See [Bellman Workbench](overview/07-workbench.md) §2.
+- In the graph `Initial` of a stage, the hover of a variable's box is its name and, on a second line, its note. The trellis graphs show no note. See [Bellman Workbench](overview/07-workbench.md) §2.
+
+### 2026-12-24 — Matsya message limit of the prose writer
+
+- Configuration 0.3.46 raises the limit of one message of the call that writes prose back from the elaborated model. The message may hold 900,000 characters, in place of 600,000, so that a job on a model of many periods passes this step. See [What Matsya reads](matsya/dev-guide/02-what-matsya-reads.md).
+- The Matsya service on DigitalOcean has used configuration 0.3.46 as its default since 24 December 2026. The other limits, the role texts, the saved guides, the retrieval index and the packages are unchanged.
+
+### 2026-12-24 — Bellman Workbench: stages closed in the trellis's Initial view, a control that closes all stages, and the letter of an untracked file
+
+- In the trellis, `Initial` opens with every stage occurrence closed, as its card, in both directions; before, the view opened every occurrence and every perch at once. The chevron of a card opens the occurrence with its perches and their declarations. Under a restriction to one period, `Initial` likewise opens with the period's stage occurrences closed. A stage's own `Initial` view is unchanged. See [Bellman Workbench](overview/07-workbench.md) §§2 and 7.
+- The foot of a trellis graph holds a fifth icon button, its hover `Close all stages in every graph`. One press closes every open stage occurrence to its card in each graph of the trellis, `Operator` and `Initial` in both directions, and leaves the periods as they are. See [Bellman Workbench](overview/07-workbench.md) §2.
+- The file tree and the commit form print `U`, in place of git's `??`, beside a file that git does not track. The hover of a mark names the file's state in git, as in `not tracked by git`, `modified` and `new file, staged`. See [Bellman Workbench](overview/07-workbench.md) §1.
+
+### 2026-12-23 — Matsya service keys in a sequence
+
+- The Matsya service 0.1.19 reads any number of Anthropic service keys: `MATSYA_ANTHROPIC_KEY`, then `MATSYA_ANTHROPIC_KEY_2`, `MATSYA_ANTHROPIC_KEY_3` and so on, in the order of their numbers. When Anthropic rejects the key in use as invalid, or refuses it for a billing problem or a spend limit, the service repeats the request with the next key. The first key follows the last. A rate limit leaves the key unchanged, as before. See [What Matsya reads](matsya/dev-guide/02-what-matsya-reads.md) §4.
+- The variable `MATSYA_ANTHROPIC_FALLBACK_KEY` is retired. An installation writes its second key as `MATSYA_ANTHROPIC_KEY_2`.
+- The command `python -m matsya_service.service_keys` reports each key of the sequence: its variable, its position, the first eight characters of its SHA-256 digest, and whether Anthropic accepts the key. Accepted keys of one Anthropic organization show the same letter. The command prints no key.
+- The DigitalOcean installation holds the key sequence since 23 December 2026, as service 0.1.18.post1 with four service keys of four Anthropic organizations.
+
+### 2026-12-23 — Matsya output limits of a job
+
+- Configuration 0.3.45 raises three output limits of a job that writes a model's files. One call that reads the source material may use 128,000 output tokens for the reasoning and the prose together, in place of 32,000. One call that writes prose back from the elaborated stage may use 64,000, in place of 16,000. All the calls of one job may use 600,000 output tokens, in place of 300,000. See [Working with Matsya from the command line](matsya/user-guide/02-working-from-the-command-line.md) §1.1.
+- The Matsya service on DigitalOcean has used configuration 0.3.45 as its default since 23 December 2026. The limits of a question asked in a session, the saved guides, the retrieval index and the packages are unchanged.
+
+### 2026-12-23 — Clean-up of the tests
+
+- The workflows `tests.yml` and `workbench.yml` start on a push to the branch `main`, on a pull request and in a run started by hand. A push to another branch starts no run, where a push to any branch could start one.
+- In a second checkout of the repository the tests import the packages of that checkout. `pytest.ini` names the folders of Bellman Workbench and of the meaning-map training, and the `pyproject.toml` of `packages/matsya` and of `packages/meaning-map-training` name the packages that their tests import.
+- Three application test files are deleted. `test_cons_savings_iid_ast.py` and `test_housing_choice_ast.py` had skipped all their tests since August 2026, and `packages/bellman/tests/test_applications.py` compares the digest of the parsed term of both stage files. The acceptance tests of the cons-port application make the claim of `applications/cons-port/tests/test_reference_solve.py`.
+- Ten further tests are removed. Another test makes the claim of each, with two exceptions. No test reads the git history of the renamed modules of `packages/asva`. In the stage `adjuster_saving` of `applications/housing-frictions`, the two Euler equations solved jointly form one box of the backward initial diagram, and no test checks the name of that box at the finer grains.
+- Two tests became rows of the table of another test, and two Workbench tests are divided into seven. Twelve further test functions are new: nine hold a check that stood in another test or in a fixture, and three make a new check. Some rows of test tables and some assert statements are removed too.
+- No test function of Bellman Workbench has a docstring. The name of a test states its claim, and a comment keeps a reason that the code does not show. The 54 test files hold 54,506 lines, where they held 61,338.
+- 608 tests have new names, most of them in `packages/bellman/tests`, and a further 33 tests moved to another test file under their names. In the test files of `packages/bellman/tests`, the names, comments and docstrings written by the clean-up use the words of the documentation: "variable" for a declared variable of a stage, "layering step", "stage occurrence", and "distribution" in place of "law" for the probability distribution of a shock. The corrections of wording change no condition of an assert statement and no expected value.
+- `packages/bellman/bellman/semantic_rules.py` and the page [Rules](Bellman-Sym/reference/rules.md) cite 18 renamed tests by their present names.
+- `packages/bellman/tests/test_the_form_of_the_tests.py` records the present number of breaches of each of its seven rules of form in nineteen other test folders, and fails where a number rises.
+- Two documentation tests and two Workbench tests no longer carry a mark of expected failure. Each documentation test lists the recorded problems of the pages and fails on a further problem. The two Workbench tests read a small model whose backward graph the package refuses.
+- 27 Workbench tests whose claim does not depend on the size of a model read the durables trellis cut to three periods, in place of 51. The four tests of `packages/bellman-workbench/tests/test_pension_continuation_age.py` read the pension trellis of seven periods in the default set, and the complete set adds the trellises of three and of 85 periods.
+- `tests/test_readonly_notebook_execution.py` skips outside macOS with a reason, since most of its tests need the program `sandbox-exec`.
+- Two tests of `packages/asva/tests` and the test of the document properties, which failed, pass again.
+
 ### 2026-12-21 — Stage objects in a trellis
 
 - The class `MakeStage` is named `Stage`. A [`Stage`](Bellman-Sym/API/stage/01-the-stage.md) holds the levels of one stage, and each level is an `ElaboratedStage`. The former name still imports from `bellman.stage`, with a `FutureWarning` naming `Stage` ([The layering steps](Bellman-Sym/API/stage/09-binding-verbs.md), §1.5).

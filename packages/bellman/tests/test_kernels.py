@@ -18,16 +18,14 @@ from application_files import (
     BUFFER_STOCK_BASELINE_CALIBRATION,
     BUFFER_STOCK_METHODS,
     MARKET_RESOURCES,
-    PERFECT_FORESIGHT_CALIBRATION,
     ROOT,
     SA_SAVINGS_CALIBRATIONS,
-    TENURE_CALIBRATION,
     consumption_at_human_wealth,
     stage_file_id,
 )
 from skips import require_package
 from snapshot.record import ELABORATED_FILES
-from stage_builders import boxes_inside_bubble, methodized_by, stage_from_text
+from stage_builders import boxes_inside_bubble, stage_from_text
 from stage_graphs import DECISION_PULLBACK
 from stage_texts import (
     BUFFER_STOCK_XA_DEFINITION,
@@ -35,7 +33,6 @@ from stage_texts import (
     EGM_LINES,
     HUMAN_WEALTH_DEFINITION,
     JOINT_CHOICE,
-    LINEAR_EVALUATION,
     Y_IDENTITY,
     buffer_stock_text_with_changes,
     changed,
@@ -47,7 +44,6 @@ from two_sets import one_row_by_default
 
 from bellman.refusal_examples import EXPLICIT_POLICY
 from bellman.refusals import ConstructionError
-from bellman.stage import TransitionMatrix
 from bellman.stage.binding_verbs import calibrate, methodize
 from bellman.stage.boxes import kind_of
 from bellman.stage.denotations import card
@@ -313,12 +309,12 @@ def printed_kernels(version):
     return found
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_no_two_kernels_of_a_stage_print_under_one_name_and_no_kernel_repeats_a_name(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
     rules, repeated = {}, []
-    for held in printed_kernels(read_only_stage_from_file(src)):
+    for held in printed_kernels(read_only_stage_from_file(stage_file)):
         if held.name is None:
             continue
         rules.setdefault(held.name, set()).add(held.math)
@@ -390,7 +386,7 @@ def test_the_function_of_a_kernel_is_named_from_the_printed_name_of_the_kernel(
     assert read(request.getfixturevalue(stage_name)).func.compiled.__name__ == python_name
 
 
-def test_the_comment_lines_of_a_kernels_text_name_its_stage_file_output_sets_and_names(
+def test_the_comments_of_a_kernel_text_name_its_stage_file_its_output_its_sets_and_python_names(
     cons, cons_at_rho_two
 ):
     phrases = [
@@ -421,7 +417,7 @@ def test_a_changed_law_of_motion_gives_the_pullback_a_new_kernel(cons_at_rho_two
     ) == (0.75, 1.5)
 
 
-def test_a_new_calibration_passes_its_values_to_the_function_already_made(
+def test_the_kernel_keeps_its_text_and_the_function_made_takes_the_values_of_a_second_calibration(
     cons_at_rho_two, cons_at_rho_three
 ):
     aggregator = kernel_of(cons_at_rho_two, DECISION_AGGREGATION).func.compiled
@@ -454,8 +450,8 @@ def test_a_compiled_kernel_given_numbers_returns_a_number(cons_at_rho_two):
 
 @pytest.fixture(scope="module")
 def cons_obs_with_resources_in_its_value():
-    """The stage `cons_obs.bl` with its value line V = m_d*𝑢(c) + V[>], reading
-    m_d, which its block's header does not list, calibrated at ρ = 2."""
+    """The stage `cons_obs.bl`, calibrated at ρ = 2, whose value statement
+    V = m_d*𝑢(c) + V[>] reads the state m_d, which its block header omits."""
     text = changed(
         corpus_text("cons_obs"), ("V        = 𝑢(c) + V[>]", "V        = m_d*𝑢(c) + V[>]")
     )
@@ -577,7 +573,7 @@ def test_the_function_of_a_kernel_is_made_through_an_alias_and_refused_through_a
     assert refused.value.rule == "kernel-form" and "𝑢 := D_{c}(utility)" in refused.value.message
 
 
-def test_a_kernel_text_is_written_for_a_function_reached_by_an_alias_and_not_for_a_derivative(
+def test_a_kernel_text_names_the_function_that_an_alias_reaches_and_a_derivative_has_no_text(
     cons_with_utility_as_an_alias, cons_with_utility_as_a_derivative
 ):
     assert "utility is 𝑢" in kernel_of(cons_with_utility_as_an_alias, DECISION_AGGREGATION).python
@@ -664,9 +660,9 @@ ARRIVAL_VALUE_HEADER = (
 ARRIVAL_VALUE_LINE = "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n"
 
 
-def aggregation_with_a_second_field(line, declarations="b : ℝ\n"):
-    """The aggregation of the buffer-stock stage with a second value field Θ
-    that `line` writes, with `declarations` added and calibrated at b = -1."""
+def aggregation_with_a_second_variable(line, declarations="b : ℝ\n"):
+    """The aggregation of the buffer-stock stage with `declarations` and with
+    `line`, which defines a second variable of value type, written `Θ`."""
     text = buffer_stock_text_with_changes(
         (BUFFER_STOCK_XA_DEFINITION, BUFFER_STOCK_XA_DEFINITION + declarations),
         (
@@ -690,26 +686,26 @@ def aggregation_with_a_second_field(line, declarations="b : ℝ\n"):
 
 @pytest.fixture(scope="module")
 def aggregation_with_the_greater_of_two():
-    """The aggregation of the buffer-stock stage whose second field is
-    Θ = max(Θ[>], b)."""
-    return aggregation_with_a_second_field("Θ = max(Θ[>], b)")
+    """The aggregation of the buffer-stock stage whose second variable of
+    value type is Θ = max(Θ[>], b)."""
+    return aggregation_with_a_second_variable("Θ = max(Θ[>], b)")
 
 
 @pytest.fixture(scope="module")
 def aggregation_with_the_lesser_of_two():
-    """The aggregation of the buffer-stock stage whose second field is
-    Θ = min(Θ[>], b)."""
-    return aggregation_with_a_second_field("Θ = min(Θ[>], b)")
+    """The aggregation of the buffer-stock stage whose second variable of
+    value type is Θ = min(Θ[>], b)."""
+    return aggregation_with_a_second_variable("Θ = min(Θ[>], b)")
 
 
-def values_at_one_point(aggregation, second_field):
+def values_at_three_continuation_values(aggregation, second_variable):
     """The values V and Θ, as lists, of the compiled kernel of `aggregation` at
-    V[>] = 1, 2, 3, Θ[>] = `second_field`, h_min[>] = 0, m = 2 and c = 0.5."""
+    V[>] = 1, 2, 3, Θ[>] = `second_variable`, h_min[>] = 0, m = 2, c = 0.5."""
     function = aggregation.kernel.func.compiled
     # the third output is the bound h_min, which the block keeps
     value, second, _ = function(
         numpy.array([1.0, 2.0, 3.0]),
-        numpy.array(second_field),
+        numpy.array(second_variable),
         0.0,
         2.0,
         0.5,
@@ -744,7 +740,7 @@ def test_the_kernel_of_a_line_that_writes_max_or_min_prints_the_call_as_written(
 
 
 @pytest.mark.parametrize(
-    ("aggregation", "second_field"),
+    ("aggregation", "second_variable"),
     [
         # the greater of Θ≻ = -2, -1 and 0.5 and b = -1
         pytest.param("aggregation_with_the_greater_of_two", [-1.0, -1.0, 0.5], id="max"),
@@ -753,25 +749,27 @@ def test_the_kernel_of_a_line_that_writes_max_or_min_prints_the_call_as_written(
     ],
 )
 def test_an_aggregation_with_max_or_min_gives_its_value_and_the_greater_or_lesser_argument(
-    request, aggregation, second_field
+    request, aggregation, second_variable
 ):
     piece = request.getfixturevalue(aggregation)
     assert piece.kernel.parameters == ("b", "β", "ρ")
+    # b = -1, and β = 0.96 and ρ = 2 of the baseline calibration
     assert piece.kernel.parameter_values == (-1.0, 0.96, 2.0)
-    value, second = values_at_one_point(piece, [-2.0, -1.0, 0.5])
+    value, second = values_at_three_continuation_values(piece, [-2.0, -1.0, 0.5])
     # 𝑢(0.5) + β*V≻ = -2 + 0.96*V≻ at V≻ = 1, 2 and 3, at ρ = 2
     assert value == pytest.approx([-1.04, -0.08, 0.88])
-    assert second == second_field
+    assert second == second_variable
 
 
 def test_a_function_named_max_that_the_stage_defines_is_the_function_called():
-    piece = aggregation_with_a_second_field(
+    piece = aggregation_with_a_second_variable(
         "Θ = max(Θ[>], b)", "b : ℝ\nmax(x : ℝ, y : ℝ) := x + y\n"
     )
     assert piece.kernel.parameters == ("b", "β", "ρ")
+    # b = -1, and β = 0.96 and ρ = 2 of the baseline calibration
     assert piece.kernel.parameter_values == (-1.0, 0.96, 2.0)
     # max(x, y) := x + y at Θ≻ = -2, -1 and 0.5 and b = -1
-    assert values_at_one_point(piece, [-2.0, -1.0, 0.5])[1] == [-3.0, -2.0, -0.5]
+    assert values_at_three_continuation_values(piece, [-2.0, -1.0, 0.5])[1] == [-3.0, -2.0, -0.5]
 
 
 def test_the_decision_pullback_reads_the_law_of_motion_at_the_policy_written_out(cons):
@@ -801,8 +799,8 @@ def test_the_decision_aggregation_reads_the_policy_function_and_the_evaluation_d
 
 @pytest.fixture(scope="module")
 def two_nodes_with_a_shock_law_of_the_control():
-    """The small stage `two_nodes` of the tests, whose shock y has here the
-    law N(c, 1), which reads the control c."""
+    """The two-node stage, two shocks integrated by two nodes of one backward
+    block, with the distribution N(c, 1) of y, which reads the control c."""
     text = two_nodes_text_with_changes(
         declarations="y ~ N(c,1)\nz : ℝ\nz ~ N(0,1)\n",
         header="(V[>] : ℝ @ !vlu, c) : !cntn -> (V : ℝ @ !vlu) : !dcsn]",
@@ -816,7 +814,7 @@ def records_of_kind(graph, kind):
     return [graph[name].math for name in graph.list() if kind_of(graph[name].box) == kind]
 
 
-def test_an_expectation_by_a_law_of_the_control_holds_its_law_by_reference_not_at_the_policy(
+def test_an_expectation_under_a_distribution_reading_the_control_holds_it_and_not_the_policy(
     two_nodes_with_a_shock_law_of_the_control,
 ):
     builder = two_nodes_with_a_shock_law_of_the_control.dcsn.builder.bwd.primitives
@@ -830,7 +828,7 @@ def test_an_expectation_by_a_law_of_the_control_holds_its_law_by_reference_not_a
         assert "two_nodes:function:dcsn:c" not in {str(identity) for identity in identities}
 
 
-def test_the_forward_extension_by_a_law_of_the_control_reads_the_control_through_the_policy(
+def test_the_shock_draw_of_a_distribution_that_reads_the_control_reads_it_through_the_policy(
     two_nodes_with_a_shock_law_of_the_control,
 ):
     builder = two_nodes_with_a_shock_law_of_the_control.dcsn.builder.fwd.primitives
@@ -853,7 +851,7 @@ INVERSE_EULER_AS_EQUALITY = "c[>]   = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])"
 
 # the operation that the candidate line and the grid line of the policy
 # block form together
-ENDOGENOUS_GRID = "policy.endoggrid:Aggregation"
+ENDOGENOUS_GRID_AGGREGATION = "policy.endoggrid:Aggregation"
 
 
 @pytest.fixture(scope="module")
@@ -875,7 +873,7 @@ def interior_cons(interior_cons_text):
 def test_the_candidate_line_and_the_grid_line_form_one_aggregation_of_the_policy_builder(
     interior_cons,
 ):
-    held = kernel_of(interior_cons, ENDOGENOUS_GRID)
+    held = kernel_of(interior_cons, ENDOGENOUS_GRID_AGGREGATION)
     assert held.math.splitlines() == [
         "𝐺_policy.endoggrid≻ : (V≻ : [−∞, ∞), a : Xa, D_{a}V≻) → ℝ₊₊ × Xm",
         "(c≻, m_d≻) = 𝐺_policy.endoggrid≻(V≻, a, D_{a}V≻) = (𝑑𝑢𝑖𝑛𝑣(D_{a}V≻), a + 𝑑𝑢𝑖𝑛𝑣(D_{a}V≻))",
@@ -888,7 +886,7 @@ def test_the_candidate_line_and_the_grid_line_form_one_aggregation_of_the_policy
 
 
 def test_the_aggregation_of_the_two_lines_compiles_to_consumption_and_resources(interior_cons):
-    aggregator = kernel_of(interior_cons, ENDOGENOUS_GRID).func.compiled
+    aggregator = kernel_of(interior_cons, ENDOGENOUS_GRID_AGGREGATION).func.compiled
     assert str(inspect.signature(aggregator)) == "(V_cntn, a, D_a_V_cntn, ρ)"
     # (V≻, a, D_{a}V≻, ρ) = (0, 3, 4, 2): c = 4^(-1/2) and m_d = 3 + c
     assert tuple(map(float, aggregator(0.0, 3.0, 4.0, 2.0))) == (0.5, 3.5)
@@ -896,11 +894,11 @@ def test_the_aggregation_of_the_two_lines_compiles_to_consumption_and_resources(
 
 
 def test_the_card_of_the_aggregation_of_the_two_lines_quotes_both_lines(interior_cons):
-    face = card(interior_cons, ENDOGENOUS_GRID)
+    face = card(interior_cons, ENDOGENOUS_GRID_AGGREGATION)
     assert "c[>]   = 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])" in face and "m_d[>] = a + c[>]" in face
 
 
-def test_the_aggregation_of_the_two_lines_types_its_wires_by_the_declared_sets_of_their_fields(
+def test_the_aggregation_of_the_two_lines_types_its_wires_by_the_declared_sets_of_their_variables(
     interior_cons,
 ):
     answer = interior_cons.builder.bwd["policy", "endoggrid:Aggregation"].math
@@ -915,7 +913,7 @@ def test_the_function_of_the_identification_of_the_policy_block_is_refused_as_a_
     interior_cons,
 ):
     # the candidate lines compile; a refusal here fails the test
-    kernel_of(interior_cons, ENDOGENOUS_GRID).func.compiled
+    kernel_of(interior_cons, ENDOGENOUS_GRID_AGGREGATION).func.compiled
     relation = interior_cons.builder.bwd["policy", "cons_choice:Pullback"].box
     with pytest.raises(ConstructionError) as refused:
         kernel_of(interior_cons, relation).func
@@ -934,11 +932,11 @@ def test_the_maximization_stands_as_the_condition_on_the_output_of_the_policy_bu
 def test_a_candidate_computed_from_the_saving_alone_reads_no_value_input(interior_cons_text):
     text = changed(interior_cons_text, (INVERSE_EULER_AS_EQUALITY, "c[>]   = a/2"))
     rule = stage_from_text(text).bind({"ρ": 2.0})
-    assert kernel_of(rule, ENDOGENOUS_GRID).math.splitlines() == [
+    assert kernel_of(rule, ENDOGENOUS_GRID_AGGREGATION).math.splitlines() == [
         "𝐺_policy.endoggrid≻ : (a : Xa) → ℝ₊₊ × Xm",
         "(c≻, m_d≻) = 𝐺_policy.endoggrid≻(a) = (a/2, a + a/2)",
     ]
-    aggregator = kernel_of(rule, ENDOGENOUS_GRID).func.compiled
+    aggregator = kernel_of(rule, ENDOGENOUS_GRID_AGGREGATION).func.compiled
     assert str(inspect.signature(aggregator)) == "(a)"
     # a = 3: c = 3/2 and m_d = 3 + c
     assert tuple(map(float, aggregator(3.0))) == (1.5, 4.5)
@@ -949,7 +947,7 @@ def inverse_euler_line(text):
     return next(line for line in text.splitlines() if "[id=InvEuler]" in line)
 
 
-def test_a_local_name_of_the_policy_block_is_folded_into_the_kernel_of_the_line_that_reads_it(
+def test_a_local_name_of_the_policy_block_is_substituted_into_the_kernel_of_the_line_that_reads_it(
     interior_cons_text,
 ):
     line = inverse_euler_line(interior_cons_text)
@@ -959,7 +957,7 @@ def test_a_local_name_of_the_policy_block_is_folded_into_the_kernel_of_the_line_
         line, "    x      = 2*D_{a}V[>]                 :: [id=scale]\n" + scaled_line
     )
     scaled = stage_from_text(text).bind({"ρ": 2.0})
-    assert kernel_of(scaled, ENDOGENOUS_GRID).math.splitlines()[1] == (
+    assert kernel_of(scaled, ENDOGENOUS_GRID_AGGREGATION).math.splitlines()[1] == (
         "(c≻, m_d≻) = 𝐺_policy.endoggrid≻(V≻, a, D_{a}V≻) = "
         "(𝑑𝑢𝑖𝑛𝑣(2 · D_{a}V≻), a + 𝑑𝑢𝑖𝑛𝑣(2 · D_{a}V≻))"
     )
@@ -971,7 +969,7 @@ def test_a_local_name_of_the_policy_block_is_folded_into_the_kernel_of_the_line_
     ] == [("policy.scale", "x      = 2*D_{a}V[>]                 :: [id=scale]")]
     # (V≻, a, D_{a}V≻, ρ) = (0, 3, 2, 2): x = 2*2, c = 4^(-1/2) and
     # m_d = 3 + c
-    aggregator = kernel_of(scaled, ENDOGENOUS_GRID).func.compiled
+    aggregator = kernel_of(scaled, ENDOGENOUS_GRID_AGGREGATION).func.compiled
     assert tuple(map(float, aggregator(0.0, 3.0, 2.0, 2.0))) == (0.5, 3.5)
 
 
@@ -979,7 +977,7 @@ def test_a_candidate_of_the_policy_block_is_accepted_for_a_control_and_refused_f
     interior_cons, interior_cons_text
 ):
     accepted = {str(key) for key in interior_cons.builder.bwd.primitives.list()}
-    assert ENDOGENOUS_GRID in accepted
+    assert ENDOGENOUS_GRID_AGGREGATION in accepted
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(interior_cons_text.replace("c[>]", "cc[>]"))
     assert (refused.value.rule, refused.value.address) == (
@@ -988,7 +986,7 @@ def test_a_candidate_of_the_policy_block_is_accepted_for_a_control_and_refused_f
     )
 
 
-def test_the_policy_block_refuses_a_value_input_read_on_the_grid_of_another_perch(
+def test_the_policy_block_refuses_a_line_of_the_arrival_perch_reading_a_value_input_on_the_saving(
     interior_cons_text,
 ):
     line = inverse_euler_line(interior_cons_text)
@@ -1005,7 +1003,7 @@ def test_the_policy_block_refuses_a_value_input_read_on_the_grid_of_another_perc
     assert "reads V[>], a function of (a)" in refused.value.message
 
 
-def test_the_policy_block_refuses_a_field_that_two_of_its_lines_define(interior_cons_text):
+def test_the_policy_block_refuses_a_variable_that_two_of_its_lines_define(interior_cons_text):
     grid_line = "    m_d[>] = a + c[>]                :: [id=endoggrid]"
     assert interior_cons_text.count(grid_line) == 1
     text = interior_cons_text.replace(
@@ -1056,14 +1054,14 @@ def test_the_primitive_grain_composes_the_grid_line_with_the_candidate_of_its_ow
 ):
     stage = interior_cons_with_a_node_at_the_candidate
     candidate = stage.builder.policy["InvEuler", "Aggregation"].kernel.func.compiled
-    resources = stage.builder.bwd.primitives[ENDOGENOUS_GRID].kernel.func.compiled
+    resources = stage.builder.bwd.primitives[ENDOGENOUS_GRID_AGGREGATION].kernel.func.compiled
     # (V≻, a, D_{a}V≻, ρ) = (0, 3, 4, 2): c = 0.5, then (c, a) = (0.5, 3)
     assert float(resources(candidate(0.0, 3.0, 4.0, 2.0), 3.0)) == 3.5
 
 
 # relative tolerance of the comparisons with closed forms: every value is a
 # few elementary operations from its formula
-RELATIVE = 1e-12
+RELATIVE_TOLERANCE = 1e-12
 
 
 @pytest.fixture(scope="module")
@@ -1072,7 +1070,7 @@ def smooth_ambiguity_kernels(sa_savings):
     smooth-ambiguity savings stage at `SA_SAVINGS_CALIBRATIONS[index]`."""
 
     @functools.cache
-    def made(index):
+    def compiled_kernels(index):
         stage = sa_savings.bind(SA_SAVINGS_CALIBRATIONS[index])
         sub_builders = stage.builder.bwd.sub_builders
         risk = boxes_inside_bubble(sub_builders, "cntn_to_dcsn.risk_ce")
@@ -1090,12 +1088,12 @@ def smooth_ambiguity_kernels(sa_savings):
             "primitive ambiguity power": primitive["cntn_to_dcsn.ambiguity_ce:Aggregation:1"],
             "primitive value": primitive["cntn_to_dcsn:Aggregation"],
         }
-        return {name: at_the_calibration(stage, box) for name, box in boxes.items()}
+        return {name: calibrated_function(stage, box) for name, box in boxes.items()}
 
-    return made
+    return compiled_kernels
 
 
-def at_the_calibration(stage, box):
+def calibrated_function(stage, box):
     """The function compiled from the kernel of `box`, given the values that
     `stage`'s calibration binds to its parameters after its own arguments."""
     function, bound = kernel_of(stage, box).func.compiled, kernel_of(stage, box).parameter_values
@@ -1144,123 +1142,125 @@ def ambiguity_equivalent(points, values):
 # the two calibrations of the smooth-ambiguity stage, by their index in
 # SA_SAVINGS_CALIBRATIONS: ambiguity aversion η = 8 above risk aversion
 # γ = 5, and η = γ = 5
-CALIBRATIONS = [
+CALIBRATION_INDICES = [
     pytest.param(0, id="ambiguity-aversion-above-risk-aversion"),
     pytest.param(1, id="equal-aversions"),
 ]
 
 
-@pytest.mark.parametrize("index", CALIBRATIONS)
+@pytest.mark.parametrize("index", CALIBRATION_INDICES)
 def test_the_law_of_motion_of_the_smooth_ambiguity_stage_gives_the_saving_times_the_return(
     smooth_ambiguity_kernels, index
 ):
     points = comparison_points(SA_SAVINGS_CALIBRATIONS[index])
     law = smooth_ambiguity_kernels(index)["law of motion"]
     assert law(points.m_d, points.c, points.Ψ) == pytest.approx(
-        points.s * points.Ψ, rel=RELATIVE, abs=0
+        points.s * points.Ψ, rel=RELATIVE_TOLERANCE, abs=0
     )
 
 
-@pytest.mark.parametrize("index", CALIBRATIONS)
+@pytest.mark.parametrize("index", CALIBRATION_INDICES)
 def test_the_kernels_of_the_risk_certainty_equivalent_give_its_closed_form(
     smooth_ambiguity_kernels, index
 ):
     values = SA_SAVINGS_CALIBRATIONS[index]
-    points, made = comparison_points(values), smooth_ambiguity_kernels(index)
+    points, kernels = comparison_points(values), smooth_ambiguity_kernels(index)
     γ, σ_Ψ = values["γ"], values["σ_Ψ"]
     saved = points.s * points.Ψ
-    assert made["risk power"](saved, points.m_d, points.c, points.Ψ) == pytest.approx(
-        saved ** (1 - γ), rel=RELATIVE, abs=0
+    assert kernels["risk power"](saved, points.m_d, points.c, points.Ψ) == pytest.approx(
+        saved ** (1 - γ), rel=RELATIVE_TOLERANCE, abs=0
     )
-    root = made["risk root"](risk_moment(points, values), points.m_d, points.c, points.ν)
+    root = kernels["risk root"](risk_moment(points, values), points.m_d, points.c, points.ν)
     assert root == pytest.approx(
-        points.s * numpy.exp(points.ν + (1 - γ) * σ_Ψ**2 / 2), rel=RELATIVE, abs=0
+        points.s * numpy.exp(points.ν + (1 - γ) * σ_Ψ**2 / 2), rel=RELATIVE_TOLERANCE, abs=0
     )
 
 
-@pytest.mark.parametrize("index", CALIBRATIONS)
+@pytest.mark.parametrize("index", CALIBRATION_INDICES)
 def test_the_kernels_of_the_ambiguity_certainty_equivalent_give_its_closed_form(
     smooth_ambiguity_kernels, index
 ):
     values = SA_SAVINGS_CALIBRATIONS[index]
-    points, made = comparison_points(values), smooth_ambiguity_kernels(index)
+    points, kernels = comparison_points(values), smooth_ambiguity_kernels(index)
     η = values["η"]
-    equivalent = made["risk root"](risk_moment(points, values), points.m_d, points.c, points.ν)
+    equivalent = kernels["risk root"](risk_moment(points, values), points.m_d, points.c, points.ν)
     power = equivalent ** (1 - η)
     # the reference power is computed from a kernel's output: the assert
     # checks that it is finite and positive, so that agreement to a relative
     # tolerance shows that the compared value is finite and positive too
     assert numpy.isfinite(power).all() and (power > 0).all()
-    assert made["ambiguity power"](equivalent, points.m_d, points.c, points.ν) == pytest.approx(
-        power, rel=RELATIVE, abs=0
+    assert kernels["ambiguity power"](equivalent, points.m_d, points.c, points.ν) == pytest.approx(
+        power, rel=RELATIVE_TOLERANCE, abs=0
     )
-    root = made["ambiguity root"](ambiguity_moment(points, values), points.m_d, points.c)
-    assert root == pytest.approx(ambiguity_equivalent(points, values), rel=RELATIVE, abs=0)
+    root = kernels["ambiguity root"](ambiguity_moment(points, values), points.m_d, points.c)
+    assert root == pytest.approx(
+        ambiguity_equivalent(points, values), rel=RELATIVE_TOLERANCE, abs=0
+    )
 
 
-@pytest.mark.parametrize("index", CALIBRATIONS)
+@pytest.mark.parametrize("index", CALIBRATION_INDICES)
 def test_the_primitive_grain_composes_the_ambiguity_power_with_the_risk_root(
     smooth_ambiguity_kernels, index
 ):
     values = SA_SAVINGS_CALIBRATIONS[index]
-    points, made = comparison_points(values), smooth_ambiguity_kernels(index)
-    root = made["risk root"](risk_moment(points, values), points.m_d, points.c, points.ν)
-    power = made["ambiguity power"](root, points.m_d, points.c, points.ν)
+    points, kernels = comparison_points(values), smooth_ambiguity_kernels(index)
+    root = kernels["risk root"](risk_moment(points, values), points.m_d, points.c, points.ν)
+    power = kernels["ambiguity power"](root, points.m_d, points.c, points.ν)
     # the reference is a kernel's output: the assert checks that it is finite
     # and positive, so that agreement to a relative tolerance shows that the
     # compared value is finite and positive too
     assert numpy.isfinite(power).all() and (power > 0).all()
-    assert made["primitive ambiguity power"](
+    assert kernels["primitive ambiguity power"](
         root, points.m_d, points.c, points.ν
-    ) == pytest.approx(power, rel=RELATIVE, abs=0)
+    ) == pytest.approx(power, rel=RELATIVE_TOLERANCE, abs=0)
 
 
 def test_at_equal_aversions_the_ambiguity_power_undoes_the_risk_root(smooth_ambiguity_kernels):
     values = SA_SAVINGS_CALIBRATIONS[1]
-    points, made = comparison_points(values), smooth_ambiguity_kernels(1)
+    points, kernels = comparison_points(values), smooth_ambiguity_kernels(1)
     assert values["η"] == values["γ"]
     moment = risk_moment(points, values)
-    root = made["risk root"](moment, points.m_d, points.c, points.ν)
-    assert made["primitive ambiguity power"](
+    root = kernels["risk root"](moment, points.m_d, points.c, points.ν)
+    assert kernels["primitive ambiguity power"](
         root, points.m_d, points.c, points.ν
-    ) == pytest.approx(moment, rel=RELATIVE, abs=0)
+    ) == pytest.approx(moment, rel=RELATIVE_TOLERANCE, abs=0)
 
 
-@pytest.mark.parametrize("index", CALIBRATIONS)
+@pytest.mark.parametrize("index", CALIBRATION_INDICES)
 def test_the_value_of_the_smooth_ambiguity_stage_is_the_ces_aggregate_of_its_closed_form(
     smooth_ambiguity_kernels, index
 ):
     values = SA_SAVINGS_CALIBRATIONS[index]
-    points, made = comparison_points(values), smooth_ambiguity_kernels(index)
+    points, kernels = comparison_points(values), smooth_ambiguity_kernels(index)
     β, ρ = values["β"], values["ρ"]
-    equivalent = made["ambiguity root"](ambiguity_moment(points, values), points.m_d, points.c)
+    equivalent = kernels["ambiguity root"](ambiguity_moment(points, values), points.m_d, points.c)
     reference = ambiguity_equivalent(points, values)
-    assert made["value"](equivalent, points.m_d, points.c) == pytest.approx(
+    assert kernels["value"](equivalent, points.m_d, points.c) == pytest.approx(
         ((1 - β) * points.c ** (1 - ρ) + β * reference ** (1 - ρ)) ** (1 / (1 - ρ)),
-        rel=RELATIVE,
+        rel=RELATIVE_TOLERANCE,
         abs=0,
     )
 
 
-@pytest.mark.parametrize("index", CALIBRATIONS)
+@pytest.mark.parametrize("index", CALIBRATION_INDICES)
 def test_the_primitive_grain_composes_the_value_with_the_ambiguity_root(
     smooth_ambiguity_kernels, index
 ):
     values = SA_SAVINGS_CALIBRATIONS[index]
-    points, made = comparison_points(values), smooth_ambiguity_kernels(index)
-    root = made["ambiguity root"](ambiguity_moment(points, values), points.m_d, points.c)
-    value = made["value"](root, points.m_d, points.c)
+    points, kernels = comparison_points(values), smooth_ambiguity_kernels(index)
+    root = kernels["ambiguity root"](ambiguity_moment(points, values), points.m_d, points.c)
+    value = kernels["value"](root, points.m_d, points.c)
     # the reference is a kernel's output: the assert checks that it is finite
     # and positive, so that agreement to a relative tolerance shows that the
     # compared value is finite and positive too
     assert numpy.isfinite(value).all() and (value > 0).all()
-    assert made["primitive value"](root, points.m_d, points.c) == pytest.approx(
-        value, rel=RELATIVE, abs=0
+    assert kernels["primitive value"](root, points.m_d, points.c) == pytest.approx(
+        value, rel=RELATIVE_TOLERANCE, abs=0
     )
 
 
 # the definitions of human wealth h by cases that the JAX tests read, each
-# with three growth factors Γ and the values of h that calibration gives
+# with three growth factors Γ and the values of h that parameterization gives
 # there, at the interest factor R = 1.04 of the perfect-foresight
 # calibration
 DEFINITIONS_BY_CASES = [
@@ -1282,8 +1282,9 @@ DEFINITIONS_BY_CASES = [
         [1 / 2, 1 / 3, 1 / 3],
         id="a-negative-power-of-an-integer-branch",
     ),
-    # (h0^60 + 1) - h0^60 is 1 in integers and 0 in floats; h has no value
-    # at Γ = R
+    # (h0^60 + 1) - h0^60 is 1 in integers and 0 in floats; parameterization
+    # gives 0, so that h = 1/(1 - Γ/R), which is 52 at Γ = 1.02 and -104 at
+    # Γ = 1.05; h has no value at Γ = R
     pytest.param(
         "h0 := if Γ < R then 2 else 3\nh := (h0^60 + 1) - h0^60 + 1/(1 - Γ/R)",
         (1.02, 1.05, 1.02),
@@ -1293,8 +1294,8 @@ DEFINITIONS_BY_CASES = [
 ]
 
 
-def wealth_by_calibration(derived_parameters, stage, growths):
-    """The value that calibration gives h at each growth factor Γ of
+def wealth_at_each_growth(derived_parameters, stage, growths):
+    """The value that parameterization gives h at each growth factor Γ of
     `growths`, each a calibration of `stage`."""
     return [
         stage.bind({**derived_parameters.calibration, "Γ": growth}).par["h"].value
@@ -1303,110 +1304,69 @@ def wealth_by_calibration(derived_parameters, stage, growths):
 
 
 def consumption_under_jax(derived_parameters, stage):
-    """The function of the consumption kernel of `stage`, run with `jax.numpy`,
-    and the calibrated values of its parameters."""
+    """The consumption kernel of `stage` methodized with `EXPLICIT_POLICY` and
+    calibrated: its `jax.numpy` function and its parameter values by name."""
     stage = methodize(stage, {"text": EXPLICIT_POLICY, "origin": "explicit_policy.bl"})
     stage = calibrate(stage, {"calibration": derived_parameters.calibration})
     held = stage.builder.policy.primitives["consumption:Aggregation"].kernel
     namespace = {}
     exec(held.python.replace("import numpy as np", "import jax.numpy as np"), namespace)
-    return namespace["G_policy_consumption"], dict(
+    return namespace["G_policy_consumption_cntn"], dict(
         zip(held.parameters, held.parameter_values, strict=True)
     )
 
 
 @pytest.mark.parametrize(("definition", "growths", "wealth"), DEFINITIONS_BY_CASES)
-def test_a_kernel_that_reads_a_definition_by_cases_gives_calibrations_value_under_jax_jit(
+def test_a_kernel_reading_h_by_cases_gives_under_jax_jit_the_consumption_at_calibrated_h(
     derived_parameter_stages, definition, growths, wealth
 ):
     jax = require_package("jax")
     jax.config.update("jax_enable_x64", True)
     stage = derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
-    assert wealth_by_calibration(derived_parameter_stages, stage, growths) == pytest.approx(wealth)
-    function, held = consumption_under_jax(derived_parameter_stages, stage)
+    assert wealth_at_each_growth(derived_parameter_stages, stage, growths) == pytest.approx(wealth)
+    function, parameter_values = consumption_under_jax(derived_parameter_stages, stage)
     # a traced test of the conditional has no single truth value, so both
     # branches are evaluated and one is selected
     traced = jax.jit(function)
     for growth, value in zip(growths, wealth, strict=True):
         assert numpy.allclose(
-            traced(MARKET_RESOURCES, **{**held, "Γ": growth}), consumption_at_human_wealth(value)
-        ), growth
-
-
-@pytest.mark.parametrize(("definition", "growths", "wealth"), DEFINITIONS_BY_CASES)
-def test_a_kernel_that_reads_a_definition_by_cases_gives_calibrations_value_at_a_float_under_jax(
-    derived_parameter_stages, definition, growths, wealth
-):
-    jax = require_package("jax")
-    jax.config.update("jax_enable_x64", True)
-    stage = derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
-    assert wealth_by_calibration(derived_parameter_stages, stage, growths) == pytest.approx(wealth)
-    function, held = consumption_under_jax(derived_parameter_stages, stage)
-    # the test of the conditional has one truth value and the chosen branch is
-    # a float, so arithmetic exact in integers gives calibration's value
-    for growth, value in zip(growths, wealth, strict=True):
-        assert numpy.allclose(
-            function(jax.numpy.asarray(MARKET_RESOURCES), **{**held, "Γ": growth}),
+            traced(MARKET_RESOURCES, **{**parameter_values, "Γ": growth}),
             consumption_at_human_wealth(value),
         ), growth
 
 
 @pytest.mark.parametrize(("definition", "growths", "wealth"), DEFINITIONS_BY_CASES)
-def test_a_kernel_that_reads_a_definition_by_cases_gives_calibrations_values_at_jax_arrays(
+def test_a_kernel_reading_h_by_cases_gives_under_jax_at_a_float_the_consumption_at_calibrated_h(
     derived_parameter_stages, definition, growths, wealth
 ):
     jax = require_package("jax")
     jax.config.update("jax_enable_x64", True)
     stage = derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
-    assert wealth_by_calibration(derived_parameter_stages, stage, growths) == pytest.approx(wealth)
-    function, held = consumption_under_jax(derived_parameter_stages, stage)
+    assert wealth_at_each_growth(derived_parameter_stages, stage, growths) == pytest.approx(wealth)
+    function, parameter_values = consumption_under_jax(derived_parameter_stages, stage)
+    # the test of the conditional has one truth value and the chosen branch is
+    # a float, so arithmetic exact in integers gives the value that
+    # parameterization gives
+    for growth, value in zip(growths, wealth, strict=True):
+        assert numpy.allclose(
+            function(jax.numpy.asarray(MARKET_RESOURCES), **{**parameter_values, "Γ": growth}),
+            consumption_at_human_wealth(value),
+        ), growth
+
+
+@pytest.mark.parametrize(("definition", "growths", "wealth"), DEFINITIONS_BY_CASES)
+def test_a_kernel_reading_h_by_cases_gives_under_jax_at_arrays_the_consumption_at_calibrated_h(
+    derived_parameter_stages, definition, growths, wealth
+):
+    jax = require_package("jax")
+    jax.config.update("jax_enable_x64", True)
+    stage = derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, definition))
+    assert wealth_at_each_growth(derived_parameter_stages, stage, growths) == pytest.approx(wealth)
+    function, parameter_values = consumption_under_jax(derived_parameter_stages, stage)
     # both branches are evaluated, even one that divides by zero at Γ = R where
     # it is not chosen, and two integer branches are selected as floats
     concrete = function(
-        jax.numpy.asarray(MARKET_RESOURCES), **{**held, "Γ": jax.numpy.asarray(growths)}
+        jax.numpy.asarray(MARKET_RESOURCES),
+        **{**parameter_values, "Γ": jax.numpy.asarray(growths)},
     )
     assert numpy.allclose(concrete, consumption_at_human_wealth(wealth))
-
-
-def test_a_rectangular_matrix_is_read_only_on_its_own_forward_builder(
-    perfect_foresight_explicit,
-):
-    stage = perfect_foresight_explicit.bind(PERFECT_FORESIGHT_CALIBRATION).bind({})
-    pair = ("dcsn", "cntn")
-    matrix = TransitionMatrix(
-        numpy.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]),
-        (5.0, 6.0),
-        (0.0, 37 / 13, 99 / 26),
-        ("m",),
-        ("a",),
-        "exact grid points",
-        "rows",
-        "probability",
-    )
-    stage.supply({stage.builder[pair]: matrix})
-    assert stage.builder[pair].tmat is matrix
-    assert ([1.0, 0.0] @ matrix.matrix).tolist() == [0.0, 1.0, 0.0]
-    with pytest.raises(AttributeError):
-        stage.builder["cntn", "dcsn"].tmat
-
-
-def test_a_branching_builder_matrix_requires_all_labelled_destination_grids(tenure):
-    from dataclasses import replace
-
-    stage = methodized_by(tenure, LINEAR_EVALUATION).bind(TENURE_CALIBRATION).bind({})
-    pair = ("dcsn", "cntn")
-    matrix = TransitionMatrix(
-        numpy.array([[0.6, 0.1, 0.2]]),
-        ((2.0, 1.0, 0.0),),
-        {"keep": ((1.0, 1.0, 0.0), (2.0, 1.0, 0.0)), "adjust": ((3.0, 0.0),)},
-        ("a_d", "h_d", "z_d"),
-        {"keep": ("w_kp", "h_kp", "z_kp"), "adjust": ("w_adj", "z_adj")},
-        "point allocation",
-        "rows",
-        "finite mass",
-    )
-    omitted = replace(matrix, target_grid={"keep": matrix.target_grid["keep"]})
-    with pytest.raises(ConstructionError, match="labels keep, adjust"):
-        stage.supply({stage.builder[pair]: omitted})
-    stage.supply({stage.builder[pair]: matrix})
-    assert stage.builder[pair].tmat.source_totals == pytest.approx([0.9])

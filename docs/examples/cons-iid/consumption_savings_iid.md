@@ -54,7 +54,7 @@ The earlier dolo-plus form listed below wrote income as `exp(y)` with `y` normal
 
 ## Files
 
-The application folder holds the stage file, its note and its methods file in the stage's folder, and the structural test; the file of numerical techniques and the settings file stand with the package's tests:
+The application folder holds the stage file, its note and its methods file in the stage's folder; the file of numerical techniques and the settings file stand with the package's tests:
 
 | File | Purpose |
 |------|---------|
@@ -63,7 +63,6 @@ The application folder holds the stage file, its note and its methods file in th
 | `declaration/stages/cons_savings_iid/methods.bl` | The methods file, an addition to the stage file: the endogenous grid method on the policy builder and the method's three lines, the inverse Euler line giving candidate consumption at each savings point, the endogenous grid of cash on hand and the identification of consumption at decision with the candidate, and the derivative lines of the two value builders |
 | `packages/bellman/tests/additions/consumption-savings-iid/methods.techniques.bl` | The file of numerical techniques, a second addition to the stage file, bound after the methods file: the settings, declared with their sets, the grid of savings, the linear reading of the consumption function, the closed-form inverse of the marginal utility, Gauss–Hermite quadrature at the two expectations over income, and the representations of the arrival value and of its derivative on the grid of the arrival assets |
 | `packages/bellman/tests/additions/consumption-savings-iid/settings.yml` | The settings file: the values of the settings the file of numerical techniques declares, the grid of savings, the grid of the arrival assets and the quadrature nodes |
-| `tests/test_cons_savings_iid_ast.py` | The structural test, which parses the stage file and compares its terms with terms written by hand |
 
 The earlier dolo-plus form, from which the listings below are taken, kept the model in four YAML files:
 

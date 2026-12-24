@@ -1,7 +1,7 @@
 """The boundary nodes, the routes and the ports of a trellis view in Model
 Explorer: the boundary nodes and the route records of the durables trellis,
-the wires that a join pairs by its route, and the ports of the state fields
-that joins reach or leave unjoined."""
+the wires that a join pairs by its route, and the ports of the state
+variables that joins reach or leave unjoined."""
 
 import shutil
 from dataclasses import asdict, dataclass
@@ -36,9 +36,9 @@ from bellman.trellis import (
 # the kinds of the nodes at which a wire enters or leaves a trellis graph
 BOUNDARY_KINDS = ("start", "end", "outside")
 
-# the template of the durables trellis file, which repeats its period fifty
-# times after the terminal period
-DURABLES_TEMPLATE = "{template: period.yml, repeat: 50}"
+# the entry of the durables trellis file that repeats the template
+# `period.yml` for the fifty periods earlier than the terminal period
+DURABLES_TEMPLATE_ENTRY = "{template: period.yml, repeat: 50}"
 
 # the default row is the durables trellis cut to four periods; the row of
 # the whole trellis, of 51 periods, is in the complete set
@@ -98,7 +98,7 @@ def edges_with_ends(view):
     ]
 
 
-def joining_edges(view):
+def routes_of_the_joins(view):
     """Each edge of a trellis view between two stage occurrences, as the
     graph's id, the edge's route record and the occurrences of its two ends."""
     return [
@@ -183,7 +183,7 @@ def trellis_with_connector_emptied(folder):
 
 def pension_with_mapping_emptied(folder):
     """A copy under `folder` of the pension model's declaration folder, whose
-    one standing inter-period mapping is emptied to `{}`."""
+    one inter-period mapping, which stands for every pair, is emptied."""
     registry = Path(folder) / "applications/pension-retirement/declaration"
     shutil.copytree(PENSION, registry)
     rewrite_once(
@@ -196,8 +196,8 @@ def pension_with_mapping_emptied(folder):
 
 
 class WireIdentity(SimpleNamespace):
-    """The identity of a wire as a join reads it, its field and its perch,
-    printed as its field."""
+    """The identity of a wire as a join reads it: its variable, held as
+    `field`, and its perch; it prints as its variable."""
 
     def __str__(self):
         return str(self.field)
@@ -206,7 +206,7 @@ class WireIdentity(SimpleNamespace):
 @dataclass(frozen=True, eq=False)
 class WireRecord:
     """The record of a wire as a join reads it: its identity, its role and
-    its coordinates; each record is a key of its own."""
+    its coordinates; a record equals only itself, whatever its values."""
 
     identity: WireIdentity
     role: str
@@ -215,7 +215,7 @@ class WireRecord:
 
 def record_of_wire(name, role, perch, *fields):
     """The record of a wire named `name` of role `role` at `perch`, whose
-    coordinates are the fields `fields` at that perch."""
+    coordinates are the variables `fields` at that perch."""
     points = tuple(SimpleNamespace(perch=perch, field=field) for field in fields)
     return WireRecord(WireIdentity(field=name, perch=perch), role, points)
 
@@ -226,11 +226,11 @@ def stage_graph(reads=(), writes=()):
     return SimpleNamespace(dom=SimpleNamespace(inside=reads), cod=SimpleNamespace(inside=writes))
 
 
-def field_pair(writer, field, reader, arrival):
-    """A route pair of period 0 that an authored connector writes: continuation
-    field `field` of `writer` to the arrival field `arrival` of `reader`."""
+def variable_pair(writer, variable, reader, arrival):
+    """A route pair of period 0 that an authored connector writes, from the
+    continuation variable `variable` of `writer` to `arrival` of `reader`."""
     return Pair(
-        FieldUse(0, writer, "cntn", field, None),
+        FieldUse(0, writer, "cntn", variable, None),
         FieldUse(0, reader, "arvl", arrival, None),
         "authored",
         "periods[0].connectors[0]",
@@ -260,11 +260,16 @@ def certified_route(pairs, components=(), law=None):
     )
 
 
-def view_join(writer, field, reader, arrival):
-    """The join of a trellis view from the field `field` of `writer` to the
-    field `arrival` of `reader` in period 0."""
+def view_join(writer, variable, reader, arrival):
+    """The join of a trellis view from the variable `variable` of `writer` to
+    the variable `arrival` of `reader` in period 0."""
     return _Join(
-        f"periods[0]/{writer}", field, f"periods[0]/{reader}", arrival, f"{field} → {arrival}", ""
+        f"periods[0]/{writer}",
+        variable,
+        f"periods[0]/{reader}",
+        arrival,
+        f"{variable} → {arrival}",
+        "",
     )
 
 
@@ -302,7 +307,7 @@ def durables_trellis_four_periods():
     elaborated once for the session, which the tests read and do not bind."""
     file = (DURABLES / "trellis.yml").resolve()
     text = file.read_text(encoding="utf-8")
-    cut = changed(text, (DURABLES_TEMPLATE, "{template: period.yml, repeat: 3}"))
+    cut = changed(text, (DURABLES_TEMPLATE_ENTRY, "{template: period.yml, repeat: 3}"))
     return elaborate_trellis(load_recipe(DURABLES, "spec.yml", {str(file): cut}))
 
 
@@ -321,14 +326,14 @@ def durables_report(durables_life_cycle):
 
 @pytest.fixture(scope="module")
 def durables_view(durables_life_cycle, durables_report):
-    """The view of the whole durables trellis, drawn from the selection of
+    """The view of the whole durables trellis, made from the selection of
     its connection report."""
     return to_model_explorer(durables_life_cycle, selection=durables_report.selection)
 
 
 @pytest.fixture(scope="module")
 def durables_view_of_three_periods(durables_life_cycle, durables_report):
-    """The view of the durables trellis restricted to periods 0 to 2, drawn
+    """The view of the durables trellis restricted to periods 0 to 2, made
     from the selection of its connection report."""
     return to_model_explorer(
         durables_life_cycle, periods=range(3), selection=durables_report.selection
@@ -336,7 +341,7 @@ def durables_view_of_three_periods(durables_life_cycle, durables_report):
 
 
 @pytest.fixture(scope="module")
-def durables_reached(durables_life_cycle, durables_report):
+def stage_occurrences_reached_outside(durables_life_cycle, durables_report):
     """The occurrences outside periods 0 to 2 that a route of the connection
     report of those periods joins to an occurrence inside them, sorted."""
     chosen = {(h, key) for h in range(3) for key in durables_life_cycle["periods"][h]["stages"]}
@@ -354,16 +359,16 @@ def durables_reached(durables_life_cycle, durables_report):
 
 
 @pytest.fixture(scope="module")
-def field_ports_view(durables_life_cycle):
+def variable_ports_view(durables_life_cycle):
     """The view of periods 0 and 1 of the durables trellis with the ports
-    of the state fields of each occurrence."""
+    of the state variables of each stage occurrence."""
     return to_model_explorer(durables_life_cycle, periods=[0, 1], unjoined=True)
 
 
 @pytest.fixture(scope="module")
 def two_period_trellis(tmp_path_factory):
     """The trellis file of records of a copy of the declaration folders of the
-    portfolio and cons-port models, shortened to two periods and specified."""
+    portfolio and cons-port applications, cut to two periods and specified."""
     _, file = declarations_copy(tmp_path_factory.mktemp("two-periods"))
     return specify_trellis(load_trellis(file, texts_of_two_periods(file)))
 
@@ -392,8 +397,8 @@ def emptied_view_of_two_periods(emptied_trellis):
 
 @pytest.fixture(scope="module")
 def emptied_pension_view(tmp_path_factory):
-    """The view, with its unjoined ports marked, of the pension trellis with
-    its standing inter-period mapping emptied, shortened to two periods."""
+    """The view, with its unjoined ports marked, of the pension trellis of two
+    periods whose mapping is emptied as in `pension_with_mapping_emptied`."""
     registry = pension_with_mapping_emptied(tmp_path_factory.mktemp("pension"))
     file = registry / "trellis.yml"
     text = file.read_text(encoding="utf-8")
@@ -423,7 +428,7 @@ def backward_join():
         wire_component(reads[1], writes[1], "value", "incompatible", "equal name"),
         wire_component(reads[2], None, "value", "not-established", ""),
     ]
-    route = certified_route([field_pair("early", "a_w", "late", "a")], components)
+    route = certified_route([variable_pair("early", "a_w", "late", "a")], components)
     return SimpleNamespace(
         reads=reads,
         writes=writes,
@@ -525,7 +530,8 @@ def test_the_durables_backward_graph_runs_from_the_terminal_value_and_age_to_the
             [],
         ),
     ]
-    # the terminal value's node, whose edge leaves for bequest's aggregation
+    # the terminal value's node, whose edge leaves for the aggregation of
+    # `bequest`
     assert edges_from(backward, f"start:{terminal}") == [
         (f"{last}/cntn_to_dcsn:Aggregation", terminal, terminal)
     ]
@@ -534,9 +540,12 @@ def test_the_durables_backward_graph_runs_from_the_terminal_value_and_age_to_the
 @DURABLES_ROWS
 @needs_viewer
 def test_the_forward_graph_of_a_restricted_durables_view_marks_each_occurrence_reached_outside(
-    durables_view_of_three_periods, durables_reached
+    durables_view_of_three_periods, stage_occurrences_reached_outside
 ):
-    assert durables_reached == ["periods[3]/adjuster_cons", "periods[3]/keeper_cons"]
+    assert stage_occurrences_reached_outside == [
+        "periods[3]/adjuster_cons",
+        "periods[3]/keeper_cons",
+    ]
     forward = graph_named(durables_view_of_three_periods, "forward")
     last = "periods[0]/bequest"
     forward_end = f"{last}/bequest:measure:dcsn"
@@ -556,9 +565,9 @@ def test_the_forward_graph_of_a_restricted_durables_view_marks_each_occurrence_r
             [measure],
             [],
         )
-        for where in durables_reached
+        for where in stage_occurrences_reached_outside
     ]
-    for where in durables_reached:
+    for where in stage_occurrences_reached_outside:
         assert edges_from(forward, f"outside:{tenure}:{where}") == [
             (f"{tenure}/arvl_to_dcsn:ShockDraw:ε", measure, measure)
         ]
@@ -567,19 +576,22 @@ def test_the_forward_graph_of_a_restricted_durables_view_marks_each_occurrence_r
 @DURABLES_ROWS
 @needs_viewer
 def test_the_backward_graph_of_a_restricted_durables_view_marks_each_occurrence_reached_outside(
-    durables_view_of_three_periods, durables_reached
+    durables_view_of_three_periods, stage_occurrences_reached_outside
 ):
-    assert durables_reached == ["periods[3]/adjuster_cons", "periods[3]/keeper_cons"]
+    assert stage_occurrences_reached_outside == [
+        "periods[3]/adjuster_cons",
+        "periods[3]/keeper_cons",
+    ]
     backward = graph_named(durables_view_of_three_periods, "backward")
     terminal = "periods[0]/bequest/bequest:function:cntn"
     terminal_nodes = [
         (
-            f"start:{terminal}:{field}",
+            f"start:{terminal}:{variable}",
             {"kind": "start", "label": label},
-            [f"{terminal}:{field}"],
+            [f"{terminal}:{variable}"],
             [],
         )
-        for field, label in (
+        for variable, label in (
             ("V", "terminal condition 𝑉≻()"),
             ("age", "terminal condition 𝑎𝑔𝑒≻()"),
         )
@@ -596,7 +608,7 @@ def test_the_backward_graph_of_a_restricted_durables_view_marks_each_occurrence_
                 leaving,
                 [(f"{tenure}/dcsn_to_arvl:Evaluation", port, port) for port in leaving],
             )
-            for where in durables_reached
+            for where in stage_occurrences_reached_outside
         ]
         + terminal_nodes
     )
@@ -615,12 +627,12 @@ def test_only_an_edge_between_two_occurrences_carries_a_route(request, durables_
 @DURABLES_ROWS
 @DURABLES_VIEWS
 @needs_viewer
-def test_every_route_between_two_occurrences_of_a_view_is_carried_by_its_edges(
+def test_the_edges_of_a_view_carry_exactly_the_routes_between_two_of_its_stage_occurrences(
     request, durables_report, view
 ):
     routes = route_keys(durables_report)
     collection = request.getfixturevalue(view)
-    joins = joining_edges(collection)
+    joins = routes_of_the_joins(collection)
     for graph in collection.graphs:
         held = {ns for ns in graph.groupNodeAttributes if ns.count("/") == 1}
         carried = {
@@ -635,7 +647,7 @@ def test_every_route_between_two_occurrences_of_a_view_is_carried_by_its_edges(
 # destination occurrence, with the record that the view's edge carries
 AUTHORED_ROUTES = [
     # the pairs that the period's connector writes, to the keeper's
-    # decision states at its entry perch
+    # decision states `w_d`, `h_d` and `z_d`
     pytest.param(
         "periods[2]/tenure",
         "periods[2]/keeper_cons",
@@ -689,7 +701,7 @@ AUTHORED_ROUTES = [
 @DURABLES_ROWS
 @needs_viewer
 @pytest.mark.parametrize(("source", "destination", "record"), AUTHORED_ROUTES)
-def test_an_authored_route_records_its_fields_pairs_status_and_law(
+def test_an_authored_route_records_its_variables_pairs_status_and_law(
     durables_view_of_three_periods, source, destination, record
 ):
     assert route_records(durables_view_of_three_periods)[source, destination] == record
@@ -722,7 +734,7 @@ def test_an_authored_route_records_its_fields_pairs_status_and_law(
         ),
     ],
 )
-def test_the_unjoined_ports_of_a_complete_trellis_are_the_two_ends_of_its_forward_graph(
+def test_the_unjoined_ports_of_the_trellis_of_records_are_the_two_ends_of_its_forward_graph(
     unjoined_view, direction, ports
 ):
     assert unjoined_ports(unjoined_view, direction) == ports
@@ -752,12 +764,12 @@ def test_the_keyword_unjoined_changes_no_edge_of_a_trellis_view(
 
 
 @needs_viewer
-def test_a_restricted_view_marks_the_unjoined_fields_of_the_whole_trellis_in_its_periods(
+def test_a_restricted_view_marks_the_unjoined_variables_of_the_whole_trellis_in_its_periods(
     emptied_trellis, emptied_view_of_two_periods
 ):
     whole = unjoined_fields(emptied_trellis)
     sides = (whole["writing"], whole["reading"])
-    assert sorted(field for side in sides for field in side if field[0] in (0, 1)) == [
+    assert sorted(variable for side in sides for variable in side if variable[0] in (0, 1)) == [
         (0, "cons", "m"),
         (0, "disc", "a"),
         (0, "port", "w"),
@@ -778,13 +790,14 @@ def test_the_pension_trellis_with_its_mapping_emptied_holds_fourteen_unjoined_po
     emptied_pension_view,
 ):
     ports = unjoined_ports(emptied_pension_view, "forward")
-    # The one period of `period.yml` leaves ten state fields unjoined:
-    # `worker_saving`'s arrival fields `y_f_w` and `y_p_w`, `retire_choice`'s
-    # four continuation fields, and `retiree_saving`'s two arrival and two
-    # continuation fields. The terminal period leaves four: the arrival
-    # fields of `worker_saving` and `retiree_saving`. The earliest period's
-    # arrival fields, one end of the trellis, are among the ten; the terminal
-    # stage, the other end, declares no continuation state.
+    # The one period of `period.yml` leaves ten state variables unjoined:
+    # the arrival variables `y_f_w` and `y_p_w` of `worker_saving`, the four
+    # continuation variables of `retire_choice`, and the two arrival and two
+    # continuation variables of `retiree_saving`. The terminal period leaves
+    # four: the arrival variables of `worker_saving` and `retiree_saving`.
+    # The arrival variables of the earliest period, one end of the trellis,
+    # are among the ten; the terminal stage, the other end, declares no
+    # continuation state.
     assert len(ports) == 1 * 10 + 4
 
 
@@ -825,9 +838,11 @@ def test_the_continuation_measure_of_a_stage_with_two_continuation_states_leaves
 
 @DURABLES_ROWS
 @needs_viewer
-def test_an_arrival_field_that_joins_reach_is_a_port_that_counts_its_sources(field_ports_view):
-    forward = graph_named(field_ports_view, "forward")
-    # the two joins of each arrival field of `bequest` come from the two
+def test_an_arrival_variable_that_joins_reach_is_a_port_that_counts_its_sources(
+    variable_ports_view,
+):
+    forward = graph_named(variable_ports_view, "forward")
+    # the two joins of each arrival variable of `bequest` come from the two
     # consumption stages
     assert ports_of(forward, "periods[0]/bequest/GraphInputs", "inputsMetadata") == [
         (
@@ -836,30 +851,30 @@ def test_an_arrival_field_that_joins_reach_is_a_port_that_counts_its_sources(fie
         )
         for name in ("a_bq", "h_bq", "z_bq")
     ]
-    # the two joins of each arrival field of `tenure` in `periods[1]` come from
-    # the period before
+    # the two joins of each arrival variable of `tenure` in `periods[1]` come
+    # from the period before
     assert [
-        (port, attrs["sources"])
-        for port, attrs in ports_of(forward, "periods[1]/tenure/GraphInputs", "inputsMetadata")
+        (port, shown["sources"])
+        for port, shown in ports_of(forward, "periods[1]/tenure/GraphInputs", "inputsMetadata")
     ] == [(f"joined:tenure:arvl:{name}", "2") for name in ("a", "h", "z")]
 
 
 @DURABLES_ROWS
 @needs_viewer
-def test_a_branching_stage_labels_each_continuation_field_by_its_branch(field_ports_view):
-    forward = graph_named(field_ports_view, "forward")
+def test_a_branching_stage_labels_each_continuation_variable_by_its_branch(variable_ports_view):
+    forward = graph_named(variable_ports_view, "forward")
     assert [
-        attrs["label"]
-        for _, attrs in ports_of(forward, "periods[1]/tenure/GraphOutputs", "outputsMetadata")
+        shown["label"]
+        for _, shown in ports_of(forward, "periods[1]/tenure/GraphOutputs", "outputsMetadata")
     ] == ["keep: w_kp≻", "keep: h_kp≻", "keep: z_kp≻", "adjust: w_adj≻", "adjust: z_adj≻"]
 
 
 @DURABLES_ROWS
 @needs_viewer
-def test_a_continuation_field_that_joins_reach_is_a_port_labeled_by_its_field_alone(
-    field_ports_view,
+def test_a_continuation_variable_that_joins_reach_is_a_port_labeled_by_its_variable_alone(
+    variable_ports_view,
 ):
-    forward = graph_named(field_ports_view, "forward")
+    forward = graph_named(variable_ports_view, "forward")
     # `keeper_cons` has no branches
     assert ports_of(forward, "periods[0]/keeper_cons/GraphOutputs", "outputsMetadata")[-3:] == [
         (
@@ -872,8 +887,10 @@ def test_a_continuation_field_that_joins_reach_is_a_port_labeled_by_its_field_al
 
 @DURABLES_ROWS
 @needs_viewer
-def test_no_edge_names_the_port_of_a_field(field_ports_view):
-    forward = graph_named(field_ports_view, "forward")
+def test_no_edge_of_the_forward_graph_enters_or_leaves_the_port_of_a_state_variable(
+    variable_ports_view,
+):
+    forward = graph_named(variable_ports_view, "forward")
     assert not [
         edge
         for node in forward.nodes
@@ -924,11 +941,11 @@ def test_backward_a_value_that_two_routes_supply_from_two_writers_is_left_unpair
     selection = SimpleNamespace(
         routes=[
             certified_route(
-                [field_pair("early", "a", "keep", "a")],
+                [variable_pair("early", "a", "keep", "a")],
                 [wire_component(value, keep, "value", "compatible", "one wire per role")],
             ),
             certified_route(
-                [field_pair("early", "a", "sell", "a")],
+                [variable_pair("early", "a", "sell", "a")],
                 [wire_component(value, sell, "value", "compatible", "one wire per role")],
             ),
         ]
@@ -944,8 +961,8 @@ def test_forward_two_joint_laws_supply_one_arrival_measure_each_under_the_rule_j
     work, retire, graphs = forward_measures()
     selection = SimpleNamespace(
         routes=[
-            certified_route([field_pair("work", "a", "next", "a")], law=str(work.identity)),
-            certified_route([field_pair("retire", "a", "next", "a")], law=str(retire.identity)),
+            certified_route([variable_pair("work", "a", "next", "a")], law=str(work.identity)),
+            certified_route([variable_pair("retire", "a", "next", "a")], law=str(retire.identity)),
         ]
     )
     joins = [view_join("work", "a", "next", "a"), view_join("retire", "a", "next", "a")]
@@ -958,7 +975,7 @@ def test_forward_two_joint_laws_supply_one_arrival_measure_each_under_the_rule_j
 
 def test_forward_a_route_without_a_law_leaves_the_arrival_measure_unpaired():
     _, _, graphs = forward_measures()
-    lawless = SimpleNamespace(routes=[certified_route([field_pair("work", "a", "next", "a")])])
+    lawless = SimpleNamespace(routes=[certified_route([variable_pair("work", "a", "next", "a")])])
     joins = [view_join("work", "a", "next", "a")]
     supplied, undetermined = _route_pairs(joins, graphs, "forward", lawless)
     assert supplied == {} and [sort.role for _, unpaired in undetermined for sort in unpaired] == [

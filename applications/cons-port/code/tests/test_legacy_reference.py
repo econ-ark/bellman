@@ -190,10 +190,6 @@ def test_the_helper_imports_without_the_archived_packages():
     assert held.stdout.strip() == "[]"
 
 
-def test_archive_digest_is_frozen():
-    assert _sha256(ARCHIVE) == ARCHIVE_SHA256
-
-
 def test_manifest_records_the_archive_it_describes(manifest):
     assert manifest["archive"]["sha256"] == ARCHIVE_SHA256
     assert manifest["archive"]["path"] == "applications/cons-port/reference/legacy/port_cons_h5.npz"

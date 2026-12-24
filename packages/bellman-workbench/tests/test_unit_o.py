@@ -158,34 +158,6 @@ def expanded(tab) -> list[str]:
 def test_the_recipe_tab_s_rows_are_text_at_rest_and_one_row_opens_to_its_controls(
     browser, server_on, scratch_durables
 ):
-    """Design pass 11 §2 with the controller's addendum, at 1600 × 1000, on
-    a copy of the durables model whose bequest is calibrated by one file,
-    with the rows' type, grid and marks of design pass 13 §§3 to 5 (C3,
-    C10, D2, Q-D9, Q-D21). With the recipe open, every row of the Recipe
-    tab stands at rest: aria-expanded false, no select and no `New file`,
-    each line the text the recipe's entry prints, the Stage cell its key
-    alone, never cut, since each stage file is `<key>.bl`, the key's hover
-    the file's path, a file in ink-1, a slot and `All` in ink-3, the
-    pointer a control's, the trash in ink-3 and in ink-2 under the pointer
-    on the row; a row with two sources in a column is 48 px high, and the
-    bequest's, one line in every column, 32 px; every baseline of the rows'
-    keys and texts stands on a whole pixel, each cell's first baseline 20
-    px below its row's top, 8 px of padding and 12 px in the key's line of
-    14 px as in a value's line of 16 px, and each further line of a cell 16
-    px below the one above it (the fix wave Q3b of unit Q, item 15; D21);
-    each trash's target of 24 × 24 px stands in the table's last column,
-    centered on its row's key line, its right edge 8 px inside the row's.
-    A click on keeper_cons's key opens that row alone, 68 px, selected, on
-    the selection's wash with a bar of 3 px in the accent at its left, its
-    seven selects and its two `New file` buttons drawn; the pointer pressed on
-    tenure's file name draws tenure on the pressed wash, and released opens
-    tenure and closes keeper_cons. Escape while a select of the open row holds
-    its list open closes the list alone; a second Escape closes the row, the
-    focus standing on the row with a 1-px accent ring inset; Enter on the row
-    opens it, Escape closes it, Space opens it, and a click outside the
-    table closes it. None of this writes: the recipe's text in the editor
-    and the folder's files are as before, and no file is marked unsaved.
-    Last, a click on the bequest's trash removes its row and opens none."""
     recipe_file = scratch_durables / RECIPE_FILE
     original = recipe_file.read_text(encoding="utf-8")
     assert original.count(BEQUEST_TWO_SOURCES) == 1
@@ -235,6 +207,8 @@ def test_the_recipe_tab_s_rows_are_text_at_rest_and_one_row_opens_to_its_control
             assert all(y == round(y) for y in baselines), row
             # each cell's first baseline 20 px below the row's top, and each
             # further line of a cell 16 px below the one above it
+            # the 20 px are the row's padding of 8 px and the 12 px from the
+            # top of a cell's first line to its baseline
             assert {cell[0] - row["top"] for cell in row["cells"]} == {20}, row
             for cell in row["cells"]:
                 lines = sorted(set(cell))

@@ -4,7 +4,7 @@ commits.
 
 Run from `packages/bellman` with the project interpreter, at the commit the
 files are to describe. Run as a script, the file reads the package `bellman`
-of the checkout that holds it, whatever copy the environment has installed.
+of the repository that holds it, whatever copy the environment has installed.
 The script has two uses. Run with neither option, it prints its usage and
 exits with a non-zero status.
 

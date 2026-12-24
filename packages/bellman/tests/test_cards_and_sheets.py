@@ -16,9 +16,11 @@ from application_files import (
     stage_file_id,
 )
 from discopy.frobenius import Spider
+
+# `WIDTH` is 78 columns: no line of a sheet or of a card passes column 78
 from printed_text import WIDTH, PrintedStage, cards_of_every_handle, parse_every_sheet, split_sets
-from snapshot.record import ELABORATED_FILES, stage_printed_text
-from stage_builders import corpus_stage, name_term, stage_from_text
+from snapshot.record import ELABORATED_FILES
+from stage_builders import corpus_stage, name_term, read_only_printed_text, stage_from_text
 from stage_graphs import graphs_of
 from stage_texts import changed, corpus_text, two_nodes_text_with_changes
 from two_sets import one_row_by_default
@@ -35,11 +37,11 @@ from bellman.typing import typed_expressions
 NAME_CHARACTER = r"[\w≺∼≻′]"
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_every_printed_name_of_a_function_at_the_decision_perch_carries_the_decision_mark(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     # the address of a variable lists `func` where the variable has a
     # function; the listing of the perch is not read, since it is refused
     # where the forward measures are not constructed
@@ -53,7 +55,7 @@ def test_every_printed_name_of_a_function_at_the_decision_perch_carries_the_deci
     ]
     # the printed text of the stage and the listing of every builder
     listings = (str(stage.builder[name].list()) for name in stage.builder.list())
-    text = "\n".join((stage_printed_text(stage), *listings))
+    text = "\n".join((read_only_printed_text(stage_file), *listings))
     assert [line for line in text.splitlines() if any(name.search(line) for name in bare)] == []
 
 
@@ -79,11 +81,11 @@ def admits_the_empty_product(stage, name):
     return constant and all(at[field].dist.identity.field for field in states)
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_every_printed_signature_of_a_function_names_each_argument_in_its_domain(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     listing = stage.definitions.list()
     # the card of a definition other than an authored function types it as
     # the file declares it
@@ -113,14 +115,14 @@ def test_every_printed_signature_of_a_function_names_each_argument_in_its_domain
 UNMARKED_LAW = re.compile(f"(?<!{NAME_CHARACTER})𝑔(?!{NAME_CHARACTER})")
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_every_printed_rule_signature_and_label_names_a_law_of_motion_with_its_edge_mark(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     # the rules of the function of each variable, the signature of each
     # operation, the label of each box of each graph, and the cards
-    texts = [stage_printed_text(stage)]
+    texts = [read_only_printed_text(stage_file)]
     for identity, sort in stage.variables().items():
         if sort.perch in ("arvl", "dcsn", "cntn"):
             at = getattr(stage, sort.perch)[identity.field]
@@ -137,7 +139,7 @@ def test_every_printed_rule_signature_and_label_names_a_law_of_motion_with_its_e
 
 def sheet_sections(text):
     """The non-blank lines of each section of a sheet, by its label; a section
-    opens at a line at column zero with a hairline or a dashed rule."""
+    opens at column zero with a hairline, drawn in full or in dashes."""
     found, label = {}, None
     for line in text.splitlines():
         if (
@@ -154,8 +156,8 @@ def sheet_sections(text):
 
 
 def headings_of(card):
-    """The headings of the sections of a card in their order: the words before
-    two spaces of each line at column zero below the title, except rules."""
+    """The headings of a card in order: the words before two spaces of each
+    line at column zero below the title, a heavy or a light line excepted."""
     return [
         line.split("  ")[0]
         for line in card.splitlines()[1:]
@@ -186,9 +188,11 @@ def title_of(*keys):
 def builder_cards(direction, name, builder):
     """`(title, handle, card, other handle, other card)` for each piece of one
     builder that a second handle reaches, `builder` being its handle."""
-    opened, sub_builders = builder.primitives, builder.sub_builders
-    stored = {entry.name: str(opened[entry.key]) for entry in opened.list().entries}
-    stored_sub_builders = {
+    primitives, sub_builders = builder.primitives, builder.sub_builders
+    cards_through_primitives = {
+        entry.name: str(primitives[entry.key]) for entry in primitives.list().entries
+    }
+    cards_through_sub_builders = {
         entry.name: str(sub_builders[entry.key])
         for entry in sub_builders.list().entries
         if entry.kind == "sub-builder"
@@ -197,10 +201,10 @@ def builder_cards(direction, name, builder):
         for entry in reached.list().entries:
             title = f"{direction} {title_of(name, entry.key)}"
             if entry.kind == "primitive":
-                other = stored.get(entry.name)
+                other = cards_through_primitives.get(entry.name)
                 yield title, handle, str(reached[entry.key]), THROUGH_PRIMITIVES, other
             elif entry.kind == "sub-builder" and reached is builder:
-                other = stored_sub_builders.get(entry.name)
+                other = cards_through_sub_builders.get(entry.name)
                 yield title, handle, str(reached[entry.key]), THROUGH_SUB_BUILDERS, other
 
 
@@ -259,10 +263,10 @@ def retire():
 
 
 @pytest.fixture(scope="module")
-def specified_sheet(cons_configured):
+def specified_sheet(cons_specified):
     """The sheet of `cons` bound by the calibration, the methods file and the
     settings of its application."""
-    return str(cons_configured)
+    return str(cons_specified)
 
 
 @pytest.fixture(scope="module")
@@ -272,12 +276,19 @@ def bindings_section(specified_sheet):
     return sheet_sections(specified_sheet)["BINDINGS"]
 
 
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the state k, the control c in [0, 1], the shocks y and z, each drawn
+# from N(0, 1), and two nodes in its block `cntn_to_dcsn`, each an
+# expectation over y and z.
+
+
 @pytest.fixture(scope="module")
 def long_aggregation():
-    """The aggregation of the backward builder `cntn_to_dcsn` of the two-node
+    """The aggregation of the decision builder `cntn_to_dcsn` of the two-node
     stage; its signature is too wide for one line of its card."""
-    # the value line reads the control, so that the input and the output of
-    # the signature of the aggregation are too wide for one line of its card
+    # the value statement reads the control, so that the input and the
+    # output of the signature of the aggregation are too wide for one line
+    # of its card
     stage = stage_from_text(
         two_nodes_text_with_changes(
             backward="    V = E_{y,z}(β*V[>]*(c*y + (1-c)*R + z)) :: [id=value]\n",
@@ -325,15 +336,15 @@ def policy_card_of_cons(cons_methodized):
 
 @pytest.fixture(scope="module")
 def decision_card_of_port(port):
-    """The card of the decision builder, its expectation typed as a quadrature
-    with keyword arguments, of `port` bound with its methods file."""
+    """The card of the decision builder of the methodized portfolio stage
+    `port`, its expectation typed as a quadrature with keyword arguments."""
     return str(methodize(port, str(PORT_METHODS)).builder["cntn", "dcsn"].math)
 
 
 @pytest.fixture(scope="module")
 def stage_with_a_union_and_a_difference():
-    """The stage of `cons_obs.bl` with ρ declared in a union and a parameter
-    σ declared in a difference."""
+    """The stage of `cons_obs.bl` with ρ declared on a union and a parameter
+    σ declared on a difference."""
     text = changed(
         corpus_text("cons_obs"), ("ρ : [1, inf)\n", "ρ : (0,1) \\/ (1, inf)\nσ : ℝ₊₊ \\ {1}\n")
     )
@@ -354,6 +365,7 @@ def test_the_card_of_a_refused_initial_diagram_states_the_refusal_and_its_source
     str(retire)
     diagram = str(retire.initial.backward)
     flat = " ".join(diagram.split())
+    # the header of the block `cntn_to_dcsn` stands on line 24 of `retire.bl`
     assert diagram.splitlines()[0] == "STAGE retire / BACKWARD INITIAL DIAGRAM"
     assert "\nSource  retire.bl\n" in diagram
     assert diagram.count("retire.bl") == 1
@@ -374,7 +386,7 @@ def test_a_verb_of_a_refused_initial_diagram_raises_the_refusal_that_it_holds(re
     assert refusal.value.rule == "not-constructed"
 
 
-def test_the_view_of_a_stage_is_its_printed_text(cons):
+def test_the_view_of_a_stage_is_its_sheet(cons):
     assert cons.view() == str(cons)
 
 
@@ -383,7 +395,9 @@ def test_the_view_of_a_stage_is_its_printed_text(cons):
     [
         pytest.param("cons_calibrated", "[VERSION = CALIBRATED]", id="calibrated"),
         pytest.param("cons_methodized", "[VERSION = METHODIZED]", id="calibrated-and-methodized"),
-        pytest.param("cons_configured", "[VERSION = SPECIFIED]", id="bound-by-the-three-verbs"),
+        pytest.param(
+            "cons_specified", "[VERSION = SPECIFIED]", id="after-the-three-layering-steps"
+        ),
         pytest.param(
             "cons_methodized_without_calibration", "[VERSION = METHODS]", id="methodized-alone"
         ),
@@ -397,11 +411,11 @@ def test_the_sheet_of_a_specified_stage_is_within_the_width(specified_sheet):
     assert max(len(line) for line in specified_sheet.splitlines()) <= WIDTH
 
 
-def test_the_rule_of_the_bindings_section_is_a_hairline_once_the_three_verbs_have_bound(
+def test_the_hairline_of_the_bindings_section_of_a_specified_stage_is_drawn_in_full(
     specified_sheet,
 ):
-    rule = [line for line in specified_sheet.splitlines() if line.startswith("BINDINGS")][0]
-    assert "┄" not in rule and "─" in rule
+    hairline = [line for line in specified_sheet.splitlines() if line.startswith("BINDINGS")][0]
+    assert "┄" not in hairline and "─" in hairline
 
 
 def test_the_bindings_section_lists_the_value_that_the_calibration_binds(bindings_section):
@@ -409,22 +423,22 @@ def test_the_bindings_section_lists_the_value_that_the_calibration_binds(binding
 
 
 @pytest.mark.parametrize(
-    ("place", "method"),
+    ("task", "method"),
     [
         pytest.param("cntn_to_dcsn.evaluate", "!Linear", id="evaluation-of-the-decision-builder"),
         pytest.param("policy", "!egm", id="policy-builder"),
     ],
 )
-def test_the_bindings_section_writes_each_place_and_its_method_at_the_start_of_one_line(
-    bindings_section, place, method
+def test_the_bindings_section_writes_each_task_and_its_method_at_the_start_of_one_line(
+    bindings_section, task, method
 ):
-    # a setting's line names the place that reads it after the setting and
-    # its value, so that only the line of the methods starts with the place
-    lines = [line for line in bindings_section if line.split()[:2] == [place, method]]
+    # the line of a setting names the task that reads it after the setting
+    # and its value, so that only the line of the method starts with the task
+    lines = [line for line in bindings_section if line.split()[:2] == [task, method]]
     assert len(lines) == 1
 
 
-def test_an_aggregation_with_a_long_signature_types_its_output_by_the_state_and_two_shocks(
+def test_an_aggregation_with_a_long_signature_types_its_output_on_the_state_and_the_two_shocks(
     long_aggregation,
 ):
     assert long_aggregation.math.outputs[0].type == "(k_d : ℝ, y : ℝ, z : ℝ) → ℝ"
@@ -433,13 +447,15 @@ def test_an_aggregation_with_a_long_signature_types_its_output_by_the_state_and_
 def test_the_kernel_of_an_aggregation_with_a_long_signature_keeps_the_control_and_its_set(
     long_aggregation,
 ):
-    raw_kernel = long_aggregation.math.kernel.denoted[0]
-    assert " ".join(raw_kernel.type.split()) == (
+    kernel_denotation = long_aggregation.math.kernel.denoted[0]
+    assert " ".join(kernel_denotation.type.split()) == (
         "{V≻, k_d, c, y, z ∈ ℝ × ℝ × [0, 1] × ℝ × ℝ | c ∈ Γ(k_d)} → UNRESOLVED[𝐺; result set]"
     )
 
 
-def test_the_card_of_a_long_signature_breaks_its_lines_within_the_width(long_aggregation):
+def test_the_card_of_a_long_signature_breaks_its_lines_within_the_width_ending_none_in_an_arrow(
+    long_aggregation,
+):
     # the statement also asks that no line end in an arrow; the layout breaks
     # a signature before `↦` and before `:` and sets each set of maps on one
     # line, so that no line of this card ends in an arrow unless the layout
@@ -448,7 +464,7 @@ def test_the_card_of_a_long_signature_breaks_its_lines_within_the_width(long_agg
     assert all(len(line) <= WIDTH and not line.endswith("→") for line in card.splitlines())
 
 
-def test_the_settings_of_the_bindings_section_name_the_place_that_reads_each_in_one_column(
+def test_the_settings_of_the_bindings_section_name_the_task_that_reads_each_in_one_column(
     bindings_section,
 ):
     first = next(index for index, line in enumerate(bindings_section) if "n_m " in line)
@@ -458,7 +474,7 @@ def test_the_settings_of_the_bindings_section_name_the_place_that_reads_each_in_
     assert len({line.index("cntn_to_dcsn.evaluate") for line in settings}) == 1
 
 
-def test_the_components_of_a_place_too_wide_for_one_line_break_at_spaces_under_one_column(
+def test_a_task_and_its_method_too_wide_for_one_line_break_at_spaces_under_one_column(
     bindings_section,
 ):
     evaluate = next(
@@ -469,13 +485,13 @@ def test_the_components_of_a_place_too_wide_for_one_line_break_at_spaces_under_o
     policy = next(
         index for index, line in enumerate(bindings_section) if line.split()[:1] == ["policy"]
     )
-    components = bindings_section[evaluate:policy]
-    assert len(components) > 1 and all(len(line) <= WIDTH for line in components)
-    assert " ".join(" ".join(components).split()) == (
+    lines_of_the_task = bindings_section[evaluate:policy]
+    assert len(lines_of_the_task) > 1 and all(len(line) <= WIDTH for line in lines_of_the_task)
+    assert " ".join(" ".join(lines_of_the_task).split()) == (
         "cntn_to_dcsn.evaluate !Linear !Cartesian(m_d=(m_min, m_max, n_m)) "
         '"cons-port:_make_interp"'
     )
-    assert len({len(line) - len(line.lstrip()) for line in components}) == 1
+    assert len({len(line) - len(line.lstrip()) for line in lines_of_the_task}) == 1
 
 
 def test_a_product_of_eleven_intervals_breaks_within_the_width_and_keeps_each_interval_whole():
@@ -488,11 +504,11 @@ def test_a_product_of_eleven_intervals_breaks_within_the_width_and_keeps_each_in
     assert all(len(line) <= WIDTH for line in listing)
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_every_sheet_of_a_stage_file_reads_back_by_the_grammar_of_sheets(
-    src, read_only_stage_from_file
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_the_sheets_of_a_stage_file_read_back_within_the_width_with_no_trailing_space_or_split_set(
+    stage_file, read_only_stage_from_file
 ):
-    report = parse_every_sheet(read_only_stage_from_file(src))
+    report = parse_every_sheet(read_only_stage_from_file(stage_file))
     assert report["sheets"] > 0
     faults = ("unparsed", "over_width", "trailing", "split_set")
     assert {fault: report[fault] for fault in faults} == {fault: [] for fault in faults}
@@ -521,7 +537,7 @@ def test_the_card_of_a_two_control_policy_builder_leaves_no_joint_set_unresolved
 
 
 @pytest.mark.parametrize("direction", ["bwd", "fwd"], ids=["backward", "forward"])
-def test_no_kernel_of_a_two_control_builder_at_the_decision_writes_an_unresolved_projection(
+def test_no_kernel_of_a_two_control_builder_at_the_decision_perch_writes_an_unresolved_projection(
     adjuster_cons_with_egm_lines, direction
 ):
     # a kernel reads the sets that the stage file declares for the controls,
@@ -534,6 +550,17 @@ def test_no_kernel_of_a_two_control_builder_at_the_decision_writes_an_unresolved
     # the premise: the builder has a kernel, so that the row compares one
     assert kernels != []
     assert all("joint relation projection" not in kernel for kernel in kernels)
+
+
+def test_the_policy_has_one_latex_text_on_its_two_paths_the_latex_of_its_signature(buffer_stock):
+    policy = buffer_stock.dcsn["c"].func.math
+    output = buffer_stock.builder.policy.signature().outputs[0]
+    signature = str(policy).splitlines()[0]
+    assert signature == "𝑐∼ : (m : Xm) → ℝ₊₊,  𝑐∼(m) ∈ Γ_c(m)"
+    # the signature in LaTeX, with the spaces that the package writes and TeX
+    # ignores
+    latex = r"c_{\sim} : (m : Xm) \to  \mathbb{R}_{++}, c_{\sim}(m) \in  \Gamma _{c}(m)"
+    assert policy.latex == output.latex == latex
 
 
 @pytest.mark.parametrize(
@@ -710,11 +737,13 @@ PARENTHESES = [
 
 
 @pytest.mark.parametrize(("expected", "term"), PARENTHESES)
-def test_a_term_prints_the_parentheses_that_its_tree_needs_and_no_others(expected, term):
+def test_a_term_prints_the_parentheses_that_the_order_of_operations_needs_and_no_others(
+    expected, term
+):
     assert typed_expressions.format_expression(term, width=None) == expected
 
 
-def test_the_pullback_of_the_explicit_policy_writes_the_truth_of_its_relation_in_brackets(
+def test_the_identification_of_the_policy_writes_the_truth_of_its_relation_in_square_brackets(
     cons_with_egm_lines,
 ):
     identification = next(
@@ -724,12 +753,6 @@ def test_the_pullback_of_the_explicit_policy_writes_the_truth_of_its_relation_in
     )
     text = typed_expressions.format_expression(identification.expression, width=None)
     assert "sup_{truth ∈ " in text and "} [truth]" in text and "} (truth)" not in text
-
-
-# In the layout tests, `layout.concat(" " * n, layout.nest(n, document))`
-# sets a document at column n, the column at which its continuations nest,
-# and `layout.render(..., width=78)` renders it within the 78 columns of a
-# card.
 
 
 @pytest.mark.parametrize(
@@ -774,9 +797,13 @@ def test_a_branch_opened_at_the_primitive_grain_prints_a_short_form_that_names_t
 @pytest.mark.parametrize(
     ("handle", "grain"),
     [
-        pytest.param("decision_builder_of_cons", "primitives", id="builder-at-the-primitives"),
-        pytest.param("decision_builder_of_cons", "sub_builders", id="builder-at-the-sub-builders"),
-        pytest.param("keep_branch_of_tenure", "primitives", id="branch-at-the-primitives"),
+        pytest.param(
+            "decision_builder_of_cons", "primitives", id="builder-at-the-primitive-grain"
+        ),
+        pytest.param(
+            "decision_builder_of_cons", "sub_builders", id="builder-at-the-sub-builder-grain"
+        ),
+        pytest.param("keep_branch_of_tenure", "primitives", id="branch-at-the-primitive-grain"),
     ],
 )
 def test_a_piece_opened_at_a_finer_grain_answers_the_obligations_of_the_piece(
@@ -793,19 +820,19 @@ def test_a_piece_opened_at_a_finer_grain_answers_the_obligations_of_the_piece(
             "decision_builder_of_cons",
             "primitives",
             "cntn_to_dcsn",
-            id="builder-at-the-primitives",
+            id="builder-at-the-primitive-grain",
         ),
         pytest.param(
             "decision_builder_of_cons",
             "sub_builders",
             "cntn_to_dcsn",
-            id="builder-at-the-sub-builders",
+            id="builder-at-the-sub-builder-grain",
         ),
         pytest.param(
             "keep_branch_of_tenure",
             "primitives",
             "FORWARD BLOCK dcsn_to_cntn / keep",
-            id="branch-at-the-primitives",
+            id="branch-at-the-primitive-grain",
         ),
     ],
 )
@@ -829,7 +856,7 @@ def test_a_branch_opened_at_the_primitive_grain_prints_the_signature_of_the_bran
     assert str(branch.primitives.signature()) == str(branch.signature())
 
 
-def test_a_builders_listing_numbers_each_primitive_as_its_primitive_grain_does(
+def test_the_listing_of_a_builder_numbers_each_primitive_as_its_primitive_grain_does(
     decision_builder_of_sa_savings,
 ):
     builder = decision_builder_of_sa_savings
@@ -850,29 +877,30 @@ def test_each_builder_numbers_its_primitives_as_the_primitive_grain_of_its_graph
     sa_savings,
 ):
     graph = sa_savings.builder.bwd
-    opened = {entry.name: entry.number for entry in graph.primitives.list().entries}
+    graph_numbers = {entry.name: entry.number for entry in graph.primitives.list().entries}
     for name in graph.list():
         own = graph[name].primitives.list()
-        assert [opened[entry.name] for entry in own.entries] == [
+        assert [graph_numbers[entry.name] for entry in own.entries] == [
             entry.number for entry in own.entries
         ]
 
 
 def test_the_records_kept_for_the_cards_of_a_version_refer_to_no_version():
     symbolic = corpus_stage("cons")
-    bound = (
+    methodized = (
         corpus_stage("cons")
         .bind(FIRST_CALIBRATIONS["cons"])
         .bind(METHODS_SOURCES_BY_STAGE["cons"])
     )
-    cards = cards_of_every_handle(symbolic) + cards_of_every_handle(bound)
+    cards = cards_of_every_handle(symbolic) + cards_of_every_handle(methodized)
     # the premise: each version keeps the record of its policy builder's card,
     # so that `math` answers the same record when it is asked again
     assert all(
-        version.builder.policy.math is version.builder.policy.math for version in (symbolic, bound)
+        version.builder.policy.math is version.builder.policy.math
+        for version in (symbolic, methodized)
     )
-    references = [weakref.ref(symbolic), weakref.ref(bound)]
-    del symbolic, bound
+    references = [weakref.ref(symbolic), weakref.ref(methodized)]
+    del symbolic, methodized
     gc.collect()
     assert [reference() for reference in references] == [None, None]
     assert [str(record) for _, _, record in cards] == [text for _, text, _ in cards]
@@ -895,7 +923,7 @@ def test_the_records_kept_for_the_cards_of_a_version_refer_to_no_version():
             ],
             id="policy-builder-of-cons",
         ),
-        # one `Method` section for each place that the methods file types,
+        # one `Method` section for each task that the methods file types,
         # the keyword arguments of the quadrature under `Options`
         pytest.param(
             "decision_card_of_port",
@@ -919,7 +947,7 @@ def test_the_card_of_a_bound_builder_prints_its_sections_in_order(request, card,
     assert headings_of(request.getfixturevalue(card)) == headings
 
 
-def test_the_policy_builder_of_cons_prints_a_source_section_for_each_file_the_stage_first(
+def test_the_policy_builder_of_cons_prints_a_source_section_for_each_file_the_stage_file_first(
     policy_card_of_cons,
 ):
     assert [line for line in policy_card_of_cons.splitlines() if line.startswith("Source  ")] == [
@@ -931,11 +959,14 @@ def test_the_policy_builder_of_cons_prints_a_source_section_for_each_file_the_st
 def test_the_definitions_referenced_by_the_policy_builder_name_the_file_of_the_addition(
     policy_card_of_cons,
 ):
+    # the methods file of `cons` in the portfolio application,
+    # `applications/portfolio-choice/declaration/stages/cons/methods.bl`,
+    # defines 𝑑𝑢𝑖𝑛𝑣 on its line 19
     rows = [line.split() for line in policy_card_of_cons.splitlines()]
     assert ["𝑑𝑢𝑖𝑛𝑣", "cons:function:𝑑𝑢𝑖𝑛𝑣", "methods.bl:19"] in rows
 
 
-def test_the_method_section_of_the_policy_builder_writes_its_method_grid_implementation_and_place(
+def test_the_method_section_of_the_policy_builder_writes_its_method_grid_implementation_and_task(
     policy_card_of_cons,
 ):
     method = next(line for line in policy_card_of_cons.splitlines() if line.startswith("  !egm"))
@@ -1020,9 +1051,11 @@ def test_an_operand_of_a_union_or_a_difference_prints_in_parentheses_where_it_is
     assert typed_expressions.format_expression(domain.space) == printed
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_a_piece_prints_one_card_whichever_handle_reaches_it(read_only_stage_from_file, src):
-    stage = read_only_stage_from_file(src)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_a_piece_prints_one_card_whichever_handle_reaches_it(
+    read_only_stage_from_file, stage_file
+):
+    stage = read_only_stage_from_file(stage_file)
     # for a line that reads no wire both handles reach one record, so that
     # its two cards are one computation printed twice
     assert pieces_with_two_cards(cards_through_two_handles(stage)) == []
@@ -1030,13 +1063,13 @@ def test_a_piece_prints_one_card_whichever_handle_reaches_it(read_only_stage_fro
 
 def test_the_comparison_of_two_cards_reports_a_piece_whose_card_has_one_symbol_changed(cons):
     title = "backward policy / Pullback"
-    changed = [
+    cards_with_one_symbol_changed = [
         (name, handle, printed.replace("𝑉", "𝑊", 1), other_handle, other)
         if (name, handle) == (title, THROUGH_SUB_BUILDERS)
         else (name, handle, printed, other_handle, other)
         for name, handle, printed, other_handle, other in cards_through_two_handles(cons)
     ]
-    assert pieces_with_two_cards(changed) == [
+    assert pieces_with_two_cards(cards_with_one_symbol_changed) == [
         f"{title}: the card through {THROUGH_SUB_BUILDERS} differs from the card through "
         f"{THROUGH_PRIMITIVES}"
     ]
@@ -1044,7 +1077,7 @@ def test_the_comparison_of_two_cards_reports_a_piece_whose_card_has_one_symbol_c
 
 def test_the_card_of_a_box_of_the_wiring_is_refused_under_the_rule_target_version(retiree_death):
     # the test reads this stage because its forward builders graph is
-    # refused, which the query for the card of a box passes over
+    # refused, and the query for the card of a box disregards that refusal
     graph = retiree_death.initial.forward.graph
     block = next(box for box in graph.boxes if box.name == "dcsn_to_cntn")
     spider = next(box for box in block.arg.boxes if isinstance(box, Spider))
@@ -1054,24 +1087,23 @@ def test_the_card_of_a_box_of_the_wiring_is_refused_under_the_rule_target_versio
     assert refused.value.rule == "target-version"
 
 
+# one row for each kind of piece whose class defines `denote`
 @pytest.mark.parametrize(
     "reach",
     [
         pytest.param(lambda stage: stage, id="the-stage"),
         pytest.param(lambda stage: stage.builder.bwd, id="a-builders-graph"),
-        pytest.param(lambda stage: stage.initial.backward, id="an-initial-diagram"),
         pytest.param(lambda stage: stage.builder["cntn_to_dcsn"], id="a-builder"),
-        pytest.param(lambda stage: stage.initial.backward["policy"], id="a-block"),
         pytest.param(
             lambda stage: stage.builder.bwd["cntn_to_dcsn", "Pullback"], id="an-operation"
         ),
-        pytest.param(lambda stage: stage.initial.backward["policy"]["InvEuler"], id="a-line"),
         pytest.param(
             lambda stage: stage.initial.backward["policy"]["optimality"],
             id="a-line-that-reads-no-wire",
         ),
         pytest.param(lambda stage: stage.cntn["V"], id="an-address"),
         pytest.param(lambda stage: stage.cntn["V"].func, id="a-function-reading"),
+        pytest.param(lambda stage: stage.cntn["V"].var, id="a-variable-reading"),
         pytest.param(lambda stage: stage.cntn["a"].dist, id="a-measure-reading"),
         pytest.param(lambda stage: stage.dcsn["V"].d["m_d"], id="a-derivative-address"),
         pytest.param(
@@ -1083,3 +1115,9 @@ def test_the_card_of_a_box_of_the_wiring_is_refused_under_the_rule_target_versio
 def test_math_equals_denote_on_each_kind_of_piece(cons_methodized, reach):
     piece = reach(cons_methodized)
     assert piece.math == piece.denote()
+
+
+def test_the_definitions_table_denotes_an_identity_by_the_math_of_its_record(cons_methodized):
+    identity = "cons:g:dcsn_to_cntn"
+    definitions = cons_methodized.definitions
+    assert definitions.denote(identity) == definitions[identity].math

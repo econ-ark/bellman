@@ -40,14 +40,9 @@ from bellman_workbench import app, creation, model, recipe, trellis
 RECIPE = recipe.Source("recipe", RECIPE_FILE)
 
 
-def test_the_sources_of_a_folders_trellis(
+def test_a_folder_offers_its_recipes_or_else_trellis_files_and_a_trellis_file_selects_its_recipe(
     model_folder, pension_folder, consport_folder, cagetti_folder, lifecycle_folder, tmp_path
 ):
-    """A folder offers its recipes, or its trellis files if it has no recipe.
-
-    A folder containing only a stage offers no sources. Selecting a trellis
-    file used by a recipe selects that recipe.
-    """
     open_folder = model.open_folder
     assert recipe.model_sources(open_folder(model_folder)) == [RECIPE]
     (tmp_path / CONS).parent.mkdir(parents=True)
@@ -56,8 +51,8 @@ def test_the_sources_of_a_folders_trellis(
     pension = open_folder(pension_folder)
     assert recipe.model_sources(pension) == [RECIPE]
     assert recipe.model_sources(open_folder(lifecycle_folder)) == [RECIPE]
-    # cons-port holds the two recipes of its two orders since 28 October 2026,
-    # so its trellis files of records are not offered
+    # cons-port holds the two recipes of its two orders, so its trellis files
+    # of records are not offered
     assert recipe.model_sources(open_folder(consport_folder)) == [
         recipe.Source("recipe", f"declaration/spec.{name}.yml")
         for name in ("cons-port", "port-cons")
@@ -82,18 +77,6 @@ def test_the_sources_of_a_folders_trellis(
 
 
 def test_spec_yml_is_offered_before_its_variants_in_name_order(scratch_lifecycle, tmp_path):
-    """A folder that holds variants of its recipe, `spec.<name>.yml`, beside
-    `spec.yml` in its `declaration/` offers `declaration/spec.yml` first and
-    the variants after it in name order, so that the window opens on
-    `declaration/spec.yml`, and the package reads each recipe as its own
-    file, in its own folder; a recipe written at the folder's top beside
-    them is not offered, the Workbench reading a folder's recipes in
-    `declaration/` alone (the page Model directory layout), and nothing is
-    noted of it when a stage file is read with the recipe shown or with no
-    source, since `declaration/spec.yml` stands; a copy of the durables
-    model offers `declaration/spec.yml` before
-    `declaration/spec.two-stages.yml` (AAS, 2 October 2026: a folder may
-    hold several recipes)."""
     text = (scratch_lifecycle / "declaration/spec.yml").read_text(encoding="utf-8")
     for name in ("spec.short.yml", "spec.a.yml"):
         (scratch_lifecycle / "declaration" / name).write_text(text, encoding="utf-8")
@@ -109,6 +92,8 @@ def test_spec_yml_is_offered_before_its_variants_in_name_order(scratch_lifecycle
         assert recipe.relative(folder, read["provenance"]["recipe"]["path"]) == source.path
     (scratch_lifecycle / "spec.yml").write_text(text, encoding="utf-8")
     assert recipe.model_sources(folder) == offered
+    # a folder that also holds declaration/spec.yml gets no note of the
+    # recipe at its top
     assert recipe.find_occurrence(folder, RECIPE, CONS).notes == []
     assert recipe.find_occurrence(folder, None, CONS) == recipe.Found(None, None, None, CONS, [])
     durables = shutil.copytree(
@@ -125,15 +110,6 @@ def test_spec_yml_is_offered_before_its_variants_in_name_order(scratch_lifecycle
 def test_a_buffer_is_bound_as_the_occurrence_wanted_with_the_origin_its_record_writes(
     lifecycle_folder,
 ):
-    """`declaration/stages/disc/disc.bl` of the lifecycle registry is bound
-    as the occurrence the head names, `periods[1] / disc` at β = 0.96 and
-    `periods[0] / disc` at the terminal period's β = 0.9, elaborated with the
-    origin `load_recipe` writes; an occurrence of another file is not taken,
-    the file's first being bound; the discount stage's settings slot, which
-    no keyword binds, is skipped with no note, a verb skipped being no
-    refusal (unit L, Task 21; K-D29); the consumption stage is bound by its
-    calibration, its settings and its addition with no note, and the files
-    watched with the recipe and its trellis file are those three."""
     folder = model.open_folder(lifecycle_folder)
     found = recipe.find_occurrence(folder, RECIPE, DISC, (1, "disc"))
     assert found.position == (1, "disc") and found.origin == str(folder.root / DISC)
@@ -141,8 +117,11 @@ def test_a_buffer_is_bound_as_the_occurrence_wanted_with_the_origin_its_record_w
     levels = model.elaborate_buffer(text, found.origin).levels
     late = recipe.bind_occurrence(levels, found)
     assert late.occurrence == "periods[1] / disc" and late.stage.par["β"].value == 0.96
+    # periods[0] is the terminal period, whose own calibration sets β = 0.9
     terminal = recipe.find_occurrence(folder, RECIPE, DISC, (0, "disc"))
     assert recipe.bind_occurrence(levels, terminal).stage.par["β"].value == 0.9
+    # periods[1] / cons is a stage occurrence of another file, so the first
+    # stage occurrence of disc.bl is taken
     assert recipe.find_occurrence(folder, RECIPE, DISC, (1, "cons")).position == (0, "disc")
     cons = recipe.find_occurrence(folder, RECIPE, CONS)
     text = Path(cons.origin).read_text(encoding="utf-8")
@@ -160,9 +139,6 @@ def test_a_buffer_is_bound_as_the_occurrence_wanted_with_the_origin_its_record_w
 def test_a_file_no_source_holds_and_a_folder_without_a_source(
     model_folder, pension_folder, cons_text
 ):
-    """A stage file the recipe holds no occurrence of is answered at its
-    declared level with one note and its path as its origin; without a
-    source, no note, no occurrence and no watched file."""
     pension = model.open_folder(pension_folder)
     absent = "declaration/stages/none/none.bl"
     none = recipe.find_occurrence(pension, RECIPE, absent)
@@ -186,20 +162,6 @@ def test_a_file_no_source_holds_and_a_folder_without_a_source(
 def test_a_folder_whose_recipe_stands_at_its_top_offers_no_source_and_says_why(
     pension_folder, tmp_path
 ):
-    """A folder in the earlier flat layout holds its recipe spec.yml at its
-    top, beside the trellis and period files, and its stage files at
-    stages/<key>.bl, as "new trellis" wrote a folder before the layout of 2
-    October 2026; it holds no declaration/spec.yml. The pension model written
-    back into that layout reads through `load_recipe` at its top, yet the
-    folder offers no source of a trellis: not its recipe, since the
-    Workbench reads a folder's recipe at declaration/spec.yml alone, and not
-    its trellis file either. A buffer of its stage file is bound as no
-    occurrence, the stage unchanged and bound by no file, nothing watched,
-    with one note, which says where the recipe stands and where the
-    Workbench reads a recipe; the folder, which is no model's
-    `declaration/`, has no model folder above it to open (ruling R63 of the
-    model folder's layout; the claims of the layout's test of
-    `apply_bindings`, a function unit B deleted; unit L, Task 28, L-D23)."""
     copy = tmp_path / "pension-retirement"
     shutil.copytree(pension_folder / "declaration", copy)
     written = (copy / "spec.yml").read_text(encoding="utf-8")
@@ -242,16 +204,6 @@ def test_a_folder_whose_recipe_stands_at_its_top_offers_no_source_and_says_why(
 def test_a_models_declaration_opened_by_itself_names_the_model_folder_to_open(
     model_folder, tmp_path
 ):
-    """A model's `declaration/` opened by itself, as AAS opened
-    `applications/portfolio-choice/declaration` in the desktop application,
-    holds the recipe spec.yml at its top and offers no source of a trellis.
-    A buffer of its stage file is bound as no occurrence with one note,
-    which names the model folder above and says to open it, `this folder is
-    the declaration/ of portfolio-choice; open portfolio-choice`; that
-    folder, which `model_of_declaration` answers, offers the recipe at
-    `declaration/spec.yml` (unit L, Task 28; AAS, L-D23). The model folder
-    itself, and a folder named `declaration` that holds no recipe at its
-    top, have no model folder above them to open."""
     declaration = model.open_folder(model_folder / "declaration")
     assert recipe.model_sources(declaration) == []
     path = "stages/cons/cons.bl"
@@ -273,15 +225,6 @@ def test_a_models_declaration_opened_by_itself_names_the_model_folder_to_open(
 
 
 def test_the_workbench_binds_a_stage_of_a_new_folder_as_its_recipes_occurrence(repository):
-    """Opened on a folder "new trellis" wrote, with the slots of the
-    consumption stage filled, the Workbench offers the recipe the folder
-    holds in `declaration/` and binds `declaration/stages/cons/cons.bl` as
-    the occurrence `periods[0] / cons`: calibrated, methodized and
-    configured by the files the recipe names, which are its binding sources
-    and are watched with the recipe and its trellis file, with no note; its
-    origin is the one `load_recipe` writes (spec 0.3 §2.2 rule 1; merge note
-    M8 of unit C; the claims of the layout's test of `apply_bindings`, a
-    function unit B deleted)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe_file = created.folder / creation.factory_path(creation.RECIPE)
@@ -321,20 +264,6 @@ def test_the_workbench_binds_a_stage_of_a_new_folder_as_its_recipes_occurrence(r
 def test_the_pension_stage_file_is_bound_as_its_first_occurrence_and_waits_for_its_values(
     pension_folder, tmp_path
 ):
-    """On the pension registry, whose recipe binds the worker's calibration
-    through a slot that no keyword binds, its methods through its addition
-    and its settings through `settings/worker_saving.yml`,
-    `declaration/stages/worker_saving/worker_saving.bl` is bound as
-    `periods[0] / worker_saving`, elaborated with the origin `load_recipe`
-    writes: the stage is answered at its declared level, its methods and
-    settings unbound until its parameters have values, with no note, since a
-    stage that waits for its values is no refusal, and the files watched
-    are the recipe, its trellis file, the settings file and the addition,
-    the binding source files the recipe names for the stage (decision
-    S7-W2). On a copy whose trellis
-    file is `declaration/pension.yml`, which the recipe names under its key
-    `trellis:`, the file is bound as the same occurrence and `pension.yml` is
-    watched in place of `trellis.yml`."""
     stage_file = WORKER_SAVING
     copy = shutil.copytree(pension_folder, tmp_path / "pension-retirement")
     (copy / "declaration/trellis.yml").rename(copy / "declaration/pension.yml")
@@ -353,6 +282,8 @@ def test_the_pension_stage_file_is_bound_as_its_first_occurrence_and_waits_for_i
         stage = levels.declared
         bound = recipe.bind_occurrence(levels, found)
         assert bound.occurrence == "periods[0] / worker_saving"
+        # the stage's calibration is the slot $fill, which no keyword fills,
+        # so its methods and settings wait for the values of its parameters
         assert bound.stage is not stage and bound.stage.bindings.calibration is None
         assert bound.stage.bindings.settings is None and not bound.stage.methods
         assert (bound.notes, bound.failures, bound.declared) == ([], (), None)
@@ -502,11 +433,6 @@ def test_the_tab_of_an_empty_source_does_not_say_that_the_stage_waits(model_fold
 
 
 def test_a_recipes_trellis_file_is_the_file_the_package_reads(scratch_lifecycle):
-    """A recipe that names its trellis file without the extension,
-    `trellis: lifecycle`, reads `lifecycle.yml`, as the package's reader
-    finds a registry name: that file is the recipe's trellis file, a click on
-    it shows the recipe, and the files the trellis reads hold it and the
-    period file it names."""
     declaration = scratch_lifecycle / "declaration"
     (declaration / "trellis.yml").rename(declaration / "lifecycle.yml")
     recipe_file = declaration / "spec.yml"
@@ -527,16 +453,6 @@ def test_a_recipes_trellis_file_is_the_file_the_package_reads(scratch_lifecycle)
 def test_a_recipe_that_names_no_trellis_file_is_refused_and_none_is_assumed(
     scratch_lifecycle,
 ):
-    """A recipe whose line `trellis: trellis.yml` is removed names no trellis
-    file, which the package refuses under `recipe-shape` (AAS, 2 October
-    2026: a recipe names every file it reads), and the Workbench assumes no
-    `trellis.yml` in its place: the reading answers the refusal and raises
-    nothing; the recipe has no trellis file; the files whose change reads the
-    recipe again, refused or bound to an open stage file, are the recipe
-    alone; the stage file's one note is the package's whole sentence, its
-    message and, on a line of its own, the words it says to write, the
-    refusal the trellis's reading holds (ruling R51); a click on
-    `trellis.yml` shows no source; and the table shows no trellis file."""
     recipe_file = scratch_lifecycle / "declaration/spec.yml"
     text = recipe_file.read_text(encoding="utf-8")
     assert text.count("\ntrellis: trellis.yml\n") == 1
@@ -561,13 +477,6 @@ def test_a_recipe_that_names_no_trellis_file_is_refused_and_none_is_assumed(
 
 
 def test_the_recipe_as_a_table_at_the_heads_period(lifecycle_folder):
-    """The lifecycle recipe as a table (specification §3.2): one row per stage
-    in the file's order; the consumption stage's methods cell holds its
-    addition, `stages/cons/methods.bl`, and the discount stage's settings
-    cell the slot `$disc_settings`; the discount stage's calibration holds, at the
-    terminal period, the `all` source and the range `0-0`'s, and at
-    `periods[1]` the `all` source alone, its opened lists both, each entry at
-    its address in the recipe."""
     folder = model.open_folder(lifecycle_folder)
     syntactic = recipe.read_source(folder, RECIPE)
     rows = recipe.table(folder, RECIPE, syntactic, 0)
@@ -602,13 +511,6 @@ def test_the_recipe_as_a_table_at_the_heads_period(lifecycle_folder):
 
 
 def test_each_list_of_a_binding_is_a_line_with_the_periods_it_holds_for(lifecycle_folder):
-    """The lifecycle recipe as a table (unit L, Task 11; AAS, L-D10): each
-    kind's cell holds one line per list the recipe writes for the stage, in
-    the file's order, each with its entries and the periods it holds for as
-    the block prints them, `all` for the list `all` and `periods 0–0` for
-    the range `0-0`; the range line is marked at the head's period, which
-    it holds at `periods[0]` and not at `periods[1]`, and the line `all` is
-    never marked."""
     folder = model.open_folder(lifecycle_folder)
     syntactic = recipe.read_source(folder, RECIPE)
     rows = recipe.table(folder, RECIPE, syntactic, 0)
@@ -630,10 +532,6 @@ def test_each_list_of_a_binding_is_a_line_with_the_periods_it_holds_for(lifecycl
 
 
 def test_the_table_of_a_trellis_file_holds_each_records_one_value(consport_folder):
-    """A trellis file whose records name their sources (decision B-D5): one
-    row per stage of the head's period, each cell the one value the record
-    writes, at its address in the trellis file, the entry repeated for every
-    period; a mapping written in place reads `{}`."""
     folder = model.open_folder(consport_folder)
     source = recipe.Source("trellis", "declaration/trellis.port-cons-vfi.yml")
     rows = recipe.table(folder, source, recipe.read_source(folder, source), 2)
@@ -647,6 +545,7 @@ def test_the_table_of_a_trellis_file_holds_each_records_one_value(consport_folde
             None,
         ),
     )
+    # the record of disc writes its settings as the mapping `{}` in place
     assert rows[2].cells["settings"].entries[0].text == "{}"
     # the record's one value is one line, which holds for no range the
     # recipe writes (unit L, Task 11)
@@ -656,12 +555,6 @@ def test_the_table_of_a_trellis_file_holds_each_records_one_value(consport_folde
 
 
 def test_the_files_a_cell_may_take(lifecycle_folder):
-    """The additions of the folder's `declaration/`, each beside its stage
-    file, `methods.bl` and the replacing selection `methods.vfi.bl` of the
-    consumption stage (decision S7-W2), each with its first comment line and
-    nothing else, since the Workbench reads nothing of an addition beyond
-    its first line (decision S7-W1); a kind that is none is an empty
-    listing."""
     folder = model.open_folder(lifecycle_folder)
     found = recipe.choices(folder, "methods")
     assert [choice.path for choice in found] == [
@@ -670,6 +563,7 @@ def test_the_files_a_cell_may_take(lifecycle_folder):
         "declaration/stages/disc/methods.bl",
         "declaration/stages/port/methods.bl",
     ]
+    # a choice holds the first comment line of its file and nothing more
     assert found[0] == recipe.Choice(
         "declaration/stages/cons/methods.bl",
         "The methods of the consumption stage as an addition to",
@@ -681,16 +575,6 @@ def test_the_files_a_cell_may_take(lifecycle_folder):
 def test_a_choice_replaces_one_entry_keeping_the_comments_and_the_other_entries(
     scratch_lifecycle, scratch_consport
 ):
-    """Choosing `declaration/stages/cons/methods.vfi.bl` for the entry of
-    the consumption stage's methods answers the recipe's text with
-    `stages/cons/methods.vfi.bl` in its place, the file's path from the
-    recipe's folder with its extension, as an addition is named, and no
-    other character changed, its comments kept, and writes nothing to disk,
-    the Workbench applying the text to the recipe's buffer (AAS, M-D17;
-    design pass 9 §4); a stage file and the trellis file are written with
-    their extension, and a slot as it is; in a trellis file, the record's
-    value takes the file's path relative to the trellis file (specification
-    §3.2)."""
     folder = model.open_folder(scratch_lifecycle)
     recipe_file = scratch_lifecycle / "declaration/spec.yml"
     before = recipe_file.read_text(encoding="utf-8")
@@ -736,14 +620,6 @@ def test_a_choice_replaces_one_entry_keeping_the_comments_and_the_other_entries(
 def test_the_trellis_file_and_the_stage_files_are_answered_as_written(
     lifecycle_folder, pension_folder, consport_folder
 ):
-    """A recipe names every file it reads by a path relative to its own
-    folder (AAS, 2 October 2026), and the table answers each as the file
-    writes it: the `trellis: trellis.yml` of the lifecycle recipe and of
-    the pension recipe at the address `trellis`; nothing for a trellis
-    file, which is its own trellis file; for each stage of the lifecycle
-    recipe, the stage file its entry writes, `stage:
-    stages/<key>/<key>.bl`, at the address `stages.<key>.stage`; and for
-    each record of a trellis file, its `stage` as the file writes it."""
     folder = model.open_folder(lifecycle_folder)
     assert recipe.trellis_entry(folder, RECIPE) == recipe.Entry(
         "trellis.yml", False, "declaration/spec.yml", "trellis", None
@@ -753,6 +629,7 @@ def test_the_trellis_file_and_the_stage_files_are_answered_as_written(
     )
     consport = model.open_folder(consport_folder)
     source = recipe.Source("trellis", "declaration/trellis.port-cons-vfi.yml")
+    # a trellis file is its own trellis file, and so names none
     assert recipe.trellis_entry(consport, source) is None
     rows = recipe.table(folder, RECIPE, recipe.read_source(folder, RECIPE), 0)
     assert [row.stage for row in rows] == [
@@ -777,11 +654,6 @@ def test_the_trellis_file_and_the_stage_files_are_answered_as_written(
 
 
 def test_a_choice_is_refused_where_the_text_no_longer_writes_the_entry(scratch_lifecycle):
-    """An entry of a table read before its text changed takes no file: where
-    the text writes another entry at the entry's address, or none, the
-    choice is refused in one sentence and no text is answered, so that no
-    entry the table did not show is replaced (specification §3.2; design
-    pass 9 §4)."""
     folder = model.open_folder(scratch_lifecycle)
     (addition,) = (
         recipe.table(folder, RECIPE, recipe.read_source(folder, RECIPE), 0)[1]
@@ -800,11 +672,6 @@ def test_a_choice_is_refused_where_the_text_no_longer_writes_the_entry(scratch_l
 
 
 def test_the_table_of_a_recipe_that_no_longer_reads_is_total(scratch_lifecycle):
-    """The table and the trellis file are total (specification §2.2 rule 4): a
-    recipe that no longer reads as YAML gives no rows and no trellis file; a
-    stage written as a list, `cons: [stages/cons/methods.bl]`, a shape the
-    factory refuses, reads as a stage that writes nothing, its row kept with
-    every cell empty."""
     folder = model.open_folder(scratch_lifecycle)
     syntactic = recipe.read_source(folder, RECIPE)
     recipe_file = scratch_lifecycle / "declaration/spec.yml"
@@ -827,15 +694,6 @@ def test_the_table_of_a_recipe_that_no_longer_reads_is_total(scratch_lifecycle):
 def test_the_table_reads_the_unsaved_texts_as_the_reading_of_the_source_does(
     lifecycle_folder, consport_folder
 ):
-    """The table and the trellis file a recipe names read the recipe through
-    the mapping of unsaved texts, as `read_source` reads it (spec 0.4 §3.1;
-    AAS, M-D7): the lifecycle recipe's buffer that writes the replacing
-    selection `stages/cons/methods.vfi.bl` in place of the addition
-    `stages/cons/methods.bl` gives that entry, the file on disk still giving
-    the addition; a buffer that no longer reads as YAML gives no rows and
-    no trellis file. A trellis file's buffer gives the value its record
-    writes there, `stages/cons/methods.bl` in place of
-    `stages/cons/methods.vfi.bl`."""
     folder = model.open_folder(lifecycle_folder)
     text = (lifecycle_folder / RECIPE_FILE).read_text(encoding="utf-8")
     chosen = text.replace("stages/cons/methods.bl", "stages/cons/methods.vfi.bl")
@@ -864,11 +722,6 @@ def test_the_table_reads_the_unsaved_texts_as_the_reading_of_the_source_does(
 
 
 def test_an_empty_list_written_all_colon_is_a_cell_with_no_entry(scratch_lifecycle):
-    """The lifecycle recipe with the discount stage's methods written
-    `{all: }`, an empty list, which the factory reads as `{'methods': []}`:
-    the cell of that kind holds no entry, its list `all` none and its one
-    line, `all`, none, where an entry `None` with a button `replace` would
-    be a mark no file writes (specification §1; unit L, Task 11)."""
     recipe_file = scratch_lifecycle / "declaration/spec.yml"
     text = recipe_file.read_text(encoding="utf-8")
     assert text.count("methods: {all: [stages/disc/methods.bl]}") == 1
@@ -879,6 +732,8 @@ def test_an_empty_list_written_all_colon_is_a_cell_with_no_entry(scratch_lifecyc
     folder = model.open_folder(scratch_lifecycle)
     rows = recipe.table(folder, RECIPE, recipe.read_source(folder, RECIPE), 0)
     (disc,) = [row for row in rows if row.key == "disc"]
+    # YAML reads `{all: }` as `{all: null}`, and the factory reads null as an
+    # empty list
     assert disc.cells["methods"] == recipe.Cell(
         "methods", (), {"all": ()}, (recipe.BindingLine("all", "all", (), False),)
     )
@@ -887,10 +742,6 @@ def test_an_empty_list_written_all_colon_is_a_cell_with_no_entry(scratch_lifecyc
 def test_a_choice_whose_entry_cannot_be_replaced_is_refused_in_the_package_s_sentence(
     scratch_lifecycle,
 ):
-    """`choose` is total (specification §2.2 rule 4): where the entry cannot
-    be replaced as text, an anchored value that an alias reads, no text is
-    answered and the choice is refused in the package's sentence; no other
-    exception reaches the page's handler."""
     folder = model.open_folder(scratch_lifecycle)
     (addition,) = (
         recipe.table(folder, RECIPE, recipe.read_source(folder, RECIPE), 0)[1]
@@ -914,13 +765,6 @@ def test_a_choice_whose_entry_cannot_be_replaced_is_refused_in_the_package_s_sen
 
 
 def test_a_stage_s_periods_are_written_in_the_recipe_s_text(scratch_durables):
-    """The periods typed in the Recipe tab's field (design pass 9 §§3 and
-    4): the durables recipe's `bequest` writes `periods: [0, 0]`, read as
-    `0–0`, and the other stages none; `0-1` replaces its two numbers, `2–5`
-    adds the key at the end of `tenure`'s block, `[3, 4]` and `7` are read
-    as ranges, the empty text takes the key out and writes nothing where
-    none stands; a text that is no range, and a block that no longer
-    writes what the field showed, are refused in one sentence."""
     folder = model.open_folder(scratch_durables)
     text = (scratch_durables / "declaration/spec.yml").read_text(encoding="utf-8")
     rows = recipe.table(folder, RECIPE, recipe.read_source(folder, RECIPE), 0)
@@ -964,11 +808,6 @@ def test_a_stage_s_periods_are_written_in_the_recipe_s_text(scratch_durables):
 
 
 def test_the_files_a_cell_may_take_include_one_that_cannot_be_read(scratch_lifecycle):
-    """`choices` is total (specification §2.2 rule 4): a file named as an
-    addition beside a stage file that is no UTF-8 text is listed with the
-    sentence that it cannot be read, and one whose first line is a stage's
-    is no addition and is left out; neither raises in the chooser's
-    render."""
     stages = scratch_lifecycle / "declaration/stages"
     (stages / "cons/methods.binary.bl").write_bytes(b"\xff\xfe policy.method : !egm\n")
     (stages / "disc/methods.stage.bl").write_text("@stage: disc\n", encoding="utf-8")
@@ -982,12 +821,6 @@ def test_the_files_a_cell_may_take_include_one_that_cannot_be_read(scratch_lifec
 
 
 def test_value_place_is_the_place_of_the_last_source_that_sets_the_parameter(lifecycle_folder):
-    """`ρ` of the consumption stage is set at `calibration.ρ`, line 5 of the
-    portfolio calibration; the discount stage's `β` at line 3 of the
-    terminal period's own calibration for `periods[0]` and at line 4 of the
-    portfolio calibration for `periods[1]`; a name no calibration sets has
-    no place, and neither has a name of a stage that no record binds
-    (`recipe.value_place`)."""
     folder = model.open_folder(lifecycle_folder)
     cons = recipe.find_occurrence(folder, RECIPE, CONS)
     assert recipe.value_place(folder, cons.record, "calibration", "ρ") == recipe.Place(
@@ -1008,18 +841,6 @@ def test_value_place_is_the_place_of_the_last_source_that_sets_the_parameter(lif
 def test_a_parameter_s_value_is_written_as_typed_and_judged_by_the_package_s_calibration(
     retirement_folder, tmp_path
 ):
-    """The Parameters tab composes no sentence about a value's form: a value
-    typed for a parameter is written whatever it reads as, and the package's
-    check of the calibration judges it against the set the declaration
-    names when the stage is bound again. On a copy of the retirement-choice
-    model, whose `worker_cons.bl` declares `y : ℝ₊₊` and whose
-    `calibration/retirement.yml` writes `y: 20` at line 6: with `y` declared
-    in `ℕ`, `21.5` is written, and the stage bound with it is refused in the
-    package's sentence naming `y` and `ℕ`, while `21` binds; with the text
-    as written, `1e-5`, which reads as text, is written as typed and refused
-    by the package in the same way. A list in place of the value written is
-    refused in the sentence of the package's entry writer, which writes no
-    list in place of a value, and the file is left as it was."""
     copy = shutil.copytree(retirement_folder, tmp_path / "retirement-choice")
     folder = model.open_folder(copy)
     path = "declaration/stages/worker_cons/worker_cons.bl"
@@ -1049,6 +870,7 @@ def test_a_parameter_s_value_is_written_as_typed_and_judged_by_the_package_s_cal
     )
     assert written.saved and written.text.split("\n")[5] == "  y: 21"
     assert notes_naming_y(natural_text) == []
+    # YAML reads 1e-5, which has no decimal point, as text
     written = recipe.write_value(
         folder, found.record, "worker_cons", "calibration", "y", "21", "1e-5"
     )
@@ -1070,14 +892,13 @@ def test_a_parameter_s_value_is_written_as_typed_and_judged_by_the_package_s_cal
 def test_a_value_typed_for_an_unvalued_parameter_is_added_as_the_writer_writes_it(
     scratch_durables,
 ):
-    """A missing scalar appends to the last declared calibration source.
-    A document marker or byte-order mark reads as the number 1.05; neither
-    becomes part of the written scalar. The income tables remain intact."""
     folder = model.open_folder(scratch_durables)
     calibration = scratch_durables / "declaration/calibration/durables.yml"
     text = calibration.read_text(encoding="utf-8")
     assert text.count("  R_H: 1.0\n") == 1
     calibration.write_text(text.replace("  R_H: 1.0\n", ""), encoding="utf-8")
+    # a value that no file writes goes to the last file of the calibration
+    # list of tenure, wage_schedule.yml, since the slot after it is no file
     source = scratch_durables / "declaration/calibration/wage_schedule.yml"
     before = source.read_bytes()
     found = recipe.find_occurrence(folder, RECIPE, TENURE, (3, "tenure"))
@@ -1099,15 +920,6 @@ def test_a_value_typed_for_an_unvalued_parameter_is_added_as_the_writer_writes_i
 def test_a_value_no_file_writes_as_an_entry_of_its_own_is_refused_and_written_nowhere(
     scratch_lifecycle,
 ):
-    """A value typed for a parameter whose row shows a value that no file of
-    the occurrence's calibration list writes as an entry of its own is
-    refused in one sentence naming the files of that kind, and nothing is
-    written. On a copy of the lifecycle
-    registry at `periods[1]/disc`, the portfolio calibration writing `β`
-    through a merge key, `<<: {β: 0.96}`, the row of `β` shows the record's
-    `0.96` with no place, and `0.95` typed for it is refused, the file as
-    it was; with `β: 0.96` written again and the row read, a file that
-    drops the entry before the write refuses it in the same sentence."""
     folder = model.open_folder(scratch_lifecycle)
     calibration = scratch_lifecycle / "declaration/calibration/portfolio.yml"
     text = calibration.read_text(encoding="utf-8")
@@ -1132,12 +944,6 @@ def test_a_value_no_file_writes_as_an_entry_of_its_own_is_refused_and_written_no
 
 
 def test_find_occurrence_and_uses_of_read_the_unsaved_recipe(scratch_folder):
-    """The portfolio model with a copy of the discount stage's file,
-    `disc_copy.bl`, that the recipe on disk names nowhere; an unsaved text of
-    the recipe binds the key `disc` to the copy. Given the mapping of that
-    text, `find_occurrence` finds the copy at the position asked, with the
-    six positions of `disc`, and `uses_of` lists them; without it, the
-    recipe holds no occurrence of the copy (brief rule 2)."""
     folder = model.open_folder(scratch_folder)
     stages = scratch_folder / "declaration/stages/disc"
     shutil.copy(stages / "disc.bl", stages / "disc_copy.bl")
@@ -1161,26 +967,13 @@ def test_find_occurrence_and_uses_of_read_the_unsaved_recipe(scratch_folder):
 def test_the_methods_tab_offers_at_each_target_the_tags_the_package_admits_there(
     model_folder,
 ):
-    """Each row of the Methods tab is a place of the version at which a
-    component is typed, read from `stage.methods` (decision S7-W1 of
-    specification 0.7), and offers the words that the package admits at the
-    place, `admitted_methods` of `bellman.stage`. On the portfolio model's
-    `cons.bl`, bound as the
-    recipe binds it by the addition beside it: the two forward builders, the
-    decision builder's Evaluation, which one entry types for the value and
-    its stated derivative (D4), and the policy builder, whose row offers
-    `!egm` among the words a builder admits; the Evaluation offers the three
-    base representation families of the registry, `!Linear`, `!pchip` and
-    `!closed_form`, and nothing else; the
-    forward decision builder, which the addition gives a handler and no
-    word, shows `handler only` and offers the words too, a choice there
-    appending the entry."""
     folder = model.open_folder(model_folder)
     found = recipe.find_occurrence(folder, RECIPE, CONS)
     text = Path(found.origin).read_text(encoding="utf-8")
     cons = recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
     tab = recipe.methods_tab(folder, cons.stage, cons.record, "cons")
     assert (tab.file, tab.sentence) == ("declaration/stages/cons/methods.bl", None)
+    # the addition gives dcsn_to_cntn a handler and no method word
     assert [(row.target, row.tag, row.bound) for row in tab.rows] == [
         ("arvl_to_dcsn", "!deterministic", "!deterministic"),
         ("dcsn_to_cntn", "", "handler only"),
@@ -1198,34 +991,16 @@ def test_the_methods_tab_offers_at_each_target_the_tags_the_package_admits_there
 # tabs defects 8 and 9 name, and the addition of the renter's stage
 RENTER_CONS = "declaration/stages/renter_cons/renter_cons.bl"
 RENTER_CONS_METHODS = "declaration/stages/renter_cons/methods.bl"
-TENURE_PA = "declaration/stages/tenure_pa/tenure_pa.bl"
 
 
 def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_its_tags(
     tmp_path,
 ):
-    """A typing entry that the package refuses leaves the stage with no
-    component, so that the Methods tab, which reads `stage.methods`
-    (decision S7-W1 of specification 0.7), has no row and the package's
-    sentence stands among the binding's notes, under the error mark; a
-    branching stage's rows offer the words the package admits at their
-    places (unit L, Task 18; defect 9 of the UX simulation). On a copy of
-    the pension model the UX simulation's post-doc built, `renter_cons.bl`
-    bound as `periods[1] / renter_cons` shows the four places its addition
-    types, and the row `arvl_to_dcsn`, a forward builder, offers `!egm` too,
-    since admission is by the kind of the place. `!closed_form`, which the
-    Evaluation admits, written there in place of `!Linear`, is refused when
-    the stage is bound again, since the Evaluation keeps its grid and a
-    closed form reads none. The branching `tenure_pa.bl` bound as
-    `periods[1] / tenure_pa` shows a row for each place its addition types,
-    each bound and offering the words the package admits there, and the tab
-    says no sentence."""
     copy = pensions_copy(tmp_path / "durables", PENSIONS_WORKING_YEARS)
     folder = model.open_folder(copy)
-    source = recipe.Source("recipe", PENSIONS_RECIPE)
 
-    def bound(path: str, key: str):
-        # the stage file `path` bound as `periods[1] / <key>` of the recipe
+    def bound(path: str, key: str, source=recipe.Source("recipe", PENSIONS_RECIPE)):
+        # the stage file `path` bound as `periods[1] / <key>` of `source`
         found = recipe.find_occurrence(folder, source, path, (1, key))
         text = (copy / path).read_text(encoding="utf-8")
         return recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
@@ -1241,25 +1016,33 @@ def test_a_refused_methods_entry_binds_no_method_and_a_branching_stage_offers_it
     }
     assert tab.sentence is None
     assert rows["arvl_to_dcsn"].choices == admitted_methods(renter.stage, "arvl_to_dcsn")
+    # the package admits a method by the kind of its task, a builder, so the
+    # forward builder arvl_to_dcsn offers !egm too
     assert {"!egm", "!monte_carlo"} <= set(rows["arvl_to_dcsn"].choices)
 
     written = recipe.write_method(
         folder, renter.record, "renter_cons", "cntn_to_dcsn.evaluate", "!Linear", "!closed_form"
     )
     assert written.saved
+    # the Evaluation keeps its grid, which !closed_form does not read
     renter = bound(RENTER_CONS, "renter_cons")
     assert [failure.rule for failure in renter.failures] == ["grid-coordinate"]
     assert any("!closed_form" in note for note in renter.notes)
     tab = recipe.methods_tab(folder, renter.stage, renter.record, "renter_cons")
     assert (tab.rows, tab.file, tab.sentence) == ((), RENTER_CONS_METHODS, None)
 
-    tenure = bound(TENURE_PA, "tenure_pa")
-    tab = recipe.methods_tab(folder, tenure.stage, tenure.record, "tenure_pa")
+    # the addition then types one method for every variable of the builder
+    addition = copy / "declaration/stages/tenure/methods.bl"
+    text = addition.read_text(encoding="utf-8")
+    assert "| evaluate[V]." in text
+    addition.write_text(text.replace("| evaluate[V].", "| evaluate."), encoding="utf-8")
+    tenure = bound(TENURE, "tenure", RECIPE)
+    tab = recipe.methods_tab(folder, tenure.stage, tenure.record, "tenure")
     assert tab.sentence is None
     assert [(row.target, row.tag, row.bound) for row in tab.rows] == [
-        ("arvl_to_dcsn", "!deterministic", "!deterministic"),
-        ("dcsn_to_cntn", "!monte_carlo", "!monte_carlo"),
+        ("arvl_to_dcsn", "!monte_carlo", "!monte_carlo"),
         ("cntn_to_dcsn.evaluate", "!Linear", "!Linear"),
+        ("dcsn_to_arvl.value.E_ε", "!tauchen", "!tauchen"),
         ("policy", "!argmax", "!argmax"),
     ]
     for row in tab.rows:

@@ -1,6 +1,6 @@
-"""What a calibration judges: the order in which it judges declared and
-derived values against their sets and names the value that it refuses, and
-the conditions of a stage that it decides at the values or leaves
+"""The judgment of the values of a calibration: the order in which declared
+and derived values are judged against their sets, the value that a refusal
+names, and the conditions of a stage that the values decide or leave
 required."""
 
 import functools
@@ -15,10 +15,10 @@ from bellman.refusals import ConstructionError
 from bellman.stage.binding_verbs import calibrate
 from bellman.typing import typed_expressions
 
-# The tests of the order of judgment declare their lines after the probability
-# ℘ of a zero transitory draw in the stage file of the buffer-stock
-# application, `ZERO_DRAW_PROBABILITY_LINE`, and calibrate at its values with ℘
-# = 0.4.
+# The tests of the order of judgment declare their lines after the line of the
+# buffer-stock stage of the tests that declares the probability ℘ that the
+# transitory shock is zero, `ZERO_DRAW_PROBABILITY_LINE`. Each binds the values
+# of `BUFFER_STOCK_BASELINE_CALIBRATION`, with ℘ = 0.4 in place of 0.005.
 BUFFER_STOCK_VALUES = {**BUFFER_STOCK_BASELINE_CALIBRATION, "p_zero": 0.4}
 
 
@@ -35,7 +35,7 @@ SCALE = "ξ_scale := (1 - p_zero*ξ_u)/(1 - p_zero)"
 
 
 # the logarithm of that scale, which has no value where the scale is 0
-LOG_MEAN = "μ_emp := log(ξ_scale)"
+LOG_OF_THE_SCALE = "μ_emp := log(ξ_scale)"
 
 
 # an artificial borrowing limit above the natural one, a_Nat
@@ -50,8 +50,8 @@ LOWEST_DRAW = "ξ_min := min(ξ_u, θ_min*(1 - p_zero*ξ_u)/(1 - p_zero))"
 NATURAL_LIMIT = "a_Nat : ℝ_{-∞} := if Γ*ψ_min < R then -ξ_min*Γ*ψ_min/(R - Γ*ψ_min) else -inf"
 
 
-# the lines that the natural borrowing limit reads, and values of the two
-# lowest shocks and of the artificial limit inside their sets
+# the lines that the natural borrowing limit reads, and values of θ_min and
+# ψ_min inside their sets and of the artificial limit inside (-inf, 0]
 LIMIT_DEFINITIONS = ("θ_min : (0, 1]", "ψ_min : (0, 1]", INCOME_BOUND, LOWEST_DRAW, NATURAL_LIMIT)
 LIMIT_VALUES = {"θ_min": 0.3, "ψ_min": 0.8, "a_Art": -0.1}
 
@@ -122,7 +122,7 @@ TWO_DIVISORS = """@stage: parameters
 # denominators that are zero at r = s, and nonzero at r = s + 1 with r and s
 # integers that floating-point numbers do not tell apart
 EXACT_DENOMINATORS = [
-    pytest.param("r/1-s", 2**53 + 1, 2**53, id="integer-division"),
+    pytest.param("r/1-s", 2**53 + 1, 2**53, id="integer-divided-by-one"),
     pytest.param("r/2-s/2", 2**53 + 1, 2**53, id="rational-difference"),
     pytest.param("1/r-1/s", 10**400 + 1, 10**400, id="large-reciprocals"),
     pytest.param("r^(-1)-s^(-1)", 2**53 + 1, 2**53, id="negative-powers"),
@@ -143,8 +143,8 @@ CONDITION_STAGES = [
 
 
 def calibrated_buffer_stock(lines, **values):
-    """The buffer-stock stage with `lines` declared after its probability of
-    a zero draw, calibrated at `BUFFER_STOCK_VALUES` and `values`."""
+    """The buffer-stock stage with `lines` declared after its line of ℘,
+    calibrated at `BUFFER_STOCK_VALUES` and `values`."""
     declared = "".join(line + "\n" for line in lines)
     text = changed(
         buffer_stock_text(), (ZERO_DRAW_PROBABILITY_LINE, ZERO_DRAW_PROBABILITY_LINE + declared)
@@ -200,7 +200,7 @@ def arithmetic_conditions(stage):
     return [item for item in stage.obligations() if item.condition == "arithmetic-definedness"]
 
 
-# --- the order in which a calibration judges its values ---
+# --- the order in which the values of a calibration are judged ---
 
 
 @pytest.mark.parametrize(
@@ -224,7 +224,7 @@ def test_a_limit_outside_its_set_at_an_income_inside_its_set_is_refused_at_the_l
 
 
 def test_a_derived_bound_of_a_declared_set_is_valued_before_a_value_is_judged_against_that_set():
-    lines = (UNEMPLOYMENT_INCOME, SCALE, LOG_MEAN, INCOME_BOUND)
+    lines = (UNEMPLOYMENT_INCOME, SCALE, LOG_OF_THE_SCALE, INCOME_BOUND)
     with pytest.raises(ValueError, match=INCOME_REFUSED_AT_ITS_OWN_SET):
         calibrated_buffer_stock(lines, ξ_u=2.5)
     assert calibrated_buffer_stock(lines, ξ_u=1.0).par["ξ_u_sup"].value == 2.5
@@ -256,8 +256,8 @@ def test_a_parameter_bounded_by_a_definition_that_reads_it_is_judged_after_the_d
         calibrated_buffer_stock(each_other, x=1.0)
 
 
-def test_a_calibration_gives_the_same_derived_values_in_every_order_of_the_lines():
-    lines = (ARTIFICIAL_LIMIT, UNEMPLOYMENT_INCOME) + LIMIT_DEFINITIONS + (SCALE, LOG_MEAN)
+def test_a_calibration_gives_the_same_derived_values_in_three_orders_of_the_lines():
+    lines = (ARTIFICIAL_LIMIT, UNEMPLOYMENT_INCOME) + LIMIT_DEFINITIONS + (SCALE, LOG_OF_THE_SCALE)
     values = {**LIMIT_VALUES, "ξ_u": 1.0}
     names = ("ξ_u_sup", "ξ_min", "a_Nat", "ξ_scale", "μ_emp")
     answers = [
@@ -308,7 +308,8 @@ def test_a_value_outside_a_set_that_reads_other_parameters_is_refused_at_its_own
 )
 def test_a_derived_value_is_refused_at_its_definition_and_not_at_a_set_that_reads_it(below):
     # ξ_cap = 1/℘ = 2.5 lies outside its own set (0, 2), and ξ_b = 2.7 lies
-    # outside (0, ξ_cap) at that value; the definition reads ξ_b alone
+    # outside (0, ξ_cap) at that value; the definition of ξ_twice reads ξ_b
+    # alone
     at_the_cap = (
         r"derived parameter 'ξ_cap' .*the value 2\.5 of ξ_cap.* outside the declared set \(0, 2\)"
     )
@@ -327,8 +328,8 @@ def test_a_value_above_a_derived_bound_inside_its_own_set_is_refused_at_its_own_
     assert calibrated_buffer_stock(lines, ξ_b=1.0, p_zero=0.8).par["ξ_twice"].value == 2.0
 
 
-def test_a_set_written_by_name_is_judged_after_the_derived_parameter_that_it_reads():
-    lines = ("Xu := [0, ξ_u_sup)", "ξ_u : Xu", SCALE, LOG_MEAN, INCOME_BOUND)
+def test_a_value_is_judged_against_a_named_set_after_the_derived_parameter_that_the_set_reads():
+    lines = ("Xu := [0, ξ_u_sup)", "ξ_u : Xu", SCALE, LOG_OF_THE_SCALE, INCOME_BOUND)
     with pytest.raises(ValueError, match="parameter 'ξ_u' ") as refused:
         calibrated_buffer_stock(lines, ξ_u=3.0)
     assert not isinstance(refused.value, ConstructionError)
@@ -358,8 +359,8 @@ def test_a_value_is_refused_at_its_own_parameter_and_not_at_one_whose_named_set_
 )
 def test_a_derived_parameter_that_a_set_reads_is_valued_after_one_that_it_needs(ordered):
     # at x = 1, y = 2 and z = 4, so that x lies in (0, z)
-    bound = calibrated_buffer_stock(ordered, x=1.0)
-    assert (bound.par["y"].value, bound.par["z"].value) == (2.0, 4.0)
+    calibrated = calibrated_buffer_stock(ordered, x=1.0)
+    assert (calibrated.par["y"].value, calibrated.par["z"].value) == (2.0, 4.0)
     with pytest.raises(ValueError, match=r"parameter 'x' .*the value -5\.0 lies outside"):
         calibrated_buffer_stock(ordered, x=-5.0)
 
@@ -489,12 +490,13 @@ def test_a_value_is_not_refused_at_the_value_of_a_name_not_yet_judged(lines, val
 # --- the conditions that a calibration decides ---
 
 
+# the calibration file of the fixture `cons_calibrated` gives ρ the value 6.0
 @pytest.mark.parametrize(
     "version, status, evidence",
     [("cons", "required", ()), ("cons_calibrated", "established", ("calibration ρ = 6.0",))],
     ids=["symbolic", "calibrated"],
 )
-def test_calibration_establishes_the_condition_of_the_utility_with_the_value_as_evidence(
+def test_parameterization_establishes_the_condition_of_the_utility_with_the_value_as_evidence(
     request, version, status, evidence
 ):
     (item,) = [
@@ -508,7 +510,7 @@ def test_calibration_establishes_the_condition_of_the_utility_with_the_value_as_
     assert typed_expressions.format_expression(item.entries[1], width=None) == "¬(1 − ρ = 0)"
 
 
-def test_calibration_refuses_a_value_at_which_the_utility_divides_by_zero(cons):
+def test_parameterization_refuses_a_value_at_which_the_utility_divides_by_zero(cons):
     with pytest.raises(ValueError) as refused:
         cons.bind({"ρ": 1.0})
     assert [word for word in ("ρ", "1.0", "1 - ρ = 0") if word not in str(refused.value)] == []
@@ -534,9 +536,9 @@ def test_the_listing_of_the_conditions_names_each_condition_by_its_formula_or_it
 def test_each_stage_lists_its_conditions_of_integrability_admissibility_and_optimality_required(
     request, version
 ):
-    pending = {"expectation-integrability", "aggregation-admissibility", "optimality"}
+    always_required = {"expectation-integrability", "aggregation-admissibility", "optimality"}
     obligations = request.getfixturevalue(version).obligations()
-    statuses = {item.status for item in obligations if item.condition in pending}
+    statuses = {item.status for item in obligations if item.condition in always_required}
     assert statuses == {"required"}
 
 
@@ -560,7 +562,7 @@ def test_no_stage_lists_a_condition_that_the_package_does_not_state(request, ver
 @pytest.mark.parametrize(
     "binder", ["cp", "ρ"], ids=["argmax-over-cp", "argmax-over-a-variable-named-rho"]
 )
-def test_calibration_decides_a_condition_on_a_free_parameter_whatever_the_argmax_binds(
+def test_parameterization_decides_a_condition_on_a_free_parameter_whatever_the_argmax_binds(
     cons_dividing_by_rho_minus_6, binder
 ):
     stage = cons_dividing_by_rho_minus_6(binder)
@@ -574,29 +576,29 @@ def test_calibration_decides_a_condition_on_a_free_parameter_whatever_the_argmax
     assert condition.status == "established" and condition.evidence == ("calibration ρ = 7.0",)
 
 
-def test_calibration_decides_a_free_occurrence_of_a_parameter_and_leaves_a_bound_one_required(
+def test_parameterization_decides_a_free_occurrence_of_rho_and_leaves_a_bound_one_required(
     cons_with_egm_lines_text,
 ):
     source = changed(
         cons_with_egm_lines_text,
         ("argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])", "argmax_{ρ : Γ(m_d)}(𝑢(ρ) + V[>] + 1/(ρ-6))"),
     )
-    bound_only = stage_from_text(source).bind({"ρ": 6.0})
+    calibrated = stage_from_text(source).bind({"ρ": 6.0})
     assert {
         str(item.entries[0]): item.status
-        for item in arithmetic_conditions(bound_only)
+        for item in arithmetic_conditions(calibrated)
         if item.entries[0].block == "policy"
     } == {"policy.optimality": "required"}
     with_free = changed(source, ("𝑑𝑢𝑖𝑛𝑣(D_{a}V[>])", "𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) + 1/(ρ-6)"))
-    mixed = stage_from_text(with_free)
+    stage_with_rho_free_and_bound = stage_from_text(with_free)
     with pytest.raises(ValueError, match="ρ [-−] 6"):
-        mixed.bind({"ρ": 6.0})
+        stage_with_rho_free_and_bound.bind({"ρ": 6.0})
     # the two occurrences stand on two lines and are two conditions: the one
-    # of the piece that realises the inverse Euler line is decided, the one
+    # of the piece that represents the inverse Euler line is decided, the one
     # of the line of optimality, marked `!doc`, is not
     conditions = {
         str(item.entries[0]): item.status
-        for item in arithmetic_conditions(mixed.bind({"ρ": 7.0}))
+        for item in arithmetic_conditions(stage_with_rho_free_and_bound.bind({"ρ": 7.0}))
         if item.entries[0].block == "policy"
     }
     assert conditions == {
@@ -606,7 +608,7 @@ def test_calibration_decides_a_free_occurrence_of_a_parameter_and_leaves_a_bound
 
 
 @pytest.mark.parametrize("denominator, r, s", EXACT_DENOMINATORS)
-def test_calibration_decides_a_denominator_exactly_at_large_integers(
+def test_parameterization_decides_a_denominator_exactly_at_large_integers(
     stage_dividing_by, denominator, r, s
 ):
     stage = stage_dividing_by(denominator)
@@ -622,7 +624,7 @@ def test_calibration_decides_a_denominator_exactly_at_large_integers(
     [(2**53 + 1, 2**53), (10**400 + 1, 10**400)],
     ids=["beyond-the-precision-of-a-float", "beyond-the-range-of-a-float"],
 )
-def test_calibration_binds_integer_values_as_integers(stage_dividing_by, r, s):
+def test_parameterization_binds_integer_values_as_integers(stage_dividing_by, r, s):
     version = stage_dividing_by("r-s").bind({"r": r, "s": s})
     assert dict(version.bindings.calibration) == {"r": r, "s": s}
     assert all(type(value) is int for value in version.bindings.calibration.values())
@@ -638,32 +640,36 @@ def test_a_refused_calibration_leaves_every_condition_of_the_stage_required(
     assert all(item.status == "required" for item in stage.obligations())
 
 
-def test_calibration_establishes_a_parameter_condition_and_leaves_a_state_one_required():
+def test_parameterization_establishes_a_parameter_condition_and_leaves_a_state_one_required():
     # the value of x, which is no parameter, is not bound
     arithmetic = arithmetic_conditions(
         stage_from_text(TWO_DIVISORS).bind({"ρ": 3.0, "η": 2.0, "x": 4.0})
     )
     assert {item.status for item in arithmetic} == {"required", "established"}
-    (proved,) = [item for item in arithmetic if item.status == "established"]
-    assert proved.evidence == ("calibration ρ = 3.0, η = 2.0",)
-    assert isinstance(proved.entries[1], predicates.Not)
-    assert typed_expressions.format_expression(proved.entries[1], width=None) == "¬(ρ − η = 0)"
-    (pending,) = [item for item in arithmetic if item.status == "required"]
-    assert pending.evidence == ()
-    assert isinstance(pending.entries[1], predicates.Not)
+    (established,) = [item for item in arithmetic if item.status == "established"]
+    assert established.evidence == ("calibration ρ = 3.0, η = 2.0",)
+    assert isinstance(established.entries[1], predicates.Not)
+    assert (
+        typed_expressions.format_expression(established.entries[1], width=None) == "¬(ρ − η = 0)"
+    )
+    (required,) = [item for item in arithmetic if item.status == "required"]
+    assert required.evidence == ()
+    assert isinstance(required.entries[1], predicates.Not)
     # the condition belongs to the push-forward from arrival, and writes the
     # arrival state as the card of that push-forward writes it
-    assert typed_expressions.format_expression(pending.entries[1], width=None) == "¬(x≺ = 0)"
+    assert typed_expressions.format_expression(required.entries[1], width=None) == "¬(x≺ = 0)"
 
 
 def test_a_refused_calibration_leaves_the_conditions_and_their_evidence_as_they_were():
-    bound = stage_from_text(TWO_DIVISORS).bind({"ρ": 3.0, "η": 2.0, "x": 4.0})
-    arithmetic = arithmetic_conditions(bound)
+    calibrated = stage_from_text(TWO_DIVISORS).bind({"ρ": 3.0, "η": 2.0, "x": 4.0})
+    arithmetic = arithmetic_conditions(calibrated)
     with pytest.raises(ValueError, match="ρ.*η"):
-        calibrate(bound, {"ρ": 2.0, "η": 2.0})
-    (proved,) = [item for item in arithmetic_conditions(bound) if item.status == "established"]
-    assert proved.evidence == ("calibration ρ = 3.0, η = 2.0",)
-    assert arithmetic_conditions(bound) == arithmetic
+        calibrate(calibrated, {"ρ": 2.0, "η": 2.0})
+    (established,) = [
+        item for item in arithmetic_conditions(calibrated) if item.status == "established"
+    ]
+    assert established.evidence == ("calibration ρ = 3.0, η = 2.0",)
+    assert arithmetic_conditions(calibrated) == arithmetic
 
 
 @pytest.mark.parametrize(
@@ -677,7 +683,7 @@ def test_a_refused_calibration_leaves_the_conditions_and_their_evidence_as_they_
         "negative-squared",
     ],
 )
-def test_calibration_establishes_a_power_at_a_positive_base_and_refuses_any_other_base(
+def test_the_condition_of_a_power_is_established_at_a_positive_base_and_any_other_base_is_refused(
     stage_with_a_power_of_parameters, base, exponent
 ):
     calibrated = stage_with_a_power_of_parameters.bind({"ρ": 2.0, "η": exponent})
@@ -688,9 +694,11 @@ def test_calibration_establishes_a_power_at_a_positive_base_and_refuses_any_othe
         stage_with_a_power_of_parameters.bind({"ρ": base, "η": exponent})
 
 
-def test_on_the_extended_reals_calibration_establishes_a_power_at_a_positive_base():
-    extended = stage_from_text(changed(POWER_OF_PARAMETERS, ("ρ : ℝ\n", "ρ : ℝ̄\n")))
-    decided = arithmetic_conditions(extended.bind({"ρ": 2.0, "η": 0.5}))
+def test_on_the_extended_reals_the_condition_of_a_power_is_established_at_a_positive_base():
+    stage_on_the_extended_reals = stage_from_text(
+        changed(POWER_OF_PARAMETERS, ("ρ : ℝ\n", "ρ : ℝ̄\n"))
+    )
+    decided = arithmetic_conditions(stage_on_the_extended_reals.bind({"ρ": 2.0, "η": 0.5}))
     assert decided and all(item.status == "established" for item in decided)
 
 
@@ -702,12 +710,12 @@ def test_on_the_extended_reals_calibration_establishes_a_power_at_a_positive_bas
     ],
     ids=["power-of-the-input", "function-of-the-input"],
 )
-def test_calibration_leaves_a_condition_on_the_input_of_a_line_required(text):
+def test_parameterization_leaves_a_condition_on_the_input_of_a_line_required(text):
     arithmetic = arithmetic_conditions(stage_from_text(text).bind({"ρ": 2.0, "η": 1.0}))
     assert arithmetic and all(item.status == "required" for item in arithmetic)
 
 
-def test_calibration_decides_a_line_condition_at_the_value_of_a_derived_parameter(
+def test_parameterization_decides_a_line_condition_at_the_value_of_a_derived_parameter(
     derived_parameter_stages,
 ):
     changes = (("R_n := R/Γ", "R_n := R/Γ\nz := R - 1.04"), ("m = R_n*k + 1", "m = k/z + 1"))

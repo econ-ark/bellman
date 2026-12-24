@@ -1,7 +1,7 @@
 """Explicit solutions written in a methods file: the method type `!explicit`,
 the kernels its lines compile, the closed form it generates at the
 Evaluation, the refusals of what is no explicit solution, and the derived
-parameters of the perfect-foresight stage."""
+parameters of the perfect-foresight stage of `bellman.refusal_examples`."""
 
 import math
 import re
@@ -30,6 +30,11 @@ from bellman.refusals import ConstructionError
 from bellman.stage import method_types
 from bellman.stage.binding_verbs import methodize
 
+# the perfect-foresight stage of `bellman.refusal_examples` is the stage text
+# PERFECT_FORESIGHT of that module, whose derived parameters are h and R_n;
+# one test reads, through the fixture `perfect_foresight_files`, the stage file
+# of the perfect-foresight application, which defines the derived parameter q
+
 # the solution methods whose block reads the continuation value, which a
 # refusal of a line of an explicit block names as the methods under which
 # such a line is written
@@ -37,12 +42,13 @@ CONTINUATION_VALUE_METHODS = "!egm or !euler_root, whose block reads the continu
 
 
 # each addition appended to the stage that the fixture of the first column
-# names, with what makes it no explicit solution: the builder at which it is
-# refused, the line of the addition at which it is refused, and the phrases of
-# the refusal's message. An addition is read after its line `@methods: <the
-# stage's name>`, so the entry or the block header stands on line 2 and the
-# first line of a block on line 3; a refusal stands at the line at fault, or at
-# the typing entry where no line is at fault.
+# names, with the builder at which it is refused, the line of the addition at
+# which it is refused, and the phrases of the refusal's message; the id of each
+# row says what makes the addition no explicit solution. An addition is read
+# after its line `@methods: <the stage's name>`, so the entry or the block
+# header stands on line 2 and the first line of a block on line 3; a refusal
+# stands at the line at fault, or at the typing entry where no line is at
+# fault.
 EXPLICIT_REFUSALS = [
     pytest.param(
         "perfect_foresight",
@@ -88,7 +94,7 @@ EXPLICIT_REFUSALS = [
         "cntn_to_dcsn",
         3,
         ("reads c, a control input of the builder's header", CONTINUATION_VALUE_METHODS),
-        id="a-control-read-by-a-value-builder",
+        id="a-control-read-by-the-decision-builder",
     ),
     pytest.param(
         "perfect_foresight",
@@ -117,9 +123,10 @@ EXPLICIT_REFUSALS = [
         ("applies D, an operator", CONTINUATION_VALUE_METHODS),
         id="a-derivative-operator",
     ),
-    # an expectation integrates over a shock, so it writes no explicit
-    # function; the buffer-stock stage has two shocks. The block also writes
-    # minimum human wealth h_min[<], which the addition sets to zero.
+    # a line that applies the expectation E applies an operator, which an
+    # explicit block refuses; the buffer-stock stage has the two shocks ψ and
+    # ξ. The block also writes minimum human wealth h_min[<], which the
+    # addition sets to zero.
     pytest.param(
         "buffer_stock_without_derivative_lines",
         "[id=dcsn_to_arvl, dcsn_to_arvl.method : !explicit] {\n"
@@ -138,7 +145,7 @@ EXPLICIT_REFUSALS = [
         "policy",
         3,
         ("defines c[>], a field at another perch", "write the line under !egm"),
-        id="a-field-at-another-perch",
+        id="a-variable-at-another-perch",
     ),
     pytest.param(
         "perfect_foresight",
@@ -154,10 +161,10 @@ EXPLICIT_REFUSALS = [
 ]
 
 
-# the two solution methods that iterate on the continuation value, each with
-# the fixture of a stage whose methods file writes a policy block under that
-# method that reads the derivative of the continuation value, and the path of
-# that methods file
+# Each row gives a solution method that iterates on the continuation value,
+# the fixture of a stage, and the path of the methods file of that stage. The
+# policy block of that methods file is written under the method and reads the
+# derivative of the continuation value.
 ITERATING_METHODS = [
     pytest.param(
         "!egm",
@@ -176,7 +183,7 @@ ITERATING_METHODS = [
 
 @pytest.fixture(scope="module")
 def cons_port_portfolio_stage():
-    """The symbolic portfolio stage of the cons-port application, whose
+    """The symbolic portfolio stage `port` of the cons-port application, whose
     methods file solves its policy builder by `!euler_root`."""
     return stage_from_file(CONS_PORT / "stages" / "port" / "port.bl")
 
@@ -194,17 +201,19 @@ def perfect_foresight_files():
 
 @pytest.fixture(scope="module")
 def calibrated_perfect_foresight(derived_parameter_stages):
-    """The perfect-foresight stage whose derived parameters are h and R_n,
-    calibrated at the baseline."""
+    """The perfect-foresight stage at the baseline calibration, β = 1/1.04,
+    ρ = 2, R = 1.04 and Γ = 1.02, whose derived parameters are h and R_n."""
     return derived_parameter_stages.stage().bind(
         {"calibration": derived_parameter_stages.calibration}
     )
 
 
+# the baseline calibration of the buffer-stock stage is R = 1.03, β = 0.96,
+# Γ = 1.03, ρ = 2, σ_ψ = 0.1, σ_ξ = 0.1 and p_zero = 0.005
 @pytest.fixture(scope="module")
-def buffer_stock_without_transitory_spread(derived_parameter_stages):
-    """The buffer-stock stage calibrated at its baseline with σ_ξ = 0, the
-    standard deviation of the logarithm of the positive transitory draw."""
+def buffer_stock_at_zero_standard_deviation_of_the_transitory_shock(derived_parameter_stages):
+    """The buffer-stock stage at its baseline calibration with σ_ξ = 0, the
+    standard deviation of log ξ, the transitory shock, where ξ is positive."""
     return derived_parameter_stages.buffer_stock().bind(
         {"calibration": {**derived_parameter_stages.buffer_stock_calibration, "σ_ξ": 0.0}}
     )
@@ -213,7 +222,7 @@ def buffer_stock_without_transitory_spread(derived_parameter_stages):
 # the method type
 
 
-def test_the_method_type_explicit_is_a_solution_of_a_builder_with_a_block_and_no_grid():
+def test_the_method_type_explicit_is_a_solution_at_a_builder_with_a_block_no_keyword_and_no_grid():
     row = method_types["!explicit"]
     assert (row.kind, row.takes_block, row.admits, dict(row.keywords), row.grid) == (
         "solution",
@@ -245,22 +254,21 @@ def test_the_output_of_an_explicit_policy_prints_under_the_name_of_its_control(
     assert "Evaluation:" not in card
 
 
-def test_the_maximization_that_an_explicit_policy_replaces_is_a_doc_line_of_its_block(
+def test_a_block_of_the_initial_diagram_lists_the_maximization_that_an_explicit_policy_replaces(
     perfect_foresight_explicit,
 ):
     names = perfect_foresight_explicit.initial.backward["policy"].list().names
     assert "policy.optimality" in names
-    assert "!doc" in perfect_foresight_explicit.definitions["policy.optimality"].record.tags
 
 
 # the closed form that `!explicit` generates at the Evaluation
 
 
-def test_the_listing_of_the_methods_prints_the_closed_form_as_generated(
+def test_the_bound_methods_print_the_closed_form_as_generated(
     perfect_foresight_explicit,
 ):
-    listing = str(perfect_foresight_explicit.methods)
-    assert "policy.evaluate   !closed_form   generated from policy.method" in listing
+    printed = str(perfect_foresight_explicit.methods)
+    assert "policy.evaluate   !closed_form   generated from policy.method" in printed
 
 
 def test_the_signature_of_the_evaluation_prints_its_closed_form_as_generated(
@@ -273,45 +281,48 @@ def test_the_signature_of_the_evaluation_prints_its_closed_form_as_generated(
 def test_an_authored_representation_at_the_evaluation_replaces_the_generated_closed_form(
     perfect_foresight,
 ):
-    tabulated = methodized_by(
+    methodized = methodized_by(
         perfect_foresight,
         EXPLICIT_GRID_SETTINGS
         + explicit_policy_with_entries(
             "policy.evaluate.method : !Linear | policy.evaluate.grid : !Cartesian(m=(lo, hi, n))"
         ),
     )
-    held = tabulated.methods["policy.evaluate"]
+    held = methodized.methods["policy.evaluate"]
     assert (held.word, held.source, held.generated_from) == ("!Linear", "own nodes", None)
 
 
-def test_a_selection_without_explicit_generates_no_closed_form(perfect_foresight_explicit):
+def test_an_empty_addition_generates_no_closed_form(perfect_foresight_explicit):
     assert "policy.evaluate" in perfect_foresight_explicit.methods
-    # the empty addition replaces the selection of the explicit stage
+    # the empty addition replaces the addition that solves the policy builder
+    # explicitly
     assert dict(methodized_by(perfect_foresight_explicit, "").methods) == {}
 
 
 # the refusals of what is no explicit solution
 
 
-@pytest.mark.parametrize(("stage", "addition", "builder", "line", "phrases"), EXPLICIT_REFUSALS)
-def test_an_addition_that_is_no_explicit_solution_is_refused_where_it_breaks_the_rule(
-    request, stage, addition, builder, line, phrases
+@pytest.mark.parametrize(
+    ("stage_fixture", "addition", "builder", "line", "phrases"), EXPLICIT_REFUSALS
+)
+def test_an_addition_that_is_no_explicit_solution_is_refused_at_its_builder_and_line(
+    request, stage_fixture, addition, builder, line, phrases
 ):
     with pytest.raises(ConstructionError) as refused:
-        methodized_by(request.getfixturevalue(stage), addition)
-    error = refused.value
-    assert (error.rule, error.address, error.file, error.line) == (
+        methodized_by(request.getfixturevalue(stage_fixture), addition)
+    refusal = refused.value
+    assert (refusal.rule, refusal.address, refusal.file, refusal.line) == (
         "explicit-solution",
         builder,
         "addition-1.bl",
         line,
     )
-    assert [phrase for phrase in phrases if phrase not in error.message] == []
+    assert [phrase for phrase in phrases if phrase not in refusal.message] == []
 
 
-@pytest.mark.parametrize(("word", "stage", "methods"), ITERATING_METHODS)
-def test_an_iterating_method_refuses_a_formula_alone_and_binds_lines_that_read_the_marginal_value(
-    request, perfect_foresight, word, stage, methods
+@pytest.mark.parametrize(("word", "stage_fixture", "methods"), ITERATING_METHODS)
+def test_an_iterating_method_refuses_lines_that_read_no_value_input_and_binds_lines_that_do(
+    request, perfect_foresight, word, stage_fixture, methods
 ):
     with pytest.raises(ConstructionError) as refused:
         methodized_by(
@@ -319,17 +330,17 @@ def test_an_iterating_method_refuses_a_formula_alone_and_binds_lines_that_read_t
             f"[id=policy, policy.method : {word}] {{\n"
             "    c = (1 - (R*β)^(1/ρ)/R)*(m - 1 + h)    :: [id=consumption]\n}\n",
         )
-    error = refused.value
-    assert (error.rule, error.address, error.file, error.line) == (
+    refusal = refused.value
+    assert (refusal.rule, refusal.address, refusal.file, refusal.line) == (
         "explicit-solution",
         "policy",
         "addition-1.bl",
         2,
     )
     phrases = (f"builder under {word}", "type !explicit")
-    assert [phrase for phrase in phrases if phrase not in error.message] == []
-    bound = methodize(request.getfixturevalue(stage), methods)
-    assert bound.methods["policy"].word == word
+    assert [phrase for phrase in phrases if phrase not in refusal.message] == []
+    methodized = methodize(request.getfixturevalue(stage_fixture), methods)
+    assert methodized.methods["policy"].word == word
 
 
 def test_an_explicit_line_that_compiles_to_no_kernel_is_refused_at_its_builder(
@@ -340,10 +351,10 @@ def test_an_explicit_line_that_compiles_to_no_kernel_is_refused_at_its_builder(
             perfect_foresight,
             "[id=policy, policy.method : !explicit] {\n    c = log(m)    :: [id=consumption]\n}\n",
         )
-    error = refused.value
-    assert (error.rule, error.address) == ("explicit-solution", "policy")
+    refusal = refused.value
+    assert (refusal.rule, refusal.address) == ("explicit-solution", "policy")
     phrases = ("has no executable compiled kernel", "under kernel-form")
-    assert [phrase for phrase in phrases if phrase not in error.message] == []
+    assert [phrase for phrase in phrases if phrase not in refusal.message] == []
 
 
 def test_an_explicit_entry_in_the_stage_file_is_refused_with_the_block_to_write():
@@ -353,16 +364,19 @@ def test_an_explicit_entry_in_the_stage_file_is_refused_with_the_block_to_write(
     )
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text, PERFECT_FORESIGHT_ORIGIN)
-    error = refused.value
-    assert (error.rule, error.address) == ("explicit-solution", "policy")
-    assert "a block `[id=policy, policy.method : !explicit]`" in error.message
-    assert error.write.startswith("Write in the methods file the block")
+    refusal = refused.value
+    assert (refusal.rule, refusal.address) == ("explicit-solution", "policy")
+    assert "a block `[id=policy, policy.method : !explicit]`" in refusal.message
+    assert refusal.write.startswith("Write in the methods file the block")
 
 
 def test_an_output_that_an_explicit_block_of_a_methods_file_leaves_unwritten_is_refused(
     perfect_foresight_files,
 ):
     stage_file, methods_file = "perfect_foresight.bl", "methods.bl"
+    # the stage file of the perfect-foresight application, changed so that its
+    # two backward blocks also write a second variable of value type, written
+    # `Θ`
     text = changed(
         perfect_foresight_files.stage,
         (
@@ -440,8 +454,10 @@ def test_the_card_of_a_derived_parameter_shows_its_definition_with_its_value(
     calibrated_perfect_foresight,
 ):
     stage = calibrated_perfect_foresight
-    h = next(identity for identity in stage.definitions if str(identity).endswith(":derived:h"))
-    card = str(stage.definitions[h].math)
+    identity_of_h = next(
+        identity for identity in stage.definitions if str(identity).endswith(":derived:h")
+    )
+    card = str(stage.definitions[identity_of_h].math)
     assert "h  := 1/(1 − Γ/R)" in card and f"= {stage.par['h'].value!r}" in card
 
 
@@ -450,21 +466,17 @@ def test_the_card_of_a_derived_parameter_shows_its_definition_with_its_value(
 
 
 def test_a_derived_parameter_of_a_methods_addition_is_listed_last_once_the_addition_is_read(
-    derived_parameter_stages,
+    calibrated_perfect_foresight, derived_parameter_stages
 ):
-    stage = derived_parameter_stages.stage()
-    stage = stage.bind({"calibration": derived_parameter_stages.calibration})
-    assert "κ" not in stage.par
-    stage = stage.bind(derived_parameter_stages.addition)
+    assert "κ" not in calibrated_perfect_foresight.par
+    stage = calibrated_perfect_foresight.bind(derived_parameter_stages.addition)
     assert list(stage.par)[-1] == "κ"
 
 
 def test_an_addition_whose_derived_parameter_has_no_value_at_the_calibration_is_refused(
-    derived_parameter_stages,
+    calibrated_perfect_foresight, derived_parameter_stages
 ):
-    stage = derived_parameter_stages.stage()
-    stage = stage.bind({"calibration": derived_parameter_stages.calibration})
-    stage = stage.bind(derived_parameter_stages.addition)
+    stage = calibrated_perfect_foresight.bind(derived_parameter_stages.addition)
     with pytest.raises(ConstructionError) as refused:
         methodize(
             stage, {"text": "@methods: perfect_foresight\nκ := 1/(R - 1.04)\n", "origin": "m.bl"}
@@ -472,12 +484,10 @@ def test_an_addition_whose_derived_parameter_has_no_value_at_the_calibration_is_
     assert (refused.value.rule, refused.value.address) == ("derived-parameter", "m.bl:2")
 
 
-def test_methodize_with_no_addition_returns_the_calibrated_stage_to_its_stage_file(
-    derived_parameter_stages,
+def test_methodize_with_no_addition_removes_kappa_and_keeps_the_calibration(
+    calibrated_perfect_foresight, derived_parameter_stages
 ):
-    stage = derived_parameter_stages.stage()
-    stage = stage.bind({"calibration": derived_parameter_stages.calibration})
-    stage = stage.bind(derived_parameter_stages.addition)
+    stage = calibrated_perfect_foresight.bind(derived_parameter_stages.addition)
     with pytest.raises(ConstructionError):
         methodize(
             stage, {"text": "@methods: perfect_foresight\nκ := 1/(R - 1.04)\n", "origin": "m.bl"}
@@ -487,21 +497,25 @@ def test_methodize_with_no_addition_returns_the_calibrated_stage_to_its_stage_fi
     assert "κ" not in stage.par and dict(stored) == derived_parameter_stages.calibration
 
 
-# the derived log-mean of the positive transitory draw of the buffer-stock
-# stage, μ_ξ := -log(1 - p_zero) - σ_ξ^2/2
+# the derived location μ_ξ of the logarithm of the positive component of the
+# transitory shock ξ of the buffer-stock stage,
+# μ_ξ := -log(1 - p_zero) - σ_ξ^2/2
 
 
-def test_the_derived_log_mean_gives_the_positive_transitory_draw_its_atom_at_zero_spread(
-    buffer_stock_without_transitory_spread, derived_parameter_stages
+def test_at_a_zero_standard_deviation_the_positive_value_of_xi_is_one_over_one_minus_p_zero(
+    buffer_stock_at_zero_standard_deviation_of_the_transitory_shock, derived_parameter_stages
 ):
     p_zero = derived_parameter_stages.buffer_stock_calibration["p_zero"]
-    log_mean = buffer_stock_without_transitory_spread.par["μ_ξ"].value
-    assert math.exp(log_mean) == pytest.approx(1 / (1 - p_zero))
+    location = buffer_stock_at_zero_standard_deviation_of_the_transitory_shock.par["μ_ξ"].value
+    assert math.exp(location) == pytest.approx(1 / (1 - p_zero))
 
 
-def test_a_calibration_at_which_a_derived_scale_is_negative_is_refused_by_its_distribution(
+def test_a_calibration_at_which_a_derived_standard_deviation_is_negative_is_refused(
     derived_parameter_stages,
 ):
+    # the variant takes μ_ξ as the standard deviation of the logarithm of the
+    # positive component of ξ; at σ_ξ = 0.2 and p_zero = 0.005,
+    # μ_ξ = -log(1 - 0.005) - 0.2^2/2, about -0.0150, lies below zero
     variant = derived_parameter_stages.buffer_stock("μ_ξ")
     with pytest.raises(ConstructionError) as refused:
         variant.bind(

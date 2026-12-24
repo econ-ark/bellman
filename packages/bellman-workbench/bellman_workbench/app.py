@@ -7375,17 +7375,22 @@ def FileRow(entry: dict, is_open: bool, is_dirty: bool, level: int, deleted: boo
     """One file of the tree, a row of 24 px, `.bl-row`:
     the empty twistie (`Twistie`), its name in Label, cut at its end
     after a whole word where the row is too narrow (`name_box`), and git's
-    letters and the word `unsaved` for a buffer that differs from the file,
-    in Small, which give up their room once the name holds no more than its
-    first word; a click opens it. The open file's row is drawn selected.
+    letters, `U` for a file git does not track (`model.git_mark_shown`),
+    and the word `unsaved` for a buffer that differs from the file, in
+    Small, which give up their room once the name holds no more than its
+    first word; the hover of the letters names the file's state in git,
+    with `unsaved` for such a buffer. A click opens the file. The open
+    file's row is drawn selected.
     The row prints no count of the checklist. A
     file listed to delete on save, `deleted`, is drawn dimmed,
     `.bl-deleting`, its mark `deleted on save`."""
-    mark = entry["git"].strip()
+    symbol, state = model.git_mark_shown(entry["git"]) if entry["git"] else ("", "")
+    mark = symbol.strip()
     if is_dirty:
         mark = f"{mark} unsaved" if mark else "unsaved"
+        state = f"{state}, unsaved" if state else ""
     if deleted:
-        mark = creation.DELETED_ON_SAVE
+        mark, state = creation.DELETED_ON_SAVE, ""
     classes = f"bl-row bl-tree-file bl-role-{entry['role']}" + (" bl-open" if is_open else "")
     classes += " bl-deleting" if deleted else ""
     title = entry["path"] + (" (unsaved changes)" if is_dirty else "")
@@ -7396,6 +7401,7 @@ def FileRow(entry: dict, is_open: bool, is_dirty: bool, level: int, deleted: boo
             tag="span",
             class_="bl-tree-mark" + (" bl-dirty" if is_dirty else ""),
             children=[mark],
+            **({"attributes": {"title": state}} if state else {}),
         ),
     ]
     row = rv.Html(
@@ -9227,10 +9233,11 @@ def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
     none), `heading`, the heading of a group of a branching stage, None
     for a table of one group, `roles`, the role words the group's box
     offers, and `rows`, each with `identity`, `field`, `set`, `role`,
-    `line`, `editable`, true where a header lists the field, and `linked`,
+    `line`, `editable`, true where a header lists the field, `linked`,
     true where the field is among `linked`, the fields of the last
     construction, whose boxes its initial diagrams draw, so that the
-    field's name links to its box."""
+    field's name links to its box, and `describes`, the list of the entries
+    of the field's note (`model.Row`)."""
     return [
         {
             "perch": group.perch,
@@ -9247,6 +9254,7 @@ def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
                     "line": row.line,
                     "editable": bool(row.listings),
                     "linked": row.identity in linked,
+                    "describes": list(row.describes),
                 }
                 for row in group.rows
             ],
@@ -9299,6 +9307,7 @@ def ClassificationTables(
     event_change=None,
     event_select_field=None,
     named: dict = {},
+    show_notes: bool = False,
 ):
     """The three tables of the classification table; see
     classification.vue."""
@@ -9361,8 +9370,11 @@ def _tab_rows(tab: recipe.Tab, name: str, queued: tuple = (), notes: tuple = ())
     the binding of the stage shown, that names it (`_naming_note`), the
     package's refusal of its value, which the row's input then shows,
     with its paths printed from the folder (`folder_relative`),
-    None for any other row; and `file` and `line`, where the value
-    is written or the place typed, None where no file writes it."""
+    None for any other row; `describes`, for a row of Parameters, the list
+    of the entries of the note the stage file writes for the parameter
+    (`recipe.ValueRow`), and an empty list for any other row; and `file`
+    and `line`, where the value is written or the place typed, None where
+    no file writes it."""
     typed = {entry["name"]: entry["typed"] for entry in queued}
     rows = []
     for row in tab.rows:
@@ -9378,6 +9390,7 @@ def _tab_rows(tab: recipe.Tab, name: str, queued: tuple = (), notes: tuple = ())
                 "value": row.tag,
                 "choices": list(row.choices),
                 "note": None,
+                "describes": [],
             }
         else:
             shown_row = {
@@ -9386,6 +9399,7 @@ def _tab_rows(tab: recipe.Tab, name: str, queued: tuple = (), notes: tuple = ())
                 "value": typed.get(row.name, row.value or ""),
                 "choices": [],
                 "note": _naming_note(notes, row.name) if name == "Parameters" else None,
+                "describes": list(row.describes) if name == "Parameters" else [],
             }
         rows.append({**shown_row, **where})
     return rows
@@ -9608,6 +9622,7 @@ def ValueTabs(
     event_write=None,
     event_choose=None,
     event_open_place=None,
+    show_notes: bool = False,
 ):
     """The tabs Parameters, Settings and Methods of the BellmanType panel;
     see values.vue."""
@@ -9686,7 +9701,11 @@ def BellmanTypeRegion(
     which `FileRegion` passes while the buffer's text does not parse, the
     tables then being those of the file's last parse.
     The tables always show the types, whatever `hide types` draws in
-    the editor. The sentence of a change written stands under its group,
+    the editor. While `Notes` is pressed (`show_notes`), the tables of
+    Fields and the table of Parameters print each row's note in the column
+    `Note`; while it is released, the pointer resting on a name with a note
+    opens the band that prints the name and the note (classification.vue,
+    values.vue). The sentence of a change written stands under its group,
     and the cell or the box of a refused change is marked, while the shown
     stage is of the file and the revision it had when the change was made
     (`_standing_table_note`); the
@@ -9758,6 +9777,7 @@ def BellmanTypeRegion(
                 event_write=on_value_write,
                 event_choose=on_method_choice,
                 event_open_place=go_to_value_place,
+                show_notes=show_notes.value,
             )
         else:
             ClassificationTables(
@@ -9774,6 +9794,7 @@ def BellmanTypeRegion(
                 event_change=on_table_change,
                 event_select_field=on_select_field,
                 named=model.named_rows(groups, _refused_places(refused, path)),
+                show_notes=show_notes.value,
             )
 
 
@@ -12685,7 +12706,8 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
     fit one row with them (`GraphBarFit`);
     the canvas,
     `.bl-canvas`, holding the graph and, floating 12 px inside its lower
-    left, the foot's icon buttons, the graph's layout and zoom, which the
+    left, the foot's icon buttons, the graph's layout and zoom and, in the
+    trellis view, the button that closes every stage occurrence, which the
     graph's bundle draws, and in a stage's view `Perch overlays`
     (`OverlaysButton`); a folded Matsya opens from the main bar's toggle
     (`MainBar`), where the bar's `Υ`
@@ -12696,7 +12718,9 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
     `Perch overlays` the layers button (`LayersButton`), which shows the
     declared or the operative builders, the
     collection drawn and described being that of the stage shown
-    (`level_collection`). In the trellis view the collection and the
+    (`level_collection`), each variable's box in its initial diagrams
+    carrying the note the stage file writes as its hover
+    (`model.described_collection`). In the trellis view the collection and the
     layers are the trellis's, with the record of each builder's
     pair of perches by which the region codes its box
     (`trellis.builder_records`), and Details is the trellis's.
@@ -12725,8 +12749,21 @@ def ViewRegion(result: Outcome | None, current: Shown | None):
         layers = current.layers if current is not None else {}
         stale = bool(result is not None and result.stale)
         scope = f"stage {current.path}" if current is not None else "stage"
+    # the notes that the stage file of the stage shown writes, whose
+    # variables' boxes in the initial diagrams carry them as their hover
+    # (`model.described_collection`); none in the trellis view, whose graphs
+    # show no note
+    stage_notes = solara.use_memo(
+        lambda: model.declared_notes(current.stage)
+        if current is not None and not in_trellis
+        else {},
+        [current, in_trellis],
+    )
     canvas_collection = solara.use_memo(
-        lambda: model.forward_display_collection(collection), [collection]
+        lambda: model.forward_display_collection(
+            model.described_collection(collection, stage_notes)
+        ),
+        [collection, stage_notes],
     )
     # the entries record of the backward and the forward builders graph of
     # the stage shown (`model.graph_entries`), made once for each stage
@@ -13344,10 +13381,12 @@ def CommitRow(change, named: bool):
     one button
     `.bl-row.bl-commit-path`, also `.bl-commit-tick`, with `data-path`, a
     checkbox, `aria-checked` whether the change is named, that leaves it out
-    or names it again, holding its mark (`CheckMark`), git's letters and its
-    path, a rename's original first, in Code small; a change left out is
-    also `.bl-unticked`."""
+    or names it again, holding its mark (`CheckMark`), git's two letters,
+    ` U` for a file git does not track, their hover naming the file's
+    state in git (`model.git_mark_shown`), and its path, a rename's original first, in
+    Code small; a change left out is also `.bl-unticked`."""
     path = f"{change.original} → {change.path}" if change.original else change.path
+    symbol, state = model.git_mark_shown(change.mark)
     row = rv.Html(
         tag="button",
         class_="bl-row bl-commit-path bl-commit-tick bl-list-item"
@@ -13361,7 +13400,12 @@ def CommitRow(change, named: bool):
         },
         children=[
             CheckMark(named),
-            rv.Html(tag="span", class_="bl-commit-mark bl-code-small", children=[change.mark]),
+            rv.Html(
+                tag="span",
+                class_="bl-commit-mark bl-code-small",
+                children=[symbol],
+                **({"attributes": {"title": state}} if state else {}),
+            ),
             rv.Html(tag="span", class_="bl-commit-name bl-code-small", children=[path]),
         ],
     )

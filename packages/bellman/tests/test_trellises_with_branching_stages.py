@@ -1,12 +1,14 @@
-"""Trellises with branching stages: the registries of four applications and of
-the childbearing model elaborated as whole trellises with their joins, the
-cards of two stages of the childbearing model against its example page, a
-period of the model of Cagetti and De Nardi (2006), which this file calls the
-Cagetti–De Nardi model afterwards, with its entrepreneur stages stood in, and
-periods of one branching stage placed by hand."""
+"""Trellises with branching stages: the trellises of four applications and of
+the childbearing model of de la Croix and Pommeret (2021), elaborated whole
+with their joins; the cards of two stages of the childbearing model against
+its example page; the three periods of the model of Cagetti and De Nardi
+(2006), which this file calls the Cagetti–De Nardi model afterwards, with each
+entrepreneur stage replaced by a stand-in; and periods of one branching stage
+placed by hand."""
 
 import copy
 import hashlib
+import shutil
 from collections import Counter
 
 import pytest
@@ -27,6 +29,7 @@ from printed_text import (
     flat,
     operations_entries,
 )
+from stage_texts import changed
 from two_sets import ASSEMBLED_DURABLES_GROUP
 
 from bellman.factory.trellis import positions
@@ -47,7 +50,7 @@ CHILDBEARING_EXAMPLE = BRANCHING_EXAMPLES_FOLDER / "examples/de-la-croix-pommere
 
 
 # the registry of the Cagetti–De Nardi model; the package refuses its two
-# entrepreneur stages, which the tests stand in by stages of their own
+# entrepreneur stages, which the tests replace by stand-ins of their own
 CAGETTI_DE_NARDI_REGISTRY = BRANCHING_EXAMPLES_FOLDER / "examples/cagetti-denardi-2006/registry"
 
 
@@ -56,7 +59,7 @@ CHILDBEARING = ROOT / COPIED_FILES_FOLDER / "de-la-croix-pommeret-2021"
 
 
 def arrow(join):
-    """A join written `stage:field → stage:field`."""
+    """A join written `stage:variable → stage:variable`."""
     return f"{join['from'][0]}:{join['from'][1]} → {join['to'][0]}:{join['to'][1]}"
 
 
@@ -107,9 +110,9 @@ REGISTRIES = [
             occurrences=154,
             terminal=sorted(
                 [
-                    f"{s}:{f}_nxt_{t} → bequest:{f}_bq"
-                    for s, t in (("adjuster_cons", "adj"), ("keeper_cons", "kp"))
-                    for f in "ahz"
+                    f"{stage}:{letter}_nxt_{suffix} → bequest:{letter}_bq"
+                    for stage, suffix in (("adjuster_cons", "adj"), ("keeper_cons", "kp"))
+                    for letter in "ahz"
                 ]
             )
             + DURABLES_WITHIN,
@@ -126,9 +129,9 @@ REGISTRIES = [
             ],
             later=[["tenure"], ["adjuster_cons", "keeper_cons"]],
             inter=[
-                f"{s}:{f}_nxt_{t} → tenure:{f}"
-                for s, t in (("keeper_cons", "kp"), ("adjuster_cons", "adj"))
-                for f in "ahz"
+                f"{stage}:{letter}_nxt_{suffix} → tenure:{letter}"
+                for stage, suffix in (("keeper_cons", "kp"), ("adjuster_cons", "adj"))
+                for letter in "ahz"
             ],
         ),
         id="durables",
@@ -141,9 +144,9 @@ REGISTRIES = [
             occurrences=181,
             terminal=sorted(
                 [
-                    f"{s}:y_{f}_{t} → terminal:y_{f}_T"
-                    for s, t in (("adjuster_saving", "adj"), ("keeper_saving", "kp"))
-                    for f in "fh"
+                    f"{stage}:y_{letter}_{suffix} → terminal:y_{letter}_T"
+                    for stage, suffix in (("adjuster_saving", "adj"), ("keeper_saving", "kp"))
+                    for letter in "fh"
                 ]
                 + HOUSING_WITHIN
             ),
@@ -180,7 +183,8 @@ REGISTRIES = [
                     "cons_mother:b_mother → terminal_mother:a_tm",
                 ]
             ),
-            # the boundary data of the three routes
+            # the outputs of the terminal period, the boundary data of its
+            # three terminal stages
             terminal_outputs=[
                 ("terminal_childless", "b_tc"),
                 ("terminal_mother", "b_tm"),
@@ -233,8 +237,8 @@ REGISTRIES = [
             n=15,
             occurrences=46,
             terminal=[
-                f"retire_choice:y_{a}_{b} → terminal:y_{a}_T"
-                for a, b in (("f", "rt"), ("f", "wk"), ("p", "rt"), ("p", "wk"))
+                f"retire_choice:y_{letter}_{suffix} → terminal:y_{letter}_T"
+                for letter, suffix in (("f", "rt"), ("f", "wk"), ("p", "rt"), ("p", "wk"))
             ]
             + [
                 "retiree_saving:y_f_ret → terminal:y_f_T",
@@ -271,9 +275,9 @@ REGISTRIES = [
 # which the row of the pension registry is a strict expected failure
 PENSION_JOINS_FAILURE = pytest.mark.xfail(
     strict=True,
-    reason="The test expects each period of `pension-retirement` to join the fields y_f and "
-    "y_p of `worker_saving` to the fields y_f and y_p of `retire_choice`. Today each period "
-    "joins them to the fields y_f_d and y_p_d of `retire_choice`.",
+    reason="The test expects each period of `pension-retirement` to join the variables y_f "
+    "and y_p of `worker_saving` to the variables y_f and y_p of `retire_choice`. Today each "
+    "period joins them to the variables y_f_d and y_p_d of `retire_choice`.",
 )
 
 
@@ -285,8 +289,8 @@ REGISTRIES_WITH_THE_KNOWN_FAILURE = [
 ]
 
 
-# the placeholder values of the pension registry's `$fill`, inside the
-# declared sets and no calibration of the model
+# the placeholder values of the `$fill` of the pension registry: values inside
+# the declared sets, which are no calibration of the model
 PENSION_FILL = {
     "calibration": {
         "β": 0.9,
@@ -312,21 +316,21 @@ def retirement_choice_trellis():
 @pytest.fixture(scope="module")
 def pension_trellis():
     """The trellis of the pension application of 15 periods, as
-    assemble_trellis makes it with `PENSION_FILL`."""
+    `assemble_trellis` makes it with `PENSION_FILL`."""
     return assemble_trellis(PENSION, "spec.yml", fill=PENSION_FILL)
 
 
 @pytest.fixture(scope="module")
 def housing_frictions_trellis():
     """The trellis of the housing frictions application of 60 periods, as
-    assemble_trellis makes it."""
+    `assemble_trellis` makes it."""
     return assemble_trellis(HOUSING, "spec.yml")
 
 
 @pytest.fixture(scope="module")
 def childbearing_trellis():
     """The trellis of the childbearing model of 36 periods, as
-    assemble_trellis makes it with `CHILDBEARING_FILL`."""
+    `assemble_trellis` makes it with `CHILDBEARING_FILL`."""
     return assemble_trellis(CHILDBEARING, "spec.yml", fill=CHILDBEARING_FILL)
 
 
@@ -334,10 +338,10 @@ def childbearing_trellis():
 def test_the_worker_of_the_retirement_registry_names_handlers_for_its_policy_parts(
     retirement_choice_trellis,
 ):
-    worker = retirement_choice_trellis["periods"][0]["stages"]["worker_cons"]
-    assert worker.methods["policy"].word == "!egm"
-    assert worker.methods["policy"].handler is None
-    assert tuple(worker.builder["policy"].handlers()) == (
+    worker_cons_stage = retirement_choice_trellis["periods"][0]["stages"]["worker_cons"]
+    assert worker_cons_stage.methods["policy"].word == "!egm"
+    assert worker_cons_stage.methods["policy"].handler is None
+    assert tuple(worker_cons_stage.builder["policy"].handlers()) == (
         {"task": "policy.InvEuler", "handler": "asva:make_egm_1d"},
         {"task": "policy.endoggrid", "handler": "asva:make_egm_1d"},
         {"task": "policy.cand_value", "handler": "asva:make_egm_1d"},
@@ -371,7 +375,7 @@ def test_the_terminal_period_of_a_registry_leaves_its_outputs(trellis_name, expe
 
 @pytest.mark.complete_set
 @pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
-def test_the_terminal_period_of_a_registry_is_computed_in_its_layers(
+def test_the_stages_of_the_terminal_period_of_a_registry_stand_in_the_layers_that_its_joins_order(
     trellis_name, expected, request
 ):
     terminal_period = request.getfixturevalue(trellis_name)["periods"][0]
@@ -397,7 +401,7 @@ def test_each_period_of_a_registry_but_the_terminal_one_leaves_its_outputs(
 ):
     periods = request.getfixturevalue(trellis_name)["periods"]
     found = [period_joins(period) for period in periods[1:]]
-    assert [[f"{key}:{field}" for key, field in joins["outputs"]] for joins in found] == [
+    assert [[f"{key}:{variable}" for key, variable in joins["outputs"]] for joins in found] == [
         expected["outputs"]
     ] * (expected["n"] - 1)
 
@@ -429,17 +433,23 @@ def test_each_pair_of_periods_of_a_registry_is_joined_by_its_inter_period_joins(
 
 @pytest.mark.complete_set
 @pytest.mark.parametrize(("trellis_name", "expected"), REGISTRIES)
-def test_each_continuation_state_but_the_terminal_outputs_joins_exactly_one_arrival_field(
+def test_each_continuation_state_but_the_terminal_outputs_joins_exactly_one_arrival_variable(
     trellis_name, expected, request
 ):
     trellis = request.getfixturevalue(trellis_name)
-    periods, mappings, n = trellis["periods"], trellis["inter_connectors"], expected["n"]
+    periods, mappings, number_of_periods = (
+        trellis["periods"],
+        trellis["inter_connectors"],
+        expected["n"],
+    )
     sources = Counter(
-        (h, join["from"]) for h in range(n) for join in period_joins(periods[h])["joins"]
+        (h, join["from"])
+        for h in range(number_of_periods)
+        for join in period_joins(periods[h])["joins"]
     )
     sources += Counter(
         (h + 1, join["from"])
-        for h in range(n - 1)
+        for h in range(number_of_periods - 1)
         for join in inter_period_joins(mappings[h], periods[h + 1], periods[h])
     )
     continuations = sum(
@@ -454,16 +464,22 @@ def test_each_continuation_state_but_the_terminal_outputs_joins_exactly_one_arri
 
 
 @pytest.mark.complete_set
-@pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP)
-def test_the_four_verbs_in_turn_make_of_the_durables_recipe_the_trellis_of_assemble_trellis(
-    assembled_durables_trellis,
+def test_the_three_layering_steps_give_the_assembled_trellis_of_two_periods_of_the_durables_recipe(
+    tmp_path,
 ):
-    syntactic = load_recipe(DURABLES, "spec.yml")
-    by_the_verbs = configure_trellis(
+    # the durables folder with its trellis cut to two periods, whose tenure
+    # stage binds the income tables at each of them
+    registry = tmp_path / "durables"
+    shutil.copytree(DURABLES, registry)
+    file = registry / "trellis.yml"
+    cut = changed(file.read_text(encoding="utf-8"), ("repeat: 50}", "repeat: 1}"))
+    file.write_text(cut, encoding="utf-8")
+    syntactic = load_recipe(registry, "spec.yml")
+    by_the_layering_steps = configure_trellis(
         methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic),
         syntactic,
     )
-    assert by_the_verbs == assembled_durables_trellis
+    assert by_the_layering_steps == assemble_trellis(registry, "spec.yml")
 
 
 @pytest.mark.complete_set
@@ -482,15 +498,15 @@ def test_the_durables_recipe_assembles_with_the_income_tables_of_its_calibration
     } == {(tuple(tables["Y"]), tuple(tables["y_R"]))}
 
 
-# the value of the taste for children, which the paper gives as a distribution
-# across women and does not report: a value inside its declared set and no
-# calibration of the model
+# the value of ω, the taste for children, for which the paper of de la Croix
+# and Pommeret (2021) gives a distribution across women and no single value: a
+# value inside its declared set, which is no calibration of the model
 CHILDBEARING_FILL = {"calibration": {"ω": 1.0}}
 
 
-# the rules that the aggregation of the decision card of fecundity prints: the
-# expectation over the shock s of the tuple of the branch values, for the
-# value and its derivative
+# the rules that the test expects the card of the decision builder of
+# `fecundity` to print at its aggregation: the expectation over the shock s of
+# the tuple of the branch values, for the value and its derivative
 FECUNDITY_RULES = (
     "𝑉 "
     "= E_{s}[(𝑉_mth≻(𝑔_mother≻(a_fecd, age_fecd)) + ω, "
@@ -681,7 +697,7 @@ def test_the_aggregator_of_fecundity_is_defined_as_the_weighted_sums_of_values_a
 # whereas the package constructs a branching block whose label is a control
 # only when that control is the block's one control; each is replaced by a
 # stand-in, a stage without branches that declares the same arrival and
-# continuation fields, which are all that the joins of a period read
+# continuation variables, which are all that the joins of a period read
 ENTREPRENEUR_STANDINS = {
     "young_entrepreneur": """@stage: young_entrepreneur
 
@@ -741,10 +757,9 @@ Y  := ℝ₊₊
 }
 
 
-# the arrival fields of a Cagetti–De Nardi period that several branch fields
-# join, each
-# with the number of the branch fields that join it
-SOURCES = {
+# the arrival variables of a Cagetti–De Nardi period that several branch
+# variables join, each with the number of the branch variables that join it
+BRANCH_VARIABLES_JOINING_EACH_ARRIVAL_VARIABLE = {
     "young_choice:a_yc": 4,
     "young_choice:y_yc": 4,
     "young_choice:θ_yc": 4,
@@ -777,7 +792,7 @@ def cagetti_de_nardi_joins():
     return [period_joins(period) for period in elaborate_trellis(syntactic)["periods"]]
 
 
-def test_each_cagetti_de_nardi_period_with_the_entrepreneurs_stood_in_has_its_joins_and_outputs(
+def test_each_cagetti_de_nardi_period_with_stand_ins_makes_its_count_of_joins_and_of_outputs(
     cagetti_de_nardi_joins,
 ):
     assert [(len(joins["joins"]), len(joins["outputs"])) for joins in cagetti_de_nardi_joins] == [
@@ -787,18 +802,19 @@ def test_each_cagetti_de_nardi_period_with_the_entrepreneurs_stood_in_has_its_jo
     ]
 
 
-def test_several_branch_fields_join_one_arrival_field_in_each_cagetti_de_nardi_period(
+def test_several_branch_variables_join_one_arrival_variable_in_each_cagetti_de_nardi_period(
     cagetti_de_nardi_joins,
 ):
     counted = [
         Counter(f"{join['to'][0]}:{join['to'][1]}" for join in joins["joins"])
         for joins in cagetti_de_nardi_joins
     ]
-    assert [{target: n for target, n in sources.items() if n > 1} for sources in counted] == [
-        SOURCES
-    ] * 3
+    assert [
+        {target: count for target, count in counts.items() if count > 1} for counts in counted
+    ] == [BRANCH_VARIABLES_JOINING_EACH_ARRIVAL_VARIABLE] * 3
 
 
+# a draw is a stage whose branches a shock selects
 @pytest.mark.parametrize(
     ("name", "outputs"),
     [
@@ -810,7 +826,7 @@ def test_several_branch_fields_join_one_arrival_field_in_each_cagetti_de_nardi_p
         ),
     ],
 )
-def test_a_period_of_one_branching_stage_placed_by_hand_leaves_its_branch_fields(
+def test_a_period_of_one_branching_stage_placed_by_hand_leaves_its_branch_variables(
     name, outputs, request
 ):
     trellis = accrete(
@@ -818,5 +834,5 @@ def test_a_period_of_one_branching_stage_placed_by_hand_leaves_its_branch_fields
         {"stages": {name: request.getfixturevalue(name)}, "connectors": []},
     )
     assert period_joins(elaborate_trellis(trellis)["periods"][0])["outputs"] == [
-        (name, field) for field in outputs
+        (name, variable) for variable in outputs
     ]

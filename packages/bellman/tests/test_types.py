@@ -1,6 +1,7 @@
-"""The table of types: one row for each object of a stage, each form of a set
-and each limit on a type, and the type in which each form is read; and the
-conditions that the declared sets of a stage settle."""
+"""Three of the tables of the public page "Types"
+(docs/Bellman-Sym/reference/types.md): the objects of a stage, the forms of a
+set expression with the types in which each is read, and the limits on a type;
+and the conditions that the declared sets of a stage settle."""
 
 import inspect
 from collections import Counter
@@ -23,18 +24,18 @@ from bellman.syntax import terms
 from bellman.typing import typed_expressions
 from bellman.typing.type_table import LIMITS, OBJECTS, SET_FORMS, WITH_A_SET
 
-# the declaration folder of the perfect-foresight application, whose stage
-# file `PERFECT_FORESIGHT_FILE` and gridded methods file hold most of the
-# lines of `OBJECTS`, with its calibration file and values for the three
-# settings of its grid of savings, which the application's module supplies
-# and no file of its folder holds
-PERFECT_FORESIGHT = "applications/consumption-perfect-foresight-crra/declaration"
+# the declaration folder of the perfect-foresight application. Its stage file
+# `PERFECT_FORESIGHT_FILE` and its methods file of the endogenous grid method,
+# `METHODS_FILE`, hold most of the lines of `OBJECTS`. `GRID_OF_SAVINGS` gives
+# values to the three settings of that methods file, which the module of the
+# application supplies and no file of the folder holds.
+PERFECT_FORESIGHT_DECLARATION = "applications/consumption-perfect-foresight-crra/declaration"
 
 
 METHODS_FILE = f"{PERFECT_FORESIGHT_FOLDER}/methods.egm.bl"
 
 
-CALIBRATION_FILE = f"{PERFECT_FORESIGHT}/calibration/perfect_foresight.yml"
+CALIBRATION_FILE = f"{PERFECT_FORESIGHT_DECLARATION}/calibration/perfect_foresight.yml"
 
 
 GRID_OF_SAVINGS = {"n_a": 50, "a_min": -40.0, "a_max": 60.0}
@@ -42,8 +43,8 @@ GRID_OF_SAVINGS = {"n_a": 50, "a_min": -40.0, "a_max": 60.0}
 
 @pytest.fixture(scope="module")
 def perfect_foresight_stage():
-    """The perfect-foresight stage with its gridded methods file read, its
-    calibration file bound and the settings of its grid given values."""
+    """The stage of the perfect-foresight application with `METHODS_FILE` read,
+    `CALIBRATION_FILE` bound and its settings valued at `GRID_OF_SAVINGS`."""
     stage = elaborate_stage(load_stage(ROOT / PERFECT_FORESIGHT_FILE))
     stage = methodize(stage, ROOT / METHODS_FILE).bind(ROOT / CALIBRATION_FILE)
     return stage.bind(GRID_OF_SAVINGS)
@@ -75,8 +76,10 @@ def written_constructors():
     # module, and no file writes one of those
     return {
         name
-        for name, held in vars(terms).items()
-        if inspect.isclass(held) and held is not terms.setexpr and issubclass(held, terms.setexpr)
+        for name, member in vars(terms).items()
+        if inspect.isclass(member)
+        and member is not terms.setexpr
+        and issubclass(member, terms.setexpr)
     }
 
 
@@ -117,9 +120,9 @@ LIMIT_IDS = (
     "several-sets-on-a-line-of-its-own",
     "union-and-difference-of-sets-of-numbers",
     "union-and-difference-in-parameters-and-settings",
-    "no-union-as-the-value-of-a-named-set",
+    "no-union-or-difference-as-the-value-of-a-named-set",
     "no-union-or-difference-inside-the-value-of-a-named-set",
-    "declared-definition-reads-a-name",
+    "a-definition-that-declares-a-set-reads-a-name",
     "conditional-as-a-whole-right-side",
     "infinity-only-as-a-whole-branch",
     "if-then-else-are-no-names",
@@ -220,7 +223,7 @@ def test_each_object_whose_declaration_writes_a_set_is_one_row_of_the_table_of_o
     assert OBJECTS, "the table holds no object"
     object_names = [row.name for row in OBJECTS]
     problems = [
-        f"{name} of WITH_A_SET is the name of no one row of OBJECTS"
+        f"{name} of WITH_A_SET is the name of no row of OBJECTS, or of more than one"
         for name in WITH_A_SET
         if object_names.count(name) != 1
     ]
@@ -253,30 +256,36 @@ def test_the_expression_that_each_row_of_the_table_of_objects_gives_evaluates_on
     eval(row.read_by, {"stage": stage})
 
 
-# the conditions that the declared sets of the explicit consumption stage
-# settle: the stage `cons` with the lines of its policy block written in the
-# stage file (the fixtures `cons_with_egm_lines` and
-# `cons_with_egm_lines_text`), whose feasibility correspondence is `Γ(x : ℝ₊₊)
-# := (0, x]` and whose control c is declared on ℝ₊₊
+# the conditions that the declared sets of `cons` with the lines of the
+# endogenous grid method settle: the consumption stage `cons` with the lines
+# `EGM_LINES` of its policy block written in the stage file (the fixtures
+# `cons_with_egm_lines` and `cons_with_egm_lines_text`), whose feasibility
+# correspondence is `Γ(x : ℝ₊₊) := (0, x]` and whose control c is declared on
+# ℝ₊₊
 
 
-# the feasibility correspondence of the explicit consumption stage
-FEASIBLE_SET = "Γ(x : ℝ₊₊) := (0, x]"
+# the feasibility correspondence of `cons` with the lines of the endogenous
+# grid method
+FEASIBILITY_CORRESPONDENCE = "Γ(x : ℝ₊₊) := (0, x]"
 
 
 @pytest.fixture(scope="module")
 def stage_with_a_feasible_set_from_minus_ten_to_ten(cons_with_egm_lines_text):
-    """The explicit consumption stage with the feasible set [−10, 10], which
-    reaches below the declared set ℝ₊₊ of the control."""
-    text = changed(cons_with_egm_lines_text, (FEASIBLE_SET, "Γ(x : ℝ₊₊) := [-10, 10]"))
+    """`cons` with the lines of the endogenous grid method and the feasible set
+    [−10, 10], which reaches below the declared set ℝ₊₊ of the control."""
+    text = changed(
+        cons_with_egm_lines_text, (FEASIBILITY_CORRESPONDENCE, "Γ(x : ℝ₊₊) := [-10, 10]")
+    )
     return stage_from_text(text, "unrestricted_correspondence.bl")
 
 
 @pytest.fixture(scope="module")
 def stage_with_a_feasible_set_on_an_argument_up_to_infinity(cons_with_egm_lines_text):
-    """The explicit consumption stage whose feasible set (0, x] reads an
-    argument declared on [0, inf], so that the set may reach infinity."""
-    text = changed(cons_with_egm_lines_text, (FEASIBLE_SET, "Γ(x : [0,inf]) := (0, x]"))
+    """`cons` with the lines of the endogenous grid method, whose feasible set
+    (0, x] reads an argument declared on [0, inf] and so may reach infinity."""
+    text = changed(
+        cons_with_egm_lines_text, (FEASIBILITY_CORRESPONDENCE, "Γ(x : [0,inf]) := (0, x]")
+    )
     return stage_from_text(text, "extended_correspondence.bl")
 
 
@@ -287,7 +296,7 @@ def test_the_aggregation_into_the_decision_perch_outputs_a_function_into_its_dec
     assert aggregation.outputs[0].type == "(m_d : Xm) → [−∞, ∞)"
 
 
-def test_finite_real_arithmetic_is_a_condition_of_the_policy_and_not_of_the_builder_into_decision(
+def test_finite_real_arithmetic_is_a_condition_of_the_policy_builder_not_of_the_decision_builder(
     cons_with_egm_lines,
 ):
     conditions = tuple(cons_with_egm_lines.obligations())
@@ -374,11 +383,11 @@ def test_a_domain_condition_is_recorded_only_where_the_feasible_set_may_leave_th
     assert recorded == expected
 
 
-def test_the_marginal_line_into_the_decision_perch_records_no_range_compatibility_of_its_own(
+def test_the_derivative_line_of_the_decision_builder_records_no_range_compatibility_of_its_own(
     cons_with_egm_lines,
 ):
     conditions = tuple(cons_with_egm_lines.obligations())
-    # the stage records conditions at the marginal line, under the address
+    # the stage records conditions at the derivative line, under the address
     # that the check below reads
     assert any(
         item.condition == "marginal-reading" and str(item.entries[0]) == "cntn_to_dcsn.marginal"
@@ -408,7 +417,7 @@ def test_the_line_that_sets_the_control_to_its_candidate_records_no_range_compat
     )
 
 
-def test_no_condition_of_the_explicit_stage_states_an_inclusion_of_one_set_in_another(
+def test_no_condition_of_cons_with_egm_lines_states_an_inclusion_of_one_set_in_another(
     cons_with_egm_lines,
 ):
     conditions = tuple(cons_with_egm_lines.obligations())

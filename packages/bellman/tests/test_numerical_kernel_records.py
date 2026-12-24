@@ -5,7 +5,8 @@ from fractions import Fraction
 import numpy as np
 import pytest
 from stage_builders import kernel_outputs
-from stage_texts import CONSUMPTION, EGM, FUNCTION_VALUE, KEPT_BOUND, SECOND_FIELD
+from stage_texts import CONSUMPTION, EGM, FUNCTION_VALUE, KEPT_BOUND, SECOND_VARIABLE
+from two_sets import one_row_by_default
 
 from bellman.native.identity import Identity
 from bellman.refusals import ConstructionError
@@ -13,8 +14,8 @@ from bellman.stage import elaborate_text
 from bellman.stage.binding_verbs import methodize
 
 
-def test_guard_uses_pre_transition_coordinates_and_evaluates_nested_tests_lazily():
-    text = SECOND_FIELD.replace("@stage: consumption", "@stage: consumption\nthreshold : ℝ")
+def test_guard_uses_pre_transition_coordinates_and_evaluates_nested_conditionals_lazily():
+    text = SECOND_VARIABLE.replace("@stage: consumption", "@stage: consumption\nthreshold : ℝ")
     text = text.replace(
         "W = c + W[>]/2",
         "W = if m > 0 then if 1/m > threshold then W[>] else 0 else 0\n    B = 1/c",
@@ -41,18 +42,29 @@ def test_guard_uses_pre_transition_coordinates_and_evaluates_nested_tests_lazily
         kernels["Aggregation"]["W"] = value
 
 
+# Each row: the bound that the policy block reads, the expression of the first
+# point of the grid in the methods file, and that point where L is -2 and the
+# setting extra_grid is 1/8. Each row elaborates and methodizes the stage, and
+# the first row is in the default set.
 @pytest.mark.parametrize(
-    "grid_bound, expression, first_point",
-    [
-        ("L", "extra_grid + L", Fraction(-15, 8)),
-        ("L[>]", "extra_grid + L[>]", Fraction(-15, 8)),
-        ("L[>]", "extra_grid - L[>]", Fraction(17, 8)),
-        ("L", "L - extra_grid", Fraction(-17, 8)),
+    "case",
+    one_row_by_default(
+        [
+            ("L", "extra_grid + L", Fraction(-15, 8)),
+            ("L[>]", "extra_grid + L[>]", Fraction(-15, 8)),
+            ("L[>]", "extra_grid - L[>]", Fraction(17, 8)),
+            ("L", "L - extra_grid", Fraction(-17, 8)),
+        ]
+    ),
+    ids=[
+        "the-setting-plus-L",
+        "the-setting-plus-L-at-the-continuation-perch",
+        "the-setting-less-L-at-the-continuation-perch",
+        "L-less-the-setting",
     ],
 )
-def test_grid_reads_the_supplied_value_and_exposes_only_the_setting(
-    grid_bound, expression, first_point
-):
+def test_grid_reads_the_supplied_value_and_exposes_only_the_setting(case):
+    grid_bound, expression, first_point = case
     # the feasible set reads the bound L too, beside the grid
     text = (
         KEPT_BOUND.replace("c : ℝ₊ @ !ctrl", "c : ℝ₊₊ @ !ctrl")
@@ -231,14 +243,15 @@ def _expectations(kernels):
 SIBLING_EXPECTATIONS = "if m > 0 then E_{y}(y + 1) else E_{z}(z + 2)"
 # the expectation over z inside the expectation over y
 NESTED_EXPECTATIONS = "E_{y}(E_{z}(y + z))"
-# the expectation over y in the condition that selects the one over z
-EXPECTATION_IN_A_CONDITION = "if E_{y}(y + 1) > 0 then E_{z}(z + 2) else 3"
+# the expectation over y in the test of the conditional that selects the one
+# over z
+EXPECTATION_IN_THE_TEST_OF_A_CONDITIONAL = "if E_{y}(y + 1) > 0 then E_{z}(z + 2) else 3"
 
 
 @pytest.mark.parametrize(
     "formula",
-    [SIBLING_EXPECTATIONS, NESTED_EXPECTATIONS, EXPECTATION_IN_A_CONDITION],
-    ids=["siblings", "nested", "in a condition"],
+    [SIBLING_EXPECTATIONS, NESTED_EXPECTATIONS, EXPECTATION_IN_THE_TEST_OF_A_CONDITIONAL],
+    ids=["siblings", "nested", "in the test of a conditional"],
 )
 def test_derivative_preserves_distinct_expectation_scopes(formula):
     kernels = _marginal_kernels(formula)
@@ -267,8 +280,8 @@ def test_a_nested_expectation_is_conditioned_on_the_shock_of_the_outer_one():
 
 @pytest.mark.parametrize(
     "formula",
-    [SIBLING_EXPECTATIONS, EXPECTATION_IN_A_CONDITION],
-    ids=["siblings", "in a condition"],
+    [SIBLING_EXPECTATIONS, EXPECTATION_IN_THE_TEST_OF_A_CONDITIONAL],
+    ids=["siblings", "in the test of a conditional"],
 )
 def test_expectations_outside_each_other_are_unconditioned_and_read_by_the_derivative(formula):
     kernels = _marginal_kernels(formula)
@@ -281,8 +294,8 @@ def test_expectations_outside_each_other_are_unconditioned_and_read_by_the_deriv
     assert kernels.laws[z.key].given == ()
 
 
-def test_an_expectation_in_a_condition_guards_the_expectation_of_its_branch():
-    kernels = _marginal_kernels(EXPECTATION_IN_A_CONDITION)
+def test_an_expectation_in_the_test_of_a_conditional_guards_the_expectation_of_its_branch():
+    kernels = _marginal_kernels(EXPECTATION_IN_THE_TEST_OF_A_CONDITIONAL)
     _, by_shock = _expectations(kernels)
     y, z = by_shock["y"], by_shock["z"]
     (guard,) = kernels.guards[z.key]
@@ -291,7 +304,7 @@ def test_an_expectation_in_a_condition_guards_the_expectation_of_its_branch():
     assert bool(guard.function(1.0)) is True
 
 
-def test_expectations_on_two_branches_are_each_guarded_by_the_condition_of_its_branch():
+def test_expectations_on_two_branches_are_each_guarded_by_the_test_for_its_own_branch():
     kernels = _marginal_kernels(SIBLING_EXPECTATIONS)
     _, by_shock = _expectations(kernels)
     y, z = by_shock["y"], by_shock["z"]
@@ -337,7 +350,7 @@ def test_nested_derivative_fallback_is_local_to_the_integrand():
 
 def test_derivatives_keep_separate_guards_when_they_share_an_alias():
     text = (
-        SECOND_FIELD.replace("@stage: consumption", "@stage: consumption\ny : ℝ\ny ~ N(0, 1)")
+        SECOND_VARIABLE.replace("@stage: consumption", "@stage: consumption\ny : ℝ\ny ~ N(0, 1)")
         .replace("(m, c : ℝ₊ @ !ctrl)", "(m, c : ℝ₊ @ !ctrl, y)")
         .replace("a = m - c", "a = m - c + y")
         .replace("argmax_{cp : Γ_c(m)}(cp + W[>]/2)", "0")

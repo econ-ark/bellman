@@ -1,11 +1,12 @@
-"""Refusals of the language that stand beside the forms of supplied fields:
+"""Refusals of the language that stand beside the forms of supplied variables:
 a shock that no header lists, a set of functions on a set that is no finite
 index set, a table that is called, an output that no line defines, a bare
 name beside the same name written with a mark, a forward block that lists a
-field which the stage sends backward, and the rules of three further faults."""
+variable which the stage sends backward, and the rules of three further
+faults."""
 
 import pytest
-from stage_texts import CONSUMPTION, FUNCTION_VALUE, KEPT_BOUND, SECOND_FIELD
+from stage_texts import CONSUMPTION, FUNCTION_VALUE, KEPT_BOUND, SECOND_VARIABLE
 
 from bellman.refusals import ConstructionError
 from bellman.stage import elaborate_text
@@ -81,9 +82,9 @@ def _refusal(text):
     ("base", "line"),
     (
         (CONSUMPTION, "W = c + W[>]/2 + y"),
-        (SECOND_FIELD, "W = c + W[>]/2\n    B = y"),
+        (SECOND_VARIABLE, "W = c + W[>]/2\n    B = y"),
     ),
-    ids=("the maximized value", "a second field"),
+    ids=("the maximized value", "a second variable of value type"),
 )
 def test_a_value_line_that_reads_a_shock_no_header_lists_is_refused(base, line):
     text = base.replace("@stage: consumption", _UNLISTED_SHOCK).replace("W = c + W[>]/2", line)
@@ -92,14 +93,14 @@ def test_a_value_line_that_reads_a_shock_no_header_lists_is_refused(base, line):
     assert "y" in refusal.message
 
 
-def test_a_set_of_functions_on_a_continuous_set_types_a_value_field_alone():
+def test_a_set_of_functions_on_a_continuous_set_types_a_variable_of_value_type_alone():
     stage = elaborate_text(_FUNCTION_CONSTANT, "probe.bl")
     assert {identity.perch for identity in stage.variables() if identity.field == "f"} == {
         "arvl",
         "dcsn",
         "cntn",
     }
-    parameter = SECOND_FIELD.replace(
+    parameter = SECOND_VARIABLE.replace(
         "@stage: consumption", "@stage: consumption\ng : ℝ → ℝ"
     ).replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = g(c)")
     refusal = _refusal(parameter)
@@ -116,8 +117,8 @@ def test_a_table_is_selected_with_brackets_and_is_not_called():
 
 
 def test_an_output_that_no_line_defines_is_refused_as_such():
-    # a marked name and a bare name are two fields, so a header that takes in
-    # `L[>]` and lists `L` keeps no name
+    # a marked name and a bare name are two variables, so a header that takes
+    # in `L[>]` and lists `L` keeps no name
     text = KEPT_BOUND.replace(
         "L : (-inf, 0] @ !vlu @ !cnst, c)", "L[>] : (-inf, 0] @ !vlu @ !cnst, c)"
     )
@@ -126,9 +127,9 @@ def test_an_output_that_no_line_defines_is_refused_as_such():
     assert "no line of the block defines L" in refusal.message
 
 
-def test_a_bare_name_is_the_field_that_the_header_lists_bare():
+def test_a_bare_name_is_the_variable_that_the_header_lists_bare():
     text = (
-        SECOND_FIELD.replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ₊₊ @ !vlu, c)")
+        SECOND_VARIABLE.replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ₊₊ @ !vlu, c)")
         .replace("W = c + W[>]/2", "W = c - W[>]/2\n    B = 1/W")
         .replace("cp + W[>]/2", "cp - W[>]/2")
     )
@@ -141,7 +142,7 @@ def test_a_bare_name_is_the_field_that_the_header_lists_bare():
     assert found == ["The divisor W at cntn_to_dcsn.2 must be nonzero."]
 
 
-def test_a_table_key_written_bare_has_the_set_of_the_field_listed_bare():
+def test_a_table_key_written_bare_has_the_set_of_the_variable_listed_bare():
     elaborate_text(_AGE_TABLE, "pension.bl")
     later = (
         _AGE_TABLE.replace("age[>] : Next", "age[>] : Age")
@@ -158,20 +159,22 @@ def test_a_table_key_written_bare_has_the_set_of_the_field_listed_bare():
     (
         (
             "arvl_to_dcsn",
-            SECOND_FIELD.replace("(k : ℝ) : !arvl", "(k : ℝ, B) : !arvl").replace(
+            SECOND_VARIABLE.replace("(k : ℝ) : !arvl", "(k : ℝ, B) : !arvl").replace(
                 "m = k + 1", "m = k + B"
             ),
         ),
         (
             "dcsn_to_cntn",
-            SECOND_FIELD.replace("(m, c : ℝ₊ @ !ctrl) : !dcsn", "(m, B, c : ℝ₊ @ !ctrl) : !dcsn")
+            SECOND_VARIABLE.replace(
+                "(m, c : ℝ₊ @ !ctrl) : !dcsn", "(m, B, c : ℝ₊ @ !ctrl) : !dcsn"
+            )
             .replace("a = m - c", "a = m - c + B")
             .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = 1"),
         ),
     ),
-    ids=("the arrival field", "the decision field"),
+    ids=("the arrival variable", "the decision variable"),
 )
-def test_a_forward_block_lists_no_field_that_the_stage_sends_backward(block, text):
+def test_a_forward_block_lists_no_variable_that_the_stage_sends_backward(block, text):
     # a backward builder pulls its inputs back along the forward block's law,
     # so the listing would make it read its own output
     refusal = _refusal(text)
@@ -180,20 +183,20 @@ def test_a_forward_block_lists_no_field_that_the_stage_sends_backward(block, tex
 
 
 def test_the_word_cnst_on_a_state_is_refused_under_the_rule_of_constants():
-    # `!cnst` types a value-type field alone
+    # `!cnst` types a variable of value type alone
     refusal = _refusal(CONSUMPTION.replace("(k : ℝ) : !arvl", "(k : ℝ @ !cnst) : !arvl"))
     assert refusal.rule == "constant-dependence"
     assert "k carries !cnst" in refusal.message
 
 
-def test_a_function_valued_field_called_with_two_arguments_is_ill_typed():
+def test_a_function_valued_variable_called_with_two_arguments_is_ill_typed():
     refusal = _refusal(FUNCTION_VALUE.replace("B = f(c)", "B = f(c, m)"))
     assert refusal.rule == "well-typed"
     assert "supplies 2 arguments" in refusal.message
 
 
 def test_branches_of_different_kinds_are_named_as_branches():
-    text = SECOND_FIELD.replace(
+    text = SECOND_VARIABLE.replace(
         "W = c + W[>]/2", "W = c + W[>]/2\n    B = if m > 0 then (1, 2) else 3"
     )
     refusal = _refusal(text)

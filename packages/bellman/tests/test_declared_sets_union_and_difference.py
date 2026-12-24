@@ -1,11 +1,11 @@
-"""A union `A \\/ B` and a difference `A \\ B` of sets of numbers in a
-declared set: how the lowering reads and prints them, where a stage file may
-write them, the conditions that a stage records for them, how calibration
-and configuration decide a value's membership, and what the functions of
-`bellman.typing.sets` answer for them.
+"""A union `A \\/ B` and a difference `A \\ B` of sets of numbers in a declared
+set: how the lowering reads them and `to_source` prints them, where a stage
+file may write them, the conditions that a stage records for them, how
+parameterization and settingization decide the membership of a value, and what
+the functions of `bellman.typing.sets` answer for them.
 
 The lowering is the step that turns a parsed declaration into the term of
-its set. The two-node stage is the small stage `TWO_NODES` of
+its set. The two-node stage is the stage `TWO_NODES` of
 `bellman.refusal_examples`, with the parameters β and R and the shocks y and
 z; most tests change one of its lines."""
 
@@ -50,19 +50,19 @@ def declared_set(written):
 
 
 def explanations_of(stage, condition):
-    """The explanations of the conditions of the name `condition` that
+    """The explanations of the conditions named `condition` that
     `stage.obligations()` answers."""
     return [item.explanation for item in stage.obligations() if item.condition == condition]
 
 
 def statuses_of(stage, condition):
-    """The status of each condition of the name `condition` that
+    """The status of each condition named `condition` that
     `stage.obligations()` answers."""
     return [item.status for item in stage.obligations() if item.condition == condition]
 
 
 def text_dividing_by_beta(declared):
-    """The two-node stage text with β declared in `declared`, whose law of
+    """The two-node stage text with β declared on `declared`, whose law of
     motion divides by β and whose lines apply 𝑓(x : ℝ₊₊) to β."""
     text = two_nodes_text_with_changes(
         transition="    a = k_d/β + z\n",
@@ -74,14 +74,14 @@ def text_dividing_by_beta(declared):
 
 def text_reading_delta_at_j(declared, declarations=""):
     """The two-node stage text whose law of motion reads δ on {1, …, 5} at the
-    key j, declared in `declared` after the lines `declarations`."""
+    key j, declared on `declared` after the lines `declarations`."""
     text = two_nodes_text_with_changes(transition="    a = k_d*δ[j] + z\n")
     return changed(text, (BETA, f"{BETA}{declarations}δ : {{1, …, 5}} → ℝ\nj : {declared}\n"))
 
 
 @pytest.fixture(scope="module")
 def stage_with_beta_in():
-    """`stage_with_beta_in(declared)`: the two-node stage with β declared in
+    """`stage_with_beta_in(declared)`: the two-node stage with β declared on
     `declared`, elaborated once for each set."""
 
     @functools.cache
@@ -116,8 +116,8 @@ def stage_reading_delta_at_j():
 
 
 @pytest.fixture(scope="module")
-def derived_parameter_in_a_union():
-    """The two-node stage with the derived parameter q = β*R declared in
+def stage_with_a_derived_parameter_in_a_union():
+    """The two-node stage with the derived parameter q = β*R declared on
     `(0,1) \\/ (2, 3)`."""
     return stage_from_text(
         changed(
@@ -128,7 +128,7 @@ def derived_parameter_in_a_union():
 
 
 @pytest.fixture(scope="module")
-def setting_in_a_union():
+def stage_with_a_setting_in_a_union():
     """The two-node stage methodized by an addition that declares the
     setting tol in `(0, 1) \\/ (2, 3)`."""
     return methodized_by(stage_from_text(TWO_NODES), "tol : (0, 1) \\/ (2, 3)\n")
@@ -140,7 +140,7 @@ def text_of_the_two_node_stage():
     return TWO_NODES
 
 
-# The reading and the printed text of a union and a difference
+# The lowering and the printed text of a union and a difference
 
 
 @pytest.mark.parametrize(
@@ -229,10 +229,21 @@ def test_a_union_of_two_equal_members_is_printed_as_the_one_member(written, prin
         pytest.param("ℝ \\ {0} \\/ {5}", id="a-difference-then-a-union"),
         pytest.param("(2,3) \\/ (0,1) \\ {5}", id="a-union-then-a-difference"),
         pytest.param("(0,1) \\/ (1, inf) @ (0, R)", id="a-union-bounded-by-an-interval"),
-        pytest.param("(0,1) \\/ (1, inf) @ (0, inf)", id="a-union-of-open-members-below-inf"),
-        pytest.param("(0,1) \\/ [1, inf] @ (0, inf)", id="a-union-with-a-member-closed-at-inf"),
-        pytest.param("ℝ \\ {0} @ (0, inf)", id="a-difference-from-the-reals-below-inf"),
-        pytest.param("ℝ̄ \\ {0} @ (0, inf)", id="a-difference-from-the-extended-reals-below-inf"),
+        pytest.param(
+            "(0,1) \\/ (1, inf) @ (0, inf)",
+            id="a-union-of-members-open-at-inf-and-the-interval-open-at-inf",
+        ),
+        pytest.param(
+            "(0,1) \\/ [1, inf] @ (0, inf)",
+            id="a-union-with-a-member-closed-at-inf-and-the-interval-open-at-inf",
+        ),
+        pytest.param(
+            "ℝ \\ {0} @ (0, inf)", id="a-difference-from-the-reals-and-the-interval-open-at-inf"
+        ),
+        pytest.param(
+            "ℝ̄ \\ {0} @ (0, inf)",
+            id="a-difference-from-the-extended-reals-and-the-interval-open-at-inf",
+        ),
     ],
 )
 def test_the_printed_text_of_a_union_or_a_difference_is_lowered_to_the_same_term(written):
@@ -308,7 +319,7 @@ def test_a_union_in_one_type_with_an_interval_is_kept_as_the_union_bounded_by_tw
         pytest.param(
             "(0,1) \\/ [1, inf] @ (0, inf)",
             ["β > 0", "β < inf"],
-            id="a-union-with-a-member-that-holds-inf",
+            id="a-union-with-a-member-closed-at-inf",
         ),
         pytest.param(
             "(0, 1) \\/ [2, T] @ (0, inf)",
@@ -349,7 +360,7 @@ def test_a_union_counts_as_a_set_that_is_no_interval_among_several_sets_of_one_t
 
 
 @pytest.mark.parametrize(
-    ("written", "whole", "place", "part", "kind"),
+    ("written", "whole", "position", "part", "kind"),
     [
         pytest.param(
             "{a, b} \\/ (0, 1)",
@@ -380,15 +391,15 @@ def test_a_union_counts_as_a_set_that_is_no_interval_among_several_sets_of_one_t
         ),
     ],
 )
-def test_a_member_or_a_side_that_is_no_set_of_numbers_is_refused_where_it_is_written(
-    written, whole, place, part, kind
+def test_a_member_or_a_side_that_is_no_set_of_numbers_is_refused_naming_its_position(
+    written, whole, position, part, kind
 ):
     # a product binds before the two signs of a union and a difference
     with pytest.raises(ConstructionError) as refused:
         declared_set(written)
     error = refused.value
     phrases = [
-        f"the {whole} `{written}` has the {place} `{part}`, which is {kind}; ",
+        f"the {whole} `{written}` has the {position} `{part}`, which is {kind}; ",
         "formed among sets of numbers",
     ]
     assert error.rule == "syntax"
@@ -431,7 +442,7 @@ def test_a_list_inside_a_difference_is_refused_where_it_lists_a_number_that_is_n
         ),
     ],
 )
-def test_a_member_or_a_side_that_names_a_set_of_labels_is_refused_where_the_stage_is_typed(
+def test_a_member_or_a_side_naming_a_set_of_labels_is_refused_whether_or_not_a_line_reads_it(
     declaration, words
 ):
     with pytest.raises(ConstructionError) as refused:
@@ -476,13 +487,13 @@ def test_an_undeclared_name_or_an_undefined_set_in_a_member_or_a_side_is_refused
             "w : (0, 𝑓) \\/ (2, 3)",
             "well-typed",
             "`(0, 𝑓)` reads it as a number",
-            id="an-end-of-an-interval-in-a-member",
+            id="an-endpoint-of-an-interval-in-a-member",
         ),
         pytest.param(
             "w : ℝ₊₊ \\ (0, 𝑓)",
             "well-typed",
             "`(0, 𝑓)` reads it as a number",
-            id="an-end-of-an-interval-in-the-right-side",
+            id="an-endpoint-of-an-interval-in-the-right-side",
         ),
         pytest.param(
             "w : {1, …, 𝑓} \\/ (5, 6)",
@@ -492,7 +503,7 @@ def test_an_undeclared_name_or_an_undefined_set_in_a_member_or_a_side_is_refused
         ),
     ],
 )
-def test_a_function_written_as_an_end_or_a_bound_in_a_member_or_a_side_is_refused(
+def test_a_function_written_as_an_endpoint_or_a_bound_in_a_member_or_a_side_is_refused(
     declaration, rule, words
 ):
     # each member of a union and each side of a difference is typed as a set of
@@ -508,18 +519,18 @@ def test_a_function_written_as_an_end_or_a_bound_in_a_member_or_a_side_is_refuse
 # The sets in which a union and a difference are read
 
 
-def test_a_setting_declared_in_a_union_keeps_the_union_as_its_set(setting_in_a_union):
-    assert to_source(setting_in_a_union.settings["tol"].domain) == "(0, 1) \\/ (2, 3)"
+def test_a_setting_declared_in_a_union_keeps_the_union_as_its_set(stage_with_a_setting_in_a_union):
+    assert to_source(stage_with_a_setting_in_a_union.settings["tol"].domain) == "(0, 1) \\/ (2, 3)"
 
 
-# a union or a difference written in the set of a field, of a shock, of an
-# argument of a function or of a named set: the fixture of the text and
-# the line that a row changes, then the subject, the parts held, the
-# reason, the address and the advice of the refusal; the address of a
-# declaration at the top level is the number of its line: β stands on line
-# 2 of the two-node stage, so a line added after it is line 3, and y stands
-# on line 4, z on line 6 and Γ on line 8
-UNIONS_AND_DIFFERENCES_IN_SETS_OF_FIELDS = [
+# a union or a difference written in the set of a variable, of a shock, of an
+# argument of a function or of a named set: the fixture of the text and the
+# line that a row changes, then the subject, the parts held, the reason, the
+# address and the advice of the refusal; the address of a declaration at the
+# top level is the number of its line: β stands on line 2 of the two-node
+# stage, so a line added after it is line 3, and y stands on line 4, z on
+# line 6 and Γ on line 8
+UNIONS_AND_DIFFERENCES_IN_SETS_OF_VARIABLES = [
     pytest.param(
         "text_of_the_two_node_stage",
         TWO_NODES_ARRIVAL_K_DECLARATION,
@@ -529,7 +540,7 @@ UNIONS_AND_DIFFERENCES_IN_SETS_OF_FIELDS = [
         None,
         "arvl_to_dcsn",
         "Write the left side, `ℝ`, in place of `ℝ \\ {0}`",
-        id="a-field-on-a-side-of-a-block",
+        id="a-variable-on-a-side-of-a-block",
     ),
     pytest.param(
         "text_of_the_two_node_stage",
@@ -573,7 +584,7 @@ UNIONS_AND_DIFFERENCES_IN_SETS_OF_FIELDS = [
         "a block header lists k_d, which makes it a field",
         "3",
         "Write the left side, `ℝ`, in place of `ℝ \\ {0}`",
-        id="a-field-declared-at-the-top-level",
+        id="a-variable-declared-at-the-top-level",
     ),
     pytest.param(
         "cons_obs_file_text",
@@ -680,13 +691,13 @@ UNIONS_AND_DIFFERENCES_IN_SETS_OF_FIELDS = [
 
 
 @pytest.mark.parametrize(
-    ("base", "old", "new", "subject", "held", "reason", "address", "write"),
-    UNIONS_AND_DIFFERENCES_IN_SETS_OF_FIELDS,
+    ("text_fixture", "old", "new", "subject", "held", "reason", "address", "write"),
+    UNIONS_AND_DIFFERENCES_IN_SETS_OF_VARIABLES,
 )
-def test_a_union_or_a_difference_in_a_set_not_of_a_parameter_or_a_setting_is_refused(
-    request, base, old, new, subject, held, reason, address, write
+def test_a_union_or_difference_in_a_set_not_of_a_parameter_derived_parameter_or_setting_is_refused(
+    request, text_fixture, old, new, subject, held, reason, address, write
 ):
-    text = request.getfixturevalue(base)
+    text = request.getfixturevalue(text_fixture)
     assert text.count(old) == 1
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text.replace(old, new))
@@ -724,7 +735,7 @@ def test_a_refusal_of_the_parser_where_a_set_may_continue_names_the_two_signs():
 @pytest.mark.parametrize(
     ("declared", "recorded"),
     [
-        pytest.param("ℝ", True, id="the-reals-the-base-of-the-other-rows"),
+        pytest.param("ℝ", True, id="the-reals-for-comparison-with-the-other-rows"),
         pytest.param("ℝ \\ {0}", False, id="a-difference-whose-right-side-removes-zero"),
         pytest.param("ℝ₊₊ \\ {1}", False, id="a-difference-whose-left-side-excludes-zero"),
         pytest.param("(-1, 0) \\/ (0, 1)", False, id="a-union-whose-members-exclude-zero"),
@@ -742,14 +753,20 @@ def test_the_condition_that_a_divisor_is_not_zero_is_recorded_unless_its_set_exc
 @pytest.mark.parametrize(
     ("declared", "recorded"),
     [
-        pytest.param("ℝ", True, id="the-reals-the-base-of-the-other-rows"),
-        pytest.param("ℝ \\ {0}", True, id="a-difference-whose-left-side-is-not-positive"),
-        pytest.param("ℝ₊₊ \\ {1}", False, id="a-difference-whose-left-side-is-positive"),
-        pytest.param("(0,1) \\/ (1, inf)", False, id="a-union-of-positive-members"),
-        pytest.param("(-1, 0) \\/ (0, 1)", True, id="a-union-with-a-member-that-is-not-positive"),
+        pytest.param("ℝ", True, id="the-reals-for-comparison-with-the-other-rows"),
+        pytest.param(
+            "ℝ \\ {0}", True, id="a-difference-whose-left-side-does-not-lie-in-the-positive-reals"
+        ),
+        pytest.param(
+            "ℝ₊₊ \\ {1}", False, id="a-difference-whose-left-side-lies-in-the-positive-reals"
+        ),
+        pytest.param("(0,1) \\/ (1, inf)", False, id="a-union-of-members-in-the-positive-reals"),
+        pytest.param(
+            "(-1, 0) \\/ (0, 1)", True, id="a-union-with-a-member-outside-the-positive-reals"
+        ),
     ],
 )
-def test_the_condition_on_an_argument_is_recorded_unless_its_set_lies_in_the_declared_one(
+def test_the_condition_on_the_argument_x_is_recorded_unless_the_set_of_beta_lies_in_the_set_of_x(
     stage_dividing_by_beta, declared, recorded
 ):
     stage = stage_dividing_by_beta(declared)
@@ -759,7 +776,7 @@ def test_the_condition_on_an_argument_is_recorded_unless_its_set_lies_in_the_dec
 @pytest.mark.parametrize(
     "declared",
     [
-        pytest.param("ℝ", id="the-reals-the-base-of-the-other-rows"),
+        pytest.param("ℝ", id="the-reals-for-comparison-with-the-other-rows"),
         pytest.param("ℝ₊₊ \\ {1}", id="a-difference-from-a-reserved-set"),
         pytest.param("(0,1) \\/ (1, inf)", id="a-union-of-intervals"),
     ],
@@ -781,7 +798,7 @@ def test_no_condition_that_beta_is_a_number_is_recorded_where_its_set_holds_only
         pytest.param("ℕ \\ (5, inf)", True, id="a-difference-from-the-natural-numbers"),
     ],
 )
-def test_the_inclusion_of_the_set_of_a_key_is_recorded_only_where_the_terms_leave_it_open(
+def test_the_inclusion_of_the_set_of_a_key_is_recorded_only_where_the_terms_do_not_decide_it(
     stage_reading_delta_at_j, declared, recorded
 ):
     explanations = explanations_of(stage_reading_delta_at_j(declared), "set-inclusion")
@@ -793,7 +810,7 @@ def test_the_inclusion_of_the_set_of_a_key_is_recorded_only_where_the_terms_leav
     "declared",
     [
         pytest.param("{1, 2} \\/ {7}", id="a-union-with-a-member-outside-the-index-set"),
-        pytest.param("ℝ", id="the-reals-the-base-of-the-differences-from-them"),
+        pytest.param("ℝ", id="the-reals-the-left-side-of-the-next-row"),
         pytest.param("ℝ \\ {0}", id="the-reals-less-zero"),
         pytest.param("ℕ \\ {9}", id="the-natural-numbers-less-nine"),
         pytest.param("(0, 9) \\ {3}", id="an-interval-less-three"),
@@ -806,7 +823,7 @@ def test_a_key_declared_in_a_set_with_members_outside_the_index_set_is_refused(d
     assert f"declared in {declared}, which is not within the index set" in refused.value.message
 
 
-# The membership of a value that calibration and configuration decide
+# The membership of a value that parameterization and settingization decide
 
 
 @pytest.mark.parametrize(
@@ -842,7 +859,7 @@ def test_a_key_declared_in_a_set_with_members_outside_the_index_set_is_refused(d
         ),
     ],
 )
-def test_calibration_admits_a_value_of_beta_only_where_it_lies_in_its_union_or_difference(
+def test_parameterization_admits_a_value_of_beta_only_where_it_lies_in_its_union_or_difference(
     stage_with_beta_in, declared, inside, outside, printed
 ):
     stage = stage_with_beta_in(declared)
@@ -851,7 +868,7 @@ def test_calibration_admits_a_value_of_beta_only_where_it_lies_in_its_union_or_d
         stage.bind({"β": outside, "R": 0.9})
 
 
-def test_a_union_is_decided_by_a_member_that_holds_and_left_open_where_no_other_member_holds(
+def test_membership_in_a_union_is_decided_by_a_member_that_holds_the_value_or_stays_undecided(
     stage_with_beta_in,
 ):
     stage = stage_with_beta_in("(0,1) \\/ (2, E_{y}(y^2))")
@@ -861,7 +878,7 @@ def test_a_union_is_decided_by_a_member_that_holds_and_left_open_where_no_other_
     ]
 
 
-def test_a_difference_is_left_open_where_its_right_side_is_not_decided_and_refused_by_its_left(
+def test_a_difference_with_an_undecided_right_side_refuses_a_value_only_outside_its_left_side(
     stage_with_beta_in,
 ):
     stage = stage_with_beta_in("(0, 3) \\ (2, E_{y}(y^2))")
@@ -879,7 +896,7 @@ def test_a_member_of_a_union_that_reads_another_parameter_is_read_at_its_value(
         stage.bind({"β": 1.0, "R": 0.9})
 
 
-def test_calibration_names_the_part_of_a_union_bounded_by_an_interval_that_a_value_breaks(
+def test_parameterization_names_the_part_of_a_union_bounded_by_an_interval_that_a_value_breaks(
     stage_with_beta_in,
 ):
     stage = stage_with_beta_in("(0,1) \\/ (1, inf) @ (0, R)")
@@ -890,7 +907,7 @@ def test_calibration_names_the_part_of_a_union_bounded_by_an_interval_that_a_val
         stage.bind({"β": 0.95, "R": 0.9})
 
 
-def test_calibration_holds_each_entry_of_a_collection_to_the_union_of_its_entries():
+def test_parameterization_holds_each_entry_of_a_collection_to_the_union_declared_for_its_entries():
     stage = stage_from_text(
         two_nodes_text_with_parameter_sets("β : ℝ₊₊\nδ : {1, …, 2} → (0,1) \\/ (1, 2)")
     )
@@ -909,10 +926,10 @@ def test_calibration_holds_each_entry_of_a_collection_to_the_union_of_its_entrie
         pytest.param({"β": 0.5, "R": 5.0}, id="q-is-2.5-in-the-second-member"),
     ],
 )
-def test_calibration_holds_the_value_of_a_derived_parameter_to_its_union(
-    derived_parameter_in_a_union, values
+def test_parameterization_holds_the_value_of_a_derived_parameter_to_its_union(
+    stage_with_a_derived_parameter_in_a_union, values
 ):
-    stage = derived_parameter_in_a_union
+    stage = stage_with_a_derived_parameter_in_a_union
     assert undecided_memberships(stage.bind(values)) == []
     with pytest.raises(ValueError) as refused:
         stage.bind({"β": 0.5, "R": 3.0})
@@ -930,10 +947,15 @@ def test_calibration_holds_the_value_of_a_derived_parameter_to_its_union(
         pytest.param(2.5, id="in-the-second-member"),
     ],
 )
-def test_configuration_holds_the_value_of_a_setting_to_its_union(setting_in_a_union, inside):
-    assert configure(setting_in_a_union, {"tol": inside}).bindings.settings["tol"] == inside
+def test_settingization_holds_the_value_of_a_setting_to_its_union(
+    stage_with_a_setting_in_a_union, inside
+):
+    assert (
+        configure(stage_with_a_setting_in_a_union, {"tol": inside}).bindings.settings["tol"]
+        == inside
+    )
     with pytest.raises(ConstructionError) as refused:
-        configure(setting_in_a_union, {"tol": 1.5})
+        configure(stage_with_a_setting_in_a_union, {"tol": 1.5})
     assert refused.value.rule == "setting-outside-set"
     assert "the value 1.5 lies outside the declared set (0, 1) \\/ (2, 3)" in refused.value.message
 
@@ -973,17 +995,17 @@ def test_configuration_holds_the_value_of_a_setting_to_its_union(setting_in_a_un
             "K : ℝ\n",
             {"K": 20.0},
             "required",
-            id="a-right-side-with-an-end-that-is-a-parameter",
+            id="a-right-side-with-an-endpoint-that-is-a-parameter",
         ),
     ],
 )
-def test_calibration_establishes_the_inclusion_of_a_keys_set_only_where_its_members_are_known(
+def test_the_inclusion_of_the_set_of_a_key_is_established_only_where_its_numbers_are_known(
     stage_reading_delta_at_j, declared, declarations, at, status
 ):
     stage = stage_reading_delta_at_j(declared, declarations)
     values = {"β": 0.9, "R": 1.0, "δ": [1, 2, 3, 4, 5], "j": 2}
-    bound = stage.bind({**values, **at})
-    assert statuses_of(bound, "set-inclusion") == [status]
+    calibrated = stage.bind({**values, **at})
+    assert statuses_of(calibrated, "set-inclusion") == [status]
 
 
 @pytest.mark.parametrize(
@@ -1005,7 +1027,7 @@ def test_calibration_establishes_the_inclusion_of_a_keys_set_only_where_its_memb
         ),
     ],
 )
-def test_calibration_refuses_values_at_which_a_member_of_a_keys_set_is_outside_the_index_set(
+def test_parameterization_refuses_values_at_which_the_set_of_a_key_does_not_lie_in_the_index_set(
     stage_reading_delta_at_j, declared, declarations, at, made_false
 ):
     stage = stage_reading_delta_at_j(declared, declarations)
@@ -1015,7 +1037,8 @@ def test_calibration_refuses_values_at_which_a_member_of_a_keys_set_is_outside_t
 
 
 # The answers of the functions of `bellman.typing.sets` and of
-# `predicate_value`; an answer None is one that the terms leave open
+# `predicate_value`; an answer None means that the two terms do not decide the
+# question
 
 
 @pytest.mark.parametrize(
@@ -1049,7 +1072,7 @@ def test_calibration_refuses_values_at_which_a_member_of_a_keys_set_is_outside_t
         pytest.param("[0, 0]", "(-1, 0) \\/ (0, 1)", False, id="zero-in-no-member-of-a-union"),
         pytest.param("[2, 2]", "(0, 1) \\/ {2}", True, id="two-in-a-listed-member-of-a-union"),
         pytest.param(
-            "[0, 0]", "(0, R) \\/ (2, 3)", None, id="zero-and-a-member-with-an-end-that-is-R"
+            "[0, 0]", "(0, R) \\/ (2, 3)", None, id="zero-and-a-member-with-an-endpoint-that-is-R"
         ),
         pytest.param("[1, 1]", "ℝ \\ {0}", True, id="one-in-the-reals-less-zero"),
         pytest.param("[0, 0]", "ℝ \\ {0}", False, id="zero-on-the-right-side-of-a-difference"),
@@ -1057,7 +1080,7 @@ def test_calibration_refuses_values_at_which_a_member_of_a_keys_set_is_outside_t
             "[5, 5]", "(0, 1) \\ {0}", False, id="five-outside-the-left-side-of-a-difference"
         ),
         pytest.param(
-            "[1, 1]", "ℝ \\ (0, R)", None, id="one-and-a-right-side-with-an-end-that-is-R"
+            "[1, 1]", "ℝ \\ (0, R)", None, id="one-and-a-right-side-with-an-endpoint-that-is-R"
         ),
     ],
 )
@@ -1119,12 +1142,10 @@ def test_index_within_decides_whether_the_set_of_a_key_lies_in_an_index_set(decl
         pytest.param("Xl \\ {1}", None, id="a-difference-whose-left-side-names-labels"),
     ],
 )
-def test_numeric_answers_whether_the_members_of_a_union_or_a_difference_are_numbers(
-    declared, answer
-):
+def test_numeric_answers_whether_a_union_or_a_difference_holds_only_numbers(declared, answer):
     labels = {"Xl": declared_set("{low, high}")}
-    # a declaration with a part that names the set of labels Xl is refused
-    # where the stage is typed
+    # the package refuses a declaration with a part that names the set of
+    # labels Xl under `readable-form`
     assert sets.numeric(declared_set(declared), labels) is answer
 
 
@@ -1141,7 +1162,7 @@ def test_numeric_answers_whether_the_members_of_a_union_or_a_difference_are_numb
         pytest.param(
             "{1, …, 2} → Xb \\/ (1, 2)",
             "{1, …, 2} → [0,1) \\/ (1, 2)",
-            id="a-member-of-the-union-of-the-entries-of-a-collection",
+            id="a-member-of-the-union-declared-for-the-entries-of-a-collection",
         ),
     ],
 )

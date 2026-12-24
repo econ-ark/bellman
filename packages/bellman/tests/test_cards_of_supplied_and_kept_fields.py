@@ -1,11 +1,11 @@
-"""Cards, kernels and signatures of fields that a stage takes in or keeps: a
-field declared on a product set, a field that depends on some states of its
-perch, a value kept on a kept state, a bare name beside the same name written
-with a mark, a constant whose value is a function, and a block that keeps
-every output."""
+"""Cards, kernels and signatures of variables that a stage takes in or keeps:
+a variable declared on a product set, a variable that depends on some states
+of its perch, a value kept on a kept state, a bare name beside the same name
+written with a mark, a constant whose value is a function, and a block that
+keeps every output."""
 
 import pytest
-from stage_texts import CONSUMPTION, FIELD_KNOWN_AT_ARRIVAL, FUNCTION_VALUE, SECOND_FIELD
+from stage_texts import CONSUMPTION, FUNCTION_VALUE, SECOND_VARIABLE, VARIABLE_KNOWN_AT_ARRIVAL
 
 from bellman.stage import elaborate_text
 
@@ -60,7 +60,7 @@ Z := {1, 2}
 
 
 def _pair(line, arrival):
-    """The stage whose field `L` is declared on ℝ × ℝ, with the arrival
+    """The stage whose variable `L` is declared on ℝ × ℝ, with the arrival
     line `L[<] = line` and the arrival set `arrival` of L."""
     return elaborate_text(_PAIR.replace("LINE", line).replace("ARRIVAL", arrival), "pair.bl")
 
@@ -73,7 +73,7 @@ def _pair(line, arrival):
     ),
     ids=("max", "min"),
 )
-def test_an_extremum_of_a_field_on_a_product_set_reads_its_coordinates(line, printed, value):
+def test_an_extremum_of_a_variable_on_a_product_set_reads_its_coordinates(line, printed, value):
     builder = _pair(line, "ℝ").builder["dcsn", "arvl"]
     assert printed in str(builder.math)
     piece = builder.kernels()["2:Aggregation:1"]
@@ -88,9 +88,9 @@ def test_an_extremum_of_a_field_on_a_product_set_reads_its_coordinates(line, pri
         ("E_{y}(L)", "ℝ × ℝ"),
         ("(E_{y}(L[1]), E_{y}(L[2]))", "ℝ × ℝ"),
     ),
-    ids=("one coordinate", "the field", "each coordinate"),
+    ids=("one coordinate", "the variable", "each coordinate"),
 )
-def test_kernels_answer_for_an_expectation_of_a_field_on_a_product_set(line, arrival):
+def test_kernels_answer_for_an_expectation_of_a_variable_on_a_product_set(line, arrival):
     record = _pair(line, arrival).builder["dcsn", "arvl"].kernels()
     sets = dict(record.sets)
     assert sets["k"] == sets["y"] == "ℝ"
@@ -98,16 +98,16 @@ def test_kernels_answer_for_an_expectation_of_a_field_on_a_product_set(line, arr
 
 
 @pytest.mark.parametrize(
-    "text", (FIELD_KNOWN_AT_ARRIVAL, _KEPT_ON_A_KEPT_STATE), ids=("sent back by a line", "kept")
+    "text", (VARIABLE_KNOWN_AT_ARRIVAL, _KEPT_ON_A_KEPT_STATE), ids=("sent back by a line", "kept")
 )
-def test_a_field_on_one_state_of_two_is_written_at_that_state(text):
+def test_a_variable_on_one_state_of_two_is_written_at_that_state(text):
     card = str(elaborate_text(text, "consumption.bl").builder["dcsn", "arvl"].math)
     assert "UNRESOLVED" not in card
     assert "𝐵≺ = 𝐵∼(z)" in card
 
 
-def test_a_card_reads_a_bare_name_as_the_field_listed_bare():
-    text = SECOND_FIELD.replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = W + 1")
+def test_a_card_reads_a_bare_name_as_the_variable_listed_bare():
+    text = SECOND_VARIABLE.replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = W + 1")
     builder = elaborate_text(text, "consumption.bl").builder["cntn", "dcsn"]
     assert "𝐵∼(m) = 𝑊∼(m) + 1" in str(builder.math)
     (piece,) = (piece for piece in builder.kernels().pieces if piece.kind == "Aggregation")

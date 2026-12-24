@@ -10,7 +10,7 @@ from bellman.semantic_rules import SEMANTIC_RULES, UNCHECKED_ELSEWHERE
 # the operations of the Workbench, under which an author meets a refusal; a
 # rule to which the catalogue gives the operation `query` is met by a Python
 # caller, through a query of the stage object, and a rule that no example
-# provokes by no one
+# provokes is met by no one
 AUTHOR_OPERATIONS = (
     "parse",
     "elaborate",

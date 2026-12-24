@@ -1,7 +1,7 @@
 """The read `handlers()` of the builders of a stage, of one builders graph,
-of one builder and of one operation: the handler entries of a methods file,
-each as a row of its place and its handler; and the warning for a handler
-entry inside the place of another handler."""
+of one builder and of one operator: the handler entries of a methods file,
+each as a row of its task and its handler; and the warning for a handler
+entry inside the task of another handler."""
 
 import warnings
 
@@ -27,14 +27,14 @@ def methodized(stage_file, calibration, entries):
 
 
 def listed(rows):
-    """The rows of a listing of `handlers()` as `(place, handler)` pairs."""
+    """The rows of a listing of `handlers()` as `(task, handler)` pairs."""
     return [(row["task"], row["handler"]) for row in rows]
 
 
 @pytest.fixture(scope="module")
 def port_with_three_handlers():
-    """The portfolio stage of cons-port with a handler at two backward places
-    and at the forward builder."""
+    """The portfolio stage `port` of the cons-port application, with a handler
+    at two backward tasks and at the forward builder."""
     return methodized(
         PORT,
         PORT_CALIBRATION,
@@ -45,7 +45,7 @@ def port_with_three_handlers():
     )
 
 
-def test_the_builders_list_each_place_naming_a_handler_in_both_builders_graphs(
+def test_the_builders_list_each_task_with_a_handler_in_both_builders_graphs(
     port_with_three_handlers,
 ):
     assert listed(port_with_three_handlers.builder.handlers()) == [
@@ -75,14 +75,14 @@ def test_one_builder_lists_only_the_handlers_named_at_it_and_inside_it(
     ]
 
 
-def test_an_operation_with_no_entry_answers_the_handler_at_the_nearest_place_around_it(
+def test_an_operator_with_no_entry_answers_the_handler_at_the_nearest_task_around_it(
     port_with_three_handlers,
 ):
     expectation = port_with_three_handlers.builder["policy"]["objective:Expectation:1"]
     assert listed(expectation.handlers()) == [("policy", "example:policy")]
 
 
-def test_a_handler_at_a_place_without_a_builder_is_listed_at_each_builder_holding_its_boxes():
+def test_a_handler_at_an_address_without_a_builder_is_listed_at_each_builder_holding_its_boxes():
     stage = methodized(PORT, PORT_CALIBRATION, '@methods: port\nE_Ψ_θ.handler : "example:q"\n')
     assert listed(stage.builder["cntn_to_dcsn"].handlers()) == [("E_Ψ_θ", "example:q")]
     assert listed(stage.builder["policy"].handlers()) == [("E_Ψ_θ", "example:q")]
@@ -110,7 +110,7 @@ def test_an_operation_realizing_two_lines_answers_one_row_for_the_handler_of_eac
     ]
 
 
-# --- a handler entry inside the place of another handler ---
+# --- a handler entry inside the task of another handler ---
 
 NESTED = (
     "@methods: port\n"
@@ -121,7 +121,7 @@ NESTED = (
 
 @pytest.fixture(scope="module")
 def port_with_a_nested_handler():
-    """The portfolio stage with a handler inside the place of a handler,
+    """The portfolio stage with a handler inside the task of a handler,
     and the warnings of the call that bound the two entries."""
     with warnings.catch_warnings(record=True) as warned:
         warnings.simplefilter("always")
@@ -188,7 +188,7 @@ def port_with_a_nested_handler():
         "expectation inside line",
     ],
 )
-def test_a_handler_inside_the_place_of_a_handler_binds_with_one_warning_naming_both_entries(
+def test_a_handler_inside_the_task_of_a_handler_binds_with_one_warning_naming_both_entries(
     two_nodes_stage,
     case,
 ):

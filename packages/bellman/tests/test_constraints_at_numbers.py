@@ -1,7 +1,8 @@
 """Constraints read at numbers: the values that a complementary-slackness
 clause admits at each saving, the policies that the identification admits,
-the membership that the durables solve reads, and a feasible set read at a
-point, each read with the exact arithmetic of the fixture `at_numbers`."""
+the membership that the line `solve_{c, h_choice}` of the durables adjuster
+reads, and a feasible set read at a point, each read with the exact
+arithmetic of the fixture `at_numbers`."""
 
 import itertools
 import math
@@ -28,11 +29,11 @@ from bellman.syntax import terms
 from bellman.typing import typed_expressions
 from bellman.typing.ranges import clause_regions
 
-# the calibration of the consumption stage that the tests read: with ρ = 2 and
-# the continuation marginal value D_{a}𝑉≻ ≡ 1, the interior value
+# the parameter ρ = 2 of the consumption stage. Where a test also gives the
+# continuation marginal value D_{a}𝑉≻ ≡ 1, the interior value
 # 𝑑𝑢𝑖𝑛𝑣(D_{a}𝑉≻(a)) = 1^(−1/2) is 1 at every saving, so that 𝑐≻(a) is 1 and
-# 𝑚_d≻(a) is a + 1 at a positive saving, and at zero saving the two take
-# every value of the segment (0, 1] together
+# 𝑚_d≻(a) is a + 1 at a positive saving, and at zero saving the pairs
+# (𝑚_d≻(0), 𝑐≻(0)) are the pairs (x, x) with x in the segment (0, 1]
 RHO_IS_TWO = {"ρ": 2}
 
 
@@ -40,7 +41,7 @@ RHO_IS_TWO = {"ρ": 2}
 # relation holds the first four: the corner pairs (1/2, 1/2) and (1/4, 1/4)
 # and the interior pairs (1, 1) and (2, 1). Without it, the interior pairs
 # alone. The pair (3/2, 1/2) at a positive saving lies off the candidate. The
-# pair (1/2, 1/4) is the value of 𝑐(x) = x²/m̄ at x = 1/2 with m̄ = 1: 1/2 is
+# pair (1/2, 1/4) is the value of 𝑐(m) = m²/m̄ at m = 1/2 with m̄ = 1: 1/2 is
 # the cash on hand of a value admitted at zero saving and 1/4 a value
 # admitted there, so a relation read over the images of the two
 # correspondences would hold it, and the relation over the admitted pairs
@@ -64,7 +65,7 @@ PAIRS = (
 # writes; and the continuation value 𝑉≻(a, h, z) = ln(1 + a) + ln h, whose
 # derivatives, under the names that the terms of the stage give them, are
 # D_{a_nxt_adj}V≻(a, h, z) = 1/(1 + a) and D_{h_nxt_adj}V≻(a, h, z) = 1/h
-DURABLES = {
+DURABLES_VALUES = {
     "α": Fraction(1, 2),
     "γ_c": 2,
     "γ_h": 2,
@@ -81,12 +82,13 @@ BORROWING_LIMIT = 0
 
 # the two housing choices h′ at the borrowing limit, each with the
 # consumption c* at which the housing condition
-# (1 + τ)·𝑢_c(c) = 𝑢_h(h′) + β·𝑑𝑉_h≻(b, h′, z′) holds, the decision point
-# (m, z_d, c, h_choice) whose saving is b, m = c* + b + (1 + τ)·h′, and
-# whether c* passes the test 𝑢_c(c*) ≥ β·𝑑𝑉_a≻(b, h′, z′) by which an
-# endogenous grid solver of the durables model adds the point at the
-# borrowing limit: at h′ = 1/8, c* = 1/6 lies in the segment (0, 1] and
-# passes; at h′ = 7/2, c* = 7/3 lies above it and fails
+# (1 + τ)·𝑢_c(c) = 𝑢_h(h′) + β·D_{h_nxt_adj}𝑉≻(b, h′, z′) holds, the decision
+# point (m, z_d, c, h_choice) whose saving is b, m = c* + b + (1 + τ)·h′, and
+# whether c* passes the test 𝑢_c(c*) ≥ β·D_{a_nxt_adj}𝑉≻(b, h′, z′) by which an
+# endogenous grid solver of the model of Dobrescu and Shanker (2026), the
+# durables model, adds the point at the borrowing limit: at h′ = 1/8,
+# c* = 1/6 lies in the segment (0, 1] and passes; at h′ = 7/2, c* = 7/3 lies
+# above it and fails
 HOUSING_CHOICES = [
     pytest.param(
         Fraction(1, 8),
@@ -106,10 +108,10 @@ HOUSING_CHOICES = [
 
 
 # the writings of a clause on the candidate line of `cons.bl`: each of the
-# five relations of the line, with each of the four clauses of one bound on
-# the saving and its cap 2, and, after an equation, the chain of two bounds
-# ascending and with its endpoints reversed; a chain after an inequality is
-# refused under `readable-form` and has no reading
+# five relations of the line with each of the four clauses of one bound on
+# the saving, at 0 or at the cap 2, and, after an equation, the chain of two
+# bounds, ascending and with its endpoints reversed; a chain after an
+# inequality is refused under `readable-form` and has no reading
 RELATIONS = {"=": "equation", "<=": "at-most", ">=": "at-least", "<": "below", ">": "above"}
 
 
@@ -174,7 +176,7 @@ DEFINITIONS_AT_NUMBERS = [
     # housing h_choice and the shock z_d
     pytest.param(
         "adjuster_cons_with_egm_lines",
-        {**DURABLES, "τ": Fraction(1, 10)},
+        {**DURABLES_VALUES, "τ": Fraction(1, 10)},
         "dcsn_to_cntn",
         (3, 1, 1, 1),
         (Fraction(9, 10), 1, 1),
@@ -183,7 +185,7 @@ DEFINITIONS_AT_NUMBERS = [
     # 𝑢_c_inv(x) = (1/(2x))^(1/2): (1/(2·1/8))^(1/2) = 4^(1/2) = 2
     pytest.param(
         "adjuster_cons_with_egm_lines",
-        {**DURABLES, "τ": Fraction(1, 10)},
+        {**DURABLES_VALUES, "τ": Fraction(1, 10)},
         "𝑢_c_inv",
         (Fraction(1, 8),),
         2,
@@ -192,7 +194,7 @@ DEFINITIONS_AT_NUMBERS = [
     # 𝑢_h(h) = 1/(2h²): 1/(2·4) = 1/8
     pytest.param(
         "adjuster_cons_with_egm_lines",
-        {**DURABLES, "τ": Fraction(1, 10)},
+        {**DURABLES_VALUES, "τ": Fraction(1, 10)},
         "𝑢_h",
         (2,),
         Fraction(1, 8),
@@ -204,7 +206,7 @@ DEFINITIONS_AT_NUMBERS = [
 # the stage of a joint choice with the budget set of the public page on
 # constraints, a comprehension whose first two coordinates sum to its
 # argument, declared and not named by the maximization statement
-BUDGET_SET = changed(
+JOINT_CHOICE_WITH_A_BUDGET_SET = changed(
     JOINT_CHOICE,
     (
         "@stage: joint_choice\n",
@@ -222,9 +224,10 @@ NUMBER_SETS = {
 }
 
 
-# the mark after the name of a function read at the continuation or the
-# arrival perch, as a card prints it, by the perch of an identity and by the
-# perch that a stage file's mark names, `c[>]`
+# the mark that a card prints after the name of a function read at the
+# continuation or the arrival perch: by the perch of an `Identity` record,
+# `cntn` or `arvl`, and by the class of the perch that a stage file's mark
+# names, `Continuation` for `c[>]` or `Arrival` for `c[<]`
 PERCH_MARKS = {"cntn": "≻", "arvl": "≺", "Continuation": "≻", "Arrival": "≺"}
 
 
@@ -313,7 +316,7 @@ def exact(number):
     raise TypeError(f"{number!r} is no number")
 
 
-def _numbers(values):
+def _exact_numbers(values):
     """The values with every number made exact; a function or a set is
     kept."""
     return {
@@ -375,7 +378,7 @@ def _bound_names(bound):
     return [name_at_numbers(bound)]
 
 
-def _sides(statement):
+def _equation_sides(statement):
     """The two sides of an equation, held as a comparison or as a written
     equation."""
     if hasattr(statement, "relation"):
@@ -385,7 +388,7 @@ def _sides(statement):
     return statement.lhs, statement.rhs
 
 
-def _member(element, held_set, values):
+def _is_member(element, held_set, values):
     """Whether `element`, a number or a tuple of numbers, is a member of
     `held_set`, a set of a stage, at the numbers `values`."""
     if isinstance(held_set, terms.Space):
@@ -394,11 +397,11 @@ def _member(element, held_set, values):
         if held_set.name in NUMBER_SETS:
             return NUMBER_SETS[held_set.name](element)
         named = _named(held_set.name, values)
-        return named(element) if callable(named) else _member(element, named, values)
+        return named(element) if callable(named) else _is_member(element, named, values)
     if isinstance(held_set, terms.Interval):
         bounds = held_set.bounds
-        lower = -math.inf if bounds.lower in (None, "-inf") else _value(bounds.lower, values)
-        upper = math.inf if bounds.upper in (None, "inf") else _value(bounds.upper, values)
+        lower = -math.inf if bounds.lower in (None, "-inf") else _value_at(bounds.lower, values)
+        upper = math.inf if bounds.upper in (None, "inf") else _value_at(bounds.upper, values)
         above = element >= lower if isinstance(bounds.left, terms.Closed) else element > lower
         below = element <= upper if isinstance(bounds.right, terms.Closed) else element < upper
         return above and below
@@ -406,19 +409,19 @@ def _member(element, held_set, values):
         names = _bound_names(held_set.bound)
         point = element if len(names) > 1 else (element,)
         inner = {**values, **dict(zip(names, point))}
-        if held_set.base is not None and not _member(element, held_set.base, values):
+        if held_set.base is not None and not _is_member(element, held_set.base, values):
             return False
-        return all(_value(condition, inner) for condition in held_set.conds)
+        return all(_value_at(condition, inner) for condition in held_set.conds)
     if isinstance(held_set, terms.Product):
         return len(element) == len(held_set.factors) and all(
-            _member(item, factor, values) for item, factor in zip(element, held_set.factors)
+            _is_member(item, factor, values) for item, factor in zip(element, held_set.factors)
         )
     if isinstance(held_set, terms.FiniteSet):
-        return any(element == _value(member, values) for member in held_set.members)
+        return any(element == _value_at(member, values) for member in held_set.members)
     # the value of a correspondence at a point is the test of membership in
     # it; the value of a function at a point, a number, is the set that
     # holds that number alone
-    test = _value(held_set, values)
+    test = _value_at(held_set, values)
     return test(element) if callable(test) else element == test
 
 
@@ -431,7 +434,7 @@ ARITHMETIC = {
 
 
 # the terms that apply a function at a point
-APPLICATIONS = (typed_expressions.Apply, terms.Call)
+FUNCTION_APPLICATION_TERMS = (typed_expressions.Apply, terms.Call)
 
 
 def _applied_function(term):
@@ -439,7 +442,7 @@ def _applied_function(term):
     return term.function if isinstance(term, typed_expressions.Apply) else term.fun
 
 
-def _value(term, values):
+def _value_at(term, values):
     """The value of a term of a stage at the numbers `values`: a number, a
     truth value, a tuple, or a function of numbers."""
     if isinstance(term, bool):
@@ -451,16 +454,16 @@ def _value(term, values):
     if isinstance(term, terms.Number):
         return exact(term.value)
     if isinstance(term, terms.Neg):
-        return -_value(term.operand, values)
+        return -_value_at(term.operand, values)
     if type(term) in ARITHMETIC:
-        return ARITHMETIC[type(term)](_value(term.left, values), _value(term.right, values))
+        return ARITHMETIC[type(term)](_value_at(term.left, values), _value_at(term.right, values))
     if isinstance(term, terms.Pow):
-        return _power(_value(term.base, values), _value(term.exponent, values))
+        return _power(_value_at(term.base, values), _value_at(term.exponent, values))
     if isinstance(term, terms.Tuple):
-        return tuple(_value(item, values) for item in term.items)
+        return tuple(_value_at(item, values) for item in term.items)
     if isinstance(term, terms.Select) and isinstance(term.sel, terms.Pos):
         # a coordinate of a tuple, counted from 1 as a file writes it, `q[1]`
-        return _value(term.family, values)[term.sel.at - 1]
+        return _value_at(term.family, values)[term.sel.at - 1]
     if isinstance(term, typed_expressions.Apply) and (
         partial := typed_expressions.applied_value_partial(term)
     ):
@@ -469,64 +472,68 @@ def _value(term, values):
         coordinate = perch[source.field].func.sort.coordinates[partial.index].field
         function = name_at_numbers(source)
         derivative = _named(f"D_{{{coordinate}}}{function}", values)
-        return derivative(*(_value(argument, values) for argument in partial.arguments))
-    if isinstance(term, APPLICATIONS):
-        function = _value(_applied_function(term), values)
+        return derivative(*(_value_at(argument, values) for argument in partial.arguments))
+    if isinstance(term, FUNCTION_APPLICATION_TERMS):
+        function = _value_at(_applied_function(term), values)
         if not callable(function):
             raise TypeError(f"{term!r} applies a value that is no function")
-        return function(*_spread(_value(argument, values) for argument in term.args))
+        return function(*_spread(_value_at(argument, values) for argument in term.args))
     if isinstance(term, predicates.Compare):
-        return COMPARISONS[term.relation](_value(term.left, values), _value(term.right, values))
+        return COMPARISONS[term.relation](
+            _value_at(term.left, values), _value_at(term.right, values)
+        )
     if isinstance(term, terms.Rel):
         sign = SIGNS[type(term.op).__name__]
-        return COMPARISONS[sign](_value(term.left, values), _value(term.right, values))
+        return COMPARISONS[sign](_value_at(term.left, values), _value_at(term.right, values))
     if isinstance(term, terms.Between):
-        middle = _value(term.middle, values)
+        middle = _value_at(term.middle, values)
         lower, upper = SIGNS[type(term.lo).__name__], SIGNS[type(term.hi).__name__]
-        return COMPARISONS[lower](_value(term.lower, values), middle) and COMPARISONS[upper](
-            middle, _value(term.upper, values)
+        return COMPARISONS[lower](_value_at(term.lower, values), middle) and COMPARISONS[upper](
+            middle, _value_at(term.upper, values)
         )
     if isinstance(term, (predicates.And, predicates.Or)):
-        left, right = _value(term.left, values), _value(term.right, values)
+        left, right = _value_at(term.left, values), _value_at(term.right, values)
         return (left and right) if isinstance(term, predicates.And) else (left or right)
     if isinstance(term, predicates.Not):
-        return not _value(term.operand, values)
+        return not _value_at(term.operand, values)
     if isinstance(term, predicates.Member):
-        return _member(_value(term.subject, values), term.set, values)
+        return _is_member(_value_at(term.subject, values), term.set, values)
     if isinstance(term, (predicates.Complementarity, terms.Slack)):
-        # a relation held with its bound states the Kuhn–Tucker system that
+        # a relation held with its bound states the Kuhn–Tucker condition that
         # `kuhn_tucker` builds of the two, which defines the clause
-        return _value(kuhn_tucker(term.core, term.bound), values)
+        return _value_at(kuhn_tucker(term.core, term.bound), values)
     if isinstance(term, terms.Operator) and term.head == "D" and len(term.args) == 1:
         # the test gives the derivative by its name; nothing is differentiated
         argument = term.args[0]
-        applied = isinstance(argument, APPLICATIONS)
+        applied = isinstance(argument, FUNCTION_APPLICATION_TERMS)
         function = _applied_function(argument) if applied else argument
         subscripts = ", ".join(name_at_numbers(item) for item in term.subs)
         derivative = _named("D_{" + subscripts + "}" + name_at_numbers(function), values)
         if applied:
-            return derivative(*_spread(_value(item, values) for item in argument.args))
+            return derivative(*_spread(_value_at(item, values) for item in argument.args))
         return derivative
     raise TypeError(f"a {type(term).__name__} is not read at numbers here: {term!r}")
 
 
-def _function(definition, numbers):
+def _function_of_definition(definition, numbers):
     """The function that a definition `𝑓(x : X) := body` writes, read at
     the numbers."""
     names = [name_at_numbers(parameter) for parameter in definition.params]
-    return lambda *point: _value(definition.body, {**numbers, **dict(zip(names, _spread(point)))})
+    return lambda *point: _value_at(
+        definition.body, {**numbers, **dict(zip(names, _spread(point)))}
+    )
 
 
-def _correspondence(definition, numbers):
+def _correspondence_of_definition(definition, numbers):
     """The correspondence that a definition `Γ(x : X) := set` writes, giving
     at a point the test of membership in its value."""
     names = [name_at_numbers(parameter) for parameter in definition.params]
-    return lambda *point: lambda element: _member(
+    return lambda *point: lambda element: _is_member(
         element, definition.body, {**numbers, **dict(zip(names, _spread(point)))}
     )
 
 
-def _law(names, lines, numbers):
+def _law_of_motion(names, lines, numbers):
     """The law of motion whose lines are `lines`, a function of the coordinates
     `names`, giving its outputs in the lines' order, one alone as a number."""
 
@@ -535,7 +542,7 @@ def _law(names, lines, numbers):
         outputs = []
         for line in lines:
             output = name_at_numbers(line.lhs)
-            local[output] = _value(line.rhs, local)
+            local[output] = _value_at(line.rhs, local)
             outputs.append(local[output])
         return outputs[0] if len(outputs) == 1 else tuple(outputs)
 
@@ -547,7 +554,7 @@ def _applies(term, name):
     return isinstance(term, typed_expressions.Apply) and name_at_numbers(term.function) == name
 
 
-def _core(rule):
+def _relation_without_clause(rule):
     """The relation that a rule states, without its clause: a rule held with
     its bound, `r ⟂ s`, states `r` of its output."""
     statement = getattr(rule, "statement", rule)
@@ -609,7 +616,7 @@ def _bare_names(statement):
     applied = {
         id(inner)
         for term in terms_inside(statement)
-        if isinstance(term, APPLICATIONS)
+        if isinstance(term, FUNCTION_APPLICATION_TERMS)
         for inner in terms_inside(_applied_function(term))
     }
     names = {
@@ -626,7 +633,7 @@ def _bare_names(statement):
         if isinstance(term, terms.Operator)
         and term.head == "D"
         and len(term.args) == 1
-        and not isinstance(term.args[0], APPLICATIONS)
+        and not isinstance(term.args[0], FUNCTION_APPLICATION_TERMS)
         and id(term) not in applied
     )
     return names
@@ -651,9 +658,9 @@ def _where(rule, numbers):
     `rule` given the values of its right side."""
     numbers = dict(numbers)
     for clause in getattr(rule, "where", ()):
-        names, value = _sides(clause)
+        names, value = _equation_sides(clause)
         targets = names.items if isinstance(names, terms.Tuple) else (names,)
-        point = _value(value, numbers)
+        point = _value_at(value, numbers)
         point = point if len(targets) > 1 else (point,)
         numbers.update({name_at_numbers(target): item for target, item in zip(targets, point)})
     return numbers
@@ -664,12 +671,12 @@ class ReadingAtNumbers:
     allow, each name given its value in `values` under `name_at_numbers`."""
 
     def __call__(self, term, values):
-        return _value(term, _numbers(values))
+        return _value_at(term, _exact_numbers(values))
 
     def stage(self, stage, values):
         """`values` with the stage and its definitions, each read at these
         numbers; a name that `values` gives keeps the value given."""
-        numbers = _numbers(values)
+        numbers = _exact_numbers(values)
         numbers["stage", stage.name] = stage
         for record in (held.record for held in stage.definitions.values()):
             name = name_at_numbers(record.identity)
@@ -678,21 +685,21 @@ class ReadingAtNumbers:
             if record.kind == "set":
                 numbers[name] = record.equations[0]
             elif record.kind == "function":
-                numbers[name] = _function(record.equations[0], numbers)
+                numbers[name] = _function_of_definition(record.equations[0], numbers)
             elif record.kind == "correspondence":
-                numbers[name] = _correspondence(record.equations[0], numbers)
+                numbers[name] = _correspondence_of_definition(record.equations[0], numbers)
             elif record.kind == "g":
                 lines = [
                     stage.definitions[address].record.equations[0] for address in record.equations
                 ]
                 coordinates = [coordinate for coordinate, _ in record.coordinates]
-                numbers[name] = _law(coordinates, lines, numbers)
+                numbers[name] = _law_of_motion(coordinates, lines, numbers)
         return numbers
 
-    def rows(self, builder, values):
+    def with_aggregation_outputs(self, builder, values):
         """`values` with each output that an Aggregation row of `builder`
         defines at a point added, as a correspondence or else as a function."""
-        numbers = _numbers(values)
+        numbers = _exact_numbers(values)
         for key in builder.primitives.list():
             if kind_of(builder.primitives[str(key)].box) != "Aggregation":
                 continue
@@ -717,7 +724,7 @@ class ReadingAtNumbers:
     def rule(self, rule, values):
         """The truth at numbers of `rule`, a card's `Rule` or a lone statement,
         its `Where` clauses and its region note read first by `_at_point`."""
-        return _value(getattr(rule, "statement", rule), _at_point(rule, _numbers(values)))
+        return _value_at(getattr(rule, "statement", rule), _at_point(rule, _exact_numbers(values)))
 
     def admitted(self, rule, output, values):
         """The values that `rule` admits for `output` at one point, as the test
@@ -732,14 +739,14 @@ class ReadingAtNumbers:
         def at(*point):
             numbers = {**values, **dict(zip(names, _spread(point)))}
             admitted = self.admitted(rule, output, numbers)
-            return lambda x: (codomain is None or _member(x, codomain, numbers)) and admitted(x)
+            return lambda x: (codomain is None or _is_member(x, codomain, numbers)) and admitted(x)
 
         return at
 
     def function(self, rule, output, values):
         """The function that a rule holds its output to: at a point, the
         value of the side of the rule opposite the output, read there."""
-        names, core = _point_of(rule, output), _core(rule)
+        names, core = _point_of(rule, output), _relation_without_clause(rule)
         sides = (getattr(core, "left", None), getattr(core, "right", None))
 
         def is_output(side):
@@ -752,14 +759,14 @@ class ReadingAtNumbers:
         if not any(is_output(side) for side in sides):
             raise TypeError(f"the rule {rule!r} holds no side that is {output} at a point")
         other = sides[1] if is_output(sides[0]) else sides[0]
-        return lambda *point: _value(
+        return lambda *point: _value_at(
             other, _at_point(rule, {**values, **dict(zip(names, _spread(point)))})
         )
 
     def demand(self, relation, values):
         """What `relation` demands at the binders' numbers in `values`: a pair
         `(argument, value)` of `f(argument) = value`, or None for no demand."""
-        numbers = _numbers(values)
+        numbers = _exact_numbers(values)
         (unknown,) = _bound_names(relation.bound)
         (statement,) = relation.conds
         while isinstance(statement, terms.Operator) and statement.head == "forall":
@@ -767,15 +774,15 @@ class ReadingAtNumbers:
                 name = name_at_numbers(binder.var)
                 if name not in numbers:
                     raise KeyError(f"the relation binds {name}, and the numbers give it no value")
-                if not _member(numbers[name], binder.set, numbers):
+                if not _is_member(numbers[name], binder.set, numbers):
                     return None
             (statement,) = statement.args
-        left, right = _sides(statement)
-        applied, value = (left, right) if _applies(left, unknown) else (right, left)
+        left, right = _equation_sides(statement)
+        applied, other_side = (left, right) if _applies(left, unknown) else (right, left)
         if not _applies(applied, unknown):
             raise TypeError(f"the statement of the relation applies no {unknown}: {statement!r}")
-        point = _spread(_value(argument, numbers) for argument in applied.args)
-        return (point[0] if len(point) == 1 else point), _value(value, numbers)
+        point = _spread(_value_at(argument, numbers) for argument in applied.args)
+        return (point[0] if len(point) == 1 else point), _value_at(other_side, numbers)
 
     @staticmethod
     def one_function(demands):
@@ -823,16 +830,18 @@ def cons_with_a_cap():
 
 @pytest.fixture(scope="module")
 def durables_numbers(adjuster_cons_with_clause_on_candidate_line, at_numbers):
-    """The numbers `DURABLES` with the definitions of the durables adjuster
-    with its clause and the outputs of its policy builder's rows added."""
+    """The numbers `DURABLES_VALUES` with the definitions of the durables
+    adjuster with its clause and the outputs of its policy builder's rows."""
     stage = adjuster_cons_with_clause_on_candidate_line
-    return at_numbers.rows(stage.builder.policy, at_numbers.stage(stage, DURABLES))
+    return at_numbers.with_aggregation_outputs(
+        stage.builder.policy, at_numbers.stage(stage, DURABLES_VALUES)
+    )
 
 
 @pytest.fixture(scope="module")
 def durables_memberships(adjuster_cons_with_clause_on_candidate_line):
-    """The memberships that the rules of the joint solve of the durables
-    adjuster with its clause hold and that read the candidate `c≻`."""
+    """The memberships that read the candidate `c≻` in the rules of the line
+    `solve_{c, h_choice}` of the durables adjuster with its clause."""
     rules = (
         adjuster_cons_with_clause_on_candidate_line.builder.policy["choice:Aggregation"]
         .math.outputs[0]
@@ -878,7 +887,7 @@ def test_the_identification_demands_the_policy_at_the_pairs_its_candidate_admits
 ):
     stage = request.getfixturevalue(name)
     calibration = at_numbers.stage(stage, {**RHO_IS_TWO, "D_{a}V≻": lambda a: 1})
-    numbers = at_numbers.rows(stage.builder.policy, calibration)
+    numbers = at_numbers.with_aggregation_outputs(stage.builder.policy, calibration)
     relation = identification(stage)
     demanded = [
         at_numbers.demand(relation, {**numbers, "a": a, "x": pair[1]}) == pair for a, pair in PAIRS
@@ -894,7 +903,7 @@ def test_the_identification_has_no_solution_where_two_admitted_pairs_share_a_cas
     # 7/8; both give the cash on hand 7/8, so the identification demands
     # 𝑐(7/8) = 3/4 and 𝑐(7/8) = 7/8
     marginal_value = {**RHO_IS_TWO, "D_{a}V≻": lambda a: (1 - 2 * Fraction(a)) ** -2}
-    numbers = at_numbers.rows(
+    numbers = at_numbers.with_aggregation_outputs(
         cons_with_egm_lines.builder.policy, at_numbers.stage(cons_with_egm_lines, marginal_value)
     )
     demands = [
@@ -962,8 +971,9 @@ def test_a_cap_written_on_minus_the_saving_admits_values_above_the_candidate_whe
 def test_the_durables_candidate_with_its_clause_admits_one_value_or_a_segment(
     durables_numbers,
 ):
-    # the interior value is 𝑢_c_inv(β·𝑑𝑉_a≻(3, h′, z′)) = 𝑢_c_inv(1/8) = 2, and
-    # the segment at the borrowing limit is (0, 𝑢_c_inv(β)] = (0, 1]
+    # the interior value is 𝑢_c_inv(β·D_{a_nxt_adj}𝑉≻(3, h′, z′)) = 2, since
+    # β·D_{a_nxt_adj}𝑉≻(3, h′, z′) = 1/8, and the segment at the borrowing
+    # limit is (0, 𝑢_c_inv(β)] = (0, 1]
     admitted = durables_numbers["c≻"]
     # the arguments of `admitted` are the saving, the housing and the shock
     assert [admitted(3, Fraction(1, 8), 1)(x) for x in (1, 2, 3)] == [False, True, False]
@@ -973,7 +983,7 @@ def test_the_durables_candidate_with_its_clause_admits_one_value_or_a_segment(
     ] == [True, True, False]
 
 
-def test_the_first_residual_of_the_durables_solve_is_one_membership_in_the_admitted_values(
+def test_the_first_residual_of_the_durables_adjuster_is_one_membership_in_the_admitted_values(
     durables_memberships,
 ):
     assert durables_memberships
@@ -1001,14 +1011,14 @@ def test_at_the_borrowing_limit_the_membership_agrees_with_the_test_of_a_durable
         .math.outputs[0]
         .rules
     )
-    (housing,) = [
+    (housing_condition,) = [
         rule for rule in rules if name_at_numbers(getattr(rule.statement, "left", None)) == "r₂"
     ]
     point = durables_point(numbers, m, z_d, c, h_choice)
-    assert at_numbers.rule(housing, {**point, "r₂": 0})
-    marginal_value = DURABLES["D_{a_nxt_adj}V≻"](BORROWING_LIMIT, h, z_d)
-    test = numbers["𝑢_c"](c_star) >= numbers["β"] * marginal_value
-    assert test is passes and at_numbers(durables_memberships[0], point) is passes, h
+    assert at_numbers.rule(housing_condition, {**point, "r₂": 0})
+    marginal_value = DURABLES_VALUES["D_{a_nxt_adj}V≻"](BORROWING_LIMIT, h, z_d)
+    solver_test_passes = numbers["𝑢_c"](c_star) >= numbers["β"] * marginal_value
+    assert solver_test_passes is passes and at_numbers(durables_memberships[0], point) is passes, h
 
 
 @pytest.mark.parametrize(
@@ -1019,7 +1029,7 @@ def test_at_a_positive_saving_the_membership_holds_at_the_candidate_alone(
     durables_numbers, durables_memberships, at_numbers, c, holds
 ):
     # the decision point (m, z_d, c, h_choice) with m = c + a + (1 + τ)·h′,
-    # the saving a = 3, τ = 1 and h′ = 1/8
+    # the saving a = 3, τ = 1, h′ = 1/8 and the shock z_d = 1
     point = durables_point(durables_numbers, c + 3 + 2 * Fraction(1, 8), 1, c, Fraction(1, 8))
     assert at_numbers(durables_memberships[0], point) is holds
 
@@ -1039,7 +1049,7 @@ def test_the_feasible_set_of_the_consumption_stage_read_at_numbers_is_the_segmen
     assert [numbers["Γ"](1)(x) for x in (0, Fraction(1, 2), 1, 2)] == [False, True, True, False]
 
 
-def test_the_reader_at_numbers_raises_key_error_for_a_name_that_the_numbers_do_not_give(
+def test_at_numbers_reports_a_key_error_for_a_name_that_the_numbers_do_not_give(
     at_numbers,
 ):
     with pytest.raises(KeyError):
@@ -1047,6 +1057,8 @@ def test_the_reader_at_numbers_raises_key_error_for_a_name_that_the_numbers_do_n
 
 
 def test_a_comprehension_read_at_numbers_holds_the_points_that_meet_its_conditions(at_numbers):
-    numbers = at_numbers.stage(stage_from_text(BUDGET_SET, "budget_set.bl"), {})
+    numbers = at_numbers.stage(
+        stage_from_text(JOINT_CHOICE_WITH_A_BUDGET_SET, "budget_set.bl"), {}
+    )
     points = ((1, 2, 0), (1, 1, 0), (1, 2, -1))
     assert [numbers["Γ"](3)(point) for point in points] == [True, False, False]

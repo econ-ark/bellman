@@ -1,8 +1,9 @@
 """Shock distributions: the conditions on a declaration, the refusal of
 arguments outside a family's domain, the obligations that a stage records
-and a calibration decides, the factorization of a joint law among them, the
-support of a law against the declared set of its shock, and the weights of
-a discrete law."""
+and a calibration decides, the factorization of a joint distribution among
+them, the support of a distribution against the declared set of its shock,
+and the weights of a mixture, a Bernoulli distribution and a categorical
+distribution."""
 
 import pytest
 from application_files import BUFFER_STOCK_CALIBRATION_AT_R_1_04, COPIED_FILES_FOLDER, ROOT
@@ -44,7 +45,7 @@ def factorization_of(stage):
     return item.explanation
 
 
-def support_evidence(stage, shock):
+def support_status_and_evidence(stage, shock):
     """The status and the evidence of the obligation `law-support` of the
     shock `shock` of the buffer-stock stage."""
     (item,) = [
@@ -64,8 +65,8 @@ def truncated_endpoints_text(buffer_stock_file_text):
 
 @pytest.fixture(scope="module")
 def algan_ragot_money():
-    """The returns stage of the corpus, whose productivity state e_n is drawn
-    from the row of a named matrix that the current state selects."""
+    """The stage `returns`, a copy of a stage file kept with the tests, whose
+    productivity state e_n is drawn from the row that the state e_c selects."""
     path = f"{COPIED_FILES_FOLDER}/AlganRagotMoney/returns.bl"
     return stage_from_text((ROOT / path).read_text(encoding="utf-8"), path)
 
@@ -90,7 +91,7 @@ def test_the_factorization_states_the_components_conditionally_independent_given
     assert clause.startswith("η") and "each with the law TypeIExtremeValue(η, 1)" in clause, said
 
 
-def test_an_expectation_over_a_parent_inside_one_over_its_indexed_shock_is_refused():
+def test_an_expectation_over_a_parent_inside_the_one_over_the_shock_given_the_parent_is_refused():
     stage_from_text(PARENT_CHAIN_TEXT, "chain.bl")
     reversed_order = changed(PARENT_CHAIN_TEXT, ("E_{η}(E_{e_n, ε}(V))", "E_{e_n, ε}(E_{η}(V))"))
     with pytest.raises(ConstructionError) as refusal:
@@ -217,17 +218,17 @@ def test_a_truncated_lognormal_with_arguments_the_family_does_not_take_is_refuse
         ),
     ],
 )
-def test_a_family_condition_on_named_parameters_is_retained_in_the_familys_words(
+def test_a_family_condition_on_named_parameters_is_recorded_as_one_obligation_with_its_sentence(
     request, text, origin, identity, sentence
 ):
     stage = stage_from_text(request.getfixturevalue(text), origin)
-    (retained,) = [
+    (recorded,) = [
         item
         for item in stage.obligations()
         if item.condition == "distribution-parameters-in-domain"
     ]
-    assert [str(entry) for entry in retained.entries] == [identity]
-    assert retained.explanation == sentence
+    assert [str(entry) for entry in recorded.entries] == [identity]
+    assert recorded.explanation == sentence
 
 
 @pytest.mark.parametrize(
@@ -263,23 +264,22 @@ def test_a_family_condition_on_named_parameters_is_retained_in_the_familys_words
         ),
     ],
 )
-def test_calibration_establishes_the_support_of_a_truncated_lognormal_with_its_values(
+def test_parameterization_establishes_the_condition_law_support_of_a_truncated_lognormal(
     buffer_stock_file_text, law, changes, values, evidence
 ):
     stage = stage_from_text(
         text_with_psi_law(buffer_stock_file_text, law, *changes), "buffer_stock.bl"
     )
-    assert support_evidence(stage.bind(values), "ψ") == ("established", (evidence,))
+    assert support_status_and_evidence(stage.bind(values), "ψ") == ("established", (evidence,))
 
 
 @pytest.mark.parametrize(
-    "text, origin, declared, valid, refused, fault",
+    "text, origin, declared, refused, fault",
     [
         pytest.param(
             "truncated_endpoints_text",
             "buffer_stock.bl",
             "ψ ~ ",
-            {**BUFFER_STOCK_CALIBRATION_AT_R_1_04, "l_ψ": 0.5, "u_ψ": 2.0},
             {**BUFFER_STOCK_CALIBRATION_AT_R_1_04, "l_ψ": 2.0, "u_ψ": 1.0},
             "not in order",
             id="truncated-lognormal-endpoints-reversed",
@@ -288,7 +288,6 @@ def test_calibration_establishes_the_support_of_a_truncated_lognormal_with_its_v
             "truncated_endpoints_text",
             "buffer_stock.bl",
             "ψ ~ ",
-            {**BUFFER_STOCK_CALIBRATION_AT_R_1_04, "l_ψ": 0.5, "u_ψ": 2.0},
             {**BUFFER_STOCK_CALIBRATION_AT_R_1_04, "l_ψ": 0.5, "u_ψ": 2.0, "σ_ψ": 0.0},
             "not positive",
             id="truncated-lognormal-zero-sigma",
@@ -297,20 +296,18 @@ def test_calibration_establishes_the_support_of_a_truncated_lognormal_with_its_v
             "uniform_text",
             DEFAULT_ORIGIN,
             "y ~ ",
-            {**TWO_NODES_CALIBRATION, "a_y": 0.0, "b_y": 1.0},
             {**TWO_NODES_CALIBRATION, "a_y": 1.0, "b_y": 0.0},
             "are not in order",
             id="uniform-endpoints-reversed",
         ),
     ],
 )
-def test_a_calibration_outside_a_familys_domain_is_refused(
-    request, text, origin, declared, valid, refused, fault
+def test_a_calibration_that_puts_an_argument_outside_the_domain_of_its_family_is_refused(
+    request, read_only_stage_from_text, text, origin, declared, refused, fault
 ):
     text = request.getfixturevalue(text)
-    stage = stage_from_text(text, origin).bind(valid)
     with pytest.raises(ConstructionError) as refusal:
-        calibrate(stage, refused)
+        calibrate(read_only_stage_from_text(text, origin), refused)
     error = refusal.value
     address = f"{origin}:{line_of(text, declared)}"
     assert (error.rule, error.address) == ("distribution-domain", address)
@@ -334,9 +331,10 @@ def test_every_declaration_records_the_condition_law_support_as_required(buffer_
     )
 
 
-def test_the_conditions_a_stage_states_hold_law_support_and_none_on_a_laws_provider():
-    # the numerical routine that provides a law to a solver is no condition of
-    # the stage
+def test_the_conditions_a_stage_states_hold_law_support_and_none_on_a_provider_of_a_distribution():
+    # `law-support-and-provider`, the former name of `law-support`, names no
+    # condition: the numerical routine that provides a distribution to a
+    # solver is no condition of the stage
     assert "law-support" in CONDITIONS and "law-support-and-provider" not in CONDITIONS
 
 
@@ -358,10 +356,10 @@ def test_the_support_condition_of_a_law_other_than_a_truncated_lognormal_stays_r
 ):
     stage = stage_from_text(text_with_psi_law(buffer_stock_file_text, psi_law), "buffer_stock.bl")
     calibrated = stage.bind(BUFFER_STOCK_CALIBRATION_AT_R_1_04)
-    assert support_evidence(calibrated, shock) == ("required", ())
+    assert support_status_and_evidence(calibrated, shock) == ("required", ())
 
 
-def test_calibration_refuses_a_truncated_lognormal_whose_support_leaves_the_declared_set(
+def test_parameterization_refuses_a_truncated_lognormal_whose_support_is_outside_the_declared_set(
     buffer_stock_file_text,
 ):
     text = text_with_psi_law(
@@ -373,7 +371,7 @@ def test_calibration_refuses_a_truncated_lognormal_whose_support_leaves_the_decl
         narrow.bind(BUFFER_STOCK_CALIBRATION_AT_R_1_04)
 
 
-def test_the_support_of_a_law_is_decided_at_the_value_of_a_derived_parameter_it_reads():
+def test_the_condition_law_support_is_decided_at_the_value_of_a_derived_parameter():
     # the name of the derived parameter r := R - 1 is a letter of the law's
     # printed text
     text = (
@@ -391,6 +389,12 @@ def test_the_support_of_a_law_is_decided_at_the_value_of_a_derived_parameter_it_
     assert "calibration w = 2.04 gives the distribution of ξ the support [0.5, 2.04]" in str(
         refusal.value
     )
+
+
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the state k, the control c in [0, 1], the shocks y and z, each drawn
+# from N(0, 1), and two nodes in its block `cntn_to_dcsn`, each an
+# expectation over y and z.
 
 
 def domain_refusal(law, *phrases, case):
@@ -417,25 +421,35 @@ DECLARATION_REFUSALS = [
     domain_refusal("Uniform(1, 1)", "are not in order", "a < b", case="uniform-endpoints-equal"),
     domain_refusal("Uniform(0, inf)", "which is not finite", case="uniform-infinite-endpoint"),
     domain_refusal(
-        "TruncatedNormal(0, 0, -1, 1)", "which is not positive", case="truncation-zero-sigma"
+        "TruncatedNormal(0, 0, -1, 1)", "which is not positive", case="truncated-normal-zero-sigma"
     ),
     domain_refusal(
-        "TruncatedNormal(0, -1, -1, 1)", "which is not positive", case="truncation-negative-sigma"
+        "TruncatedNormal(0, -1, -1, 1)",
+        "which is not positive",
+        case="truncated-normal-negative-sigma",
     ),
     domain_refusal(
-        "TruncatedNormal(0, 1, 1, -1)", "are not in order", "l < u", case="truncation-reversed"
+        "TruncatedNormal(0, 1, 1, -1)",
+        "are not in order",
+        "l < u",
+        case="truncated-normal-endpoints-reversed",
     ),
     domain_refusal(
         "TruncatedNormal(0, 1, inf, inf)",
         "are not in order",
         "l < u",
-        case="truncation-both-endpoints-infinite",
+        case="truncated-normal-both-endpoints-infinite",
     ),
     domain_refusal(
-        "TruncatedNormal(0, 1, 2, 2)", "are not in order", "l < u", case="truncation-equal"
+        "TruncatedNormal(0, 1, 2, 2)",
+        "are not in order",
+        "l < u",
+        case="truncated-normal-endpoints-equal",
     ),
     domain_refusal(
-        "TruncatedNormal(inf, 1, -1, 1)", "which is not finite", case="truncation-infinite-mu"
+        "TruncatedNormal(inf, 1, -1, 1)",
+        "which is not finite",
+        case="truncated-normal-infinite-mu",
     ),
     domain_refusal(
         "TypeIExtremeValue(0, 0)", "which is not positive", case="extreme-value-zero-scale"
@@ -489,7 +503,7 @@ DECLARATION_REFUSALS = [
 
 
 @pytest.mark.parametrize("text, rule, phrases, declared", DECLARATION_REFUSALS)
-def test_a_declaration_with_arguments_or_a_subject_its_family_does_not_take_is_refused(
+def test_a_declaration_with_arguments_or_a_subject_its_family_does_not_take_is_refused_at_its_line(
     text, rule, phrases, declared
 ):
     line = line_of(text, declared)
@@ -502,7 +516,7 @@ def test_a_declaration_with_arguments_or_a_subject_its_family_does_not_take_is_r
     assert [phrase for phrase in phrases if phrase not in error.message] == [], error.message
 
 
-def test_a_parameter_declared_on_a_product_set_is_refused_where_one_on_the_reals_is_not():
+def test_a_parameter_declared_on_a_product_set_is_refused_whereas_one_on_the_reals_is_not():
     stage_from_text(UNIFORM_ENDPOINTS_TEXT)
     text = changed(UNIFORM_ENDPOINTS_TEXT, ("b_y : ℝ\n", "b_y : ℝ × ℝ\n"))
     line = line_of(text, "y ~ ")
@@ -519,8 +533,8 @@ def test_a_parameter_declared_on_a_product_set_is_refused_where_one_on_the_reals
 
 
 def test_a_truncated_normal_far_in_the_tail_is_admitted_where_its_endpoints_are_in_order():
-    # the endpoints need only be in order, whatever the probability of the
-    # truncation interval, about 10⁻¹⁹ here
+    # the endpoints of a truncated normal distribution need only be in order,
+    # whatever the probability of the truncation interval, about 10⁻¹⁹ here
     stage = stage_from_text(two_nodes_text_with_law_of_y("TruncatedNormal(0, 1, 9, 10)"))
     assert stage.bind(TWO_NODES_CALIBRATION).par["β"].value == 0.96
     with pytest.raises(ConstructionError) as refusal:
@@ -551,7 +565,7 @@ def test_a_truncated_normal_far_in_the_tail_is_admitted_where_its_endpoints_are_
         ),
     ],
 )
-def test_the_weights_of_a_discrete_law_are_recorded_as_one_obligation_in_words(
+def test_weights_of_a_mixture_bernoulli_or_categorical_distribution_are_recorded_as_one_obligation(
     request, stage, identity, phrases
 ):
     stage = request.getfixturevalue(stage)
@@ -569,7 +583,7 @@ ONE_MINUS_P_ZERO_WEIGHT = "y ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_y,
 PARAMETER_WEIGHT = "q : [0,1]\ny ~ Mixture((p_zero, 0), (q, LogNormal(μ_y, σ_y)))"
 
 
-def test_mixture_weights_that_do_not_sum_to_one_are_refused_when_calibration_decides_them():
+def test_mixture_weights_that_do_not_sum_to_one_are_refused_when_parameterization_decides_them():
     text = corpus_text("cons_savings_iid")
     assert text.count(ONE_MINUS_P_ZERO_WEIGHT) == 1
     stage = stage_from_text(text.replace(ONE_MINUS_P_ZERO_WEIGHT, PARAMETER_WEIGHT))
@@ -880,7 +894,7 @@ def test_the_two_spellings_of_a_truncated_lognormal_have_one_support_and_one_dec
 ):
     values = {**BUFFER_STOCK_CALIBRATION_AT_R_1_04, "ψ_min": 0.8, "ψ_max": 1.25}
     decided = [
-        support_evidence(
+        support_status_and_evidence(
             stage_from_text(
                 text_with_bounded_psi_law(buffer_stock_file_text, law), "buffer_stock.bl"
             ).bind(values),

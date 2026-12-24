@@ -1,4 +1,4 @@
-"""The layout of a model folder under applications/."""
+"""The model directory layout of the folders under applications/."""
 
 import hashlib
 import json
@@ -25,8 +25,8 @@ TRELLIS_DIGESTS_COMMAND = (
 )
 
 
-# the recipes whose syntactic trellises TRELLIS_DIGESTS_FILE holds, each by its
-# path in the repository
+# the recipes whose syntactic trellises have their digests in
+# TRELLIS_DIGESTS_FILE, each by its path in the repository
 RECIPES = (
     "applications/durables/declaration/spec.yml",
     "applications/durables/declaration/spec.two-stages.yml",
@@ -50,19 +50,20 @@ TOP_FILES = ("README.md", "economics.md")
 
 # the folders beside `declaration/` whose contents are not examined; `paper`
 # holds the files that the button `paper` of Bellman Workbench writes
-UNEXAMINED = ("code", "notebooks", "paper", "reference", "results", "tests")
+UNEXAMINED_FOLDERS = ("code", "notebooks", "paper", "reference", "results", "tests")
 
 
-# how a file at a model folder's top is known as one the language reads
-# (`_read_at_the_top`): every `.bl` file; and a `.yml` or `.yaml` file that is
-# a recipe, trellis or period file by the beginning of its name, or a
-# calibration or settings file by a stem that is its kind or ends in
-# `_<kind>`, the names by which Bellman Workbench's tree gives these files
+# the beginnings of names and the stems by which a file at a model folder's
+# top is taken for one that the language reads (`_read_at_the_top`): every
+# `.bl` file; and a `.yml` or `.yaml` file that is a recipe, trellis or period
+# file by the beginning of its name, or a calibration or settings file by a
+# stem that is `calibration` or `settings` or ends in `_calibration` or
+# `_settings`, the names by which Bellman Workbench's tree gives these files
 # their roles
 READ_NAMES = ("spec", "trellis", "period")
 
 
-KINDS = ("calibration", "settings")
+CALIBRATION_AND_SETTINGS_STEMS = ("calibration", "settings")
 
 
 # the name of an addition in a stage folder: `methods.bl`, or a replacing
@@ -92,8 +93,8 @@ RETIRED_METHODS = (
 def files_under_applications():
     """Every file under `applications/` that git tracks and that stands on
     disk, by its path from the repository's root, or a skip of the test
-    outside a git checkout; an untracked file is not listed, so that a
-    checkout's scratch files do not enter the check."""
+    outside a git repository; an untracked file is not listed, so that the
+    check passes over the files of the repository that git does not track."""
     # imported here: the Workbench's tests load this file by its path to read
     # `layout_faults` alone, with a stand-in for `application_files` and
     # without the folder of the package's tests, where `skips` stands, on the
@@ -115,8 +116,8 @@ def files_under_applications():
 
 
 def layout_faults(paths):
-    """The faults against the one layout of the files `paths`, each a path
-    from the repository's root under `applications/`, one sentence each."""
+    """The faults of the files `paths`, paths from the repository's root under
+    `applications/`, against the model directory layout, one sentence each."""
     faults = [
         f"{path}: a generated path, with a component derived or __pycache__"
         for path in paths
@@ -151,23 +152,26 @@ def layout_faults(paths):
 
 
 def _read_at_the_top(file):
-    """Whether the file `file`, standing at a model folder's top, is one the
-    language reads: a `.bl` file, a stage file or an addition, or a `.yml` or
-    `.yaml` file whose name begins with one of `READ_NAMES`, or whose stem is
-    one of `KINDS` or ends in `_` and one of them. The check reads names
-    alone; another file is read only where a recipe names it."""
+    """Whether the file `file`, at a model folder's top, is one the language
+    reads: a `.bl` file, a stage file or an addition, or a `.yml` or `.yaml`
+    file whose name begins with one of `READ_NAMES`, or whose stem is one of
+    `CALIBRATION_AND_SETTINGS_STEMS` or ends in `_` and one of them. The check
+    reads names alone; another file is read only where a recipe names it."""
     if file.suffix == ".bl":
         return True
     return file.suffix in READ_SUFFIXES and (
         file.name.startswith(READ_NAMES)
-        or any(file.stem == kind or file.stem.endswith(f"_{kind}") for kind in KINDS)
+        or any(
+            file.stem == stem or file.stem.endswith(f"_{stem}")
+            for stem in CALIBRATION_AND_SETTINGS_STEMS
+        )
     )
 
 
 def _faults_of(file):
     """The faults of one file of a model folder, `file` its path from the
     folder. At the folder's top, `README.md` and `economics.md` are accepted;
-    a file that the language reads (`_read_at_the_top`) is sent under
+    a file that the language reads (`_read_at_the_top`) belongs under
     `declaration/`; another markdown file breaks the rule of markdown files;
     and any other file, such as the record `answers.yml` that Bellman
     Workbench's "new trellis" writes there, breaks the rule of the top."""
@@ -187,7 +191,7 @@ def _faults_of(file):
         return []
     if len(file.parts) == 1 and file.name in TOP_FILES:
         return []
-    if len(file.parts) > 1 and first in UNEXAMINED:
+    if len(file.parts) > 1 and first in UNEXAMINED_FOLDERS:
         return []
     if file.suffix in READ_SUFFIXES and (len(file.parts) > 1 or _read_at_the_top(file)):
         return ["a file the language reads stands under declaration/"]
@@ -200,7 +204,7 @@ def _faults_of(file):
         return ["the top of a model folder holds README.md, economics.md and folders alone"]
     return [
         f"the folder {first}/ is none of declaration/, "
-        f"{', '.join(name + '/' for name in UNEXAMINED)}"
+        f"{', '.join(name + '/' for name in UNEXAMINED_FOLDERS)}"
     ]
 
 
@@ -284,49 +288,50 @@ def recorded_trellis_digests():
 @pytest.mark.xfail(
     strict=True,
     reason="The test expects every folder under `applications/` that holds a file which the "
-    "language reads to follow the layout of a model folder. Today `applications/cons-port/` "
-    "holds the file `AGENTS.md` at its top and the folder `.bellman-matsya/`, which the "
-    "layout does not allow.",
+    "language reads to follow the model directory layout. Today `applications/buffer-stock/` "
+    "holds the files `conditions.md`, `models.yml` and `population.md` at its top, and "
+    "`applications/cons-port/` holds the file `AGENTS.md` at its top and the folder "
+    "`.bellman-matsya/`, which the layout does not allow.",
 )
-def test_every_application_has_the_one_layout():
+def test_every_application_has_the_model_directory_layout():
     """Every folder under `applications/` that holds a stage file or a file
     the language reads has `declaration/` and `README.md`; a stage's file, its
     note and its additions stand in its stage folder; a recipe, a trellis,
     period, calibration or settings file stands under `declaration/`; the
     folder's top holds no other file than `README.md` and `economics.md` and
-    no other folder than `declaration/` and the folders of `UNEXAMINED`; and
-    no path is generated."""
+    no other folder than `declaration/` and the folders of
+    `UNEXAMINED_FOLDERS`; and no path is generated."""
     faults = layout_faults(files_under_applications())
     assert faults == [], "\n".join(
-        [f"{len(faults)} faults against the layout of a model folder:"] + faults
+        [f"{len(faults)} faults against the model directory layout:"] + faults
     )
 
 
-def test_a_file_at_a_folders_top_is_refused_by_the_rule_it_breaks():
+def test_a_file_at_the_top_of_a_model_folder_is_refused_by_the_rule_it_breaks():
     """At the top of a model folder, `README.md` is accepted, a planted file
     whose name marks it as one that the language reads is refused by the rule
-    that sends it under `declaration/`, and the other planted files, which the
-    language does not read and none of which is a markdown file, by the rule
-    of the top."""
+    that says that it stands under `declaration/`, and the other planted
+    files, which the language does not read and none of which is a markdown
+    file, by the rule of the top."""
     # the paths are planted, not read from git; `answers.yml` and the
     # `.gitignore` are the two files that Bellman Workbench's "new trellis"
     # writes at the top, and `cons_methods.yml` is a methods file written in
     # YAML, a form that the language does not read
-    top = "the top of a model folder holds README.md, economics.md and folders alone"
-    read = "a file the language reads stands under declaration/"
+    rule_of_the_top = "the top of a model folder holds README.md, economics.md and folders alone"
+    rule_of_read_files = "a file the language reads stands under declaration/"
     planted = {
-        ".gitignore": top,
-        "answers.yml": top,
-        "calibration.yml": read,
-        "cons.bl": read,
-        "cons_methods.yml": top,
-        "methods.bl": read,
-        "notes.yaml": top,
-        "period.young.yml": read,
-        "settings.yml": read,
-        "spec.two-stages.yml": read,
-        "spec.yml": read,
-        "trellis.yml": read,
+        ".gitignore": rule_of_the_top,
+        "answers.yml": rule_of_the_top,
+        "calibration.yml": rule_of_read_files,
+        "cons.bl": rule_of_read_files,
+        "cons_methods.yml": rule_of_the_top,
+        "methods.bl": rule_of_read_files,
+        "notes.yaml": rule_of_the_top,
+        "period.young.yml": rule_of_read_files,
+        "settings.yml": rule_of_read_files,
+        "spec.two-stages.yml": rule_of_read_files,
+        "spec.yml": rule_of_read_files,
+        "trellis.yml": rule_of_read_files,
     }
     paths = ["applications/demo/README.md", "applications/demo/declaration/spec.yml"]
     paths += [f"applications/demo/{name}" for name in planted]
@@ -344,7 +349,7 @@ def test_a_file_under_declaration_is_refused_by_the_rule_it_breaks():
     # the paths are planted, not read from git; `methods.yml` is a methods file
     # written in YAML, a form that the language does not read, and
     # `declaration/methods/` is a folder that the layout does not have, whose
-    # rule sends an addition to its stage folder
+    # rule says that an addition stands in its stage folder
     paths = [
         "applications/demo/README.md",
         "applications/demo/declaration/blocks/cons_egm.bl",
@@ -415,19 +420,19 @@ def test_a_recipe_naming_the_earlier_path_of_a_stage_file_is_refused_as_a_missin
     # file had before each stage had a folder of its own
     declaration = ROOT / "applications/durables/declaration"
     assert (declaration / "spec.yml").is_file(), f"no recipe stands at {declaration / 'spec.yml'}"
-    recipe, lines = re.subn(
+    recipe, replacements = re.subn(
         r"stage: stages/tenure/tenure\.bl\b",
         "stage: stages/tenure.bl",
         (declaration / "spec.yml").read_text(encoding="utf-8"),
     )
-    assert lines == 1, "the durables recipe writes `stage: stages/tenure/tenure.bl` once"
+    assert replacements == 1, "the durables recipe writes `stage: stages/tenure/tenure.bl` once"
     copy = tmp_path / "declaration"
     shutil.copytree(declaration, copy)
     (copy / "spec.yml").write_text(recipe, encoding="utf-8")
     earlier = copy / "stages/tenure.bl"
     with pytest.raises(FactoryError) as refused:
         load_recipe(copy, "spec.yml")
-    with pytest.raises(FactoryError) as direct:
+    with pytest.raises(FactoryError) as refused_by_load_stage:
         load_stage(earlier)
     error = refused.value
     assert (error.rule, error.file, error.address, error.written) == (
@@ -436,7 +441,10 @@ def test_a_recipe_naming_the_earlier_path_of_a_stage_file_is_refused_as_a_missin
         "stages.tenure.stage",
         "stages/tenure.bl",
     )
-    assert (error.message, error.write) == (direct.value.message, direct.value.write)
+    assert (error.message, error.write) == (
+        refused_by_load_stage.value.message,
+        refused_by_load_stage.value.write,
+    )
     assert str(error).startswith(
         f"{copy / 'spec.yml'}: address 'stages.tenure.stage': the file {earlier} does not exist"
     )

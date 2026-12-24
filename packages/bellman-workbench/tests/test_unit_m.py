@@ -99,16 +99,6 @@ def measure_ports(graph: dict, namespace: str = "") -> set[str]:
 def test_task_1_a_measure_is_labeled_by_its_perch_alone_on_the_two_forward_graphs(
     browser, server_on, durables_folder
 ):
-    """Task 1 (AAS, M-D1): with the durables model's `keeper_cons.bl` open,
-    the stage's forward graph, drawn in the region, labels the measures of
-    its three perches `μ≺`, `μ` and `μ≻`, with no coordinates, and no label
-    of the graph JSON, no text the region draws and no hover holds `μ`
-    followed by an opening parenthesis; the backward graph's functions keep
-    their coordinates, `𝑉≻(a_nxt_kp, h_nxt_kp, z_nxt_kp)`. The recipe
-    `declaration/spec.yml` open, the forward trellis graph labels the arrival
-    and the continuation measure of `periods[0]/keeper_cons` `μ≺` and `μ≻`,
-    and again no label, drawn text or hover holds `μ` followed by an opening
-    parenthesis."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -176,20 +166,6 @@ REMOVE_STAGE_JS = """
 def test_task_2_remove_stage_is_drawn_as_a_control_and_a_click_removes_the_stage_s_row(
     browser, server_on, scratch_durables
 ):
-    """Task 2 (AAS, M-D2; design pass 4 §2), as Tasks 6, 7 and 10 of unit M
-    draw the recipe and Details in the system of design pass 8 (§§3, 5.3
-    and 6; design pass 9 §3): on a copy of the durables model with its
-    recipe `declaration/spec.yml` open, the row of `bequest` in the Recipe
-    tab draws `Remove stage` as the icon button of VSCode Elements, the Codicon
-    `trash` in a target of 24 × 24 px, named `Remove stage`, whose hover
-    names the stage and this recipe (unit N, Task 2; design pass 10 §4);
-    Details of `periods[0]/bequest`, selected in the forward trellis graph,
-    draws it, since unit N's Task 5 (design pass 10 §7), as a destructive
-    act, a text button of 26 px with the Codicon `trash` before its words,
-    after Details' rows (design pass 13 §5; Q-D15), whose hover names the
-    scope of the removal. A click on the row's button takes
-    `bequest`'s row out of the recipe's text in the editor, and the status
-    line's note names the row removed (unit L, Task 25)."""
     block_button = '.bl-recipe-row[data-stage="bequest"] .bl-remove-stage'
     details_button = ".bl-removal-buttons .bl-remove-stage"
     recipe_text = (scratch_durables / RECIPE_FILE).read_text(encoding="utf-8")
@@ -539,28 +515,6 @@ def task_4_measures(tab) -> tuple[dict, dict, list[str]]:
 def test_task_4_the_main_bar_and_the_status_line_stand_in_the_system_of_design_pass_8(
     browser, server_on, durables_folder
 ):
-    """Task 4 (AAS, M-D4, M-D6, M-D11, M-D12; design pass 8 §§3 to 7), its
-    rail and title bar joined in the main bar by unit N's Task 1 (design
-    pass 10 §§2 and 3): on the durables model at 1600 × 1000, in the
-    trellis view of `declaration/spec.yml` and in `keeper_cons.bl`'s view,
-    the page loads Codicons' stylesheet and VSCode Elements' module once
-    each, from its own files; and the main bar and the status line meet the
-    measures of §7. Measure 1: every drawn text computes one of the five
-    styles, with no letter-spacing and no change of case, the mono face only
-    within the elements of the file's words, the path's among them. Measure
-    2: the main bar is 36 px high at the window's top, the status line 24 px
-    at its foot. Measure 4: the main bar draws the brand's mark, the
-    silhouette, 20 px high and its four toggles, each its Codicon and glyph
-    of Task 11 (AAS, M-D18; N-D10) at 16 px in a button of 26 × 26, and its
-    icon buttons Back, Forward and Go to 26 × 26; every icon of the two
-    regions is a Codicon at 16 px and none is an SVG; the status line's icon
-    button is 24 × 24; no drawn text is `▸`, `▾`, `×`, `+` or `!`. Measure
-    7: every color drawn is a role of §5.4. Measure 8: every text meets its
-    contrast bound, the toggles' icons and their lines meet 3:1, and every
-    target is at least 24 × 24. Where the trellis's rest
-    stands in the details' line, with Matsya opened at 1200 × 800 (unit K,
-    Task 6), its parts stand 16 px apart, as in the visible line, each
-    separator kept in the rest's text and not drawn (§6)."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -668,13 +622,6 @@ def test_task_4_the_main_bar_and_the_status_line_stand_in_the_system_of_design_p
 def test_task_5_a_removed_stage_s_row_leaves_the_recipe_tab_before_the_save(
     browser, server_on, scratch_durables
 ):
-    """Task 5 (M-D7; spec 0.4 §3.1), on the Recipe tab of Task 10 (design
-    pass 9 §4): on a copy of the durables model with its recipe
-    `declaration/spec.yml` open, a click on `Remove stage` in `bequest`'s
-    row of the Recipe tab takes the row out of the tab once the trellis is
-    read from the unsaved buffers, the recipe on disk still writing it; one
-    Command+Z in the recipe brings the row back; made again and the recipe
-    saved, the file on disk holds no row of `bequest` and the tab none."""
     block = '.bl-recipe-row[data-stage="bequest"]'
     button = f"{block} .bl-remove-stage"
     recipe_file = scratch_durables / RECIPE_FILE
@@ -865,34 +812,6 @@ def task_6_measures(tab) -> dict:
 def test_task_6_the_folder_column_the_editor_the_types_panel_and_the_forms_stand_in_the_system(
     browser, server_on, scratch_durables
 ):
-    """Task 6 (AAS, M-D4, M-D6, M-D11; design pass 8 §§5 to 7): on a copy of
-    the durables model at 1600 × 1000, in the trellis view of
-    `declaration/spec.yml`, in `keeper_cons.bl`'s view and with the form
-    `new trellis` open over it, its first template chosen, the folder
-    column, the text column with the editor and the panel under it, and the
-    form meet the measures of §7. Measure 1: every drawn text outside the
-    editor's text computes one of the five styles, with no letter-spacing
-    and no change of case, the mono face only within the elements of the
-    file's words. Measure 2: every head is 28 px but `Files`, a bar of 36 px
-    level with the tabs' row and the graph bar since design pass 13 §4
-    (D1), every bar 36, every row of the tree, the lists and the checks 24,
-    and every button, field and select 26. Measure 3: every button, field,
-    select and check is a VSCode Elements element, a text button, a document
-    tab, a row or a cell of the Types tables, no Vuetify control stands in the
-    regions, every text button has a radius of 4 px and every icon target is 24
-    × 24. Measure 4: the regions draw no SVG and no text that a Codicon draws.
-    Measure 5: in each column the head's name, the first control's box, the
-    first row's text, the tab's text, the view tabs' first text and the first
-    table's first cell start 12 px in from the column's left edge. Measure
-    6: the folder's head and the text's tabs' row, its first row since
-    unit N's Task 1 (design pass 10 §2), start at 36 px, and the
-    head of the panel under the editor, on its Recipe tab with the recipe
-    open and on its Types tabs with the stage open (Task 10; design pass 9
-    §2), at 656 px, 320 px above the status line. The Types panel's tabs
-    answer the keyboard: from
-    `Fields`, ArrowRight and Enter show `Parameters`, which the library then
-    marks selected, and ArrowLeft and Enter show `Fields` again (the
-    delegated acceptance of unit M, D3)."""
     context, tab = new_tab(browser)
     views = {}
     try:
@@ -979,6 +898,8 @@ def test_task_6_the_folder_column_the_editor_the_types_panel_and_the_forms_stand
             if panel is None:
                 assert key == "folder", (view, key)
                 continue
+            # the head of the panel under the editor stands 320 px above the
+            # status line
             assert abs(panel["top"] - 656) <= 0.5, (view, key, panel)
             for place in [part for part in ("name", "tab", "cell") if part in panel]:
                 assert abs(panel[place] - edge) <= 1, (view, key, place, panel)
@@ -1358,47 +1279,6 @@ def assert_task_7_measures(view: str, measured: dict, whole: bool) -> None:
 def test_task_7_the_graph_column_details_and_matsya_stand_in_the_system_and_the_page_meets_7(
     browser, server_on, durables_folder
 ):
-    """Task 7 (AAS, M-D4, M-D6, M-D11; design pass 8 §§5 to 7): on the
-    durables model at 1600 × 1000, the graph column, Details and Matsya's
-    column meet the measures of §7 in the trellis view of
-    `declaration/spec.yml` with Matsya folded, with the occurrence
-    `periods[0]/keeper_cons` selected, and in `keeper_cons.bl`'s view with
-    nothing selected and with the box `cntn_to_dcsn:Pullback` selected,
-    Matsya folded as §6 reads the page; Matsya's column, opened by the
-    main bar's toggle in the trellis view; and the whole page meets the eight
-    measures in the trellis view and in `keeper_cons.bl`'s view.
-    Measure 1: every drawn text outside the editor's text, the graph's
-    drawing and React Flow's attribution computes one of the five styles,
-    with no letter-spacing and no change of case, the mono face only within
-    the elements of the file's words, and none is `▸`, `▾`, `×`, `+` or
-    `!`. Measure 2: the main bar is 36 px, every head 28 but Matsya's, 36
-    from the window's top, and `Files`, a bar of 36 since design pass 13 §4
-    (D1), every bar 36, the graph bar 36 or, in a column
-    too narrow for its items, a whole number of rows of 36 (amendment 02
-    ruling 5; unit N, Task 1),
-    every row 24, a row of Details 24 where its value holds one line, every
-    control 26 and the status line 24.
-    Measure 3: every button, field, select and check is a VSCode Elements
-    element or one of the system's own controls, no Vuetify control or icon
-    stands, every text button has a radius of 4 px and every icon target is
-    24 × 24, the main bar's 26 × 26 (design pass 10 §3). Measure 4: every
-    icon is a Codicon at 16 px, no SVG and no Lucide icon stands under
-    the window, the graph's drawing included; in the drawing, every toggle
-    of a layer's box, of a layer's head and of a card is the Codicon
-    `chevron-right` where it opens the
-    layer and `chevron-down` where it closes it, and holds no text, `▸` and
-    `▾` among them, the periods' frames of the trellis view included (the
-    delegated acceptance of unit M, D2). Measure 5: in each column the
-    head's name, and in the graph column the first control and Details'
-    first row, start 12 px in from
-    the column's left edge, as Matsya's head and composer do, the graph
-    bar's selects after its name `Semantic graph`. Measure 6: the columns'
-    first rows start at 36 px, Details' head at 656 px, 320 px above the
-    status line, the canvas runs from the graph bar's foot to 656 px with
-    the foot's controls floating 12 px inside its lower left. Measure 7:
-    every chrome color is a role of §5.4, periwinkle on Matsya's `Υ` alone.
-    Measure 8: every text
-    meets its contrast bound and every target is at least 24 × 24."""
     occurrence = "periods[0]/keeper_cons" + LAYER_ID_ENDING
     pullback = "cntn_to_dcsn:Pullback"
     views = {}
@@ -1550,33 +1430,6 @@ def opening_scale(view: dict, width: float, floor: float = READING_FLOOR) -> flo
 def test_task_8_the_graph_is_drawn_as_design_pass_8_s_mock_draws_it(
     browser, server_on, durables_folder
 ):
-    """Task 8 (AAS, M-D15; design pass 8's mock, as design pass 13 amends
-    it). On the durables model at 1600 × 1000, the backward trellis graph
-    of `declaration/spec.yml`, periods 0 to 2: (a) opens at the largest
-    scale, at most 1 and at least 0.6, at which the frame of its terminal
-    period, periods[0], with the marker of its terminal condition and that
-    marker's label, which stand between the frame and the graph's left end,
-    fills the region less 10 px at each side (N-I277), where it opened at
-    0.6, the frame within the region less 10 px and the marker, the 8-px
-    circle that replaces the graph's `Inputs` (design pass 13 §1, rule 6;
-    unit N, Tasks 6 and 7), and its label `terminal condition 𝑉≻()` wholly
-    within the region beside it; (b) draws no cable's label and no ground
-    behind one, a cable of a branch standing its branch first in its title
-    (the fix wave Q3a of unit Q, item 4, which amends Q-D17 and design pass
-    13 §1, rule 7, which had retired the `3 wires` label and the STIX
-    setting of unit N's Task 3); (c) draws on each card the cables' ports
-    alone, each a press target of 10 px on the screen with a 6-px mark at
-    the view's scale, and no per-field mark, and ends no cable in an
-    arrowhead (design pass 13 §1, rules 1 and 3; design pass 11 §1a); (d)
-    draws the wires from `tenure` of periods[0] into periods[1] as one
-    cable for each route, two, each from a plug of its own on `tenure` to
-    one reader of periods[1], each a cable whose route Details names and
-    each counting at its plug the wires it carries, `3`, the names of the
-    three functions in its hover (design pass 13 §1, rule 5; design pass
-    12 §2), where M-D15 drew one piece for both from one port of `tenure`,
-    labeled `6 wires`. `keeper_cons.bl`'s stage view opens at the largest
-    scale, at most 1 and at least 0.8, at which its width fits the region
-    less 10 px at each side (Q-D7)."""
     tenure = f"periods[0]/tenure{LAYER_ID_ENDING}"
     bequest = f"periods[0]/bequest{LAYER_ID_ENDING}"
     context, tab = new_tab(browser)
@@ -1705,13 +1558,6 @@ def test_task_8_the_graph_is_drawn_as_design_pass_8_s_mock_draws_it(
 def test_task_9_a_press_on_the_graph_moves_the_view_not_at_all_after_a_pan(
     browser, server_on, durables_folder
 ):
-    """Task 9 (AAS, M-D16). On the durables model's backward trellis at its
-    opening, a drag of 570 px on the empty ground pans the view by 570 px,
-    which takes periods[0] out of the region; then a press on the ground and
-    a click on the name of periods[1]'s `tenure` card leave the viewport
-    where the drag put it, the card selected; a second drag pans by 570 px
-    more; and a focus the script gives the region then reveals the selected
-    card, as the keyboard's entry does (§2.4)."""
     tenure = f"periods[1]/tenure{LAYER_ID_ENDING}"
     node = f'.bl-view-host .react-flow__node[data-id="{tenure}"]'
     context, tab = new_tab(browser)
@@ -1741,6 +1587,7 @@ def test_task_9_a_press_on_the_graph_moves_the_view_not_at_all_after_a_pan(
             return abs(a["x"] - b["x"]) <= 1 and abs(a["y"] - b["y"]) <= 1 and a["zoom"] == b["zoom"]
 
         opened = viewport(tab)
+        # a drag of 570 px takes periods[0] out of the region
         panned = drag(570)
         assert abs(panned["x"] - (opened["x"] - 570)) <= 3 and abs(panned["y"] - opened["y"]) <= 3, (opened, panned)
 
@@ -1934,45 +1781,6 @@ def recipe_select_value(tab, address: str):
 def test_task_10_the_recipe_is_a_tab_of_the_panel_under_the_editor_whose_changes_undo_once(
     browser, server_on, scratch_durables
 ):
-    """Task 10 (AAS, M-D17; design pass 9 §6), on a copy of the durables model
-    at 1600 × 1000. Measure 1: opened on `declaration/spec.yml`, the panel
-    under the editor stands on its Recipe tab, its strip at 656 px reading
-    `spec.yml` beside one view tab `Recipe` (unit N, Task 2; design pass 10
-    §4); with `keeper_cons.bl` open
-    it stands on the four Types tabs and holds no recipe; with `trellis.yml`
-    open no panel stands. Measure 2: the column heads, the trellis row's
-    select, the rows in the file's order, each at rest (design pass 11 §2),
-    and, each row opened in turn by a click and the others standing at
-    rest, tenure's calibration selects, the periods fields and the add
-    row's `Stage`. Measure 3: with the pointer away, each row opened in
-    turn, every select, field and text button is 26 px high, an entry's
-    actions among them, and every icon button 24 × 24, each at full opacity
-    and visible; each row holds `Remove stage`, and the icon button `New
-    file` stands beside each `$fill` (unit N, Task 2; N-D5). Measure 4: no
-    text of the tab outside a control's value holds more than three words,
-    at rest or with a row open. Measure 5: `wage_schedule` chosen for
-    tenure's first calibration entry, tenure's row open, changes the
-    editor's text in that entry alone, the file on disk unchanged, and the
-    select reads it; one Command+Z returns the text and tenure's row, at
-    rest, reads `durables`; `0–3` typed in keeper_cons's periods field,
-    its row opened before the undo, while the undo's reading runs stays
-    there, the field holding the focus, and every select and field of the
-    tab is the element it was before the change (fix round 1); `0–1`
-    typed in the bequest's periods, its row open, writes `periods: [0, 1]`,
-    which one Command+Z returns to `[0, 0]`. Measure 6: no recipe region
-    stands under the tree, and the main bar names keeper_cons's occurrence
-    (unit N, Task 1). Measure 7: with `keeper_cons.bl` open, the main bar's
-    toggle Inspector is open; a click on the recipe's document tab opens
-    the recipe on its Recipe tab, Inspector still open; with `trellis.yml`
-    open no panel stands and Inspector is disabled, its hover `Nothing to
-    inspect in trellis.yml` (unit N, Task 1; design pass 10 §3). Measure 8
-    (fix round 1): a click on tenure's first calibration select, its row
-    open, opens its list, `wage_schedule` chosen there writes as measure
-    5's choice does and one Command+Z returns the text; the list a click
-    opens on bequest's first calibration select, its row opened before the
-    undo, while the undo's reading runs stays open when the reading
-    answers, every select and field the element it was, and Escape closes
-    the list and leaves the row open."""
     recipe_file = scratch_durables / RECIPE_FILE
     recipe_text = recipe_file.read_text(encoding="utf-8")
     chosen_text = recipe_text.replace(
@@ -2297,21 +2105,6 @@ def glyph_fonts(context, tab) -> dict[str, list]:
 def test_task_11_the_toggles_icons_are_codicons_and_glyphs_typeset_in_the_pages_fonts(
     browser, server_on, durables_folder
 ):
-    """Task 11 (AAS, M-D18; design pass 8 §3a as M-D18 amends it), its
-    icons moved from the rail to the main bar's toggles by unit N's Task 1
-    (design pass 10 §3; N-D10): on the durables model at 1600 × 1000, in
-    the trellis view of `declaration/spec.yml`, no toggle of the main bar
-    holds an SVG, a path, an image, an object or a `use` element, and none
-    draws an image or a mask by CSS; the package's public/rail/ is gone.
-    Each toggle's icon is a span of 16 × 16 px hidden from assistive
-    technology, holding the Codicon and the glyph of TOGGLE_ICONS and
-    nothing else: each Codicon drawn by the Codicons font at 16 px; each
-    glyph the content of its ::before, its data-glyph, and no text of its
-    own, typeset by the browser in one of the page's own fonts, STIX Two
-    Math for ⟦·⟧ and Υ. brand.css, which the page carries whole, declares
-    STIX Two Math by an @font-face, and the page has loaded that face.
-    Every part draws in its icon's color, so that the open panel's mark
-    reaches it: Details folded turns its brackets from ink-1 to ink-2."""
     brand = (ROOT / "packages/bellman-workbench/bellman_workbench/brand.css").read_text(
         encoding="utf-8"
     )

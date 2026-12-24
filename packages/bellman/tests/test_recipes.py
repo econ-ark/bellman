@@ -34,6 +34,16 @@ from bellman.trellis import (
     trellis_selection,
 )
 
+# The two-node registry is the folder that the session fixture
+# `two_nodes_registry` writes: the files `REGISTRY_FILES` of
+# `bellman.refusal_examples` with the added registry files,
+# `ADDED_REGISTRY_FILES`. Its one stage file is the two-node stage
+# `two_nodes`, a stage in which two nodes of one backward block integrate two
+# shocks. Its trellis file repeats a period template of the two-node stage
+# three times; calibration/main assigns β = 0.96 and R = 1.02,
+# calibration/terminal, the source of the range list 0-0, assigns R = 1.04,
+# and settings/main assigns n_k = 10.
+
 # the recipe of the two-node stage with its trellis file and its stage file
 # named by their paths from the recipe's folder and one calibration source;
 # the tests of the two paths remove or change one of the two path lines, and
@@ -44,7 +54,7 @@ ONE_STAGE_RECIPE = (
     "    calibration: {all: [calibration/main]}\n"
 )
 
-# the stage `other`, a copy of the two-node stage under another name
+# the stage `other`, the text of the two-node stage under another name
 OTHER_STAGE = TWO_NODES.replace("two_nodes", "other")
 
 # the folders of the two trellises whose stages take a pension account by an
@@ -55,7 +65,7 @@ RETIREMENT_CHOICE_PENSION = ROOT / RETIREMENT_CHOICE_PENSION_FOLDER
 
 # the addition `methods.bl` that each stage folder of cons-port holds, and the
 # three additions that replace it in some trellis files
-ADDITION = "methods.bl"
+METHODS_ADDITION = "methods.bl"
 VFI_ADDITION = "methods.vfi.bl"
 REFERENCE_ADDITION = "methods.reference.bl"
 VFI_REFERENCE_ADDITION = "methods.vfi_reference.bl"
@@ -63,30 +73,42 @@ VFI_REFERENCE_ADDITION = "methods.vfi_reference.bl"
 # the two recipes of cons-port and its six trellis files that write each
 # record out, each with the addition that it names beside each stage file
 CONS_PORT_ADDITIONS = {
-    "spec.cons-port.yml": {"cons": ADDITION, "disc": ADDITION, "port": ADDITION},
-    "spec.port-cons.yml": {"cons": ADDITION, "disc": ADDITION, "port": ADDITION},
-    "trellis.port-cons-vfi.yml": {"cons": VFI_ADDITION, "disc": ADDITION, "port": ADDITION},
+    "spec.cons-port.yml": {
+        "cons": METHODS_ADDITION,
+        "disc": METHODS_ADDITION,
+        "port": METHODS_ADDITION,
+    },
+    "spec.port-cons.yml": {
+        "cons": METHODS_ADDITION,
+        "disc": METHODS_ADDITION,
+        "port": METHODS_ADDITION,
+    },
+    "trellis.port-cons-vfi.yml": {
+        "cons": VFI_ADDITION,
+        "disc": METHODS_ADDITION,
+        "port": METHODS_ADDITION,
+    },
     "trellis.reference-cons-only.yml": {
         "cons": REFERENCE_ADDITION,
-        "disc": ADDITION,
-        "noport": ADDITION,
+        "disc": METHODS_ADDITION,
+        "noport": METHODS_ADDITION,
     },
     "trellis.reference-cons-port.yml": {
         "cons": REFERENCE_ADDITION,
-        "disc": ADDITION,
+        "disc": METHODS_ADDITION,
         "port": REFERENCE_ADDITION,
     },
     "trellis.reference-port-cons.yml": {
         "cons": REFERENCE_ADDITION,
-        "disc": ADDITION,
+        "disc": METHODS_ADDITION,
         "port": REFERENCE_ADDITION,
     },
     "trellis.reference-port-cons-vfi.yml": {
         "cons": VFI_REFERENCE_ADDITION,
-        "disc": ADDITION,
+        "disc": METHODS_ADDITION,
         "port": REFERENCE_ADDITION,
     },
-    "trellis.reference-port-only.yml": {"disc": ADDITION, "port": REFERENCE_ADDITION},
+    "trellis.reference-port-only.yml": {"disc": METHODS_ADDITION, "port": REFERENCE_ADDITION},
 }
 
 # the default row is the file trellis.reference-port-cons-vfi.yml, which
@@ -99,14 +121,14 @@ CONS_PORT_FILES = one_row_by_default(
 
 def recipe_reading_calibration(source):
     """The recipe of the two-node stage with `source` as its one calibration
-    source, beside the settings file and the addition of the small registry."""
+    source, with the settings file and addition of the two-node registry."""
     return ONE_STAGE_RECIPE.replace("calibration/main", source) + (
         "    settings: {all: [settings/main]}\n    methods: {all: [stages/two_nodes/methods.bl]}\n"
     )
 
 
 def recipe_restricting_the_stage_to(periods):
-    """The recipe of the small registry with the entry of the two-node stage
+    """The recipe of the two-node registry with the entry of the two-node stage
     restricted to the periods `periods`, written `[lo, hi]`."""
     return ADDED_REGISTRY_FILES["spec.yml"].replace(
         "  two_nodes:\n", f"  two_nodes:\n    periods: {periods}\n"
@@ -129,8 +151,8 @@ def additions_of(stage):
 
 @pytest.fixture(scope="module")
 def syntactic_with_two_slots_bound(two_nodes_registry):
-    """The syntactic trellis of the small registry with the slot `$fill` bound
-    by a fill keyed by kind and the slot `$terminal` by a calibration of R."""
+    """The syntactic trellis of the two-node registry with its slot `$fill`
+    bound by a fill keyed by kind and `$terminal` by a calibration of R."""
     return load_recipe(
         two_nodes_registry,
         "spec.yml",
@@ -141,14 +163,14 @@ def syntactic_with_two_slots_bound(two_nodes_registry):
 
 @pytest.fixture(scope="module")
 def syntactic_with_a_calibration_fill(two_nodes_registry):
-    """The syntactic trellis of the small registry with the slot `$fill`
+    """The syntactic trellis of the two-node registry with the slot `$fill`
     bound by a calibration of β and the slot `$terminal` left unbound."""
     return load_recipe(two_nodes_registry, "spec.yml", fill={"calibration": {"β": 0.9}})
 
 
 @pytest.fixture(scope="module")
 def registry_with_a_registry_block(tmp_path_factory):
-    """The small registry whose recipe names under its `registry` block the
+    """The two-node registry whose recipe names under its `registry` block the
     source `calibration/ages`, which assigns names that no stage declares."""
     return write_registry(
         tmp_path_factory.mktemp("registry_block"),
@@ -188,7 +210,7 @@ def filled_by_kind_with_a_registry_name(registry_with_a_registry_block):
 
 @pytest.fixture(scope="module")
 def durables_filled_by_kind():
-    """The syntactic trellis of the durables route without the tenure stage,
+    """The syntactic trellis of the durables recipe without the tenure stage,
     with a fill keyed by kind of the parameter β and the setting n_a."""
     return load_recipe(
         DURABLES,
@@ -199,7 +221,7 @@ def durables_filled_by_kind():
 
 @pytest.fixture(scope="module")
 def syntactic_with_a_restricted_stage(tmp_path_factory):
-    """The syntactic trellis of the small registry with the two-node stage
+    """The syntactic trellis of the two-node registry with the two-node stage
     restricted to the periods 0 and 1 of the three."""
     directory = write_registry(
         tmp_path_factory.mktemp("interval"),
@@ -277,11 +299,6 @@ def cons_port_selection(specified_cons_port):
 
 # The records of a recipe
 
-# the small registry: its trellis file repeats a period template of the
-# two-node stage three times; calibration/main assigns β = 0.96 and R = 1.02,
-# calibration/terminal, the source of the range list 0-0, assigns R = 1.04,
-# and settings/main assigns n_k = 10
-
 
 def test_the_keys_of_a_record_are_its_stage_its_three_mappings_and_its_provenance_in_order(
     two_nodes_recipe,
@@ -293,8 +310,8 @@ def test_the_keys_of_a_record_are_its_stage_its_three_mappings_and_its_provenanc
 def test_without_fills_a_range_list_stands_over_the_all_list_at_the_periods_of_its_range_alone(
     two_nodes_recipe,
 ):
-    terminal, later = (two_nodes_recipe["periods"][h]["stages"]["two_nodes"] for h in (0, 1))
-    assert (terminal["calibration"], later["calibration"]) == (
+    terminal, earlier = (two_nodes_recipe["periods"][h]["stages"]["two_nodes"] for h in (0, 1))
+    assert (terminal["calibration"], earlier["calibration"]) == (
         {"β": 0.96, "R": 1.04},
         {"β": 0.96, "R": 1.02},
     )
@@ -323,10 +340,10 @@ def test_a_change_to_the_record_of_one_period_changes_the_record_of_no_other(two
 def test_each_fill_stands_in_its_slot_over_the_sources_before_it_at_the_periods_of_its_list(
     syntactic_with_two_slots_bound,
 ):
-    terminal, later = (
+    terminal, earlier = (
         syntactic_with_two_slots_bound["periods"][h]["stages"]["two_nodes"] for h in (0, 1)
     )
-    assert (terminal["calibration"], later["calibration"]) == (
+    assert (terminal["calibration"], earlier["calibration"]) == (
         {"β": 0.9, "R": 1.05},
         {"β": 0.9, "R": 1.02},
     )
@@ -371,8 +388,8 @@ def test_the_calibration_source_list_of_a_record_is_the_all_list_then_the_range_
         "terminal",
     ]
     assert [entry.get("range") for entry in terminal] == [None, None, "0-0", "0-0"]
-    later = periods[1]["stages"]["two_nodes"]["provenance"]["source_lists"]["calibration"]
-    assert [entry.get("source", entry.get("slot")) for entry in later] == [
+    earlier = periods[1]["stages"]["two_nodes"]["provenance"]["source_lists"]["calibration"]
+    assert [entry.get("source", entry.get("slot")) for entry in earlier] == [
         "calibration/main",
         "fill",
     ]
@@ -403,7 +420,7 @@ def test_the_provenance_of_the_syntactic_trellis_names_the_paths_of_the_recipe_a
     assert provenance["trellis"]["path"] == str(two_nodes_registry / "trellis.yml")
 
 
-def test_a_flat_fill_of_a_setting_is_read_against_the_selection_of_each_period(tmp_path):
+def test_a_flat_fill_of_a_setting_is_read_against_the_methods_file_of_each_period(tmp_path):
     cons_port_copy = shutil.copytree(CONS_PORT, tmp_path / "declaration")
     recipe = (cons_port_copy / "spec.port-cons.yml").read_text(encoding="utf-8")
     ranged = recipe.replace(
@@ -430,7 +447,7 @@ def test_the_parameters_that_the_recipe_reads_from_a_stage_text_are_those_that_s
     text = two_nodes_text_with_changes()
     assert text.count("R : ℝ₊₊\n") == 1
     # `k_d`, declared at the top of the two-node stage and listed by a header
-    # as a field, is no parameter (rule `parameter-or-field`)
+    # as a variable, is no parameter (rule `parameter-or-field`)
     text = text.replace("R : ℝ₊₊\n", "R : ℝ₊₊\nk_d : ℝ\n")
     stage = stage_from_text(text, "declared_field.bl")
     assert [row["name"] for row in stage.par.list()] == ["β", "R"]
@@ -518,7 +535,7 @@ def test_the_provenance_of_the_syntactic_trellis_names_the_sources_of_the_regist
         ),
     ],
 )
-def test_a_fill_of_a_name_of_the_registry_block_changes_the_registry_mapping_and_no_record(
+def test_a_fill_of_a_name_of_the_registry_block_sets_the_registry_mapping_and_stands_in_no_record(
     request, syntactic_fixture, registry_mapping, calibrations
 ):
     filled = request.getfixturevalue(syntactic_fixture)
@@ -720,8 +737,9 @@ def test_a_recipe_that_names_no_trellis_file_is_refused_although_its_folder_hold
     )
 
 
-# the small registry holds the stage file at stages/two_nodes/two_nodes.bl,
-# and the second row adds a copy at stages/two_nodes.bl
+# the files `REGISTRY_FILES` of `bellman.refusal_examples` hold the stage
+# file at stages/two_nodes/two_nodes.bl, and the second row writes the text
+# of the two-node stage at stages/two_nodes.bl as well
 @pytest.mark.parametrize(
     "added, places",
     [
@@ -905,7 +923,7 @@ def test_the_choice_occurrence_holds_the_one_addition_that_its_record_names(choi
     assert additions_of(choice_occurrence) == ["pension_choice.bl"]
 
 
-def test_the_period_connector_reaches_the_arrival_fields_that_the_choice_stage_addition_adds(
+def test_the_period_connector_reaches_the_arrival_variables_that_the_choice_stage_addition_adds(
     retirement_choice_selection,
 ):
     into_choice = {
@@ -994,7 +1012,7 @@ def test_the_consumption_stage_of_a_cons_port_file_holds_the_method_that_its_add
     assert stage.methods[builder].word == word
 
 
-def test_a_portfolio_selection_that_states_no_derivative_is_reported_at_each_supplying_period(
+def test_an_unstated_derivative_is_reported_at_each_portfolio_stage_occurrence_that_supplies_it(
     tmp_path,
 ):
     cons_port_copy = shutil.copytree(CONS_PORT, tmp_path / "declaration")
@@ -1006,9 +1024,9 @@ def test_a_portfolio_selection_that_states_no_derivative_is_reported_at_each_sup
         encoding="utf-8",
     )
     reported = derivative_missing(specify_trellis(load_trellis(without_marginals)))
-    # the portfolio stage of periods[h], for h from 0 to 4, supplies the value
-    # that the consumption stage of periods[h + 1] reads; the consumption
-    # stage of the terminal period reads the boundary data of that period
+    # the portfolio stage `port` of periods[h], for h from 0 to 4, supplies the
+    # value that the consumption stage of periods[h + 1] reads; the
+    # consumption stage of the terminal period reads the terminal data
     assert [(item.rule, item.address) for item in reported] == [
         ("derivative-missing", f"periods[{h}].stages['port']") for h in range(5)
     ]
@@ -1024,7 +1042,7 @@ def test_a_portfolio_selection_that_states_no_derivative_is_reported_at_each_sup
     assert {item.candidates for item in reported} == {("port:function:dcsn:V", "k")}
 
 
-def test_two_selections_of_the_portfolio_stage_stacked_through_a_recipe_are_refused_at_each_period(
+def test_a_list_of_two_portfolio_methods_files_is_refused_naming_each_portfolio_stage_occurrence(
     tmp_path,
 ):
     cons_port_copy = shutil.copytree(CONS_PORT, tmp_path / "declaration")

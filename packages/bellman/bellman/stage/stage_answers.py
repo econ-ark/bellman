@@ -1481,6 +1481,47 @@ def descriptions(definition):
     return tuple(tag[1:-1] for tag in definition.tags if tag.startswith('"') and tag.endswith('"'))
 
 
+def notes_of_declarations(term):
+    """The note of each declared name of the parsed stage file `term`, a
+    read-only mapping from the name to the quoted entries of the annotation
+    of its declaration line, a line outside the blocks, without their
+    quotation marks and in the order written; an entry that holds no text is
+    left out. A line that declares several names gives each of them its
+    entries, and one note stands for the name at every perch, `V[<]`, `V`
+    and `V[>]`. A typing entry, whose subject is a path, declares no name. A
+    shock whose declaration line carries no note has the note of the line
+    that gives its law. A name without a note is absent. `notes_of` keeps
+    this mapping for a version.
+
+    See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §2."""
+
+    notes = {}
+
+    def add(names, annot):
+        written = () if annot is None else annot.entries
+        quoted = [str(entry.tag) for entry in written if isinstance(entry, T.Tag)]
+        found = tuple(
+            text[1:-1]
+            for text in quoted
+            if len(text) > 1 and text[0] == text[-1] == '"' and text[1:-1].strip()
+        )
+        if found:
+            for name in names:
+                notes.setdefault(name, found)
+
+    for item in term.items:
+        if isinstance(item, T.Declare) and isinstance(item.declaration, T.Declaration):
+            subject = item.declaration.subject
+            if isinstance(subject, T.Subject):
+                add([coordinate.stem for coordinate in S.subject_coordinates(subject)], item.annot)
+    # the lines of the laws are read after every declaration line, so that
+    # the note on the line of a shock's set comes first
+    for item in term.items:
+        if isinstance(item, T.Statement) and isinstance(item.core, (T.Law, T.ParameterizedLaw)):
+            add(item.core.subjects, item.annot)
+    return MappingProxyType(notes)
+
+
 def settings_of(stage):
     """Every setting of the version, each its `Setting` record: first the
     settings the methods file declares, in declaration order, each with its
@@ -1641,8 +1682,9 @@ def parsed_source(stage):
     file's text with its additions unioned (`bellman.syntax.union`), as the
     provenance retains them. None for a stage built from a term whose text
     the provenance does not hold. Each call parses the text, and its callers
-    keep what they read from it: `source_spans` the span table, and
-    `bellman.stage.objects.variable_names` the names."""
+    keep what they read from it: `source_spans` the span table,
+    `bellman.stage.objects.variable_names` the names, and `notes_of` the
+    notes."""
     text, origin, additions = source_texts(stage)
     if not text:
         return None
@@ -1670,3 +1712,19 @@ def source_spans(stage):
         return {} if parsed is None else dict(parsed.spans)
 
     return kept_answer(stage, "spans", compute)
+
+
+def notes_of(stage):
+    """The note of each declared name of the version, by the name
+    (`notes_of_declarations`): read once from the texts its provenance
+    retains (`parsed_source`) and kept for it (`kept_answer`), and empty for
+    a stage built from a term whose text the provenance does not hold. The
+    read `describes` of a variable reads this mapping.
+
+    See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §2."""
+
+    def compute():
+        parsed = parsed_source(stage)
+        return MappingProxyType({}) if parsed is None else notes_of_declarations(parsed.term)
+
+    return kept_answer(stage, "notes of declarations", compute)

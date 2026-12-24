@@ -9,11 +9,11 @@ these recordings."""
 import sys
 from pathlib import Path
 
-# the folder `packages/bellman` of the checkout that holds this file
+# the folder `packages/bellman` of the repository that holds this file
 PACKAGE = Path(__file__).resolve().parents[2]
 
 
 def put_this_checkout_first():
-    """Put the folder `packages/bellman` of this checkout first on `sys.path`,
-    so that `bellman` is read from this checkout and not an installed copy."""
+    """Put `packages/bellman` of this repository first on `sys.path`, so that
+    `bellman` is read from this repository and not an installed copy."""
     sys.path.insert(0, str(PACKAGE))

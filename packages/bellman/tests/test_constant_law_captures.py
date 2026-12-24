@@ -4,13 +4,12 @@ from pathlib import Path
 from unicodedata import normalize
 
 import pytest
-from stage_texts import CONSUMPTION
-from two_sets import ASSEMBLED_DURABLES_GROUP
+from stage_texts import CONSUMPTION, changed
 
 from bellman.graphs.initial_diagrams import GRAINS
-from bellman.stage import elaborate_stage, elaborate_text, load_stage
+from bellman.stage import elaborate_text
 from bellman.stage.grains import graph_of
-from bellman.trellis import assemble_trellis
+from bellman.trellis import assemble_trellis, load_recipe, specify_trellis
 
 _APPLICATIONS = Path(__file__).resolve().parents[3] / "applications"
 
@@ -22,16 +21,9 @@ def _stage(application, period, key):
     return assemble_trellis(recipe, "spec.yml")["periods"][period]["stages"][key]
 
 
-def _fields(signature):
-    """The fields of the inputs of `signature`, in their order."""
+def _input_variables(signature):
+    """The variables of the inputs of `signature`, in their order."""
     return tuple(wire.identity.field for wire in signature.inputs)
-
-
-def _declared(application, key):
-    """The stage `key` of the application `application` as its stage file
-    alone declares it."""
-    path = _APPLICATIONS / application / "declaration/stages" / key / f"{key}.bl"
-    return elaborate_stage(load_stage(path))
 
 
 def _zero(*coordinates):
@@ -47,18 +39,18 @@ def _kernel_values(piece, values):
     )
 
 
-@pytest.fixture(scope="module")
-def durables_tenure(assembled_durables_trellis):
-    """The stage tenure of the first period of the durables application, which
-    the tests read and do not bind."""
-    return assembled_durables_trellis["periods"][0]["stages"]["tenure"]
+# the entry of the durables trellis file for its fifty earlier periods
+_EARLIER_PERIODS = "  - {template: period.yml, repeat: 50}\n"
 
 
 @pytest.fixture(scope="module")
-def durables_tenure_declared():
-    """The stage tenure of the durables application as its stage file alone
-    declares it."""
-    return _declared("durables", "tenure")
+def durables_tenure():
+    """The stage `tenure` of the durables trellis cut to its terminal period,
+    which the tests read and do not bind."""
+    file = (_APPLICATIONS / "durables/declaration/trellis.yml").resolve()
+    cut = changed(file.read_text(encoding="utf-8"), (_EARLIER_PERIODS, ""))
+    syntactic = load_recipe(file.parent, "spec.yml", {str(file): cut})
+    return specify_trellis(syntactic)["periods"][0]["stages"]["tenure"]
 
 
 def _tenure_inputs(stage):
@@ -68,13 +60,10 @@ def _tenure_inputs(stage):
     return {stage.cntn[name].func: value for name, value in values.items()}
 
 
-@pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP)
-def test_durables_sections_and_policy_use_their_incoming_ages(
-    durables_tenure, durables_tenure_declared
-):
-    for builders in (durables_tenure_declared.builder, durables_tenure.builder):
+def test_durables_sections_and_policy_use_their_incoming_ages(durables_tenure, tenure):
+    for builders in (tenure.builder, durables_tenure.builder):
         policy = builders.policy
-        assert _fields(policy.signature()) == ("V_kp", "V_adj", "age_kp", "age_adj")
+        assert _input_variables(policy.signature()) == ("V_kp", "V_adj", "age_kp", "age_adj")
         kernels = policy.kernels(inputs=_tenure_inputs(builders.version))
         assert tuple(normalize("NFKC", name) for name in kernels.inputs) == (
             "V_kp≻",
@@ -88,7 +77,7 @@ def test_durables_sections_and_policy_use_their_incoming_ages(
             assert names.count("age_kp") == names.count("age_adj") == 1
         for label, suffix in (("keep", "kp"), ("adjust", "adj")):
             pullback = policy.primitives[f"Pullback:{label}"]
-            assert _fields(pullback.signature()) == (f"V_{suffix}", f"age_{suffix}")
+            assert _input_variables(pullback.signature()) == (f"V_{suffix}", f"age_{suffix}")
             assert pullback.kernel.section.arguments == (
                 "a_d",
                 "h_d",
@@ -97,11 +86,8 @@ def test_durables_sections_and_policy_use_their_incoming_ages(
             )
 
 
-@pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP)
-def test_durables_cards_apply_each_section_to_its_own_incoming_age(
-    durables_tenure, durables_tenure_declared
-):
-    for builders in (durables_tenure_declared.builder, durables_tenure.builder):
+def test_durables_cards_apply_each_section_to_its_own_incoming_age(durables_tenure, tenure):
+    for builders in (tenure.builder, durables_tenure.builder):
         policy = builders.policy
         for builder in (policy, builders["cntn", "dcsn"], builders["dcsn", "cntn"]):
             card = " ".join(str(builder.math).split())
@@ -114,7 +100,6 @@ def test_durables_cards_apply_each_section_to_its_own_incoming_age(
             assert card.count("𝑔_adjust≻(a_d, h_d, z_d, age_adj≻)") >= 2
 
 
-@pytest.mark.xdist_group(ASSEMBLED_DURABLES_GROUP)
 def test_durables_pullback_kernels_read_each_age_in_its_own_section(durables_tenure):
     inputs = _tenure_inputs(durables_tenure)
     kernels = durables_tenure.dcsn.builder.policy.kernels(inputs=inputs)
@@ -131,14 +116,15 @@ def test_durables_pullback_kernels_read_each_age_in_its_own_section(durables_ten
         assert base["w_adj"] != adjust["w_adj"]
 
 
-def test_benhabib_applies_g_to_the_age_and_state():
+# the within-life model of Benhabib, Bisin and Luo (2019), read from its stage
+# file and from `periods[1]` of the trellis that its recipe assembles
+def test_benhabib_applies_g_to_the_age_and_state(benhabib_stage):
     stage = _stage("benhabib-2019", 1, "benhabib_bellman")
-    declared = _declared("benhabib-2019", "benhabib_bellman")
-    assert "age" in _fields(declared.builder.policy.signature())
-    for policy in (declared.builder.policy, stage.builder.policy):
+    assert "age" in _input_variables(benhabib_stage.builder.policy.signature())
+    for policy in (benhabib_stage.builder.policy, stage.builder.policy):
         assert "𝑔≻(m, cp, age≻)" in " ".join(str(policy.math).split())
     for builder in (
-        declared.builder.policy,
+        benhabib_stage.builder.policy,
         stage.dcsn.builder.policy,
         stage.dcsn.builder.bwd,
         stage.dcsn.builder.fwd,
@@ -167,7 +153,7 @@ def test_two_pullbacks_share_the_constant_without_sharing_the_guard():
     stage = elaborate_text(text, "guarded-law.bl")
     builder = stage.dcsn.builder.bwd
     piece = builder.primitives["Pullback"]
-    assert _fields(piece.signature()) == ("W", "B", "age")
+    assert _input_variables(piece.signature()) == ("W", "B", "age")
     assert tuple(output.identity.field for output in piece.signature().outputs) == ("W", "B")
     record = builder.kernels(
         inputs={

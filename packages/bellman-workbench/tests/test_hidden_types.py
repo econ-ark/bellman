@@ -113,8 +113,6 @@ def ranges(node) -> dict:
 
 
 def test_finder_hides_the_extensions_spans(ranges):
-    """On every stage file and on the edge lines, with no line in full and
-    with lines 2 to 5 in full, the finder's spans equal the extension's."""
     assert len(ranges) > 20 and CONS_PATH in ranges
     for name, found in ranges.items():
         for run in found["runs"]:
@@ -123,9 +121,6 @@ def test_finder_hides_the_extensions_spans(ranges):
 
 
 def test_cons_drawn_as_names(ranges):
-    """`cons.bl` drawn with its spans hidden: a block header reads its name
-    alone, an annotation its identity alone, and a line with no group is
-    unchanged."""
     drawn = ranges[CONS_PATH]["drawn"]
     assert drawn[11] == "[arvl_to_dcsn] {"
     assert drawn[19] == "[cntn_to_dcsn] {"
@@ -136,8 +131,8 @@ def test_cons_drawn_as_names(ranges):
 
 
 def test_edge_lines_drawn(ranges):
-    """The edge lines drawn with their spans hidden, as the extension's rule
-    decides each case."""
+    # each edge line is drawn with its spans hidden, as the extension's rule
+    # decides each case
     drawn = ranges["edge lines"]["drawn"]
     assert drawn == [
         "[g_ad] {",

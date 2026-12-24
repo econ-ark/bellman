@@ -1,18 +1,11 @@
-"""Functions that make a stage from a text or an application file, bind it,
-read its places and the methods bound at them, read the term of a name or of
-a declared set, and compare two stages."""
+"""Functions that make a stage from a text or an application file, take a
+layering step on it, read the addresses of its tasks and the methods typed at
+them, read the term of a name or of a declared set, and compare two stages."""
 
 import functools
 
 import pytest
-from application_files import (
-    CONTROL_BRANCHING_STAGE_FILES,
-    CORPUS,
-    PERFECT_FORESIGHT_MODULE,
-    ROOT,
-    SAVING_STAGE_FILES,
-    SHOCK_BRANCHING_STAGE_FILES,
-)
+from application_files import CORPUS, PERFECT_FORESIGHT_MODULE, ROOT
 from stage_graphs import GRAPH_TRIPLES
 from stage_texts import LAW_CASES, two_nodes_text_with_parameter_sets
 
@@ -41,7 +34,11 @@ def declared_set_of(declaration):
     """The declared set that the parser keeps for the last declaration in the
     text `declaration`, read without building a stage."""
     term, _ = parse_with_spans(declaration + "\n", "t.bl")
-    (domain,) = [c for c in term.items[-1].declaration.classifiers if isinstance(c, Domain)]
+    (domain,) = [
+        classifier
+        for classifier in term.items[-1].declaration.classifiers
+        if isinstance(classifier, Domain)
+    ]
     return domain.space
 
 
@@ -73,14 +70,14 @@ def boxes_inside_bubble(graph, name):
     return {box.name: box for box in next(box for box in boxes if box.name == name).arg.boxes}
 
 
-def places_of(stage):
+def stage_addresses(stage):
     """The addresses that `stage.tasks()` lists, in its order."""
     return [row["address"] for row in stage.tasks()]
 
 
 def method_argument(components, name):
     """The value, as the file writes it, of the keyword argument `name` of the
-    method word in `components`, what `stage.methods[place]` gives."""
+    method word in `components`, what `stage.methods[address]` gives."""
     return next(
         to_source(keyword.value) for keyword in components.method.arguments if keyword.key == name
     )
@@ -119,7 +116,7 @@ def origin_of(path):
 
 def stage_from_file(path):
     """The symbolic stage of the stage file at `path`, elaborated anew at each
-    call, for a test that binds methods on the stage."""
+    call; `read_only_stage` gives one stage for each file."""
     return stage_from_text((ROOT / path).read_text(encoding="utf-8"), origin_of(path))
 
 
@@ -132,44 +129,47 @@ def read_only_stage_of_origin(origin):
 
 def read_only_stage(path):
     """The symbolic stage of the stage file at `path`, one for each file in the
-    process, for the tests that read it and bind nothing."""
+    process, which a test reads or binds and never supplies."""
     return read_only_stage_of_origin(origin_of(path))
+
+
+@functools.cache
+def read_only_printed_text_of_origin(origin):
+    """The printed text of `read_only_stage_of_origin(origin)`, made once in
+    the process."""
+    # snapshot/record.py imports this module
+    from snapshot.record import stage_printed_text
+
+    return stage_printed_text(read_only_stage_of_origin(origin))
+
+
+def read_only_printed_text(path):
+    """The printed text of the stage that `read_only_stage(path)` gives, one
+    for each stage file in the process."""
+    return read_only_printed_text_of_origin(origin_of(path))
 
 
 def methodized_by(stage, *additions):
     """The stage `methodize` returns for `stage` and `additions`, in their
     order, a string being the text of an addition to the stage."""
     read = [
-        {"text": f"@methods: {stage.name}\n{held}", "origin": f"addition-{n}.bl"}
-        if isinstance(held, str)
-        else held
-        for n, held in enumerate(additions, start=1)
+        {"text": f"@methods: {stage.name}\n{addition}", "origin": f"addition-{n}.bl"}
+        if isinstance(addition, str)
+        else addition
+        for n, addition in enumerate(additions, start=1)
     ]
     return methodize(stage, read)
 
 
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the state k, the control c in [0, 1], the shocks y and z, each drawn
+# from N(0, 1), and two nodes in its block `cntn_to_dcsn`, each an
+# expectation over y and z.
 def two_nodes_stage_with_declared_sets(declarations, addition=None):
     """The two-node stage with its declaration of β replaced by `declarations`,
     methodized by the methods text `addition` where one is given."""
     stage = stage_from_text(two_nodes_text_with_parameter_sets(declarations))
     return stage if addition is None else methodized_by(stage, addition)
-
-
-def saving_stage(name):
-    """The symbolic stage of the stage file `name` of `SAVING_STAGE_FILES`."""
-    return stage_from_file(SAVING_STAGE_FILES[name])
-
-
-def control_branching_stage(name):
-    """The symbolic branching stage, whose branches a control selects, of the
-    stage file `name` of `CONTROL_BRANCHING_STAGE_FILES`."""
-    return stage_from_file(CONTROL_BRANCHING_STAGE_FILES[name])
-
-
-def shock_branching_stage(name):
-    """The symbolic branching stage, whose branches a shock selects, of the
-    stage file `name` of `SHOCK_BRANCHING_STAGE_FILES`."""
-    return stage_from_file(SHOCK_BRANCHING_STAGE_FILES[name])
 
 
 def without_addresses(table):
@@ -180,7 +180,8 @@ def without_addresses(table):
     import dataclasses
 
     return {
-        identity: dataclasses.replace(held.record, address="") for identity, held in table.items()
+        identity: dataclasses.replace(definition.record, address="")
+        for identity, definition in table.items()
     }
 
 
@@ -189,6 +190,24 @@ def differing_sections(encoding, other):
     `encoding` and `other`, in sorted order."""
     sections = sorted(encoding.keys() | other.keys())
     return [section for section in sections if encoding.get(section) != other.get(section)]
+
+
+def same_graph(graph, other):
+    """Whether two graphs are equal. Graphs whose parts agree in one order are
+    equal, found without DisCoPy's search for an isomorphism of graphs."""
+    if isinstance(graph, tuple) or isinstance(other, tuple):
+        return graph == other
+
+    def parts(hypergraph):
+        return (
+            hypergraph.dom,
+            hypergraph.cod,
+            hypergraph.boxes,
+            hypergraph.wires,
+            hypergraph.spider_types,
+        )
+
+    return parts(graph) == parts(other) or graph == other
 
 
 def differing_graph_triples(stage, other):
@@ -207,7 +226,7 @@ def differing_graph_triples(stage, other):
     return [
         selection
         for selection in GRAPH_TRIPLES
-        if outcome(stage, selection) != outcome(other, selection)
+        if not same_graph(outcome(stage, selection), outcome(other, selection))
     ]
 
 

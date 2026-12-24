@@ -77,7 +77,8 @@ and are left as they are.
 
 - `benhabib-2019/`, `consumption-savings-iid/`, `housing-owner/`,
   `portfolio-choice/`, `retirement-choice/` — `.bl` stage files with
-  their walkthrough pages and structural tests.
+  their walkthrough pages, and structural tests in each folder but
+  `consumption-savings-iid/`.
 - `cons-port/` — the portfolio–consumption application: its stages
   written with the maximization alone and the methods files that
   complete them, with the two recipes of its two orders, in `declaration/`;

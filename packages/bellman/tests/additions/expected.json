@@ -1,12 +1,12 @@
 [
  {
-  "study": "benhabib-2019",
+  "model_folder": "benhabib-2019",
   "additions": [
    "applications/benhabib-2019/declaration/stages/benhabib_bellman/methods.bl",
    "applications/benhabib-2019/declaration/stages/benhabib_bellman/methods.bellman_method.bl"
   ],
   "stage": "applications/benhabib-2019/declaration/stages/benhabib_bellman/benhabib_bellman.bl",
-  "places": 23,
+  "tasks": 23,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -22,12 +22,12 @@
   "from_message": false
  },
  {
-  "study": "benhabib-2019",
+  "model_folder": "benhabib-2019",
   "additions": [
    "applications/benhabib-2019/declaration/stages/bequest/methods.bl"
   ],
   "stage": "applications/benhabib-2019/declaration/stages/bequest/bequest.bl",
-  "places": 14,
+  "tasks": 14,
   "created": [
    "cntn_to_dcsn.evaluate[D_{a}V]",
    "cntn_to_dcsn.marginal"
@@ -35,13 +35,13 @@
   "from_message": false
  },
  {
-  "study": "buffer-stock",
+  "model_folder": "buffer-stock",
   "additions": [
    "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/methods.bl",
    "packages/bellman/tests/additions/buffer-stock/methods.techniques.bl"
   ],
   "stage": "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl",
-  "places": 40,
+  "tasks": 40,
   "created": [
    "policy.D",
    "policy.InvEuler",
@@ -52,92 +52,92 @@
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/entrepreneur_ageing/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/entrepreneur_ageing/entrepreneur_ageing.bl",
-  "places": 16,
+  "tasks": 16,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/entrepreneur_death/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/entrepreneur_death/entrepreneur_death.bl",
-  "places": 16,
+  "tasks": 16,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/old_choice/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/old_choice/old_choice.bl",
-  "places": 17,
+  "tasks": 17,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/retiree/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/retiree/retiree.bl",
-  "places": 21,
+  "tasks": 21,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/retiree_death/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl",
-  "places": 16,
+  "tasks": 16,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/worker/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/worker/worker.bl",
-  "places": 21,
+  "tasks": 21,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/worker_ageing/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/worker_ageing/worker_ageing.bl",
-  "places": 16,
+  "tasks": 16,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cagetti-denardi-2006",
+  "model_folder": "cagetti-denardi-2006",
   "additions": [
    "applications/cagetti-denardi-2006/declaration/stages/young_choice/methods.bl"
   ],
   "stage": "applications/cagetti-denardi-2006/declaration/stages/young_choice/young_choice.bl",
-  "places": 17,
+  "tasks": 17,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/cons/methods.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/cons/cons.bl",
-  "places": 20,
+  "tasks": 20,
   "created": [
    "D",
    "cntn_to_dcsn.envelope",
@@ -153,32 +153,32 @@
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/cons/methods.vfi.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/cons/cons.bl",
-  "places": 13,
+  "tasks": 13,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/disc/methods.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/disc/disc.bl",
-  "places": 10,
+  "tasks": 10,
   "created": [],
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/noport/methods.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/noport/noport.bl",
-  "places": 14,
+  "tasks": 14,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -190,12 +190,12 @@
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/port/methods.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/port/port.bl",
-  "places": 27,
+  "tasks": 27,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -214,12 +214,12 @@
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/port/methods.reference.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/port/port.bl",
-  "places": 27,
+  "tasks": 27,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -238,12 +238,12 @@
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/port/methods.without_marginals.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/port/port.bl",
-  "places": 22,
+  "tasks": 22,
   "created": [
    "D",
    "policy.D",
@@ -257,13 +257,13 @@
   "from_message": false
  },
  {
-  "study": "cons-port",
+  "model_folder": "cons-port",
   "additions": [
    "applications/cons-port/declaration/stages/cons/methods.bl",
    "applications/cons-port/declaration/stages/cons/methods.vfi.bl"
   ],
   "stage": "applications/cons-port/declaration/stages/cons/cons.bl",
-  "places": 20,
+  "tasks": 20,
   "created": [
    "D",
    "cntn_to_dcsn.envelope",
@@ -279,13 +279,13 @@
   "from_message": false
  },
  {
-  "study": "consumption-savings-iid",
+  "model_folder": "consumption-savings-iid",
   "additions": [
    "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/methods.bl",
    "packages/bellman/tests/additions/consumption-savings-iid/methods.techniques.bl"
   ],
   "stage": "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl",
-  "places": 35,
+  "tasks": 35,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w}V]",
@@ -304,13 +304,13 @@
   "from_message": false
  },
  {
-  "study": "consumption-savings-iid",
+  "model_folder": "consumption-savings-iid",
   "additions": [
    "packages/bellman/tests/additions/consumption-savings-iid/methods.bl",
    "packages/bellman/tests/additions/consumption-savings-iid/methods.additions.bl"
   ],
   "stage": "applications/consumption-savings-iid/declaration/stages/cons_savings_iid/cons_savings_iid.bl",
-  "places": 35,
+  "tasks": 35,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w}V]",
@@ -329,12 +329,12 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/adjuster_cons/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl",
-  "places": 32,
+  "tasks": 32,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -352,23 +352,23 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/adjuster_cons/methods.adjuster_method.bl"
   ],
   "stage": "applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl",
-  "places": 23,
+  "tasks": 23,
   "created": [],
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/adjuster_cons/methods.bl",
    "applications/durables/declaration/stages/adjuster_cons/methods.adjuster_method.bl"
   ],
   "stage": "applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl",
-  "places": 32,
+  "tasks": 32,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m}V]",
@@ -386,12 +386,12 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/bequest/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/bequest/bequest.bl",
-  "places": 22,
+  "tasks": 22,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{x}V]",
@@ -407,22 +407,22 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/disc/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/disc/disc.bl",
-  "places": 5,
+  "tasks": 5,
   "created": [],
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/keeper_cons/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/keeper_cons/keeper_cons.bl",
-  "places": 30,
+  "tasks": 30,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -440,12 +440,12 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/port/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/port/port.bl",
-  "places": 27,
+  "tasks": 27,
   "created": [
    "cntn_to_dcsn.D",
    "cntn_to_dcsn.evaluate[D_{k_d}V]",
@@ -456,12 +456,12 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/Port2/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/Port2/Port2.bl",
-  "places": 27,
+  "tasks": 27,
   "created": [
    "cntn_to_dcsn.D",
    "cntn_to_dcsn.evaluate[D_{k_d}V]",
@@ -472,12 +472,12 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/retiree_saving/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/retiree_saving/retiree_saving.bl",
-  "places": 33,
+  "tasks": 33,
   "created": [
    "cntn_to_dcsn.evaluate[D_{m_r}V]",
    "cntn_to_dcsn.marginal",
@@ -492,12 +492,12 @@
   "from_message": false
  },
  {
-  "study": "durables",
+  "model_folder": "durables",
   "additions": [
    "applications/durables/declaration/stages/tenure/methods.bl"
   ],
   "stage": "applications/durables/declaration/stages/tenure/tenure.bl",
-  "places": 35,
+  "tasks": 35,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -511,12 +511,12 @@
   "from_message": false
  },
  {
-  "study": "epstein-zin-savings",
+  "model_folder": "epstein-zin-savings",
   "additions": [
    "applications/epstein-zin-savings/declaration/stages/ez_savings/methods.bl"
   ],
   "stage": "applications/epstein-zin-savings/declaration/stages/ez_savings/ez_savings.bl",
-  "places": 21,
+  "tasks": 21,
   "created": [
    "cntn_to_dcsn.evaluate[D_{m_d}V]",
    "cntn_to_dcsn.marginal"
@@ -524,12 +524,12 @@
   "from_message": false
  },
  {
-  "study": "housing-frictions",
+  "model_folder": "housing-frictions",
   "additions": [
    "applications/housing-frictions/declaration/stages/adjuster_saving/methods.bl"
   ],
   "stage": "applications/housing-frictions/declaration/stages/adjuster_saving/adjuster_saving.bl",
-  "places": 25,
+  "tasks": 25,
   "created": [
    "cntn_to_dcsn.evaluate[D_{m}V]",
    "cntn_to_dcsn.marginal_resources"
@@ -537,12 +537,12 @@
   "from_message": false
  },
  {
-  "study": "housing-frictions",
+  "model_folder": "housing-frictions",
   "additions": [
    "applications/housing-frictions/declaration/stages/house_choice/methods.bl"
   ],
   "stage": "applications/housing-frictions/declaration/stages/house_choice/house_choice.bl",
-  "places": 42,
+  "tasks": 42,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -565,12 +565,12 @@
   "from_message": false
  },
  {
-  "study": "housing-frictions",
+  "model_folder": "housing-frictions",
   "additions": [
    "applications/housing-frictions/declaration/stages/keeper_saving/methods.bl"
   ],
   "stage": "applications/housing-frictions/declaration/stages/keeper_saving/keeper_saving.bl",
-  "places": 25,
+  "tasks": 25,
   "created": [
    "cntn_to_dcsn.D",
    "cntn_to_dcsn.evaluate[D_{h_d}V]",
@@ -582,12 +582,12 @@
   "from_message": false
  },
  {
-  "study": "housing-frictions",
+  "model_folder": "housing-frictions",
   "additions": [
    "applications/housing-frictions/declaration/stages/terminal/methods.bl"
   ],
   "stage": "applications/housing-frictions/declaration/stages/terminal/terminal.bl",
-  "places": 15,
+  "tasks": 15,
   "created": [
    "cntn_to_dcsn.evaluate[D_{y_f_d}V]",
    "cntn_to_dcsn.evaluate[D_{y_h_d}V]",
@@ -597,12 +597,12 @@
   "from_message": false
  },
  {
-  "study": "housing-renting",
+  "model_folder": "housing-renting",
   "additions": [
    "applications/housing-renting/declaration/stages/owner_cons/methods.bl"
   ],
   "stage": "applications/housing-renting/declaration/stages/owner_cons/owner_cons.bl",
-  "places": 22,
+  "tasks": 22,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w_d}V]",
@@ -616,12 +616,12 @@
   "from_message": false
  },
  {
-  "study": "housing-renting",
+  "model_folder": "housing-renting",
   "additions": [
    "applications/housing-renting/declaration/stages/owner_cons/methods.vfi.bl"
   ],
   "stage": "applications/housing-renting/declaration/stages/owner_cons/owner_cons.bl",
-  "places": 19,
+  "tasks": 19,
   "created": [
    "cntn_to_dcsn.evaluate[D_{w_d}V]",
    "cntn_to_dcsn.marginal"
@@ -629,12 +629,12 @@
   "from_message": false
  },
  {
-  "study": "housing-renting",
+  "model_folder": "housing-renting",
   "additions": [
    "applications/housing-renting/declaration/stages/renter_cons/methods.bl"
   ],
   "stage": "applications/housing-renting/declaration/stages/renter_cons/renter_cons.bl",
-  "places": 23,
+  "tasks": 23,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w_d}V]",
@@ -648,12 +648,12 @@
   "from_message": false
  },
  {
-  "study": "housing-renting",
+  "model_folder": "housing-renting",
   "additions": [
    "applications/housing-renting/declaration/stages/tenure_choice/methods.bl"
   ],
   "stage": "applications/housing-renting/declaration/stages/tenure_choice/tenure_choice.bl",
-  "places": 28,
+  "tasks": 28,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -664,12 +664,12 @@
   "from_message": false
  },
  {
-  "study": "pension-retirement",
+  "model_folder": "pension-retirement",
   "additions": [
    "applications/pension-retirement/declaration/stages/retire_choice/methods.bl"
   ],
   "stage": "applications/pension-retirement/declaration/stages/retire_choice/retire_choice.bl",
-  "places": 24,
+  "tasks": 24,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -683,12 +683,12 @@
   "from_message": false
  },
  {
-  "study": "pension-retirement",
+  "model_folder": "pension-retirement",
   "additions": [
    "applications/pension-retirement/declaration/stages/retiree_saving/methods.bl"
   ],
   "stage": "applications/pension-retirement/declaration/stages/retiree_saving/retiree_saving.bl",
-  "places": 33,
+  "tasks": 33,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{m_r}V]",
@@ -707,12 +707,12 @@
   "from_message": false
  },
  {
-  "study": "pension-retirement",
+  "model_folder": "pension-retirement",
   "additions": [
    "applications/pension-retirement/declaration/stages/terminal/methods.bl"
   ],
   "stage": "applications/pension-retirement/declaration/stages/terminal/terminal.bl",
-  "places": 15,
+  "tasks": 15,
   "created": [
    "dcsn_to_arvl.evaluate[D_{y_f_T}V[<]]",
    "dcsn_to_arvl.evaluate[D_{y_p_T}V[<]]",
@@ -722,12 +722,12 @@
   "from_message": false
  },
  {
-  "study": "pension-retirement",
+  "model_folder": "pension-retirement",
   "additions": [
    "applications/pension-retirement/declaration/stages/worker_saving/methods.bl"
   ],
   "stage": "applications/pension-retirement/declaration/stages/worker_saving/worker_saving.bl",
-  "places": 50,
+  "tasks": 50,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -754,12 +754,12 @@
   "from_message": false
  },
  {
-  "study": "portfolio-choice",
+  "model_folder": "portfolio-choice",
   "additions": [
    "applications/portfolio-choice/declaration/stages/cons/methods.bl"
   ],
   "stage": "applications/portfolio-choice/declaration/stages/cons/cons.bl",
-  "places": 26,
+  "tasks": 26,
   "created": [
    "D",
    "policy.D",
@@ -772,42 +772,42 @@
   "from_message": false
  },
  {
-  "study": "portfolio-choice",
+  "model_folder": "portfolio-choice",
   "additions": [
    "applications/portfolio-choice/declaration/stages/disc/methods.bl"
   ],
   "stage": "applications/portfolio-choice/declaration/stages/disc/disc.bl",
-  "places": 10,
+  "tasks": 10,
   "created": [],
   "from_message": false
  },
  {
-  "study": "portfolio-choice",
+  "model_folder": "portfolio-choice",
   "additions": [
    "applications/portfolio-choice/declaration/stages/noport/methods.bl"
   ],
   "stage": "applications/portfolio-choice/declaration/stages/noport/noport.bl",
-  "places": 19,
+  "tasks": 19,
   "created": [],
   "from_message": false
  },
  {
-  "study": "portfolio-choice",
+  "model_folder": "portfolio-choice",
   "additions": [
    "applications/portfolio-choice/declaration/stages/port/methods.bl"
   ],
   "stage": "applications/portfolio-choice/declaration/stages/port/port.bl",
-  "places": 32,
+  "tasks": 32,
   "created": [],
   "from_message": false
  },
  {
-  "study": "retirement-choice",
+  "model_folder": "retirement-choice",
   "additions": [
    "applications/retirement-choice/declaration/stages/bequest/methods.bl"
   ],
   "stage": "applications/retirement-choice/declaration/stages/bequest/bequest.bl",
-  "places": 12,
+  "tasks": 12,
   "created": [
    "cntn_to_dcsn.evaluate[D_{x}V]",
    "cntn_to_dcsn.marginal_wealth"
@@ -815,12 +815,12 @@
   "from_message": false
  },
  {
-  "study": "retirement-choice",
+  "model_folder": "retirement-choice",
   "additions": [
    "applications/retirement-choice/declaration/stages/ret_choice/methods.bl"
   ],
   "stage": "applications/retirement-choice/declaration/stages/ret_choice/ret_choice.bl",
-  "places": 23,
+  "tasks": 23,
   "created": [
    "D",
    "cntn_to_dcsn.D",
@@ -831,12 +831,12 @@
   "from_message": false
  },
  {
-  "study": "retirement-choice",
+  "model_folder": "retirement-choice",
   "additions": [
    "applications/retirement-choice/declaration/stages/retiree_cons/methods.bl"
   ],
   "stage": "applications/retirement-choice/declaration/stages/retiree_cons/retiree_cons.bl",
-  "places": 32,
+  "tasks": 32,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w_ret}V]",
@@ -854,12 +854,12 @@
   "from_message": false
  },
  {
-  "study": "retirement-choice",
+  "model_folder": "retirement-choice",
   "additions": [
    "applications/retirement-choice/declaration/stages/worker_cons/methods.bl"
   ],
   "stage": "applications/retirement-choice/declaration/stages/worker_cons/worker_cons.bl",
-  "places": 36,
+  "tasks": 36,
   "created": [
    "D",
    "cntn_to_dcsn.evaluate[D_{w}V]",
@@ -881,12 +881,12 @@
   "from_message": false
  },
  {
-  "study": "smooth-ambiguity-savings",
+  "model_folder": "smooth-ambiguity-savings",
   "additions": [
    "applications/smooth-ambiguity-savings/declaration/stages/sa_savings/methods.bl"
   ],
   "stage": "applications/smooth-ambiguity-savings/declaration/stages/sa_savings/sa_savings.bl",
-  "places": 30,
+  "tasks": 30,
   "created": [
    "cntn_to_dcsn.evaluate[D_{m_d}V]",
    "cntn_to_dcsn.marginal"
@@ -894,13 +894,13 @@
   "from_message": false
  },
  {
-  "study": "buffer-stock-pension",
+  "model_folder": "buffer-stock-pension",
   "additions": [
    "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/additions/pension.bl",
    "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/additions/egm.bl"
   ],
   "stage": "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/stage/buffer_stock.bl",
-  "places": 46,
+  "tasks": 46,
   "created": [
    "D",
    "arvl_to_dcsn.pension_balance",
@@ -929,13 +929,13 @@
   "from_message": false
  },
  {
-  "study": "buffer-stock-pension",
+  "model_folder": "buffer-stock-pension",
   "additions": [
    "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/additions/pension.bl",
    "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/additions/vfi.bl"
   ],
   "stage": "packages/bellman/tests/additions/models-for-the-tests/buffer-stock-pension/stage/buffer_stock.bl",
-  "places": 44,
+  "tasks": 44,
   "created": [
    "D",
    "arvl_to_dcsn.pension_balance",
@@ -959,12 +959,12 @@
   "from_message": false
  },
  {
-  "study": "retirement-choice-pension",
+  "model_folder": "retirement-choice-pension",
   "additions": [
    "packages/bellman/tests/additions/models-for-the-tests/retirement-choice-pension/additions/pension_choice.bl"
   ],
   "stage": "packages/bellman/tests/additions/models-for-the-tests/retirement-choice-pension/stage/choice.bl",
-  "places": 38,
+  "tasks": 38,
   "created": [
    "D",
    "arvl_to_dcsn",

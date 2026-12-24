@@ -18,7 +18,7 @@ y ~ Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_y, σ_y)))
 Γ(x : ℝ₊) := (0, x]                  :: [id=feasible_consumption]
 
 [id=arvl_to_dcsn, (b : ℝ₊, y) : !arvl -> (w : ℝ₊) : !dcsn] {
-    w = y + b*R                 :: [id=cash_on_hand, "market_resources are blah blah"] 
+    w = y + b*R                 :: [id=cash_on_hand]
 }
 
 [id=dcsn_to_cntn, (w, c : !ctrl @ ℝ₊) : !dcsn -> (a : ℝ₊) : !cntn] {

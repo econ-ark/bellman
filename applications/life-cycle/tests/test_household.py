@@ -27,9 +27,8 @@ def zero(z, a):
 
 
 def terminal_inputs(trellis, **values):
-    """The terminal inputs of `trellis` that `solve` takes: each value under
-    the function reading of the variable of its name at the continuation
-    perch of the terminal stage."""
+    """The inputs that `solve` takes at the continuation perch of the terminal
+    stage of `trellis`, each under the function reading of its variable."""
     stage = trellis["periods"][0]["stages"]["terminal"]
     return {stage.cntn[name].func: value for name, value in values.items()}
 

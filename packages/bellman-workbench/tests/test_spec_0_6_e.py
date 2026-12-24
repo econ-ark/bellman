@@ -1,18 +1,13 @@
-"""The acceptance file of units E2 to E4 of the build of specification 0.6: the
-layers button, which switches the builders the graph and Details show between
-those of the stage as declared, the stage file alone, and those of the stage
-that `methodize` returns (specification 0.6 §9; design pass 15, the development
-repository's record of 21 October 2026, the build of unit E2 and the
-controller's judgment). One test for each test of the record's build section,
-on the consumption stage of the demonstration's folder,
+"""The layers button, which switches the builders that the graph and Details
+show between those of the stage as declared, the stage file alone, and those
+of the methodized stage, and the exporter's answer at both levels. The tests
+read the consumption stage of the demonstration's folder,
 `applications/cons-port/`, whose addition `stages/cons/methods.bl` opens the
 policy builder with the lines of the endogenous grid method and adds the
-derivative line of its decision value builder, and one test of its portfolio
-stage, whose addition opens its policy builder with the share's first-order
-condition. The rulings the build took are the rows SE of the development
-repository's decisions file `SE-E2-to-E4.md`. When the environment variable
-`BELLMAN_WORKBENCH_FRAMES` names a folder, the page tests write their frames
-there."""
+derivative line of its decision builder, and its portfolio stage,
+whose addition opens its policy builder with the share's first-order
+condition. When the environment variable `BELLMAN_WORKBENCH_FRAMES` names a
+folder, the page tests write their frames there."""
 
 from __future__ import annotations
 
@@ -20,6 +15,7 @@ import dataclasses
 import os
 from pathlib import Path
 
+import pytest
 from workbench_support import (
     DEMONSTRATION_CONS,
     DEMONSTRATION_PORT,
@@ -164,14 +160,6 @@ def select_layer(tab) -> None:
 
 
 def test_item_1_the_page_opens_on_the_consumption_stage_with_the_button_off(browser, server_on, demonstration_folder):
-    """E2 item 1 and E4 (R7, R10; SE-2, SE-3, SE-6, SE-15). The page over the
-    demonstration's folder opens on the consumption stage with the button
-    `Operative builders` off, at the canvas's foot after `Perch overlays`: the
-    Codicon `layers-dot`, the hover `Show operative builders`, its inner button
-    a switch that is not checked. The graph holds the declared policy builder,
-    the argmax's four operations, and Details of its layer prints no row
-    `method`, since the declared level is the stage file elaborated alone
-    (specification 0.7, the implementation specification §U2)."""
     context, tab = new_tab(browser)
     try:
         open_demonstration(tab, server_on(demonstration_folder))
@@ -187,6 +175,8 @@ def test_item_1_the_page_opens_on_the_consumption_stage_with_the_button_off(brow
         assert layer_nodes(tab) == DECLARED_POLICY
         select_layer(tab)
         rows = dict(tab.evaluate(ROWS_JS))
+        # the declared level is the stage file elaborated alone, so its layer
+        # holds no row `method`
         assert "method" not in rows, rows
         labels = [label for label, _ in tab.evaluate(BLOCKS_JS)]
         assert labels == ["Signature"], labels
@@ -198,19 +188,6 @@ def test_item_1_the_page_opens_on_the_consumption_stage_with_the_button_off(brow
 def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focus_kept(
     browser, server_on, demonstration_folder
 ):
-    """E2 item 2 (SE-4, SE-9; the judgment's first and third rulings). A click
-    turns the button on: the Codicon `layers-active`, the hover `Show declared
-    builders`, the switch checked and the 2-px accent line at its foot. The
-    policy layer then holds the block's rows and Inputs carries 𝑉≻ alone, the
-    one value the header lists, whose derivative the block reads as the term
-    `D_{a}V[>]`. Details of the layer prints the signature
-    and, after it, `Declared` with the stage file's line, `Conditions` with
-    `euler-eligibility` and `Method` with the method word, the grid and the
-    handler the addition types, and no row `method`; the accessibility tree
-    reads `switch "Operative builders" [checked]`. Tab from `Perch overlays`
-    reaches the button, and Space turns it off, the focus kept on it. The line
-    into the opened builder is the one wire its header lists, 𝑉≻, its title
-    naming it."""
     context, tab = new_tab(browser)
     try:
         open_demonstration(tab, server_on(demonstration_folder))
@@ -227,6 +204,8 @@ def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focu
             next(item["value"] for item in port["attrs"] if item["key"] == "label")
             for port in inputs["outputsMetadata"]
         ]
+        # the opened builder's header lists one value, 𝑉≻, and the block
+        # reads its derivative as the term D_{a}V[>]
         assert labels == ["𝑉≻(a)"], labels
         # the line into the opened builder, the one wire its header lists
         lines = tab.evaluate(INTO_POLICY_JS)
@@ -269,12 +248,6 @@ def test_item_2_a_click_turns_the_button_on_and_space_turns_it_off_with_the_focu
 def test_the_portfolio_stage_opens_its_policy_builder_with_the_block_of_the_first_order_condition(
     browser, server_on, demonstration_folder
 ):
-    """E3, the portfolio stage on (SE-25). The page opens the portfolio stage
-    of the demonstration with the button off, the policy layer holding the
-    argmax's operations; the button acts there, and on, the layer holds the
-    rows of the share's first-order condition its addition writes, and Details
-    of the layer prints `Declared` with the stage file's argmax and a section
-    `Method` with the method word and the handler the addition types."""
     context, tab = new_tab(browser)
     try:
         open_demonstration(tab, server_on(demonstration_folder), DEMONSTRATION_PORT)
@@ -305,9 +278,6 @@ def test_the_portfolio_stage_opens_its_policy_builder_with_the_block_of_the_firs
 def test_item_3_a_selection_the_other_level_holds_stays_and_one_it_does_not_becomes_its_builder(
     browser, server_on, demonstration_folder
 ):
-    """E2 item 3 (SE-7). The selected policy layer stays selected across the switch on and back; the selected
-    argmax, which the operative level does not hold, becomes the policy builder's layer when the button is
-    turned on."""
     context, tab = new_tab(browser)
     try:
         open_demonstration(tab, server_on(demonstration_folder))
@@ -331,10 +301,6 @@ def test_item_3_a_selection_the_other_level_holds_stays_and_one_it_does_not_beco
 def test_item_4_the_button_does_not_act_where_the_levels_are_one_or_the_initial_diagram_is_shown(
     browser, server_on, demonstration_folder, buffer_stock_folder
 ):
-    """E2 item 4 (SE-5). On `buffer_stock.bl`, which no source binds, the two levels are one object and the button
-    does not act, its hover `No method adds operations`; on the consumption stage it does not act while `Initial`
-    is chosen, its hover `Applies to the builders graph`, and keeps its state. Disabled, the switch is read in the
-    accessibility tree of the bar or the foot as the snapshot prints it."""
     context, tab = new_tab(browser)
     try:
         open_workbench(tab, server_on(buffer_stock_folder))
@@ -364,12 +330,6 @@ def test_item_4_the_button_does_not_act_where_the_levels_are_one_or_the_initial_
 def test_item_5_the_button_stands_at_the_canvas_s_foot_and_the_bar_keeps_its_rows(
     browser, server_on, demonstration_folder
 ):
-    """E2 item 5 (amendment 02 ruling 5; SE-15 and the controller's second ruling). In the graph bar the button took
-    the bar to a second row at the 314-px graph column and at the 357-px one, its items 82, 87, 24 and 100 px wide
-    with the view tabs on the second row; so it stands at the canvas's foot after `Perch overlays` at every width.
-    With Matsya's column open, at 1600 px the graph column is 357 px wide and the bar stands in one row of 36 px; at
-    1460 px it is 314 px wide, and the bar's items, their widths and the Problems control's are printed for the
-    report."""
     context, tab = new_tab(browser)
     try:
         open_demonstration(tab, server_on(demonstration_folder))
@@ -394,56 +354,81 @@ def test_item_5_the_button_stands_at_the_canvas_s_foot_and_the_bar_keeps_its_row
         context.close()
 
 
-def test_item_6_the_exporter_answers_the_builders_of_the_stage_as_declared_and_of_the_methodized_stage(
-    demonstration_folder,
-):
-    """E2 item 6 (SE-8, SE-19, SE-26). For the consumption stage of the demonstration, the collection of the stage
-    file elaborated alone holds the argmax's operations in the policy builder's layer and no row `method`; the
-    collection of the stage bound as the demonstration's recipe binds it by the addition beside it holds the
-    addition's lines, the layer's rows naming the method word, the grid and the handler the addition types, the
-    reading port of its first operation naming no unread input, since the one input the header lists, `𝑉≻`, is read
-    by the derivative term `D_{a}V[>]`, and the decision builder's Evaluation names the one method
-    typed there, `!Linear`."""
+@pytest.fixture(scope="module")
+def exported_levels(demonstration_folder) -> tuple:
+    """The exporter's answers for the consumption stage as declared and for
+    the stage bound as its recipe binds it, each as a dictionary."""
     text = (demonstration_folder / DEMONSTRATION_CONS).read_text(encoding="utf-8")
     unbound = elaborate_text(text, str(demonstration_folder / DEMONSTRATION_CONS))
     stage = bound_as_the_recipe_binds(demonstration_folder, text, DEMONSTRATION_CONS)
-    declared = dataclasses.asdict(to_model_explorer(unbound))
-    operative = dataclasses.asdict(to_model_explorer(stage))
-    assert operative["label"].startswith("cons ")
+    return (
+        dataclasses.asdict(to_model_explorer(unbound)),
+        dataclasses.asdict(to_model_explorer(stage)),
+    )
 
-    def policy(collection):
-        graph = graph_named(collection, "backward")
-        return (
-            [node["id"] for node in graph["nodes"] if node.get("namespace") == "policy"],
-            graph["groupNodeAttributes"]["policy"],
-        )
 
-    nodes, rows = policy(declared)
+def policy_layer(collection: dict) -> tuple:
+    """The node ids of the policy builder's layer in the backward graph of
+    `collection`, and the attributes of that layer."""
+    graph = graph_named(collection, "backward")
+    return (
+        [node["id"] for node in graph["nodes"] if node.get("namespace") == "policy"],
+        graph["groupNodeAttributes"]["policy"],
+    )
+
+
+def test_the_exporter_answers_the_declared_policy_builder_without_a_method(exported_levels):
+    nodes, rows = policy_layer(exported_levels[0])
     assert nodes == DECLARED_POLICY
     assert "method" not in rows, rows
-    nodes, rows = policy(operative)
+
+
+def test_the_exporter_answers_the_methodized_policy_builder_with_its_method_and_handler(
+    exported_levels,
+):
+    operative = exported_levels[1]
+    assert operative["label"].startswith("cons ")
+    nodes, rows = policy_layer(operative)
     assert nodes == OPERATIVE_POLICY
     assert (rows["method"], rows["handler"]) == ("!egm", "cons-port:egm"), rows
     assert rows["grid"].startswith("!Cartesian(a=("), rows
-    # the decision builder's Evaluation holds the one representation its entry types (D4), which its node names
-    evaluation = node_named(graph_named(operative, "backward"), "cntn_to_dcsn:Evaluation")
+
+
+def test_the_exporter_names_the_linear_representation_at_the_decision_builders_evaluation(
+    exported_levels,
+):
+    # the Evaluation holds the one representation that the entry of the
+    # methods file types there, and the node's label names it
+    graph = graph_named(exported_levels[1], "backward")
+    evaluation = node_named(graph, "cntn_to_dcsn:Evaluation")
     assert {item["key"]: item["value"] for item in evaluation["attrs"]}["method"] == "!Linear"
     assert evaluation["label"].endswith(" · !Linear"), evaluation["label"]
-    # the one input the block's header lists is read by the derivative term, so no reading port of the opened
-    # builder's first operation names an unread input
+
+
+def test_the_exporter_marks_no_input_unread_where_a_derivative_term_reads_the_header_s_input(
+    exported_levels,
+):
+    declared, operative = exported_levels
+    # the one input that the block's header lists is read by the derivative
+    # term, so no reading port of the opened builder's first primitive
+    # operator names an unread input
     graph = graph_named(operative, "backward")
     first = next(node for node in graph["nodes"] if node["id"] == OPERATIVE_POLICY[0])
-    ports = {port["id"]: {item["key"]: item["value"] for item in port["attrs"]} for port in first["inputsMetadata"]}
+    ports = {
+        port["id"]: {item["key"]: item["value"] for item in port["attrs"]}
+        for port in first["inputsMetadata"]
+    }
     assert not any("unread" in attributes for attributes in ports.values()), ports
     graph = graph_named(declared, "backward")
     assert not any(
-        item["key"] == "unread" for node in graph["nodes"] for port in node.get("inputsMetadata") or [] for item in port["attrs"]
+        item["key"] == "unread"
+        for node in graph["nodes"]
+        for port in node.get("inputsMetadata") or []
+        for item in port["attrs"]
     )
 
 
 def test_the_layers_button_is_a_toggle_of_the_page_and_off_at_the_start():
-    """SE-6. The page's state `builders_operative` is False at the start and `toggle_builders` turns it; the
-    button's hovers are the four of LAYERS_HOVERS."""
     assert app.builders_operative.value is False
     app.toggle_builders()
     try:

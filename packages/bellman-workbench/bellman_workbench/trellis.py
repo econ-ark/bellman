@@ -100,6 +100,7 @@ from bellman_workbench.model import (
 
 __all__ = [
     "TRELLIS_DEPTH",
+    "INITIAL_TRELLIS_DEPTH",
     "opening_restriction",
     "SHAPE_RULE",
     "Restriction",
@@ -179,6 +180,11 @@ __all__ = [
 # the depth of the namespaces the trellis view opens: the periods and their
 # occurrences
 TRELLIS_DEPTH = 2
+# The depth of the namespaces the trellis's Initial view opens: the periods
+# alone, every stage occurrence closed, since a trellis's initial diagram
+# with every occurrence open, its fields in their perch layers, is hard to
+# read.
+INITIAL_TRELLIS_DEPTH = 1
 
 
 def opening_restriction(syntactic: dict) -> str | None:
@@ -917,8 +923,9 @@ class TrellisShown:
     from it; the bound `trellis` and its `binding`; the `restriction` the
     view is drawn under, one the package accepted, None for the whole
     trellis; the `collection` of the view, as a plain dictionary; the
-    `layers` opened per graph, the periods and their
-    occurrences; `files`, the SHA-256 of each file the trellis reads, by its
+    `layers` opened per graph, the periods and their occurrences, and in
+    an initial diagram the periods alone; `files`, the SHA-256 of each
+    file the trellis reads, by its
     path, as the reading read it, of the text of an unsaved buffer where the
     reading took that text; `changed`, the positions whose occurrence is
     another object than the trellis shown before holds there; after a
@@ -1144,26 +1151,27 @@ def _as_read(before: dict, paths, texts=None) -> dict[str, str]:
 
 
 def _opened_layers(collection, graph_id: str, periods: int) -> list:
-    """The layers the view opens at first: every layer to `TRELLIS_DEPTH`,
-    the periods and their occurrences, and in an initial diagram of the
-    trellis the occurrences' perches as well, for a
-    trellis of at most
-    `OPEN_PERIODS_WHOLE` periods; for a longer one, every period's layer and
-    the occurrence layers of periods 0 to `OPEN_OCCURRENCES_UP_TO` alone, the
-    terminal period and the two before it, the other periods closed until
-    a click opens them."""
-    # the trellis's initial diagram opens its occurrences' perch layers as
-    # well, the fields being its authored surface
-    depth = TRELLIS_DEPTH + 1 if graph_id in INITIAL_IDS.values() else TRELLIS_DEPTH
+    """The layers the view opens at first. A builders graph opens every
+    layer to `TRELLIS_DEPTH`, the periods and their occurrences. An initial
+    diagram of the trellis opens every layer to `INITIAL_TRELLIS_DEPTH`, the
+    periods alone: each stage occurrence stands closed, as its card, until
+    a click on the card's chevron opens it with the layers of its perches
+    and their fields. Both hold for a trellis of at most
+    `OPEN_PERIODS_WHOLE` periods; for a longer one the view opens those
+    layers in periods 0 to `OPEN_OCCURRENCES_UP_TO` alone, the terminal
+    period and the two before it, the other periods closed until a click
+    opens them."""
+    initial = graph_id in INITIAL_IDS.values()
+    depth = INITIAL_TRELLIS_DEPTH if initial else TRELLIS_DEPTH
     opened = list(layers_to_open(collection, graph_id, depth))
     if periods <= OPEN_PERIODS_WHOLE:
         return opened
     kept = []
     for layer in opened:
-        head, _, rest = layer.partition("/")
+        head = layer.partition("/")[0]
         period = head.startswith("periods[") and head.endswith("]")
         number = int(head[len("periods[") : -1]) if period else None
-        if not rest or number is None or number <= OPEN_OCCURRENCES_UP_TO:
+        if number is None or number <= OPEN_OCCURRENCES_UP_TO:
             kept.append(layer)
     return kept
 
@@ -1305,7 +1313,8 @@ def show_trellis(
     stage text alone is constructed again, once in each call of
     `specify_trellis`, and every occurrence of it replaced; the view of the
     bound trellis restricted by `restriction` and the
-    layers it opens, the periods and their occurrences; the files the
+    layers it opens, the periods and their occurrences, and in an initial
+    diagram the periods alone; the files the
     trellis reads with their digests; and the positions constructed or
     bound anew. An earlier binding supplies constructions even when the new
     binding stops at an earlier level.

@@ -1,8 +1,8 @@
 """The methods files of a model name no grid, no numerical technique and no
 handler, declare no setting and write no argument at the method entry of a
-builder: the rule of Amendment 1 of specification 1.7, application by
-application. The applications whose files do not yet follow the rule are
-listed, so that the list shrinks as each is brought to it."""
+builder; the tests check this rule application by application. The
+applications whose files do not yet follow the rule are listed, so that
+the list shrinks as each is brought to it."""
 
 import pytest
 from application_files import ROOT
@@ -88,7 +88,7 @@ def departures(application):
 
 
 @pytest.mark.parametrize("application", FOLLOWING)
-def test_a_models_methods_files_hold_a_solution_method_and_its_equations_alone(
+def test_the_methods_files_of_a_model_hold_a_solution_method_and_its_equations_alone(
     application,
 ):
     assert departures(application) == []
@@ -102,10 +102,10 @@ def test_an_application_listed_as_not_yet_following_still_departs_from_the_rule(
 
 
 def test_every_application_with_a_methods_file_is_in_one_of_the_two_lists():
-    held = {
+    applications_with_methods_files = {
         path.relative_to(ROOT / "applications").parts[0]
         for path in (ROOT / "applications").glob("*/declaration/stages/*/*.bl")
         if path.read_text(encoding="utf-8").startswith("@methods:")
     }
-    assert held == set(FOLLOWING) | set(NOT_YET_FOLLOWING)
+    assert applications_with_methods_files == set(FOLLOWING) | set(NOT_YET_FOLLOWING)
     assert not set(FOLLOWING) & set(NOT_YET_FOLLOWING)

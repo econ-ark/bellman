@@ -1,4 +1,4 @@
-"""Supplied fields retain their declared names, domains and dependence."""
+"""Supplied variables keep their declared names, domains and dependence."""
 
 import numpy as np
 import pytest
@@ -127,7 +127,7 @@ def test_interior_constant_is_not_supplied_again():
     assert not continuation_inputs(stage)
 
 
-def test_calibration_membership_keeps_its_existing_undecided_result():
+def test_membership_at_parameterization_keeps_its_existing_undecided_result():
     stage = elaborate_text("@stage: t\nx : ℝ_{-∞}", "calibration.bl")
     stage = stage.bind({"x": float("nan")})
     conditions = tuple(stage.obligations())

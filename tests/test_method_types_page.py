@@ -1,7 +1,7 @@
 """The page of the method types, `docs/Bellman-Sym/reference/methods.md`: its
 entries as the records of the package print them, a representation family
-registered later, its fragments and links, the sources of its entries, and
-the declaration example of each entry."""
+registered after those of the package, its fragments and links, the sources
+of its entries, and the declaration example of each entry."""
 
 import contextlib
 import re
@@ -17,7 +17,7 @@ from documentation_paths import DOCS, HOOKS, METHODS_PAGE
 # the generator of the methods page, the source of a definition and the
 # anchor of an entry, from the generator that writes the pages, which the
 # import of documentation_pages above puts on the module path
-from reference_pages import anchor_of as row_anchor
+from reference_pages import anchor_of as entry_anchor
 from reference_pages import methods_table, source_location
 from skips import environment_without_git_variables, require_git_checkout
 from stage_builders import methodized_by
@@ -40,11 +40,14 @@ METHODS_PAGE_IN_DOCS = "Bellman-Sym/reference/methods.md"
 SOURCE_SENTENCE = re.compile(r"source `([^`]+)`, `([^`]+)`, line (\d+); ([^;]+)")
 
 
-# the fragments of the methods page that links name: the anchor of each method
-# type, `egm` to `fues`, the anchors of the five former names `vfi`,
-# `time-iteration`, `max`, `discrete-choice` and `histogram`, which stand at
-# the entries of the rows that replaced them, and the anchors of the first
-# sections, which the page keeps above its headings
+# the fragments that the methods page keeps: the anchor of each method type,
+# `egm` to `fues`, which links of the documentation name; the anchors of the
+# five former names `vfi`, `time-iteration`, `max`, `discrete-choice` and
+# `histogram`, which stand at the entries of the rows that replaced them; and
+# the anchors of the three sections, `1-reading-the-table` and `2-the-table`,
+# written as `<a id>` lines above the headings "1 Reading an entry" and
+# "2 The methods", and `3-the-grid`, the anchor that MkDocs gives the heading
+# "3 The grid"; no page under docs/ links a former name or a section
 PRESERVED_FRAGMENTS = (
     "egm", "valuemax", "vfi", "euler-root", "time-iteration", "explicit", "linear", "pchip",
     "closed-form", "argmax",
@@ -55,14 +58,14 @@ PRESERVED_FRAGMENTS = (
 )  # fmt: skip
 
 
-# The two tables below give the stage on which the declaration example of a
-# method type or a grid constructor is methodized, by the name of the stage's
-# fixture: a stage that has the places that the example names, read in one
-# call of `methodize` with the additions that `example_additions` names for
-# the stage. The examples name places of several stages, since each shows its
-# method where the applications write it. The examples of `!explicit`,
-# `!Points` and `!Fibred` have tests of their own. This table holds the
-# examples that name no setting.
+# The two tables below give, for the declaration example of each method type
+# or grid constructor, the name of the fixture of the stage on which the
+# example is methodized: a stage that has the tasks that the example names.
+# `methodized_by` reads the example with the additions that
+# `example_additions` names for that stage. The examples name tasks of several
+# stages, since each shows its method type where the applications write it.
+# The examples of `!explicit`, `!Points` and `!Fibred` have tests of their
+# own. The first table holds the examples that name no setting.
 EXAMPLES_WITHOUT_SETTINGS = {
     "euler-root": "cons_savings_iid",
     "closed-form": "perfect_foresight_explicit",
@@ -102,10 +105,11 @@ EXAMPLES_WITH_A_RESTRICTED_SETTING = {
 def page_fragments(text):
     """Every fragment of a page, an `<a id>` anchor or the anchor that MkDocs
     gives a heading, outside fenced blocks, with repetitions."""
-    held = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
-    anchors = re.findall(r'<a id="([^"]+)"></a>', held)
+    text_outside_fences = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    anchors = re.findall(r'<a id="([^"]+)"></a>', text_outside_fences)
     headings = [
-        slugify(heading, "-") for heading in re.findall(r"^#{2,6}\s+(.*\S)", held, re.MULTILINE)
+        slugify(heading, "-")
+        for heading in re.findall(r"^#{2,6}\s+(.*\S)", text_outside_fences, re.MULTILINE)
     ]
     return anchors + headings
 
@@ -131,8 +135,8 @@ def listed_arguments(name):
 
 
 def spline_family(required):
-    """A representation family `!spline` defined in this module, its degree
-    required or optional: one definition, changed between the two."""
+    """A representation family `!spline` defined in this module, whose argument
+    `degree` is required where `required` is true and optional where false."""
     return RepresentationFamily(
         "spline",
         {
@@ -179,8 +183,8 @@ def example_settings(example):
     rule that refuses it: a count in a grid factor below two under
     `grid-bounds`, and a keyword's value outside its set under
     `method-option-value`."""
-    keywords = re.findall(r"!\w+\(([^()]*)\)", example)
-    named = [name for group in keywords for name in re.findall(r"=\s*(\w+)", group)]
+    argument_lists = re.findall(r"!\w+\(([^()]*)\)", example)
+    named = [name for group in argument_lists for name in re.findall(r"=\s*(\w+)", group)]
     factors = [
         name.strip()
         for group in re.findall(r"=\(([^()]*)\)", example)
@@ -217,13 +221,14 @@ def page_entries(methods_page_text):
     return reference_entries(methods_page_text)
 
 
+# the development repository is the private repository in which the project
+# is developed; it holds a folder of notes for its developers, `dev`, named
+# `AI` before, which the public repository leaves out, so a commit of the
+# development repository holds that folder, and no exported revision does
 @pytest.fixture(params=["dev", "AI"])
 def commit_with_an_ai_folder(tmp_path, request):
-    """The folder of the git data of a new repository in a temporary folder,
-    and the hash of its one commit, which holds the internal folder under
-    its present name `dev` or its former name `AI`, as a commit of the
-    development repository does and no exported revision does, or a skip
-    of the test outside a git checkout."""
+    """The git folder of a new temporary repository and the hash of its one
+    commit, which holds `dev` or `AI`; a skip outside a git repository."""
     require_git_checkout()
     folder = tmp_path / "repository"
     internal = request.param
@@ -265,7 +270,7 @@ def test_each_entry_of_the_methods_page_carries_the_anchor_of_its_word(page_entr
     """Each entry of the methods page carries the anchor that the generator
     gives its word, such as `golden-section` for `!golden_section`."""
     held = {word: anchor for anchor, word, _, _ in page_entries}
-    assert held == {word: row_anchor(word[1:]) for word in recorded_words()}
+    assert held == {word: entry_anchor(word[1:]) for word in recorded_words()}
 
 
 def test_each_entry_of_the_methods_page_holds_the_parts_of_an_entry_in_their_order(page_entries):
@@ -302,7 +307,7 @@ def test_the_stored_data_of_each_representation_family_is_the_sentence_of_its_re
     }
 
 
-def test_an_entry_lists_the_arguments_of_its_record_with_their_type_and_when_left_out(
+def test_an_entry_lists_the_arguments_of_its_record_with_their_type_and_what_leaving_one_out_means(
     page_entries,
 ):
     """The argument table of each entry whose record lists arguments holds
@@ -349,7 +354,7 @@ def test_the_compatibility_of_each_entry_holds_the_compatibility_text_of_its_rec
     assert held == dict.fromkeys(recorded_words(), True)
 
 
-def test_the_compatibility_of_a_method_that_reads_a_grid_links_the_constructors_admitting_it(
+def test_the_compatibility_of_a_method_type_that_reads_a_grid_links_the_constructors_admitting_it(
     page_entries,
 ):
     """The Compatibility part of the entry of each method type that reads a
@@ -420,7 +425,7 @@ def test_the_source_of_a_registered_family_names_the_file_defining_it_and_no_pub
     [(True, "refused"), (False, "omitted")],
     ids=["degree-required", "degree-optional"],
 )
-def test_the_entry_of_a_registered_family_says_what_leaving_out_the_degree_means_by_definition(
+def test_the_entry_of_a_registered_family_says_what_leaving_out_the_degree_means_as_defined(
     required, left_out
 ):
     """The argument row of the degree in the entry of `!spline` says what
@@ -437,7 +442,7 @@ def test_the_entry_of_a_registered_family_says_what_leaving_out_the_degree_means
 def test_methodize_refuses_a_family_without_its_required_degree_and_admits_it_once_optional(
     cons_savings_iid,
 ):
-    """Methodize refuses `!spline` written without its degree under
+    """`methodize` refuses `!spline` written without its degree under
     `method-admission` while the family's definition requires the degree,
     and admits the same line once the definition makes the degree
     optional."""
@@ -453,7 +458,7 @@ def test_methodize_refuses_a_family_without_its_required_degree_and_admits_it_on
 def test_methodize_admits_a_keyword_that_the_definition_of_a_family_does_not_list(
     cons_savings_iid,
 ):
-    """Methodize admits `!spline(degree=d, smooth=s)`, although the family's
+    """`methodize` admits `!spline(degree=d, smooth=s)`, although the family's
     definition lists no keyword `smooth`; a refusal fails the test."""
     with registered_spline(required=True):
         methodized_by(
@@ -470,9 +475,9 @@ def test_unregister_removes_the_entry_of_a_registered_family_from_the_methods_pa
     assert generated_entry("!spline") is None
 
 
-def test_two_generations_of_the_methods_page_give_the_same_text():
-    """Two generations of the methods page in one process give the same
-    text."""
+def test_the_generator_writes_the_same_text_of_the_methods_page_twice_in_one_process():
+    """The generator writes the same text of the methods page twice in one
+    process."""
     first, second = methods_table(METHODS_PAGE), methods_table(METHODS_PAGE)
     assert first == second
 
@@ -490,12 +495,13 @@ def test_the_check_of_the_generator_finds_the_methods_page_as_it_generates_it():
     assert run.returncode == 0, run.stdout + run.stderr
 
 
-def test_the_methods_page_holds_neither_the_hash_of_the_checkouts_commit_nor_its_prefix(
+def test_the_methods_page_holds_neither_the_current_commit_hash_nor_its_first_twelve_characters(
     methods_page_text,
 ):
-    """The methods page holds neither the hash of the commit of the checkout
-    nor its first twelve characters, the form in which a link to a public
-    source names a revision; the test is skipped outside a git checkout."""
+    """The methods page holds neither the hash of the current commit of the
+    repository nor its first twelve characters, the form in which a link to a
+    public source names a revision; the test is skipped outside a git
+    repository."""
     require_git_checkout()
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"],
@@ -552,7 +558,7 @@ def test_every_link_of_the_documentation_into_the_methods_page_reaches_a_fragmen
     assert unreached == []
 
 
-def test_the_source_of_each_entry_names_a_line_of_the_checkout_that_defines_its_word(
+def test_the_source_of_each_entry_names_a_line_of_the_package_that_defines_its_word(
     page_entries,
 ):
     """The source in the links of each entry names a module of the package
@@ -566,15 +572,17 @@ def test_the_source_of_each_entry_names_a_line_of_the_checkout_that_defines_its_
     undefined = []
     for word, found in sources.items():
         module, _, line, _ = found.groups()
-        held = (ROOT / "packages/bellman/bellman" / module).read_text(encoding="utf-8")
-        held = held.splitlines()
-        # `line` counts from 1, and `held` from 0
+        module_source = (ROOT / "packages/bellman/bellman" / module).read_text(encoding="utf-8")
+        module_source = module_source.splitlines()
+        # `line` counts from 1, and `module_source` from 0
         if word[1:] in GRID_CONSTRUCTORS:
-            defines = f"T.{GRID_CONSTRUCTORS[word[1:]].term.__name__}:" in held[int(line) - 1]
+            defines = (
+                f"T.{GRID_CONSTRUCTORS[word[1:]].term.__name__}:" in module_source[int(line) - 1]
+            )
         else:
             # a call may write its first argument on the line after the one
             # that opens it, so the line and the two after it are read
-            defines = f'"{word[1:]}"' in " ".join(held[int(line) - 1 : int(line) + 2])
+            defines = f'"{word[1:]}"' in " ".join(module_source[int(line) - 1 : int(line) + 2])
         if not defines:
             undefined.append(word)
     assert undefined == []
@@ -602,7 +610,7 @@ def test_a_revision_that_holds_a_folder_named_ai_is_refused_as_the_exported_revi
 ):
     """`source_location` refuses as the exported revision a commit whose tree
     holds the internal folder, `dev` or `AI`, as a commit of the development
-    repository does; the test is skipped outside a git checkout."""
+    repository does; the test is skipped outside a git repository."""
     # git reads the repository that GIT_DIR names, so the generator asks the
     # repository of the fixture about its one commit
     git_folder, revision = commit_with_an_ai_folder
@@ -632,7 +640,7 @@ def test_a_declaration_example_that_names_no_setting_is_methodized_on_its_stage(
 ):
     """The declaration example of the entry of `word`, which names no
     setting, is methodized on the stage of `stage_name` after the additions
-    that write its place where the stage file does not; a refusal fails the
+    that write its task where the stage file does not; a refusal fails the
     test."""
     example = record_of(word).text.example
     assert example_settings(example) == ([], {}, None)
@@ -648,7 +656,7 @@ def test_a_declaration_example_that_names_no_setting_is_methodized_on_its_stage(
 def test_configure_admits_valid_settings_of_an_example_and_refuses_an_invalid_count_or_keyword(
     request, example_additions, word, stage_name
 ):
-    """Configure admits valid values of the settings that the declaration
+    """`configure` admits valid values of the settings that the declaration
     example of `word` names, once the example is methodized on the stage of
     `stage_name`, and refuses an invalid value of its first count or keyword
     under the rule that `example_settings` gives it: `grid-bounds` for a
@@ -656,23 +664,23 @@ def test_configure_admits_valid_settings_of_an_example_and_refuses_an_invalid_co
     example = record_of(word).text.example
     declarations, values, invalid = example_settings(example)
     assert invalid is not None
-    # a grid stands at a place with the method that reads it: the example of
+    # a grid stands at the task of the method that reads it: the example of
     # `!Cartesian` writes the grid of the policy builder, which `!egm` reads
     context = {"Cartesian": "policy.method : !egm\n"}.get(word, "")
     text = "\n".join([*declarations, context + example]) + "\n"
     stage = request.getfixturevalue(stage_name)
-    bound = methodized_by(stage, *example_additions.get(stage_name, ()), text)
-    bound = configure(bound, {"settings": values})
+    example_stage = methodized_by(stage, *example_additions.get(stage_name, ()), text)
+    example_stage = configure(example_stage, {"settings": values})
     setting, value, rule = invalid
     with pytest.raises(ConstructionError) as refused:
-        configure(bound, {"settings": {**values, setting: value}})
+        configure(example_stage, {"settings": {**values, setting: value}})
     assert refused.value.rule == rule, (word, refused.value.message)
 
 
 def test_methodize_admits_the_example_of_explicit_only_on_a_stage_that_declares_its_names(
     perfect_foresight, cons_savings_iid
 ):
-    """Methodize admits the declaration example of `!explicit` on the
+    """`methodize` admits the declaration example of `!explicit` on the
     perfect-foresight stage, which declares the names that its line writes,
     and refuses it under `name-in-scope` on the stage of the fixture
     `cons_savings_iid`, which declares no `ρ`."""
@@ -684,24 +692,24 @@ def test_methodize_admits_the_example_of_explicit_only_on_a_stage_that_declares_
     assert refused.value.rule == "name-in-scope"
 
 
-def test_the_example_of_points_is_configured_with_the_points_that_it_declares(cons_savings_iid):
-    """The declaration example of `!Points`, methodized on the stage of the
-    fixture `cons_savings_iid` with the declaration of its points, is
-    configured with three points; a refusal fails the test."""
+def test_configure_admits_the_example_of_points_with_the_points_that_it_declares(cons_savings_iid):
+    """`configure` admits three points for the declaration example of
+    `!Points`, methodized on the stage of the fixture `cons_savings_iid` with
+    the declaration of its points; a refusal fails the test."""
     example = GRID_CONSTRUCTORS["Points"].text.example
     declarations, values, invalid = example_settings(example)
     assert (values, invalid) == ({"A_points": [0.5, 1.0, 2.0]}, None)
-    bound = methodized_by(cons_savings_iid, "\n".join([*declarations, example]) + "\n")
-    bound = configure(bound, {"settings": values})
+    example_stage = methodized_by(cons_savings_iid, "\n".join([*declarations, example]) + "\n")
+    example_stage = configure(example_stage, {"settings": values})
 
 
-def test_the_example_of_the_fibred_grid_is_configured_on_the_stage_named_grids(
+def test_configure_admits_the_example_of_the_fibred_grid_on_the_stage_named_grids(
     grid_stage_with_one_addition,
 ):
-    """The declaration example of `!Fibred`, typed on the stage `grids` of the
-    fixture `grid_stage_with_one_addition` after `cntn_to_dcsn.method : !valuemax`,
-    whose grid it writes, is configured with the values of the grid settings of
-    that stage; a refusal fails the test."""
+    """`configure` admits the values of the grid settings of the stage `grids`
+    of the fixture `grid_stage_with_one_addition` for the declaration example
+    of `!Fibred`, typed on that stage after `cntn_to_dcsn.method : !valuemax`,
+    whose grid the example writes; a refusal fails the test."""
     stage = grid_stage_with_one_addition(
         "cntn_to_dcsn.method : !valuemax\n" + GRID_CONSTRUCTORS["Fibred"].text.example + "\n"
     )

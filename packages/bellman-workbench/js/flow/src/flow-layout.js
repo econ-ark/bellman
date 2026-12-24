@@ -3009,6 +3009,6 @@
   return { model: model, build: build, arrange: arrange, settle: settle, columnWidths: columnWidths, read: read, shown: shown, chain: chain, configOf: configOf, directionOf: directionOf,
            compactOccurrences: compactOccurrences, cableLabel: cableLabel, BOUNDARY_KINDS: BOUNDARY_KINDS,
            attrsOf: attrsOf, addPeriods: addPeriods, joinLabel: joinLabel, G: G, LAYER_ENDING: LAYER_ENDING, ADD_PERIOD: ADD_PERIOD,
-           PERIOD_WORDS: PERIOD_WORDS, STAGE_WORDS: STAGE_WORDS, OCCURRENCE: OCCURRENCE, POLICY: POLICY,
+           PERIOD_WORDS: PERIOD_WORDS, STAGE_WORDS: STAGE_WORDS, OCCURRENCE: OCCURRENCE, INITIAL_GRAPH: INITIAL_GRAPH, POLICY: POLICY,
            PAIR_BUNDLE: PAIR_BUNDLE, litSigns: litSigns, popoverPlace: popoverPlace, handlerParts: handlerParts, handlerWidth: handlerWidth, outsideHeads: outsideHeads };
 });

@@ -134,10 +134,9 @@ def boundary_markers(records: dict) -> list[str]:
 def test_item_5_the_bundle_rebuilds_and_the_installed_page_draws_offline_in_bundled_fonts(
     browser, tmp_path, monkeypatch
 ):
-    """Item 5: the installed page serves its assets offline and draws every
-    label in the bundled faces (G-D12). The files of the graph's bundle and
-    Solara's own interface files are checked against the records of their
-    builds in `test_built_files.py`."""
+    # the files of the graph's bundle and Solara's own interface files are
+    # compared with the records of their builds in test_built_files.py
+
     # the server is pointed at Solara's own interface files
     from bellman_workbench import command
 
@@ -249,14 +248,6 @@ def test_item_5_the_bundle_rebuilds_and_the_installed_page_draws_offline_in_bund
 def test_item_1_the_layout_lays_out_every_box_and_wire_of_the_graph_json(
     page, server, server_on, consport_folder, cons, tmp_path
 ):
-    """Item 1: for every graph of cons.bl, bound as the page binds it, and of
-    trellis.port-cons.yml, the layout's records hold what the graph JSON
-    makes of them (spec 0.4 §4): with every layer open, at the opening state
-    the page opens, and after the first layer of that state is closed; a
-    wire read by two boxes is among the cases; a dropped wire and two
-    exchanged destinations are each found; and the two files lesson 01's
-    `checkout.explore` writes, `write_model_explorer`'s, read back from disk,
-    lay out to the records their graph JSON makes."""
 
     def compare(collection: dict, depth: int) -> set[str]:
         # the first two comparisons on every graph of `collection`, the
@@ -283,6 +274,7 @@ def test_item_1_the_layout_lays_out_every_box_and_wire_of_the_graph_json(
     every = every_namespace(backward)
     expected = expected_layout(backward, every)
     records = layout_records(page, backward, every)
+    # a wire read by two boxes is among the cases
     assert max(Counter(tuple(wire[:2]) for wire in records["wires"]).values()) > 1
     for fault in ("drop", "exchange", "duplicate", "extra", "incomplete", "missing box", "exchange routes"):
         damaged = layout_records(page, backward, every, fault=fault)
@@ -344,26 +336,6 @@ def test_item_1_the_layout_lays_out_every_box_and_wire_of_the_graph_json(
 def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
     page, server, model_folder, original
 ):
-    """Item 2: on cons.bl with its addition, bound as the folder's recipe
-    binds it and with the operative builders shown, every box of the
-    backward graph prints its label as `node_label` writes it, whole
-    inside the box, the symbol in ice and the mark from ` · !` in ice-3,
-    `𝑉∼(m_d) · !Linear` among them at the Evaluation the addition types,
-    while the Evaluation of policy prints `𝑐∼(m_d)` and no mark, since
-    `!egm` is typed on the block `policy` and opens its builder
-    (specification 0.7 §4, D8; S7-U7), and no box prints its kind; the
-    kind `Evaluation` stands in the head of policy:Evaluation in the panel
-    and its rows are those of the box's Details (unit K, Task 5;
-    `app.box_rows`), the row `method` `!Linear` among those of
-    cntn_to_dcsn:Evaluation and no such row among those of
-    policy:Evaluation, no kernel among them; the three Evaluations of the
-    backward graph and the two Pushforwards of the forward graph alone are
-    lined in the accent, and the box selected carries the ring 5 px outside
-    it; the boxes of the policy layer stand in one column where ELK's
-    options give it (the plan's Task 3). Selection links the panel, editor
-    and Fields rows; Escape clears the selection without changing the
-    editor (spec 0.4 §2.5). The legend gives each mark its words and colors
-    each swatch by its custom property (§2.1)."""
     stage = bound_as_the_recipe_binds(model_folder, original, CONS)
     collection = model.collection(stage)
     open_cons(page, server)
@@ -517,35 +489,6 @@ def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
 def test_item_3_layers_controls_keys_and_gestures_act_as_specified(
     page, server, server_on, consport_folder, model_folder, original
 ):
-    """Item 3: on cons.bl the bar offers the select `graph`, `Operator`
-    or `Initial`, the select `direction`, `Backward` or `Forward`, and the
-    view tab `Trellis` (R-D56; design pass 8 §6); the strip `Graph
-    controls`, floating inside the canvas's lower left, holds the four icon
-    buttons of VSCode Elements, each its Codicon with its hover and its
-    spoken name, and `Perch overlays`, whose glyph meets 3:1 on the strip's
-    ground and which, while the overlays are drawn, stands checked within
-    a solid accent outline wider than 0 that meets 3:1, the strip, the
-    toggle, its button and its glyph drawn at opacity 1 (design pass 8
-    §§3, 5.5 and 6); no
-    minimap, dot lattice or box movement; `Lay out from left to right` lays
-    every layer out left to right and then offers `Lay out from top to
-    bottom`; zoom keeps the scale at or under 1 and `Fit` shows
-    the whole graph; a layer closes to one box with one port per wire and
-    opens again; Backspace and Delete remove no box and no wire, the one
-    exception being a join wire of the forward trellis graph, which alone
-    takes a click (unit J's decisions J-D33 and J-D39); the perch overlays
-    are drawn in the colors of §5.3 and removed; a double click on the
-    ground does nothing; and on trellis.port-cons.yml a double click on the
-    occurrence periods[1]/cons opens its stage and Alt+← returns to the
-    trellis with the occurrence selected and open. Tab reaches every box,
-    including an off-region box before and after a layer closes; Enter
-    selects it and Escape clears the region selection. Open and closed
-    layer controls have 24-pixel screen targets at reading scale without
-    covering labels or ports (spec §5.8; G-R73). The all-open trellis
-    opens on its terminal period (unit K's decision K-D6); a change of the
-    height of Details, which holds the legend since unit R (G-R23), as a
-    drag of its handle makes, leaves it at its opening, and once the view
-    has moved fits the graph (spec §2.3; G-R76)."""
     open_cons(page, server)
 
     # These hidden DOM instructions describe the graph's available keys.
@@ -1029,18 +972,6 @@ def test_item_3_layers_controls_keys_and_gestures_act_as_specified(
 def test_item_4_the_page_runs_on_the_region_within_the_trellis_load_bounds(
     browser, server_on, scratch_consport, tmp_path
 ):
-    """Item 4: in the trellis view of trellis.port-cons.yml restricted to
-    periods 0–1, `export view` writes the whole trellis's two files and its
-    record under model-explorer/, the record naming the source, the
-    restriction, the graph shown, every file the reading read with its
-    digest, the digests of the files written and the commit. The durables
-    trellis meets its first and warm-cache bounds, the second start reading
-    the binding the first kept in the cache folder, and no page test
-    reaches a shadow root. Model Explorer's component and build files are
-    absent. Source flags refer to
-    the recorded repository, including sibling inputs and inputs outside
-    that repository (G-R56). Held bytes that differ from a clean recorded
-    commit remain uncommitted, including a CRLF-to-LF change (G-R71)."""
     folder = model.open_folder(scratch_consport)
     whole = trellis.show_trellis(folder, recipe.Source("recipe", PORT_CONS_RECIPE)).shown
     context, tab = new_tab(browser)
@@ -1091,6 +1022,9 @@ def test_item_4_the_page_runs_on_the_region_within_the_trellis_load_bounds(
     assert {entry["uncommitted"] for entry in record["source_files"]} == {False, True}
     assert record["uncommitted"] is True
 
+    # the flags `uncommitted` of an export are read against the recorded
+    # repository, for an input beside the opened folder and for inputs
+    # outside that repository
     repository = tmp_path / "export-record"
     opened = repository / "model"
     opened.mkdir(parents=True)

@@ -112,11 +112,6 @@ DEMONSTRATION_CONS_FILE = CORPUS / "cons-port/declaration/stages/cons/cons.bl"
 
 
 def test_the_eight_templates_of_a_stage_are_read_from_the_corpus():
-    """The templates of a stage are the eight stage files the three corpus
-    files of TEMPLATE_SOURCES bind, in that order, each with its stage
-    file, its model's title, the parameters its calibration must give and
-    the files its application binds it with, the additions beside its stage
-    file among them (spec 0.3 §4, D6; decision S7-W2)."""
     templates = creation.stage_templates()
     assert [template.id for template in templates] == [
         "cons-port/declaration/spec.port-cons.yml#port",
@@ -166,17 +161,6 @@ def test_the_eight_templates_of_a_stage_are_read_from_the_corpus():
 
 
 def test_the_forms_read_back_through_the_factory(tmp_path):
-    """The recipe, the period file and the trellis file, written in the
-    form of the three files of applications/pension-retirement/declaration/
-    with one slot per stage and kind and empty connector mappings,
-    read back through `load_recipe` in the folder's `declaration/`: six
-    periods of port, cons and disc, every slot unbound, each stage's methods
-    list naming no addition, and every connector mapping empty; answers.yml
-    lists the six slots as required and no connector (decision C-D1). A row
-    names its stage's file in the stage's own folder, and the recipe's five
-    comment lines, which name where the files of each kind stand, an
-    addition in its stage's folder, are within 79 characters for a folder
-    name of 32 characters (C-K36)."""
     folder = written_from_the_forms(tmp_path / "demo")
     read = load_recipe(folder / "declaration", "spec.yml")
     assert len(read["periods"]) == 6
@@ -209,19 +193,14 @@ def test_the_forms_read_back_through_the_factory(tmp_path):
 
 
 def test_item_1_a_slot_is_no_checklist_entry(tmp_path):
-    """Unit K's decision K-D29, which amends C item 1 (spec 0.3 §4): the
-    six slots the recipe of a new folder writes, the calibration and the
-    settings of each stage (decision S7-F3), each a place for values
-    supplied by the keyword of `load_recipe` that spells its name, are no
-    entry of the checklist, whether answers.yml lists them under
-    `required.slots`, as the form writes it, or is absent; filling them
-    changes no entry."""
     folder = written_from_the_forms(tmp_path / "demo")
     recipe = folder / creation.factory_path(creation.RECIPE)
     text = recipe.read_text(encoding="utf-8")
     assert all(
         f"${key}_{kind}]" in text for key, _ in DEMO_STAGES for kind in creation.SLOT_KINDS
     )
+    # each slot is a place for values that the keyword of `load_recipe`
+    # spelling its name supplies, and so no entry of the checklist
     assert creation.checklist(folder) == ()
     (folder / creation.ANSWERS).unlink()
     assert creation.checklist(folder) == ()
@@ -230,16 +209,6 @@ def test_item_1_a_slot_is_no_checklist_entry(tmp_path):
 
 
 def test_the_checklist_reads_every_list_and_survives_a_broken_file(tmp_path):
-    """A slot in a period-range list is no entry (K-D29); a required
-    connector is an entry while its mapping is empty and none once one is
-    typed; a recipe that does not read as YAML gives no entry and raises
-    nothing, its refusal being the factory's, and the empty connector of
-    the period file, once answers.yml holds it required, is an entry beside
-    that refusal; a folder without answers.yml, as the portfolio and the
-    pension models are, has no entry, the pension recipe's slots included
-    (spec 0.3 §4, C-R12; K-D29). A required connector's file is read from
-    the model folder, where answers.yml stands, by the rule `answers_text`
-    states."""
     folder = written_from_the_forms(tmp_path / "demo")
     recipe = folder / creation.factory_path(creation.RECIPE)
     text = filled(recipe.read_text(encoding="utf-8")).replace(
@@ -281,6 +250,7 @@ def test_the_checklist_reads_every_list_and_survives_a_broken_file(tmp_path):
     assert [(entry.file, entry.address, entry.line) for entry in creation.checklist(folder)] == [
         ("declaration/period.yml", "connectors[0]", 12)
     ]
+    # the portfolio and the pension models hold no answers.yml
     assert creation.checklist(ROOT / "applications/portfolio-choice") == ()
     assert creation.checklist(ROOT / "applications/pension-retirement") == ()
 
@@ -288,14 +258,6 @@ def test_the_checklist_reads_every_list_and_survives_a_broken_file(tmp_path):
 def test_the_checklist_survives_answers_of_the_wrong_type_and_lists_each_place_once(
     tmp_path, open_in_app
 ):
-    """A `required.slots` that is not a list, 5 or null, gives no entry,
-    since no slot is an entry (K-D29), and a `required.connectors` of 5
-    gives no connector; a connector whose file or address is not a string
-    is passed over, and so is one whose file lies outside the folder,
-    `../outside.yml`; a connector listed twice is one entry, and the
-    checklist block renders the entries; a file whose bytes are not UTF-8
-    raises nothing: the connector's file gives no entry, and so does
-    answers.yml read as absent, and the recipe (spec 0.3 §4)."""
     from workbench_support import composition_folder
 
     folder = composition_folder(tmp_path / "demo", repeat=2)
@@ -330,6 +292,7 @@ def test_the_checklist_survives_answers_of_the_wrong_type_and_lists_each_place_o
         ]
     finally:
         rendered.close()
+    # the byte 0xff in the last line of each file is no UTF-8 text
     for name in ("trellis.yml", creation.ANSWERS):
         path = folder / name
         path.write_bytes(path.read_bytes() + b"# \xff\n")
@@ -341,15 +304,6 @@ def test_the_checklist_survives_answers_of_the_wrong_type_and_lists_each_place_o
 
 
 def test_the_checklist_counts_from_the_buffers(tmp_path):
-    """Spec 0.4 §3.3 and §8 J (1): the checklist reads each of answers.yml,
-    the recipe and a required connector's file from the mapping of unsaved
-    texts where it holds that file, by its resolved path, and from disk
-    otherwise. In a folder of the forms whose answers.yml requires the
-    trellis file's inter-period mapping, the mapping typed in an unsaved
-    text is no longer listed, the slots filled in an unsaved recipe change
-    no entry, since no slot is one (K-D29), and an unsaved answers.yml that
-    requires nothing lists nothing; the files on disk still give every
-    entry."""
     folder = written_from_the_forms(tmp_path / "demo")
     answers = folder / creation.ANSWERS
     answers.write_text(
@@ -377,14 +331,6 @@ def test_the_checklist_counts_from_the_buffers(tmp_path):
 def test_a_key_written_twice_in_answers_yml_or_the_recipe_is_refused_as_the_package_refuses_it(
     tmp_path,
 ):
-    """The package's reader of YAML files (`entry_value`) refuses a text
-    that writes a key twice, where PyYAML keeps the second value. In a
-    folder of the forms whose answers.yml requires the trellis file's
-    inter-period mapping, an answers.yml that writes `required` a second
-    time gives no checklist entry, and a recipe that writes `stages` a
-    second time gives no stage key (`recipe_keys`). An empty recipe and a
-    recipe whose document is a list give no stage key, as before. A tag
-    written on the `stages` mapping adds no stage key."""
     folder = written_from_the_forms(tmp_path / "demo")
     answers = folder / creation.ANSWERS
     connector = '    - {file: declaration/trellis.yml, address: "inter_connectors[0]"}\n'
@@ -393,6 +339,8 @@ def test_a_key_written_twice_in_answers_yml_or_the_recipe_is_refused_as_the_pack
     )
     answers.write_text(text, encoding="utf-8")
     assert len(creation.checklist(folder)) == 1
+    # the package's reader of YAML files refuses a key written twice, where
+    # PyYAML keeps the second value
     answers.write_text(f"{text}required:\n  connectors:\n{connector}", encoding="utf-8")
     assert creation.checklist(folder) == ()
     recipe = folder / creation.factory_path(creation.RECIPE)
@@ -410,11 +358,6 @@ def test_a_key_written_twice_in_answers_yml_or_the_recipe_is_refused_as_the_pack
 
 
 def test_the_checklist_block_lists_the_entries_and_opens_the_file_at_one(tmp_path, open_in_app):
-    """The page reads the checklist with the tree; in a new folder whose
-    answers.yml requires the period file's connector and the trellis file's
-    inter-period mapping, its block lists one button per entry, by file and
-    line, and none for the six slots (K-D29); a click opens the file with
-    the editor at the entry's line and column (spec 0.3 §4)."""
     from workbench_support import composition_folder
 
     folder = composition_folder(tmp_path / "demo", repeat=2)
@@ -457,15 +400,6 @@ def test_the_checklist_block_lists_the_entries_and_opens_the_file_at_one(tmp_pat
 
 
 def test_item_1_new_trellis_writes_the_folder_of_section_4_inside_a_repository(repository):
-    """`create_trellis` writes, inside the test repository whose push
-    destination the place names, the folder of §4 from three templates: the
-    stage files copied, their companions, the recipe, the period and the
-    trellis files, answers.yml, the .gitignore and the README (C-R3); the
-    factory reads every file written but those three once the slots are
-    filled; the recipe holds the line `trellis: trellis.yml`, and
-    `load_recipe` reads the recipe back with the trellis file beside it in
-    `declaration/` as its trellis file; no slot is a checklist entry
-    (K-D29); nothing is committed (C-R1)."""
     work, bare = repository
     assert model.git_place(model.open_folder(work)).destination == str(bare)
     created = creation.create_trellis(
@@ -508,19 +442,6 @@ def test_item_1_new_trellis_writes_the_folder_of_section_4_inside_a_repository(r
 
 
 def test_new_trellis_add_stage_and_add_period_write_the_one_layout(repository):
-    """A folder "new trellis" writes, with a stage copied under a key of
-    its own, and to which "add stage" and "add period" add a stage and a
-    period, has the one layout of a model folder by the layout's own check
-    (`layout_faults` of tests/test_application_layout.py), answers.yml
-    and the .gitignore excepted at its top: `declaration/` holds the recipe,
-    the trellis and period files, `calibration/`, `settings/` and one
-    folder per stage, `stages/<key>/`, with the stage file `<key>.bl` and
-    the addition its template brings, copied as `methods.bl` and naming
-    the stage by its key (unit K, Task 12);
-    README.md stands at the top (merge note M8). Neither writer writes a
-    file: "add period" reads the recipe "add stage" edited from the texts
-    it answered, and the layout is that of the folder once the new files
-    and the edited texts are written (spec 0.4 §3.5, §3.6)."""
     work, _ = repository
     created = creation.create_trellis(
         work,
@@ -582,9 +503,6 @@ def test_new_trellis_add_stage_and_add_period_write_the_one_layout(repository):
 
 
 def test_new_trellis_outside_a_repository_makes_one_with_its_destination(tmp_path, git_identity):
-    """Under a folder no repository holds, the new folder is made a
-    repository of its own whose branch pushes to the destination typed; its
-    git folder is not among the files written (spec 0.3 §4, D10)."""
     bare = tmp_path / "remote.git"
     git(tmp_path, "init", "-q", "--bare", str(bare))
     plain = tmp_path / "plain"
@@ -622,8 +540,6 @@ def test_new_trellis_outside_a_repository_makes_one_with_its_destination(tmp_pat
     ],
 )
 def test_new_trellis_refuses_before_writing(repository, answers, words):
-    """Each answer the form cannot write is refused in one line that names
-    what is wrong, and nothing is written."""
     work, _ = repository
     given = {
         "name": "refused",
@@ -638,8 +554,6 @@ def test_new_trellis_refuses_before_writing(repository, answers, words):
 
 
 def test_new_trellis_refuses_a_folder_that_exists(repository):
-    """A name that names an existing entry is refused, and the existing
-    folder is left as it was."""
     work, _ = repository
     creation.create_trellis(work, "lifecycle-demo", [("cons", CONS_ID)], "p", 1)
     before = sorted(path.name for path in (work / "lifecycle-demo").iterdir())
@@ -659,14 +573,6 @@ PERIOD_WORDS = ("Every period", "Terminal period")
 
 
 def test_a_template_copied_under_another_key_names_that_key_in_its_files(repository):
-    """Unit K, Task 12 (the usability walkthrough §4 item 17): a template
-    copied under another key, by "new trellis" or by "add stage", names the
-    key on its stage file's `@stage:` line and, where it brings an
-    addition, on that file's `@methods:` line, every other character of the
-    template kept, so that the stage and its addition name the key the tree
-    and the recipe show, and the addition is unioned with the stage once
-    the recipe's row names it (decision S7-W2); a template copied under its
-    own key is copied byte for byte."""
     work, _ = repository
     created = creation.create_trellis(
         work,
@@ -702,6 +608,7 @@ def test_a_template_copied_under_another_key_names_that_key_in_its_files(reposit
         ("discount", "discount"),
         ("bequest", "bequest"),
     ]
+    # the addition is unioned with the stage once the recipe's row names it
     assert stages["discount"].methods
     added = dict(creation.add_stage(created.folder, "renter", NOPORT_ID).new_files)
     stage = added["declaration/stages/renter/renter.bl"]
@@ -717,22 +624,14 @@ def test_a_template_copied_under_another_key_names_that_key_in_its_files(reposit
 
 
 def test_new_trellis_writes_the_terminal_period_out_with_the_stages_marked_for_it(repository):
-    """Unit K, Task 12 (walkthrough §4 item 7): a stage marked for the
-    terminal period stands in periods[0] alone. trellis.yml writes the
-    terminal period out, as applications/durables/declaration/trellis.yml
-    does, its `stages` every key chosen and its connectors one empty
-    mapping, then period.yml, which lists the other keys, repeated for the
-    periods before it; answers.yml records the two entries as the trellis
-    file writes them. Once the slots are filled the trellis is specified,
-    the bequest an occurrence of periods[0] alone, named by its key; and a
-    period added between two periods splits answers.yml's entry as it
-    splits the trellis file's."""
     work, _ = repository
     created = creation.create_trellis(
         work, "terminal-demo", list(BEQUEST_STAGES), "demo_period", 6, terminal=["bequest"]
     )
     declaration = created.folder / "declaration"
     trellis = (declaration / "trellis.yml").read_text(encoding="utf-8")
+    # trellis.yml writes the terminal period out, as
+    # applications/durables/declaration/trellis.yml does
     assert entry_value(trellis, "periods") == [
         {"stages": TERMINAL_KEYS, "connectors": [{}]},
         {"template": "period.yml", "repeat": 5},
@@ -772,12 +671,6 @@ def test_new_trellis_writes_the_terminal_period_out_with_the_stages_marked_for_i
 
 
 def test_new_trellis_without_a_terminal_period_writes_the_period_repeated(repository):
-    """Unit K, Task 12, the review's focus: a form with no stage marked for
-    the terminal period writes trellis.yml as it did before the choice
-    existed, period.yml repeated for every period with one empty
-    inter-period mapping, and answers.yml one entry; so does a form whose
-    trellis has one period, that period being the terminal one, which holds
-    every stage chosen."""
     work, _ = repository
     created = creation.create_trellis(work, "plain-demo", list(DEMO_STAGES), "demo_period", 6)
     assert (created.folder / "declaration/trellis.yml").read_text(encoding="utf-8") == (
@@ -796,6 +689,8 @@ def test_new_trellis_without_a_terminal_period_writes_the_period_repeated(reposi
     assert entry_value(answers, "periods") == [
         {"label": "demo_period", "file": "period.yml", "repeat": 6}
     ]
+    # in a trellis of one period, that period is the terminal one and holds
+    # every stage chosen
     one = creation.create_trellis(
         work, "one-period", list(BEQUEST_STAGES), "demo_period", 1, terminal=["bequest"]
     )
@@ -809,20 +704,10 @@ def test_new_trellis_without_a_terminal_period_writes_the_period_repeated(reposi
 def test_new_trellis_from_the_form_opens_the_recipe_and_offers_the_commit(
     repository, open_in_app
 ):
-    """The form "new trellis" filled and submitted, the test repository's
-    folder typed as the parent folder (unit L, Task 13), writes the folder
-    under it, opens it in the tab with the recipe in the
-    editor and its checklist read, and opens the commit form with the new
-    folder's files and a message, nothing committed (spec 0.3 §4); the
-    Matsya window's exchanges, asked in the conversation named by the
-    folder left, are emptied (D-M2, C-K47). Each template's row names in its
-    hover the files it brings by their paths from the template's folder,
-    the folder of the corpus file that binds it, whatever key it is chosen
-    under, and `brings no file` where it brings none (unit K, Task 12; the
-    usability walkthrough §4 items 20 and 21; unit L, Task 23, design pass 4
-    §3)."""
     work, _ = repository
     open_in_app(work)
+    # these exchanges, asked in the conversation named by the folder that the
+    # tab leaves, are emptied
     matsya_window.exchanges.value = (
         matsya_window.Exchange("What is a perch?", "An information set of a stage."),
     )
@@ -880,9 +765,6 @@ def test_new_trellis_from_the_form_opens_the_recipe_and_offers_the_commit(
 def test_without_git_the_new_trellis_form_asks_no_destination_and_offers_no_commit(
     tmp_path, open_in_app, monkeypatch
 ):
-    """Where Git is absent, the form "new trellis" over a folder outside a
-    repository shows no field for a push destination, and a creation from
-    templates closes the form in place of opening the commit form."""
     monkeypatch.setattr(model, "git_absent", lambda: True)
     parent = tmp_path / "parent"
     parent.mkdir()
@@ -904,16 +786,6 @@ def test_without_git_the_new_trellis_form_asks_no_destination_and_offers_no_comm
 def test_new_trellis_form_asks_each_chosen_stage_for_the_periods_that_hold_it(
     repository, open_in_app
 ):
-    """Unit K, Task 12 (the usability walkthrough §4 items 7 and 21; unit L,
-    Task 23, design pass 4 §3): in the form "new trellis" a template's row
-    prints its parameters on its own line, none where it declares none, and
-    names in its hover the files it brings, `brings no file` where it
-    brings none; once chosen, a row offers `every period`
-    and `terminal period`, `every period` marked until `terminal period` is
-    pressed, each mark also the button's `aria-pressed`; the form, the test
-    repository's folder typed as the parent folder (unit L, Task 13), writes
-    a stage marked `terminal period` into the terminal period alone, and the
-    form "add stage" offers no such choice."""
     work, _ = repository
     open_in_app(work)
     app.open_form("new trellis")
@@ -987,9 +859,6 @@ def test_new_trellis_form_asks_each_chosen_stage_for_the_periods_that_hold_it(
 
 
 def test_new_trellis_with_unsaved_text_writes_nothing(repository, open_in_app):
-    """While a buffer of the tab holds unsaved text, "new trellis" is
-    refused with a sentence naming the file, nothing is written, and the
-    tab keeps its folder and its buffer (spec 0.3 §2.2 rule 3)."""
     work, _ = repository
     open_in_app(work)
     app.open_file("README.md")
@@ -1005,10 +874,6 @@ def test_new_trellis_with_unsaved_text_writes_nothing(repository, open_in_app):
 
 
 def test_add_stage_refuses_a_recipe_the_writer_cannot_extend_and_writes_nothing(tmp_path):
-    """ "Add stage" on a recipe whose last row is an alias of a mapping
-    written elsewhere in the file, a layout `append_to_mapping` cannot
-    extend, is refused with a sentence naming the recipe, and every file of
-    the folder is unchanged on disk (spec 0.3 §3.2)."""
     folder = written_from_the_forms(tmp_path / "demo")
     recipe = folder / creation.factory_path(creation.RECIPE)
     row = (
@@ -1019,6 +884,8 @@ def test_add_stage_refuses_a_recipe_the_writer_cannot_extend_and_writes_nothing(
         )
         + "  methods: {all: []}\n"
     )
+    # the last row becomes an alias of a mapping written elsewhere in the
+    # file, a layout that the writer `append_to_mapping` cannot extend
     recipe.write_text(
         recipe.read_text(encoding="utf-8")
         .replace("stages:\n", f"disc_row: &disc\n{row}stages:\n")
@@ -1033,17 +900,6 @@ def test_add_stage_refuses_a_recipe_the_writer_cannot_extend_and_writes_nothing(
 
 
 def test_item_2_add_stage_copies_a_stage_and_its_companions(repository):
-    """ "Add stage" answers, writing nothing (spec 0.4 §3.5; ruling J-P5),
-    the template's stage file as a new file in the stage's own folder under
-    the key, with the methods file the template brings, and the calibration
-    and settings files the folder does not hold yet, each with its source's
-    text; the recipe with the stage's row added, the period file with its
-    key and answers.yml with its slots, each by its resolved path with the
-    text it was made from, keeping its other lines; and the status line's
-    parts, the periods the period file writes and the new files. No slot
-    of the edited texts is a checklist entry (K-D29); once the files
-    are written the factory reads four stages per period; a key whose stage
-    folder exists is refused (spec 0.3 §4; C item 2)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe = created.folder / "declaration/spec.yml"
@@ -1051,6 +907,8 @@ def test_item_2_add_stage_copies_a_stage_and_its_companions(repository):
     answers = created.folder / creation.ANSWERS
     before = file_bytes(created.folder)
     added = creation.add_stage(created.folder, "noport", NOPORT_ID)
+    # the calibration and settings files are new where the folder does not
+    # hold them yet
     assert [path for path, _ in added.new_files] == [
         "declaration/stages/noport/noport.bl",
         "declaration/settings/noport.yml",
@@ -1133,20 +991,6 @@ def other_project(parent: Path) -> Path:
 def test_k_a_stage_folder_of_the_disk_is_copied_as_a_template_with_its_origin(
     repository, tmp_path
 ):
-    """Unit K, Task 25 (K-D26): a stage folder of another project, given by
-    its full path, is read as a template of the corpus is read: its key the
-    folder's name, its stage file, its project's title, the parameters the
-    stage declares, and the calibration and settings files of the folder,
-    each told by its one top key, and its addition, told by its first line,
-    a page and a YAML file of another key brought by none. "Add stage"
-    copies it under another key through the template's writers, writing
-    nothing: the stage file and the addition in the stage's folder, naming
-    the key, the calibration and the
-    settings under `calibration/` and `settings/`; the recipe and the period
-    file edited as for a template, neither naming the origin; and
-    answers.yml records, in place of a template's id, the path as given and
-    the SHA-256 of each file the stage brings. No path of the copy leaves
-    the model folder, and nothing is written in the origin's folder."""
     disk = tmp_path / "disk"
     folder = other_project(disk)
     given = str(folder)
@@ -1221,12 +1065,6 @@ def test_k_a_stage_folder_of_the_disk_is_copied_as_a_template_with_its_origin(
 def test_k_a_stage_file_given_itself_brings_no_companion_from_a_folder_of_its_own(
     repository, tmp_path
 ):
-    """Unit K, Task 25 (K-D26): the stage file itself may be given, here
-    the pension model's `terminal.bl` alone in a folder `bequest_stage` that
-    stands in no model folder: the key proposed is the folder's name, the
-    model the folder's name, and no file is brought. "Add stage" copies the
-    stage file alone, its `@stage:` line naming the key, and answers.yml
-    records the file's path as given and its one SHA-256."""
     folder = tmp_path / "loose/bequest_stage"
     folder.mkdir(parents=True)
     terminal = CORPUS / "pension-retirement/declaration/stages/terminal/terminal.bl"
@@ -1255,27 +1093,18 @@ def test_k_a_stage_file_given_itself_brings_no_companion_from_a_folder_of_its_ow
 
 
 def test_a_template_offers_no_derived_parameter_as_a_calibration_input(tmp_path):
-    """The parameters a template's calibration must give are the declared
-    parameters of its stage file and no derived parameter, whose value its
-    definition computes and for which `calibrate` refuses a value: the
-    perfect-foresight stage of the refusal examples declares β, ρ, R and Γ
-    and derives h and R_n."""
     from bellman.refusal_examples import PERFECT_FORESIGHT
 
     folder = tmp_path / "perfect_foresight"
     folder.mkdir()
     (folder / "perfect_foresight.bl").write_text(PERFECT_FORESIGHT, encoding="utf-8")
     record = creation.folder_template(str(folder))
+    # the stage declares β, ρ, R and Γ and derives h and R_n, whose values
+    # its definitions compute
     assert record.calibration == ("β", "ρ", "R", "Γ")
 
 
 def test_k_a_folder_that_holds_no_single_stage_file_is_refused(tmp_path):
-    """Unit K, Task 25 (K-D26): `folder_template` refuses, each in one
-    sentence that names the path as given, a folder that holds no `.bl`
-    file, one that holds two stage files, a file that is no `.bl` file, a
-    path that names nothing, a path that is not full, a folder that holds
-    an addition and no stage file, and the path of an addition, which is
-    no stage file (decision S7-W11)."""
     empty = tmp_path / "empty"
     empty.mkdir()
     (empty / "notes.yml").write_text("notes: []\n", encoding="utf-8")
@@ -1314,16 +1143,11 @@ def test_k_a_folder_that_holds_no_single_stage_file_is_refused(tmp_path):
 def test_k_a_project_page_whose_front_matter_is_no_mapping_titles_it_by_its_folder(
     tmp_path, front_matter
 ):
-    """Unit K's final judgment, §6 item 1: the README.md of another
-    project, whose front matter reads as a string and no mapping, or does
-    not read as YAML, gives no title, so that the project is titled by its
-    folder's name, `other-project`, both by `_model_title` and in the
-    template that `folder_template` reads from the project's stage folder,
-    where an error raised there would stop the form "add stage"."""
     folder = other_project(tmp_path / "disk")
     project = folder.parents[2]
     (project / "README.md").write_text(f"---\n{front_matter}---\n", encoding="utf-8")
     assert creation._model_title(project) == "other-project"
+    # an error raised in `folder_template` would stop the form "add stage"
     assert creation.folder_template(str(folder)).model == "other-project"
 
 
@@ -1360,18 +1184,6 @@ def library_with_two_stages(library: Path) -> Path:
 def test_l_each_folder_of_the_library_that_holds_one_stage_file_is_a_stage_of_it(
     tmp_path, monkeypatch
 ):
-    """Unit L, Task 7 (AAS, L-D6): with `BELLMAN_STAGE_LIBRARY` naming a
-    folder that holds two stage folders, `bequest` and `port`, and four
-    folders that are none, the library is that folder alone, and its stages
-    are the two, in the order of their names, each the template that
-    `folder_template` reads from its full path, which is its id and its
-    origin, keyed by its folder's name: `port` titled by its README.md, with
-    the parameters the corpus's `port` declares and its methods file
-    brought; `bequest`, which has no README.md, titled by its folder's name
-    and bringing no file. A folder whose stage file the package refuses is
-    left out, and nothing is refused. A file of a stage folder changed is
-    read again: a new title in port's README.md is the stage's title at the
-    next reading. Nothing in the library is written."""
     library = library_with_two_stages(tmp_path / "library")
     before = file_bytes(library)
     monkeypatch.setenv(creation.LIBRARY_VARIABLE, str(library))
@@ -1396,12 +1208,6 @@ def test_l_each_folder_of_the_library_that_holds_one_stage_file_is_a_stage_of_it
 def test_l_an_unset_variable_reads_the_library_under_the_home_folder_where_it_exists(
     tmp_path, monkeypatch
 ):
-    """Unit L, Task 7 (AAS, L-D6): with `BELLMAN_STAGE_LIBRARY` unset, or
-    holding spaces alone, and no `~/.bellman/library/` under the home
-    folder, there is no folder and no stage of the library, and nothing is
-    refused; once `~/.bellman/library/` exists, it is the library. A
-    variable that names only a folder that does not exist gives no library,
-    the folder under the home folder then not being read."""
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -1419,12 +1225,6 @@ def test_l_an_unset_variable_reads_the_library_under_the_home_folder_where_it_ex
 def test_l_library_folders_joined_by_the_path_separator_are_read_in_their_order(
     tmp_path, monkeypatch
 ):
-    """Unit L, Task 7 (AAS, L-D6): `BELLMAN_STAGE_LIBRARY` naming, joined by
-    the path separator, a second library, a folder that does not exist, a
-    path that is not full, the first library from `~` with spaces around
-    it, and the second library again gives the two libraries in that order,
-    each once, and their stages in that order: the second's `bequest` and
-    `port`, then the first's `renter`."""
     home = tmp_path / "home"
     monkeypatch.setenv("HOME", str(home))
     first = home / "first"
@@ -1441,17 +1241,6 @@ def test_l_library_folders_joined_by_the_path_separator_are_read_in_their_order(
 
 
 def test_add_period_writes_the_earliest_period(repository):
-    """ "Add period" answers, writing nothing (spec 0.4 §3.6; ruling J-P5),
-    `period.<label>.yml` in `declaration/` with the stages chosen as a new
-    file, the trellis file's text with its entry appended at the end of the
-    list, the earliest period of the model, and answers.yml's text with the
-    period; and the status line's parts, the entry, the period it reaches
-    and the new file. Once the files are written the factory reads seven
-    periods, the last of the two stages chosen; answers.yml names each
-    period's file as the trellis file's `template:` does, by its name in
-    `declaration/`, the rule `answers_text` states; a stage the recipe does
-    not hold is refused, and nothing is written (spec 0.3 §4; merge note
-    M8)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     before = file_bytes(created.folder)
@@ -1497,11 +1286,6 @@ def test_add_period_writes_the_earliest_period(repository):
 
 
 def test_add_period_keeps_one_inter_period_mapping_for_each_pair(tmp_path):
-    """Where trellis.yml writes one inter-period mapping for each adjacent
-    pair of periods, "add period" adds an empty mapping for the new pair to
-    the text it answers, the file on disk unchanged, so that the factory,
-    under its rule trellis-file-shape, reads one more period without a
-    refusal once the files are written (spec 0.3 §4; spec 0.4 §3.6)."""
     folder = written_from_the_forms(tmp_path / "demo", repeat=3)
     trellis = folder / "declaration/trellis.yml"
     two = "inter_connectors:\n  - {}\n  - {}\n"
@@ -1513,28 +1297,14 @@ def test_add_period_keeps_one_inter_period_mapping_for_each_pair(tmp_path):
     added = creation.add_period(folder, "young", ["cons", "disc"])
     assert added.edits[str(trellis.resolve())].endswith(two + "  - {}\n")
     assert trellis.read_text(encoding="utf-8").endswith(two)
+    # with the new pair's empty mapping, the factory reads one more period
+    # without a refusal under its rule trellis-file-shape
     save_added(folder, added)
     read = load_recipe(folder / "declaration", "spec.yml")
     assert (len(read["periods"]), len(read["inter_connectors"])) == (4, 3)
 
 
 def test_add_stage_edits_the_unsaved_recipe_in_its_buffer(repository, open_in_app):
-    """Spec 0.4 §3.5 and brief rule 9 (unit J's plan, Task 11; ruling J-P5;
-    J-D36): with the recipe open and its buffer holding unsaved text, the
-    button of "add stage" first asks the editor for its text, and the
-    writer edits the recipe in that text. Since the gesture edits closed
-    files as well, the editor is first asked to confirm the open document,
-    with no replacement. The first time the editor refuses: the form holds
-    the sentence that nothing was written, and no file is written, the
-    template's stage file included. The second time the editor confirms the
-    document: the buffers of the period file and of answers.yml take their
-    edits, unsaved, and the template's stage file and companions are
-    written to disk; the recipe's own edit is asked last, and once the
-    editor applies it the form closes and the status line names the period
-    file, the periods it writes and the new files. No file the folder held
-    changes on disk, and once the editor's change event brings the recipe's
-    new text, the checklist, read from the buffers, lists none of its eight
-    slots (K-D29)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe, period = "declaration/spec.yml", "declaration/period.yml"
@@ -1551,6 +1321,8 @@ def test_add_stage_edits_the_unsaved_recipe_in_its_buffer(repository, open_in_ap
     asked = app.edit_request.value
     app.submit_add_stage(NOPORT_ID, "noport", creation.PERIOD)
     assert app.edit_request.value is asked
+    # the gesture edits closed files as well, so the editor is first asked
+    # to confirm the open document, with no replacement
     app.on_change(editor)
     request = app.edit_request.value
     assert request == {"edits": [], "expected": typed, "n": request["n"]}
@@ -1596,12 +1368,6 @@ def test_add_stage_edits_the_unsaved_recipe_in_its_buffer(repository, open_in_ap
 
 
 def test_add_period_with_no_file_open_edits_the_buffers_at_once(repository, open_in_app):
-    """Spec 0.4 §3.6 and brief rule 9, the first step of a gesture skipped
-    where no file is open: the button of "add period" edits the buffers of
-    the trellis file and of answers.yml at once, each unsaved, writes the
-    new period file to disk and closes the form; the two files are
-    unchanged on disk, and the status line names the entry, the period it
-    reaches and the new file."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     open_in_app(created.folder)
@@ -1628,13 +1394,6 @@ def test_add_period_with_no_file_open_edits_the_buffers_at_once(repository, open
 
 
 def test_the_writers_edit_answers_only_where_it_exists(tmp_path):
-    """Spec 0.4 §3.5: on a copy of applications/portfolio-choice, a recipe
-    folder of the corpus that holds no answers.yml, "add stage" and "add
-    period" are offered (`can_add`): "add stage" edits the recipe and the
-    period file, and "add period", reading the recipe "add stage" edited
-    from its text, the trellis file; neither edits nor writes answers.yml,
-    and no file is written to disk. The recipe's keys are read from the
-    texts given (`recipe_keys`)."""
     folder = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     declaration = folder / creation.FACTORY_FOLDER
     before = file_bytes(folder)
@@ -1664,14 +1423,6 @@ def test_the_writers_edit_answers_only_where_it_exists(tmp_path):
 
 
 def test_add_stage_and_add_period_name_every_file_they_write(repository, open_in_app):
-    """With a variant's recipe open in the editor and the folder's recipe
-    shown, each form's note names, in one line, every file the form writes,
-    by its path from the model folder: "add stage" names declaration/, where
-    it writes the stage, the recipe declaration/spec.yml, the period file
-    chosen, the note following the choice, and answers.yml; "add period"
-    names the period file it writes, declaration/trellis.yml and
-    answers.yml. Neither names a file of the variant (spec 0.3 §4). In a
-    folder without answers.yml neither names it (spec 0.4 §3.5)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     save_added(created.folder, creation.add_period(created.folder, "young", ["cons", "disc"]))
@@ -1751,22 +1502,6 @@ BUYER_SOURCES = {
 
 
 def test_new_stage_answers_the_empty_stage_and_the_recipe_s_row(tmp_path):
-    """Unit K's decision K-D7 (plan, Task 9): on a copy of the portfolio
-    model, a recipe folder with no answers.yml, "new stage" answers, writing
-    nothing, the stage file declaration/stages/buyer/buyer.bl, the stage's
-    line and the four block headers as the page Stages writes them, each
-    with no field; the recipe with the stage's row and its two slots
-    added, by its resolved path with the text it was made from; and
-    the status line's parts. No slot of the edited text is a checklist
-    entry (K-D29). The file parses, each block holding the equation `0 = 0`,
-    the smallest body the grammar admits, and the package constructs it as a
-    stage with no field, its builders graphs refused while no block declares
-    an output; the box `add field` of the continuation table, the sides
-    placed by the pairs the headers write (`model.header_pairs`), writes the
-    first field `a : ℝ₊` into the output side of dcsn_to_cntn (unit L, Task
-    17; defect 7 of the UX simulation). A key whose folder exists, a key the
-    recipe holds, a key YAML reads as a boolean, a key that is no identifier
-    and a folder with no recipe are refused, and no file is written."""
     folder = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     recipe = folder / "declaration/spec.yml"
     before = file_bytes(folder)
@@ -1783,6 +1518,8 @@ def test_new_stage_answers_the_empty_stage_and_the_recipe_s_row(tmp_path):
     assert set(written) <= page
     stage_path = "declaration/stages/buyer/buyer.bl"
     elaborated = model.elaborate_buffer(BUYER_STAGE, stage_path)
+    # the package refuses the builders graphs while no block declares an
+    # output
     assert model.loop_state(elaborated) == "parsed, refused"
     assert list(elaborated.stage.variables()) == []
     spans = source_spans(BUYER_STAGE, stage_path)
@@ -1813,15 +1550,6 @@ def test_new_stage_answers_the_empty_stage_and_the_recipe_s_row(tmp_path):
 
 
 def test_new_stage_adds_its_slots_to_answers_where_it_exists(repository):
-    """K-D7: in a folder "new trellis" wrote, whose answers.yml lists the
-    slots the form wrote, "new stage" adds the new stage's two slots, its
-    calibration and its settings (decision S7-F3), to answers.yml's
-    `required.slots` and no entry to its `stages`, which records the
-    templates copied; the checklist lists none of the eight slots (K-D29).
-    Once the
-    files are written, the factory refuses the recipe, which names a stage
-    that no period holds, in its own sentence, until a period's list names
-    the key."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     added = creation.new_stage(created.folder, "buyer")
@@ -1839,17 +1567,6 @@ def test_new_stage_adds_its_slots_to_answers_where_it_exists(repository):
 
 
 def test_new_source_file_answers_the_empty_file_of_each_kind_at_its_place(tmp_path):
-    """K-D7 (plan, Task 9): for the stage buyer, the file "new file" writes
-    for each binding kind, answered and not written, at the folder's
-    conventional place, declaration/calibration/buyer.yml,
-    declaration/settings/buyer.yml, each the one top key of its kind with
-    nothing under it, and the stage's addition
-    declaration/stages/buyer/methods.bl, its first line alone, which names
-    the stage it is unioned with. Written and bound after the portfolio
-    stage's own files, the calibration and the settings add no value, and
-    the addition is one the Workbench lists for a methods cell. A file that
-    exists, a kind that is none of the three and a key that is no stage key
-    are refused."""
     folder = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     before = file_bytes(folder)
     answered = {kind: creation.new_source_file(folder, "buyer", kind) for kind in creation.KINDS}
@@ -1881,18 +1598,6 @@ def test_new_source_file_answers_the_empty_file_of_each_kind_at_its_place(tmp_pa
 def test_new_stage_from_the_folder_bar_writes_the_stage_and_opens_it(
     scratch_folder, tmp_path, open_in_app
 ):
-    """K-D7 (plan, Task 9): the folder's bar holds `new stage`, after `new
-    trellis` and the `+` of `new variant`, where the folder holds the
-    recipe the forms edit, and not in a folder with no recipe. Its form,
-    whose note says in one line what it writes and where, given the key
-    buyer with no file open, writes the stage file to disk and the recipe's
-    row with it, no buffer unsaved (unit L, Task 17; defect 22 of the UX
-    simulation), closes, names both on the status line and opens the stage
-    file in the editor (spec 0.4 §3.5, as "add stage" writes). Given the key
-    buyer again, it is refused in the form, and nothing is written; given
-    the key seller while the recipe holds unsaved text, which the save would
-    write with the row, it is refused in the form naming the recipe, and
-    nothing is written."""
     plain = tmp_path / "plain"
     plain.mkdir()
     open_in_app(plain)
@@ -2002,11 +1707,6 @@ def test_new_stage_refuses_a_changed_period_before_writing(tmp_path, open_in_app
 def test_l_17_new_stage_opens_the_unsaved_file_if_it_changes_during_the_write(
     scratch_folder, open_in_app, monkeypatch
 ):
-    """Unit L, Task 17 (unit L's final judgment, §6 item 6): where the
-    recipe changes on disk after `new stage` applied its row to the
-    recipe's buffer and before the save, as a write by another program
-    changes it, the recipe on disk keeps the other program's text. The
-    editor opens the unsaved recipe and the status says the stage exists."""
     open_in_app(scratch_folder)
     app.source.value = None
     written = scratch_folder / RECIPE_FILE
@@ -2037,21 +1737,6 @@ def test_l_17_new_stage_opens_the_unsaved_file_if_it_changes_during_the_write(
 def test_new_file_in_a_slot_s_cell_writes_the_empty_file_and_fills_the_slot(
     scratch_lifecycle, open_in_app
 ):
-    """K-D7 (plan, Task 9), on the Recipe tab of unit M's Task 10 (AAS,
-    M-D17; design pass 9 §§3 and 4): in the lifecycle registry's recipe,
-    the slot `$disc_settings` of the settings of `disc`, whose settings
-    file the folder does not hold, has in disc's row opened by a click
-    (design pass 11 §2) the icon button `New file` at the right of its
-    select (unit N, Task 2; design pass 10 §4), its hover naming the file it
-    writes. Where the recipe's text no longer writes the slot, it is refused
-    in the writer's sentence, its button marked, and nothing is written.
-    Otherwise it writes declaration/settings/disc.yml, the empty settings
-    file of disc, writes its name in the slot's place in the recipe's
-    buffer, one edit of it, the recipe on disk unchanged, and opens the new
-    file in the editor. A slot whose file the folder holds, and an entry
-    that is no slot, have no `New file`, disc's row and cons's opened in
-    turn; a methods list names additions and no slot (decision S7-F3), so
-    no row offers `New file` for the methods."""
     folder = model.open_folder(scratch_lifecycle)
     shown = Source("recipe", RECIPE_FILE)
     settings = "declaration/settings/disc.yml"
@@ -2125,20 +1810,6 @@ def test_new_file_in_a_slot_s_cell_writes_the_empty_file_and_fills_the_slot(
 
 
 def test_a_period_between_two_periods_splits_the_repeated_entry(repository):
-    """Spec 0.4 §3.6: between periods[3] and periods[2] of the six periods
-    that one entry with `repeat: 6` writes, "add period" answers, writing
-    nothing, the trellis file's text with that entry split around the new
-    entry, `repeat: 3`, `{template: period.mid.yml, repeat: 1}`, `repeat:
-    3`, and answers.yml's text with its entry split in the same way; the
-    standing mapping is kept, since the new period's stages equal both
-    neighbors'. Read from the texts, the trellis has seven periods, the
-    new period being periods[3], and the status line names the split, the
-    new file and the restriction. Where the entry takes its repeat from the
-    period file it names, the repeat is first written into the entry, and
-    the entry is then split in the same way (ruling J-P11). An answers.yml
-    whose text reads as no mapping, an empty text, a comment alone or a
-    list, refuses the insertion with a ValueError naming the file, as the
-    earliest end's writer refuses it, so that the form shows the refusal."""
     work, _ = repository
     keys = ["port", "cons", "disc"]
     for name, repeat_in_file in (("lifecycle-demo", False), ("file-repeat", True)):
@@ -2168,6 +1839,8 @@ def test_a_period_between_two_periods_splits_the_repeated_entry(repository):
             "  - {template: period.mid.yml, repeat: 1}\n"
             "  - {template: period.yml, repeat: 3}\n"
         ) in added.edits[edited[0]]
+        # the standing mapping is kept, since the new period's stages equal
+        # both neighbors'
         assert added.edits[edited[0]].endswith("inter_connectors:\n  - {}\n")
         assert (
             "periods:\n"
@@ -2196,20 +1869,6 @@ def test_a_period_between_two_periods_splits_the_repeated_entry(repository):
 
 
 def test_the_new_pairs_copy_the_old_pairs_mapping_where_the_list_holds_one_per_pair(repository):
-    """Spec 0.4 §3.6: where `inter_connectors` holds one mapping for each
-    adjacent pair, an insertion between periods[3] and periods[2] replaces
-    the mapping of that pair, inter_connectors[2], by the mappings of the two
-    new pairs, the status line naming it replaced: a copy of the old pair's
-    mapping for both where the new period's stages equal both neighbors',
-    and an empty mapping for both otherwise (ruling J-P3). Every other pair
-    keeps its mapping, the list holding one mapping for each of the six
-    pairs of the seven periods, which the factory reads without a refusal
-    of their number; the addresses of answers.yml's `required.connectors`
-    that name a later pair of the trellis file are renumbered with it.
-    Where the old pair's mapping is anchored and read again by the next
-    pair's alias, the text written over no longer reads as intended, and
-    the whole gesture is refused, naming the address, before any text is
-    answered."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     declaration = created.folder / "declaration"
@@ -2231,6 +1890,8 @@ def test_the_new_pairs_copy_the_old_pairs_mapping_where_the_list_holds_one_per_p
         encoding="utf-8",
     )
     before = file_bytes(created.folder)
+    # the new pairs copy the old pair's mapping where the new period's stages
+    # equal both neighbors', and hold empty mappings otherwise
     for keys, mappings in (
         (["port", "cons", "disc"], [{}, {}, {"a": "k"}, {"a": "k"}, {}, {}]),
         (["cons", "disc"], [{}, {}, {}, {}, {}, {}]),
@@ -2258,6 +1919,8 @@ def test_the_new_pairs_copy_the_old_pairs_mapping_where_the_list_holds_one_per_p
         assert read["inter_connectors"] == mappings
         assert list(read["periods"][3]["stages"]) == keys
     assert file_bytes(created.folder) == before
+    # the next pair's alias reads the old pair's anchored mapping, so that
+    # the text written over would no longer read as intended
     trellis.write_text(
         trellis.read_text(encoding="utf-8").replace(
             "  - {a: k}\n  - {}\n", "  - &old {a: k}\n  - *old\n"
@@ -2273,23 +1936,6 @@ def test_the_new_pairs_copy_the_old_pairs_mapping_where_the_list_holds_one_per_p
 
 
 def test_a_standing_mapping_is_expanded_where_the_new_periods_stages_differ(repository):
-    """Spec 0.4 §3.6 and decision 39 (J-D23): where `inter_connectors` holds
-    the one mapping that stands for every pair, an insertion whose stages
-    equal both neighbors' keeps it; one whose stages differ expands the
-    list to one mapping for each pair, each existing pair a copy of the
-    standing mapping and each of the two new pairs an empty mapping, the
-    status line naming the list expanded, and answers.yml records the
-    expansion as `expanded: {inter_connectors: true}`. While the record
-    stands, the checklist lists each mapping that differs from the most
-    frequent one, the two new pairs and then a copy edited alone, with the
-    sentence `the mapping <address> differs from the others`, answers.yml
-    also requiring a connector of period.yml, which the checklist reads
-    first; once the author removes the record, it lists none of them. The
-    stages compared are those the recipe makes active at each period, as
-    the factory checks the standing mapping: where period.yml lists `disc`
-    and the recipe restricts it to period 0, as applications/benhabib-2019
-    lists its bequest, a new period of `port` and `cons` keeps the standing
-    mapping."""
     work, _ = repository
     restricted = creation.create_trellis(work, "restricted", list(DEMO_STAGES), "demo_period", 6)
     recipe = restricted.folder / "declaration/spec.yml"
@@ -2299,6 +1945,8 @@ def test_a_standing_mapping_is_expanded_where_the_new_periods_stages_differ(repo
         ),
         encoding="utf-8",
     )
+    # the stages compared are those that the recipe makes active at each
+    # period, as the factory checks the standing mapping
     kept = creation.add_period(restricted.folder, "mid", ["port", "cons"], at=3)
     assert kept.notes == (
         "trellis.yml, periods: repeat 6 split 3, period.mid.yml, 3",
@@ -2353,6 +2001,7 @@ def test_a_standing_mapping_is_expanded_where_the_new_periods_stages_differ(repo
             if entry.address.startswith("inter_connectors")
         ]
 
+    # the checklist lists each mapping that differs from the most frequent one
     assert differing(None) == []
     assert differing(added.edits) == [
         (
@@ -2379,21 +2028,6 @@ def test_a_standing_mapping_is_expanded_where_the_new_periods_stages_differ(repo
 
 
 def test_ranges_and_range_keys_at_or_above_the_new_index_rise_by_one(repository):
-    """Spec 0.4 §3.6: an insertion as periods[3] raises by one, in the
-    recipe's text, every bound of a `periods: [lo, hi]` range and every
-    range key of a binding list (`"3-5"`, as `load_recipe` reads one) that
-    lies at or above 3, a key through the writer of ruling J-P3, so that
-    each binding keeps the periods it bound: the stage restricted to periods
-    1 to 3 is active at periods 1 to 4, the old periods 1 to 3 and the new
-    one, and the calibration slot bound at periods 3 to 5 is bound at the
-    old periods 3 to 5, now 4 to 6, and not at the new period. A bound or
-    a key below 3 is kept. The status line names each range and key
-    changed, the recipe's file once, and so does the checklist: answers.yml
-    records each under its new address in `moved`, and while the record
-    stands the checklist lists each at its place in the recipe. A second
-    insertion renumbers the record of a key it raises again and adds no
-    record twice; once the author removes the record, the checklist lists
-    none of them."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     declaration = created.folder / "declaration"
@@ -2428,6 +2062,8 @@ def test_ranges_and_range_keys_at_or_above_the_new_index_rise_by_one(repository)
     old = bound(load_recipe(declaration, "spec.yml"))
     added = creation.add_period(created.folder, "mid", ["port", "cons", "disc"], at=3)
     made = added.edits[str(recipe.resolve())]
+    # a bound or a range key at or above 3 rises by one, and one below 3 is
+    # kept, so that each binding keeps the periods it bound
     assert entry_value(made, "stages.port.periods") == [2, 6]
     assert entry_value(made, "stages.disc.periods") == [1, 4]
     assert list(entry_value(made, "stages.cons.calibration")) == ["all", "0-2", "4-6"]
@@ -2503,20 +2139,6 @@ RETIREMENT_YEAR = [
 
 
 def test_a_standing_mapping_is_kept_where_the_package_admits_it_and_comments_stay(tmp_path):
-    """Unit L, Task 19 (defect 11 of the UX simulation; spec 0.4 §3.6). On
-    the pension model at its first build of the working years, whose
-    trellis file writes one inter-period mapping and a comment over each
-    entry: `add period` between periods[1] and periods[0] with `standing`
-    answering that the package admits the mapping at both new pairs keeps
-    the one mapping as it is written, though the new period's stages differ
-    from the terminal period's, the status line naming no expansion; the
-    new entry stands above the comment over the retirement years' entry,
-    which stays over that entry, and every other line of the file is kept.
-    With `standing` answering that it does not, or none given, the list is
-    expanded as before, the comment again over its entry. Between
-    periods[2] and periods[1], which one entry writes with `repeat: 2`, the
-    entry is split around the new one and the comment stays over the first
-    part."""
     copy = pensions_copy(tmp_path / "durables", PENSIONS_WORKING_YEARS)
     trellis_file = copy / "declaration/trellis.pensions.yml"
     path, text = str(trellis_file.resolve()), trellis_file.read_text(encoding="utf-8")
@@ -2527,6 +2149,8 @@ def test_a_standing_mapping_is_kept_where_the_package_admits_it_and_comments_sta
         asked.append((at, list(keys)))
         return True
 
+    # the new period's stages differ from the terminal period's, and the
+    # package admits the one mapping at both new pairs
     kept = creation.add_period(
         copy, "extra_year", RETIREMENT_YEAR, at=1, recipe="spec.pensions.yml", standing=admits
     )
@@ -2558,15 +2182,6 @@ def test_a_standing_mapping_is_kept_where_the_package_admits_it_and_comments_sta
 
 
 def test_a_range_that_excludes_the_target_period_is_widened(repository):
-    """Spec 0.4 §§3.5 and 3.6 (ruling J-P8): where the recipe restricts a
-    stage chosen for the new period to a range that excludes the new index,
-    the range is widened to include it, after the renumbering: `disc`,
-    restricted to periods 0 to 2, is widened to 0 to 4 for a period inserted
-    as periods[4], and `port`, restricted to period 5, raised to 6 and then
-    widened to 4 to 6, the status line naming each range written once, from
-    the range read to the range written. At the earliest end, the seventh
-    period, `disc` is widened to 0 to 6. A stage the recipe does not restrict,
-    and a range that holds the period, are kept (`range_widened`)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     declaration = created.folder / "declaration"
@@ -2583,6 +2198,8 @@ def test_a_range_that_excludes_the_target_period_is_widened(repository):
     assert creation.range_widened(text, "disc", 4)[1] == "stages.disc.periods: [0, 2] now [0, 4]"
     between = creation.add_period(created.folder, "mid", ["port", "disc"], at=4)
     made = between.edits[str(recipe.resolve())]
+    # port's period 5 rises to 6 with the renumbering, and its range is then
+    # widened to include the new period 4
     assert entry_value(made, "stages.port.periods") == [4, 6]
     assert entry_value(made, "stages.disc.periods") == [0, 4]
     assert between.notes == (
@@ -2616,16 +2233,9 @@ def test_a_range_that_excludes_the_target_period_is_widened(repository):
 
 
 def test_the_restriction_after_an_insertion_names_the_new_period_and_its_neighbors(repository):
-    """Spec 0.4 §3.6 and ruling J-P21: after an insertion the indices a
-    restriction names have moved, so "add period" answers the text for the
-    restriction's input, the new period and the periods beside it in the
-    new numbering where the trellis then holds more than six periods, as
-    the trellis load opens a long trellis on part of it, `periods 2–4` for a
-    period inserted as periods[3] and `periods 4–6` as periods[5], which the
-    Workbench's parser reads as those periods; the empty text otherwise, the
-    status line ending `restriction emptied`. A period added at the earliest
-    end moves no index and answers no restriction."""
     work, _ = repository
+    # a restriction is answered where the trellis then holds more than six
+    # periods, as the trellis load opens a long trellis on part of it
     long = creation.create_trellis(work, "long-demo", list(DEMO_STAGES), "demo_period", 6)
     for at, written, periods in ((3, "periods 2–4", (2, 3, 4)), (5, "periods 4–6", (4, 5, 6))):
         added = creation.add_period(long.folder, "mid", ["port", "cons", "disc"], at=at)
@@ -2644,16 +2254,6 @@ def test_the_restriction_after_an_insertion_names_the_new_period_and_its_neighbo
 
 
 def test_a_variant_changes_its_own_three_files_and_nothing_of_the_first_recipe(repository):
-    """Spec 0.4 §3.5 and §3.6: "add period" between two periods of a
-    variant's trellis, `recipe="spec.v.yml"`, edits the variant's trellis
-    file, whose entry is split and whose standing mapping is expanded for a
-    period of other stages, and the variant's recipe, whose range is
-    raised, and answers the new period file: the variant's three files.
-    Nothing of the first recipe is edited: spec.yml, trellis.yml and
-    period.yml stay as they were, and so does answers.yml, whose periods
-    record the first trellis file and whose record of an expansion the
-    checklist reads against that file. Once written, the variant reads
-    seven periods and the first recipe six."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     declaration = created.folder / "declaration"
@@ -2681,6 +2281,8 @@ def test_a_variant_changes_its_own_three_files_and_nothing_of_the_first_recipe(r
         "restriction periods 2–4",
     )
     assert file_bytes(created.folder) == before
+    # answers.yml records the periods of the first trellis file, and the
+    # checklist reads its record of an expansion against that file
     first = {
         path: before[path]
         for path in (
@@ -2700,19 +2302,6 @@ def test_a_variant_changes_its_own_three_files_and_nothing_of_the_first_recipe(r
 
 
 def test_a_folder_stage_is_copied_as_its_record_into_the_target_period(tmp_path):
-    """Spec 0.4 §3.5: on a copy of applications/cons-port, whose
-    trellis.port-cons-vfi.yml writes its stages as records with no recipe, the
-    entry with `repeat: 6` is first split by text into an entry of one
-    period, periods[0], that writes no `disc`, and one of five periods that
-    writes it. `record_stages` answers the keys any period writes as
-    records. `disc` dropped on periods[0] is answered, writing nothing, as
-    the trellis file's text with the record that periods[1] writes copied
-    as the file writes it, its two lines kept, to the end of periods[0]'s
-    `stages` mapping (`append_to_mapping`), and with the status line's part
-    that names the file, the address, the key and the period reached; the
-    trellis read from that text holds `disc` in periods[0] with the record
-    of periods[1]. A key that no period writes as a record, and a period
-    the file does not write, are refused with a ValueError."""
     folder = applications_copy(tmp_path)
     trellis = folder / PORT_CONS_RECORDS
     path = str(trellis.resolve())
@@ -2744,16 +2333,11 @@ def test_a_folder_stage_is_copied_as_its_record_into_the_target_period(tmp_path)
 
 
 def test_a_stage_the_period_holds_writes_nothing(tmp_path):
-    """Spec 0.4 §3.5, "writes nothing where the list already holds it":
-    each of the three stages of trellis.port-cons-vfi.yml dropped on each of
-    its six periods, whose one entry writes all three for every period,
-    answers an `Added` with no new file, no edit and no note. Where the
-    file on disk writes `disc` in no period, and an unsaved buffer, read in
-    the file's place, holds the corpus's text, the drop of `disc` on
-    periods[0] writes nothing as well."""
     folder = applications_copy(tmp_path)
     trellis = folder / PORT_CONS_RECORDS
     nothing = creation.Added((), {}, {}, ())
+    # the file's one entry writes the three stages for each of its six
+    # periods
     for key in ("port", "cons", "disc"):
         assert all(creation.add_record_stage(trellis, key, h) == nothing for h in range(6))
     text = trellis.read_text(encoding="utf-8")
@@ -2766,22 +2350,6 @@ def test_a_stage_the_period_holds_writes_nothing(tmp_path):
 
 
 def test_a_period_is_inserted_as_an_inline_entry_with_one_empty_connector(tmp_path):
-    """Spec 0.4 §§3.5, 3.6: on trellis.port-cons-vfi.yml, "+ period" answers,
-    writing nothing, the trellis file's text with an inline entry whose
-    `stages` are the text of the neighbor's, every line kept, and whose
-    `connectors` is one empty mapping, `connectors: [{}]`. At the earliest
-    end the entry follows the last entry and copies the stages of the
-    earliest period, periods[5]; the one standing mapping stands for the new
-    pair as well. Between periods[3] and periods[2], which the entry with
-    `repeat: 6` writes, that entry is split around the new entry, `repeat:
-    3` on both sides, which copies the stages of the neighbor on its
-    terminal side, periods[2]; the standing mapping is kept, the stages
-    being equal, and the restriction's input names the new period and its
-    neighbors. Where the neighbors' stages differ, as between periods[1] and
-    periods[0] of a file whose periods[0] writes no `disc`, no entry is
-    split and the standing mapping is expanded to one mapping for each pair
-    (spec 0.4 §3.6). Read from each text, the trellis holds the new period;
-    an `at` that is no place between two periods is refused."""
     folder = applications_copy(tmp_path)
     trellis = folder / PORT_CONS_RECORDS
     path = str(trellis.resolve())
@@ -2813,10 +2381,14 @@ def test_a_period_is_inserted_as_an_inline_entry_with_one_empty_connector(tmp_pa
     )
     assert added.restriction == "periods 2–4"
     read = load_trellis(trellis, texts=added.edits)
+    # the standing mapping is kept, since the new period's stages equal its
+    # neighbors'
     assert len(read["periods"]) == 7 and read["inter_connectors"] == [{"disc.a": "k"}] * 6
     assert read["periods"][3] == {**read["periods"][2], "connectors": [{}]}
     assert period_entries(trellis, added.edits)[3] == (str(trellis), "periods[1]", (3,))
     assert file_bytes(folder) == before
+    # periods[0] of this text writes no `disc`, so that the neighbors of a
+    # period added at 1 differ in their stages
     disc = text[text.index("      disc: {") : text.index("    connectors:")]
     split = split_entry(text, "periods[0]", 1).replace(disc, "", 1)
     added = creation.add_record_period(trellis, at=1, texts={path: split})
@@ -2873,25 +2445,8 @@ FOLDER_ITEM = {
 
 
 def test_item_5_cases_a_template_dropped_on_a_period(repository, own_cache_folder):
-    """Item 5 (spec 0.4 §3.5; brief rule 1, its fifth row, and §5): on a
-    folder `new trellis` wrote, whose six periods `period.yml` writes, the
-    template `noport` dropped on periods[2] answers, writing nothing, the
-    edits "add stage" makes with the template's own key: the template's
-    stage file and companions as new files in the stage's folder; the recipe
-    with the stage's row, `period.yml` with the key and answers.yml with the
-    slots, each by its resolved path with the text it was made from. The
-    gesture names `period.yml` and its `stages`, and the status line names
-    the key, every period the list writes and the new files. No slot of
-    the edited texts is a checklist entry (K-D29). The stage list,
-    under no heading, offers the recipe's three keys, each with the folder's
-    title and name, the calibration its stage file declares and every
-    period, since each period lists each, in the section `This folder's
-    stages` (AAS, L-D9), then every template in the section `Templates`
-    (AAS, L-D6), each with the name of the model folder its stage file
-    stands in; and it names the periods the one list of stages writes
-    together; last, the item `From a folder…` (unit K, Task 25), in no
-    section. The sections' words and the item's are in sentence case
-    (design pass 13 §3)."""
+    # a template dropped on a period answers, writing nothing, the edits that
+    # "add stage" makes with the template's own key
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     folder = model.open_folder(created.folder)
@@ -2958,18 +2513,8 @@ def test_item_5_cases_a_template_dropped_on_a_period(repository, own_cache_folde
 def test_item_5_cases_a_folder_stage_dropped_on_a_period_that_lists_it_and_one_that_does_not(
     repository, own_cache_folder
 ):
-    """Item 5 (spec 0.4 §3.5; brief rule 1, its fourth row, and §5; ruling
-    J-P8): on a folder `new trellis` wrote, given a seventh period,
-    `period.young.yml`, that lists `cons` and `disc`, and a recipe that
-    restricts `port` to periods 0 to 5. `cons` dropped on periods[2], whose
-    list holds it, answers a gesture with no edit and no sentence. `port`
-    dropped on periods[6] answers, writing nothing, its key appended to the
-    `stages` list of `period.young.yml` and, since the recipe's range
-    excludes period 6, that range widened to include it, the status line
-    naming the list, the key and the period it reaches, then the range
-    written; the trellis read from the edited texts holds `port` in
-    periods[6]. The stage list names, for each key, the periods whose list
-    holds it, and the two lists of stages."""
+    # a stage dropped on a period whose list holds it answers no edit, and
+    # one dropped on another period appends its key to that period's list
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     declaration = created.folder / "declaration"
@@ -3021,16 +2566,12 @@ def test_item_5_cases_a_folder_stage_dropped_on_a_period_that_lists_it_and_one_t
 def test_item_5_cases_a_template_whose_key_the_recipe_holds_opens_the_form(
     repository, own_cache_folder
 ):
-    """Spec 0.4 §3.5: where the recipe holds the template's key, as it
-    holds `cons`, or the stage folder `stages/<key>/` exists, as it then
-    does for `noport`, a template dropped on a period writes nothing and
-    answers the form "add stage" filled with the template and the place of
-    the period's list, the period file `period.yml` and its entry, the key
-    alone left to type."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     folder = model.open_folder(created.folder)
     shown = show_trellis(folder, RECIPE_SOURCE).shown
+    # the recipe holds the key `cons`, and the stage folder of `noport`
+    # exists
     (created.folder / "declaration/stages/noport").mkdir()
     before = file_bytes(created.folder)
     for template_id, target in (
@@ -3048,14 +2589,6 @@ def test_item_5_cases_a_template_whose_key_the_recipe_holds_opens_the_form(
 def test_k_the_item_from_a_folder_opens_the_form_on_the_folder_above_the_model(
     repository, own_cache_folder
 ):
-    """Unit K, Task 25 (K-D26): the item `From a folder…` dropped on
-    periods[2], or sent to it, writes nothing and answers the form "add
-    stage" filled with the folder of the disk its chooser opens on, the one
-    that holds the model folder, and the place of the period's list, as a
-    template's form names it. Dropped on a `+ period` control, it opens "add
-    period" with no stage chosen, as a template does; an event of the kind
-    `folder` with another id is no item the list offers and answers the
-    sentence "An old graph"."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     folder = model.open_folder(created.folder)
@@ -3077,6 +2610,8 @@ def test_k_the_item_from_a_folder_opens_the_form_on_the_folder_above_the_model(
         "form": "add period",
         "fill": {"head": "before periods[5]", "at": None, "keys": []},
     }
+    # an event of the kind `folder` with another id is no item the list
+    # offers
     old = old_graph_gesture(created.folder / "declaration/trellis.yml")
     assert dropped("port", "folder", "periods[2]___group___") == old
     assert file_bytes(created.folder) == before
@@ -3085,16 +2620,6 @@ def test_k_the_item_from_a_folder_opens_the_form_on_the_folder_above_the_model(
 def test_item_5_cases_a_stage_dropped_on_the_earliest_end_opens_the_form_headed_for_that_end(
     repository, own_cache_folder
 ):
-    """Spec 0.4 §§3.2 and 3.6; brief §5, the form's heads: a stage of the
-    recipe dropped on the `+ period` control at the earliest end of six
-    periods writes nothing and answers the form "add period" headed `before
-    periods[5]`, with the place `at` None and the dropped stage chosen; on
-    the control between periods[3] and periods[2], the form headed `between
-    periods[3] and periods[2]` with `at` 3, the index the new period takes.
-    Enter on a control, an event with no item, and a template dropped on
-    one choose no stage. No control stands at the terminal end or between
-    two periods that are not adjacent, so an event that names one answers
-    the sentence "An old graph" of brief §5."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     folder = model.open_folder(created.folder)
@@ -3118,6 +2643,8 @@ def test_item_5_cases_a_stage_dropped_on_the_earliest_end_opens_the_form_headed_
         "form": "add period",
         "fill": {"head": "between periods[1] and periods[0]", "at": 1, "keys": []},
     }
+    # no control stands at the terminal end or between two periods that are
+    # not adjacent
     old = old_graph_gesture(created.folder / "declaration/trellis.yml")
     for target in (
         "between periods[0] and periods[-1]",
@@ -3130,20 +2657,9 @@ def test_item_5_cases_a_stage_dropped_on_the_earliest_end_opens_the_form_headed_
 
 
 def test_item_5_cases_a_drop_on_a_folder_of_records(tmp_path, own_cache_folder):
-    """Spec 0.4 §3.5 and J-D24: on a copy of applications/cons-port whose
-    lesson 05 trellis file writes periods[0] without `disc`, the stage list
-    is headed `This folder's stages` (brief §5; in sentence case since design
-    pass 13 §3) and offers the keys the
-    periods write as records and no template. `disc` dropped on periods[0]
-    answers, writing nothing, the record another period writes copied into
-    the entry of periods[0] (`creation.add_record_stage`); dropped on
-    periods[3], whose entry holds it, a gesture with no edit and no
-    sentence. A stage dropped on the `+ period` control at the earliest end,
-    and Enter on the control between periods[3] and periods[2], open no
-    form: each answers the inline entry `creation.add_record_period` writes,
-    the second with the text for the restriction's input. A template, or
-    the item `From a folder…` (unit K, Task 25), which the list does not
-    offer, answers the sentence "An old graph"."""
+    # a stage dropped on a period of a folder of records answers, writing
+    # nothing, the record that another period writes, copied into the
+    # period's entry
     copy = records_without(tmp_path, 0, "disc")
     folder = model.open_folder(copy)
     file = copy / PORT_CONS_RECORDS
@@ -3191,24 +2707,15 @@ def test_item_5_cases_a_drop_on_a_folder_of_records(tmp_path, own_cache_folder):
         "periods",
         "periods 2–4",
     )
+    # the list offers no template and no item `From a folder…`
     assert dropped(NOPORT_ID, "template", "periods[0]___group___") == old_graph_gesture(file)
     assert dropped("folder", "folder", "periods[0]___group___") == old_graph_gesture(file)
     assert file_bytes(copy) == before
 
 
 def test_item_5_cases_a_recipe_folder_without_answers(tmp_path, own_cache_folder):
-    """Spec 0.4 §3.5: on a copy of applications/pension-retirement, a
-    recipe folder of the corpus with no answers.yml, whose trellis file
-    writes periods[0] in an entry of its own and the fourteen earlier
-    periods from `period.yml`. The template `noport` dropped on periods[0]
-    edits the recipe and the `stages` of that entry, the list the package
-    resolves the period to, and writes no answers.yml; the status line names
-    the entry's list and its one period. A template whose key the recipe
-    holds opens the form with that entry. `terminal`, which the recipe
-    restricts to periods 0 to 0, dropped on periods[3] is appended to
-    `period.yml`'s list, which writes periods 1 to 14, and its range is
-    widened to include period 3 (ruling J-P8), the comment at the recipe's
-    head that writes the same range kept. Nothing is written to disk."""
+    # a template dropped on a period of a recipe folder with no answers.yml
+    # edits the recipe and the period's list, and writes no answers.yml
     copy = repository_copy(PENSION_RETIREMENT, tmp_path / "pension-retirement")
     folder = model.open_folder(copy)
     shown = show_trellis(folder, RECIPE_SOURCE).shown
@@ -3221,6 +2728,8 @@ def test_item_5_cases_a_recipe_folder_without_answers(tmp_path, own_cache_folder
     def dropped(item, kind, target):
         return drop_edits(shown, dropped_event(shown, folder, item, kind, target), {})
 
+    # the pension model's trellis file writes periods[0] in an entry of its
+    # own and the fourteen earlier periods from period.yml
     gesture = dropped(NOPORT_ID, "template", "periods[0]___group___")
     assert list(gesture.edits) == [recipe, trellis_file]
     listed = "[worker_saving, retire_choice, retiree_saving, terminal"
@@ -3249,6 +2758,7 @@ def test_item_5_cases_a_recipe_folder_without_answers(tmp_path, own_cache_folder
     period_text, recipe_text = (
         Path(path).read_text(encoding="utf-8") for path in (period, recipe)
     )
+    # the comment at the recipe's head, which writes the same range, is kept
     assert gesture.edits == {
         period: period_text.replace("  - retiree_saving\n", "  - retiree_saving\n  - terminal\n"),
         recipe: recipe_text.replace("periods: [0, 0]}", "periods: [0, 3]}"),
@@ -3264,17 +2774,6 @@ def test_item_5_cases_a_recipe_folder_without_answers(tmp_path, own_cache_folder
 
 
 def test_new_variant_writes_the_recipe_trellis_and_period_beside_the_first(scratch_pension):
-    """`create_variant(folder, "two-stages", "spec.yml")` on a copy of the
-    pension folder writes in `declaration/` spec.two-stages.yml, a copy of
-    spec.yml whose `trellis:` line reads `trellis.two-stages.yml`;
-    trellis.two-stages.yml, a copy of the trellis file spec.yml names whose
-    `template:` line reads `period.two-stages.yml`; and
-    period.two-stages.yml, a copy of that template. Every other line of each
-    copy is byte-identical to its source, comments included, and no other
-    file of the folder changes. `load_recipe` reads the variant's recipe to
-    what it reads spec.yml to, record for record, with the path and the
-    digest of the recipe and of the trellis file left out (ruling R24)
-    (spec 0.3 §4, new variant)."""
     declaration = scratch_pension / "declaration"
     before = file_bytes(scratch_pension)
     assert creation.create_variant(scratch_pension, "two-stages", "spec.yml") == VARIANT_FILES
@@ -3310,10 +2809,6 @@ def test_new_variant_writes_the_recipe_trellis_and_period_beside_the_first(scrat
     "name", ["two stages", "two_stages", "two-stages.yml", "../two-stages", "", "zwei-stüfe"]
 )
 def test_new_variant_refuses_a_name_that_is_no_plain_word(scratch_pension, name):
-    """A variant's name is a plain word, `[A-Za-z0-9-]+`, since it stands in
-    the names of the variant's files; another name is refused in one line
-    that names it and what to write, and nothing is written (spec 0.3 §4,
-    new variant)."""
     before = file_bytes(scratch_pension)
     with pytest.raises(ValueError) as refused:
         creation.create_variant(scratch_pension, name, "spec.yml")
@@ -3322,14 +2817,6 @@ def test_new_variant_refuses_a_name_that_is_no_plain_word(scratch_pension, name)
 
 
 def test_new_variant_refuses_a_name_whose_files_exist_before_writing_any(scratch_pension):
-    """A name whose files exist is refused, before anything is written, with
-    the sentence that names each existing file: the variant two-stages
-    written a second time, and the name young, whose period file
-    period.young.yml alone exists, so that its recipe and its trellis file
-    are not written either (ruling R25). A recipe the folder does not hold,
-    and a trellis file whose `template:` names a period file other than
-    `period.yml` or `period.<x>.yml`, are refused with a sentence naming
-    the file, and nothing is written (spec 0.3 §4, new variant)."""
     declaration = scratch_pension / "declaration"
     creation.create_variant(scratch_pension, "two-stages", "spec.yml")
     (declaration / "period.young.yml").write_bytes((declaration / "period.yml").read_bytes())
@@ -3348,6 +2835,8 @@ def test_new_variant_refuses_a_name_whose_files_exist_before_writing_any(scratch
             creation.create_variant(scratch_pension, name, recipe)
         assert str(refused.value) == sentence
         assert file_bytes(scratch_pension) == before
+    # the trellis file then names a period file, young.yml, of neither form
+    # period.yml nor period.<x>.yml
     trellis = declaration / "trellis.yml"
     trellis.write_bytes(
         trellis.read_bytes().replace(b"{template: period.yml,", b"{template: young.yml,")
@@ -3360,16 +2849,6 @@ def test_new_variant_refuses_a_name_whose_files_exist_before_writing_any(scratch
 
 
 def test_new_variant_copies_each_period_file_and_stays_apart_from_its_source(repository):
-    """On a folder "new trellis" wrote, to which "add period" added
-    period.young.yml, `create_variant` copies both period files the trellis
-    file names, period.yml as period.two-stages.yml and period.young.yml as
-    period.two-stages.young.yml, and writes each `template:` line anew to
-    name its copy (ruling R25); the variant's recipe reads to what spec.yml
-    reads to. "Add stage" then offers the period files of spec.yml alone
-    (`period_files`), and "add stage" and "add period" change the source's
-    files and none of the variant's, whose recipe reads as before (spec
-    0.3 §4, new variant: an edit of one recipe's files stays with that
-    recipe)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     save_added(created.folder, creation.add_period(created.folder, "young", ["cons", "disc"]))
@@ -3411,14 +2890,6 @@ def test_new_variant_copies_each_period_file_and_stays_apart_from_its_source(rep
 def test_new_variant_from_the_page_writes_the_variant_and_opens_its_recipe(
     scratch_pension, tmp_path, open_in_app
 ):
-    """The folder's bar holds `new variant` where the folder holds
-    declaration/spec.yml and not elsewhere. Its one-line form, given the
-    name two-stages, writes the variant's three files, closes, reads the
-    tree again, which lists them as a recipe, a trellis file and a period
-    file, and opens the variant's recipe in the editor as a click on it in
-    the tree does: the recipe list shows the variant beside the first, and
-    the view the variant's trellis (spec 0.3 §4, new variant: "The recipe
-    list of §3 shows the variant beside the first")."""
     plain = tmp_path / "plain"
     plain.mkdir()
     open_in_app(plain)
@@ -3453,17 +2924,13 @@ def test_new_variant_from_the_page_writes_the_variant_and_opens_its_recipe(
 def test_new_variant_refuses_while_a_file_it_copies_holds_unsaved_text(
     scratch_pension, open_in_app
 ):
-    """While the buffer of the recipe the variant copies, declaration/spec.yml,
-    holds unsaved text, the form "new variant" is refused in one line
-    naming the file, and nothing is written, since the variant copies the
-    files on disk; the buffer keeps its text (spec 0.3 §4, new variant;
-    §2.2 rule 3)."""
     recipe = "declaration/spec.yml"
     open_in_app(scratch_pension)
     app.open_file(recipe)
     held = app.buffers.value[recipe]
     app.buffers.value = {recipe: {**held, "text": held["text"] + "# typed\n"}}
     before = file_bytes(scratch_pension)
+    # the variant copies the files on disk, not the unsaved text
     app.submit_new_variant("two-stages")
     assert app.form_error.value == f"{recipe} holds unsaved text"
     assert file_bytes(scratch_pension) == before
@@ -3553,19 +3020,6 @@ def test_handover_notebook_reads_the_named_variant_and_keeps_existing_notebooks(
 def test_r_write_notebook_keeps_the_first_cell_of_the_source_s_kind_and_writes_once(
     scratch_folder, scratch_consport, monkeypatch
 ):
-    """`write_notebook` (spec 0.4 §5.9; brief rule 7; review 11; R-D40,
-    R-D41) writes `notebooks/<folder>.ipynb` for the portfolio model's
-    recipe and for cons-port's trellis file port-cons, whose stage files
-    stand in the portfolio model's folder. The file validates under
-    nbformat; its first cell is the form for the source's kind, naming
-    `load_recipe` and `assemble_trellis`, or `load_trellis` and
-    `specify_trellis`, with the source's path from `notebooks/`; it holds
-    no digest of a file it reads. A second call answers None and leaves the
-    bytes. The code cells, run in one namespace with `notebooks/` as the
-    working directory, print each stage occurrence's sheet under its
-    position; for the occurrence `periods[0] / cons`, the first seven
-    characters of the digests `model.input_digests` gives, as the status
-    line prints them; and the methods bound to each occurrence."""
     forms = {
         "recipe": ("load_recipe", "assemble_trellis"),
         "trellis": ("load_trellis", "specify_trellis"),
@@ -3648,16 +3102,6 @@ EMPTY_FOLDER_FILES = (
 def test_l_13_a_refused_corpus_file_is_listed_with_its_rule_and_the_others_offered(
     tmp_path, monkeypatch
 ):
-    """Unit L, Task 13 (defect 1 of the UX simulation): the templates are
-    read per entry of TEMPLATE_SOURCES, so that with cons-port's cons.bl
-    refused under `output-defined` the entries are the eight in
-    their order, `cons` the one refused, with the package's sentence, its
-    rule and the stage file refused, and the seven others are the templates
-    offered, `template_of` refusing the id of `cons`; a second reading
-    answers the same entries, each read once for the state of its files;
-    once the stage file is written correct, the next reading offers `cons`
-    again with no restart. A corpus file the reader refuses refuses its own
-    entries alone, each with the reader's sentence."""
     corpus = refused_corpus(tmp_path / "corpus")
     monkeypatch.setattr(creation, "CORPUS", corpus)
     cons_file = corpus / "cons-port/declaration/stages/cons/cons.bl"
@@ -3672,6 +3116,8 @@ def test_l_13_a_refused_corpus_file_is_listed_with_its_rule_and_the_others_offer
     ]
     with pytest.raises(ValueError, match="no template of a stage is named"):
         creation.template_of(CONS_ID)
+    # a second reading answers the same entries, each read once for the
+    # state of its files
     again = creation.template_entries()
     assert all(first is second for first, second in zip(entries, again, strict=True))
 
@@ -3693,18 +3139,13 @@ def test_l_13_a_refused_corpus_file_is_listed_with_its_rule_and_the_others_offer
 def test_l_13_an_exception_of_the_package_refuses_its_own_entries_and_the_others_are_offered(
     tmp_path, monkeypatch
 ):
-    """Unit L, Task 13 (unit L's final judgment, §6 item 7): an exception of
-    no class of the package's refusals, as the KeyError the elaborator
-    raises for an unresolved semantic input, refuses the entries whose
-    reading raised it, as Python prints the exception and with no rule,
-    and the other entries are offered: raised by the
-    reading of the pension model's recipe, its four entries; raised by the
-    reading of the stage file of `noport`, that entry alone."""
     corpus = refused_corpus(tmp_path / "corpus")
     monkeypatch.setattr(creation, "CORPUS", corpus)
     pension = (corpus / "pension-retirement/declaration/spec.yml").resolve()
     noport = (corpus / "cons-port/declaration/stages/noport/noport.bl").resolve()
     load_recipe, load_stage = creation.load_recipe, creation.load_stage
+    # an exception of no class of the package's refusals, as the KeyError
+    # that the elaborator raises for an unresolved semantic input
     raised = KeyError("unresolved semantic input at dcsn_to_cntn.contributions")
 
     def recipe_raising(folder, name):
@@ -3736,13 +3177,6 @@ def test_l_13_an_exception_of_the_package_refuses_its_own_entries_and_the_others
 
 
 def test_l_13_new_trellis_writes_a_folder_with_no_stage_which_new_stage_fills(tmp_path):
-    """Unit L, Task 13 (defect 1): with no template chosen, `create_trellis`
-    writes the folder with no stage, its recipe's `stages` and its period's
-    `stages` empty in flow style, `{}` and `[]`, answers.yml's `stages` and
-    `required.slots` the same, and a README that names no template; the
-    package reads its recipe as three periods with no stage, and `new
-    stage` then adds its first row to the recipe and its slots to
-    answers.yml as text."""
     created = creation.create_trellis(tmp_path, "empty-model", [], "empty_period", 3)
     assert created.files == EMPTY_FOLDER_FILES and created.repository
     folder = created.folder
@@ -3769,10 +3203,6 @@ def test_l_13_new_trellis_writes_a_folder_with_no_stage_which_new_stage_fills(tm
 def test_l_13_new_trellis_refuses_a_parent_that_is_no_folder_or_lies_in_a_model_folder(
     tmp_path,
 ):
-    """Unit L, Task 13 (defect 15): `create_trellis` refuses, before writing
-    anything, a parent that names no folder, and a parent that is a model
-    folder, a folder that holds `declaration/`, or lies in one, so that no
-    new model is written inside another model's folder."""
     other = tmp_path / "durables"
     (other / "declaration/stages").mkdir(parents=True)
     before = sorted(path.relative_to(tmp_path) for path in tmp_path.rglob("*"))
@@ -3834,17 +3264,6 @@ def test_a_named_resources_folder_gives_the_templates_and_the_shortcuts(tmp_path
 def test_l_13_the_form_new_trellis_writes_beside_the_open_model_with_one_template_refused(
     tmp_path, open_in_app, monkeypatch
 ):
-    """Unit L, Task 13 (defects 1, 15 and 26; design pass 4 §3): over a copy
-    of the durables model with the corpus's cons.bl refused, the form `new
-    trellis` asks the parent folder, the folder that holds the open model by
-    default, and its note says `writes models/<name>/ beside durables`; the
-    template list holds the seven templates read and, in the place of
-    `cons`, its row `.bl-template-refused` with its key, its model's folder
-    and `refused · output-defined`, the package's sentence in its hover;
-    `write the folder` does not act while no name is typed, its hover
-    `type a name`, and acts once one is, no template chosen; it writes the
-    new folder beside the durables model, which is left as it was, and
-    opens the new folder's recipe for editing."""
     corpus = refused_corpus(tmp_path / "corpus")
     monkeypatch.setattr(creation, "CORPUS", corpus)
     models = tmp_path / "models"
@@ -3896,14 +3315,6 @@ def test_l_13_the_form_new_trellis_writes_beside_the_open_model_with_one_templat
 def test_l_13_the_form_new_trellis_draws_a_refusal_under_the_field_it_concerns(
     tmp_path, open_in_app, monkeypatch
 ):
-    """Unit L, Task 13 (design pass 4 §2; unit L's final judgment, §6 item
-    10): the form `new trellis` draws its one refusal under the field the
-    refusal concerns, and nothing is written: a name that exists beside
-    the open model under the row of the name and the periods, a period
-    label that is not letters, digits and `_` under the period's label, a
-    number of periods below one under that row, and a parent folder that
-    is no full path under the parent folder, which the submission refuses,
-    since the form's primary waits while the field names no folder."""
     monkeypatch.setattr(creation, "CORPUS", refused_corpus(tmp_path / "corpus"))
     models = tmp_path / "models"
     durables = repository_copy(DURABLES, models / "durables")
@@ -3967,14 +3378,6 @@ def test_l_13_the_form_new_trellis_draws_a_refusal_under_the_field_it_concerns(
 def test_l_13_a_variant_s_labels_come_from_its_own_recipe_and_its_form_names_the_registry(
     scratch_durables, open_in_app, own_cache_folder
 ):
-    """Unit L, Task 13 (defect 19): the form `new variant` over the durables
-    model, whose recipe holds a `registry` block, names under its note the
-    registry it copies, `copies the registry of spec.yml:
-    calibration/wage_schedule`; in the stage list of the variant's trellis
-    each of the folder's stages carries the variant recipe's name,
-    `spec.pensions.yml`, and not the durables model's title, which the
-    folder's own recipe keeps; and the period labels are positions both with and without the
-    variant's registry. No registry value supplies a displayed age."""
     copy = scratch_durables
     source = copy / "declaration/spec.yml"
     text = source.read_text(encoding="utf-8")
@@ -4015,6 +3418,8 @@ def test_l_13_a_variant_s_labels_come_from_its_own_recipe_and_its_form_names_the
         layers = forward["groupNodeAttributes"]
         return [layers[f"periods[{h}]"].get("age") for h in range(3)]
 
+    # the period labels are positions with the variant's registry and without
+    # it: no registry value supplies a displayed age
     assert ages("spec.pensions.yml") == [None, None, None]
     variant = copy / "declaration/spec.pensions.yml"
     text = variant.read_text(encoding="utf-8")
@@ -4039,16 +3444,6 @@ SIX_PERIODS = "  - {template: period.yml, repeat: 6}\n"
 def test_l_25_remove_stage_takes_its_row_and_keys_and_lists_the_files_only_it_names(
     scratch_folder, scratch_durables
 ):
-    """Unit L, Task 25 (AAS, L-D18), by direct call, nothing written to
-    disk. In the portfolio model, `remove_stage` of `port` answers the
-    recipe without port's row and period.yml without its key, the notes
-    naming each file and address, and lists as deleted on save the stage's
-    folder `stages/port/` and `settings/port.yml`, which no other row names,
-    and not `calibration/portfolio.yml`, which the rows of cons and disc
-    name. In the durables model, `bequest`'s folder is not listed while the
-    variant `spec.two-stages.yml` names its stage file, and is listed once
-    the variant's recipe is gone. A key the recipe does not hold is
-    refused."""
     root = scratch_folder
     files = (RECIPE_FILE, PORTFOLIO_PERIOD)
     names = {name: (root / name).read_text(encoding="utf-8") for name in files}
@@ -4066,6 +3461,7 @@ def test_l_25_remove_stage_takes_its_row_and_keys_and_lists_the_files_only_it_na
         "period.yml, stages: port removed, periods 0–5",
         "deleted on save: stages/port/, settings/port.yml",
     )
+    # calibration/portfolio.yml stays, since the rows of cons and disc name it
     assert removed.deleted == ("declaration/stages/port", "declaration/settings/port.yml")
     assert (removed.new_files, removed.restriction) == ((), None)
     assert {name: (root / name).read_text(encoding="utf-8") for name in names} == names
@@ -4087,11 +3483,6 @@ def test_l_25_remove_stage_takes_its_row_and_keys_and_lists_the_files_only_it_na
 
 
 def test_l_25_remove_stage_takes_answers_records_of_the_stage(repository):
-    """Unit L, Task 25: in a folder `new trellis` wrote, `remove_stage` of
-    `port` also takes answers.yml's records of the stage, its entry under
-    `stages` and the names of its two slots in `required.slots`, the
-    other stages' records kept; the stage's folder is listed as deleted on
-    save, its bindings being slots that name no file."""
     work, _ = repository
     folder = creation.create_trellis(
         work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6
@@ -4104,20 +3495,13 @@ def test_l_25_remove_stage_takes_answers_records_of_the_stage(repository):
         creation.slot_name(key, kind) for key in ("cons", "disc") for kind in creation.SLOT_KINDS
     ]
     assert "answers.yml: the records of port removed" in removed.notes
+    # the stage's bindings are slots that name no file
     assert removed.deleted == ("declaration/stages/port",)
 
 
 def test_n_5_without_row_takes_what_a_removed_last_occurrence_takes_from_the_recipe(
     scratch_folder, repository
 ):
-    """Unit N, Task 5 (N-D8), by direct call, nothing written to disk:
-    `without_row` of `port` in the portfolio model answers the recipe
-    without port's row and nothing else, its one note naming the row, and
-    lists no file to delete on save, `stages/port/` staying on disk; read
-    with an unsaved recipe, it edits that text. In a folder `new trellis`
-    wrote, it also takes answers.yml's records of the stage, its note
-    following the row's, as `remove_stage` takes them. A key the recipe
-    does not hold is refused."""
     root = scratch_folder
     text = (root / RECIPE_FILE).read_text(encoding="utf-8")
     path = str((root / RECIPE_FILE).resolve())
@@ -4149,18 +3533,6 @@ def test_n_5_without_row_takes_what_a_removed_last_occurrence_takes_from_the_rec
 
 
 def test_l_25_remove_period_takes_an_entry_out_or_lowers_its_repeat(scratch_folder):
-    """Unit L, Task 25 (AAS, L-D18; spec 0.4 §3.6 in reverse), by direct
-    call. In the portfolio model, periods[2] of the entry `{template:
-    period.yml, repeat: 6}` lowers its repeat to 5, nothing deleted. With an
-    earliest entry `{template: period.young.yml, repeat: 1}` of its own
-    period file, a recipe that gives port the periods 0 to 6 and cons's
-    calibration the range keys `0-5` and `6-6` beside `all`, and one
-    inter-period mapping for each pair: periods[6] removed takes the entry
-    out with the mapping of the pair into periods[5], lowers port's range
-    to 0 to 5 and takes the list `6-6` out, lists period.young.yml as
-    deleted on save, and the recipe and the trellis read from those texts;
-    with period.yml named by the young entry too, the file is not listed. A
-    trellis of one period, and an index that is no period, are refused."""
     root = scratch_folder
     trellis_file = root / "declaration" / creation.TRELLIS
     text = trellis_file.read_text(encoding="utf-8")
@@ -4222,20 +3594,13 @@ def test_l_25_remove_period_takes_an_entry_out_or_lowers_its_repeat(scratch_fold
 def test_l_25_the_tree_offers_the_period_files_and_stage_folders_nothing_names(
     scratch_folder, scratch_durables
 ):
-    """Unit L, Task 25 (AAS, L-D18): `removable_files` offers the portfolio
-    model's stage folders `stages/cons_obs/` and `stages/noport/`, which no
-    row names, and no folder or period file a recipe or a trellis file
-    names; `stages/port/` once neither the recipe's unsaved text nor its
-    text on disk names it, the disk's text naming it until then
-    (`deletable`). The durables model's unreferenced disc, port, Port2 and
-    retiree_saving stage folders are offered; period.two-stages.yml is
-    offered only after the variant's recipe and trellis file are gone."""
     root = scratch_folder
     held = ("declaration/stages/cons_obs", "declaration/stages/noport")
     assert creation.removable_files(root) == held
     recipe_file = root / RECIPE_FILE
     without_port = recipe_file.read_text(encoding="utf-8").replace(PORT_ROW, "")
     unsaved = {str(recipe_file.resolve()): without_port}
+    # the recipe's text on disk still names stages/port/
     assert creation.removable_files(root, unsaved) == held
     assert creation.deletable(root, ["declaration/stages/port"], unsaved) == ()
     recipe_file.write_text(unsaved[str(recipe_file.resolve())], encoding="utf-8")
@@ -4260,15 +3625,6 @@ def test_l_25_the_tree_offers_the_period_files_and_stage_folders_nothing_names(
 
 
 def test_l_25_a_file_outside_the_model_folder_is_never_listed_or_deleted(scratch_folder):
-    """Unit L, Task 25 (L-I360): where port's row names
-    its addition through `../`, `other/methods.bl` beside the model folder,
-    `remove_stage` of `port` lists the stage's folder and
-    `settings/port.yml` and not that file, and once the edits stand on disk
-    `deletable` answers the stage's folder and refuses that file; where the
-    trellis file's earliest entry names a period file beside the model
-    folder through `../`, `remove_period` of that period lists nothing, and
-    once its edits stand on disk `deletable` refuses that file. The files
-    outside the folder stand throughout."""
     root = scratch_folder
     other = root.parent / "other"
     other.mkdir()

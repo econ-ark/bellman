@@ -118,23 +118,6 @@ def routes_of(graph: dict) -> Counter:
 def test_the_backward_graph_draws_one_cable_for_each_route_from_a_plug_of_its_own_into_one_socket(
     browser, server_on, durables_folder
 ):
-    """Design pass 12 §2. On a copy of the durables model at periods 0 to
-    2, the backward trellis graph draws each route of the view as one
-    cable, a join wire whose record names the route: `tenure` of periods[0]
-    carries one plug for each of its two routes, into `keeper_cons` and
-    `adjuster_cons` of periods[1], joined and G.cablePitch, 12 px, apart at
-    scale 1 about the middle of its card's edge, and each reader one
-    socket, the plugs about the card's axis; the cable into `keeper_cons`
-    counts its three wires at its plug and, hovered, stands in ice-3 and
-    prints no label, its route having no branch, its hover naming the
-    value and the two marginal values it carries (design pass 13 §1, rules
-    5 and 7); selected, it is named in Details by its route, its
-    status and its three wires, the pairs of its route as a forward cable
-    lists them, and it stays one cable; the routes into periods[3] end at
-    two `outside` markers, one for each occurrence they reach, each after
-    one dashed stub from its own plug on `tenure` of periods[2], drawn
-    filled, `bf-cable-joined`, since a cable leaves it (the fix wave Q3a of
-    unit Q, item 1; A9)."""
     tenure = f"periods[0]/tenure{LAYER_ID_ENDING}"
     reader = TENURE_READERS[0]
     context, tab = new_tab(browser)
@@ -397,24 +380,6 @@ def assert_bus_mark(cable: dict, count: int, colors: dict, zoom: float) -> None:
 def test_a_cable_of_several_wires_draws_their_count_at_its_plug_and_a_cable_of_one_wire_none(
     browser, server_on, durables_folder
 ):
-    """Design pass 13 §1, rules 3 to 5 and 7 (design pass 12 §§1 and 3). On
-    a copy of the durables model at periods 0 to 2, in the backward
-    trellis graph and in the forward one, every cable is one stroke of 1.3
-    px at scale 1, a wire's weight, and at least 1 px on the screen; every
-    cable that carries more than one wire draws at its plug the bus mark,
-    a slash of 6 px at 45 degrees across its first run, its center 11 px
-    along the run from the plug's center, 1.3 px thick at scale 1 in the
-    port ink, and the count of its wires in Mark, 9.5 px, ink-3, 1 px past
-    the slash's right end, its baseline 1 px above the slash's upper end,
-    or 9.7 px below the cable's line for a cable from the lower half of a
-    card's plugs: a backward cable counts the value functions it carries,
-    three from `tenure` of periods[0] into `keeper_cons` of periods[1] and
-    into each `outside` marker, two on the branch `adjust`, and a forward
-    cable its route's pairs; the stub of the terminal condition, one wire,
-    draws no mark. Hovered, the cable from `tenure` of periods[0] to
-    `keeper_cons` stands in ice-3 and its slash keeps the port ink, and
-    selected, the cable and its slash are 2 px in the accent at scale 1,
-    held at 1.5 px on the screen."""
     tenure, reader = "periods[0]/tenure", TENURE_READERS[0]
     context, tab = new_tab(browser)
     try:

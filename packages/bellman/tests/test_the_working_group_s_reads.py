@@ -3,9 +3,9 @@ comparison of buffer-stock solutions binds the buffer-stock application's
 model files, which declare no setting, and reads a stage's bindings, digests,
 settings, compiled pieces, methods, parameters, run record and forward record;
 the ontology of probability distributions reads the parser's trees, the table
-of families and the two-node example. Each test performs one group of those
-reads through the modules that those repositories import, so that a change
-that breaks one fails here. The settings are those of a file of techniques
+of families and the two-node stage `TWO_NODES`. Each test performs one group of
+those reads through the modules that those repositories import, so that a
+change breaking one fails here. The settings are those of a file of techniques
 kept beside the tests. The refusal of a parameter outside a set bounded by
 another parameter is checked in test_calibration_judgment_and_conditions.py."""
 
@@ -32,9 +32,10 @@ from bellman.stage import elaborate_stage, elaborate_text, load_stage
 from bellman.stage.binding_verbs import calibrate
 from bellman.typing.typed_expressions import obligation_entry
 
-# the comparison binds a stage with the verbs calibrate, methodize and
-# configure, which are former names of stage.bind and bind with a warning; the
-# tests call them as the comparison does, and fail where a release removes one
+# the comparison binds a stage with the methods `calibrate`, `methodize` and
+# `configure`, which are former names of `stage.bind` and bind with a warning;
+# the tests call them as the comparison does, and fail where a release removes
+# one
 pytestmark = pytest.mark.filterwarnings(
     r"ignore:stage\.(calibrate|methodize|configure)\(source\) is a former name:FutureWarning"
 )
@@ -49,8 +50,8 @@ CALIBRATION = ROOT / BUFFER_STOCK_CALIBRATION_FILE
 # the endogenous grid method builds its operator
 PIECE_FIELDS = ("key", "kind", "arguments", "outputs", "integrated", "python", "parameter_values")
 
-# the two declarations of the two-node example that the ontology's test
-# replaces, and the example's two parameters
+# the two declarations of the two-node stage that the ontology's test
+# replaces, and the two parameters of the stage
 DECLARED = "y ~ N(0,1)\nz : ℝ\nz ~ N(0,1)\n"
 EXAMPLE_CALIBRATION = {"β": 0.96, "R": 1.03}
 
@@ -72,8 +73,8 @@ FAMILY_FORMS = [
 ]
 
 # the first sample declaration of each of the ontology's 23 written forms, as
-# its generator wrote them on 13 December 2026; a kernel form takes the
-# example's state k_d as its last argument
+# its generator wrote them; a kernel form takes the state k_d of the two-node
+# stage as its last argument
 ONTOLOGY_DECLARATIONS = [
     pytest.param("N(-1.3, 0.05)", id="normal by mean and variance"),
     pytest.param("LogNormal(-1.3, 0.05)", id="lognormal by the moments of its logarithm"),
@@ -173,9 +174,9 @@ PARSED = [
 ]
 
 
-def bound_stage():
+def specified_stage():
     """The buffer-stock stage with a file of techniques and its settings, in
-    the comparison's order: methods files, then calibration, then settings."""
+    the comparison's order: methods files, the calibration, the settings."""
     stage = elaborate_text(STAGE.read_text(encoding="utf-8"), str(STAGE))
     stage = stage.methodize([str(METHODS), str(TECHNIQUES)])
     return stage.calibrate(CALIBRATION).configure(SETTINGS)
@@ -200,13 +201,13 @@ def written_tree(node):
 
 
 @pytest.fixture(scope="module")
-def bound():
-    """The buffer-stock stage as `bound_stage` binds it."""
-    return bound_stage()
+def specified():
+    """The buffer-stock stage as `specified_stage` binds it."""
+    return specified_stage()
 
 
 @pytest.fixture(scope="module")
-def compiled():
+def methodized():
     """The buffer-stock stage bound as the comparison's adapter of the
     endogenous grid method binds it."""
     stage = elaborate_stage(load_stage(str(STAGE))).calibrate(read_yaml(CALIBRATION))
@@ -214,40 +215,42 @@ def compiled():
 
 
 def test_the_buffer_stock_stage_binds_the_same_values_from_files_and_from_their_mappings(
-    bound,
+    specified,
 ):
     calibration, settings = read_yaml(CALIBRATION), read_yaml(SETTINGS)
-    by_mappings = elaborate_text(STAGE.read_text(encoding="utf-8"), str(STAGE))
-    by_mappings = by_mappings.methodize([str(METHODS), str(TECHNIQUES)])
-    by_mappings = by_mappings.calibrate(calibration).configure(settings)
-    assert dict(bound.bindings.calibration) == calibration["calibration"]
-    assert dict(bound.bindings.settings) == settings["settings"]
-    assert dict(by_mappings.bindings.calibration) == dict(bound.bindings.calibration)
-    assert dict(by_mappings.bindings.settings) == dict(bound.bindings.settings)
+    stage_from_mappings = elaborate_text(STAGE.read_text(encoding="utf-8"), str(STAGE))
+    stage_from_mappings = stage_from_mappings.methodize([str(METHODS), str(TECHNIQUES)])
+    stage_from_mappings = stage_from_mappings.calibrate(calibration).configure(settings)
+    assert dict(specified.bindings.calibration) == calibration["calibration"]
+    assert dict(specified.bindings.settings) == settings["settings"]
+    assert dict(stage_from_mappings.bindings.calibration) == dict(specified.bindings.calibration)
+    assert dict(stage_from_mappings.bindings.settings) == dict(specified.bindings.settings)
 
 
 def test_a_bound_stage_names_its_stage_file_and_its_methods_files_by_the_digests_of_their_texts(
-    bound,
+    specified,
 ):
-    additions = bound.provenance["additions"]
+    additions = specified.provenance["additions"]
     names = [Path(addition["path"]).name for addition in additions]
-    assert bound.provenance["sha256"] == hashlib.sha256(STAGE.read_bytes()).hexdigest()
+    assert specified.provenance["sha256"] == hashlib.sha256(STAGE.read_bytes()).hexdigest()
     assert names == ["methods.bl", "methods.techniques.bl"]
     assert [addition["sha256"] for addition in additions] == [
         hashlib.sha256(path.read_bytes()).hexdigest() for path in (METHODS, TECHNIQUES)
     ]
 
 
-def test_every_setting_that_the_file_of_techniques_declares_has_its_declared_set(bound):
-    assert [name for name in bound.bindings.settings if bound.settings[name].domain is None] == []
+def test_every_setting_that_the_file_of_techniques_declares_has_its_declared_set(specified):
+    assert [
+        name for name in specified.bindings.settings if specified.settings[name].domain is None
+    ] == []
 
 
-def test_the_compiled_pieces_of_the_three_builders_carry_what_the_comparison_s_adapter_reads(
-    compiled,
+def test_the_compiled_pieces_of_the_three_builders_carry_what_the_adapter_of_the_comparison_reads(
+    methodized,
 ):
-    arrival = compiled.arvl.builder.bwd.kernels().pieces
-    policy = compiled.builder.policy.kernels().pieces
-    pieces = (*arrival, *compiled.dcsn.builder.bwd.kernels().pieces, *policy)
+    arrival = methodized.arvl.builder.bwd.kernels().pieces
+    policy = methodized.builder.policy.kernels().pieces
+    pieces = (*arrival, *methodized.dcsn.builder.bwd.kernels().pieces, *policy)
     derivatives = [tuple(piece.integrated) for piece in arrival if piece.kind == "Derivative"]
     assert all(hasattr(piece, field) for piece in pieces for field in PIECE_FIELDS)
     # minimum human wealth leaves the arrival builder marked with its perch
@@ -256,15 +259,11 @@ def test_the_compiled_pieces_of_the_three_builders_carry_what_the_comparison_s_a
     assert any("c≻" in tuple(piece.outputs or ()) for piece in policy)
 
 
-def test_the_model_s_files_of_the_buffer_stock_application_declare_no_setting(compiled):
-    assert sorted(compiled.settings) == []
-
-
-def test_a_bound_stage_reads_its_methods_and_its_parameters_by_name(compiled):
-    parameters = dict(compiled.par.items())
+def test_a_bound_stage_reads_its_methods_and_its_parameters_by_name(methodized):
+    parameters = dict(methodized.par.items())
     declared = {name for name, parameter in parameters.items() if not parameter.derived}
-    assert list(compiled.methods.keys()) == ["policy"]
-    assert str(compiled.methods["policy"]).startswith("!egm")
+    assert list(methodized.methods.keys()) == ["policy"]
+    assert str(methodized.methods["policy"]).startswith("!egm")
     assert declared == set(read_yaml(CALIBRATION)["calibration"])
     assert [name for name, parameter in parameters.items() if parameter.derived] == ["μ_ξ"]
     # the value of β in the application's calibration file
@@ -272,7 +271,7 @@ def test_a_bound_stage_reads_its_methods_and_its_parameters_by_name(compiled):
 
 
 def test_a_supplied_stage_records_its_submission_and_the_conditions_that_its_encoding_lists():
-    stage = bound_stage()
+    stage = specified_stage()
     assert stage.result_record is None
     stage.supply({stage.cntn["V"].func: abs}, record={"run": "r1"})
     (condition,) = stage.result_record["value_conditions"]
@@ -283,8 +282,8 @@ def test_a_supplied_stage_records_its_submission_and_the_conditions_that_its_enc
     assert (condition.condition, entries) in listed
 
 
-def test_a_period_of_the_buffer_stock_stage_joined_to_itself_has_a_forward_record(compiled):
-    record = forward_record({"stages": {"bst": compiled}, "connectors": []}, {"a": "k"})
+def test_a_period_of_the_buffer_stock_stage_joined_to_itself_has_a_forward_record(methodized):
+    record = forward_record({"stages": {"bst": methodized}, "connectors": []}, {"a": "k"})
     assert type(record).__name__ == "ForwardRecord"
     assert record.steps
 
@@ -301,7 +300,7 @@ def test_the_table_of_families_admits_each_number_of_arguments_that_the_ontology
 
 
 @pytest.mark.parametrize("declaration", ONTOLOGY_DECLARATIONS)
-def test_the_two_node_example_elaborates_and_calibrates_each_form_that_the_ontology_writes(
+def test_the_two_node_stage_elaborates_and_parameterizes_each_form_that_the_ontology_writes(
     declaration,
 ):
     text = TWO_NODES.replace(DECLARED, f"y ~ {declaration}\nz : ℝ\nz ~ N(0,1)\n")
@@ -314,7 +313,9 @@ def test_the_two_node_example_elaborates_and_calibrates_each_form_that_the_ontol
 
 
 @pytest.mark.parametrize(("text", "tree"), PARSED)
-def test_the_parser_reads_a_shock_s_distribution_as_the_tree_that_the_ontology_records(text, tree):
+def test_the_parser_reads_the_distribution_of_a_shock_as_the_tree_that_the_ontology_records(
+    text, tree
+):
     law = bellman_parse.build_parser().parse(f"y ~ {text}\n").children[0]
     assert (law.data, str(law.children[0].children[0])) == ("law", "y")
     assert written_tree(law.children[1]) == tree

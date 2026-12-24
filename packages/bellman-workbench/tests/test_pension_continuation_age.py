@@ -8,6 +8,7 @@ from bellman.distributions.families import label_weights, numeric_value
 from bellman.refusals import ConstructionError
 from bellman.trellis import connection_report, elaborate_trellis, load_recipe
 
+from two_sets import one_row_by_default
 from workbench_support import (
     PENSIONS,
     PENSIONS_RECIPE,
@@ -20,7 +21,7 @@ from bellman.stage.binding_verbs import calibrate
 
 @pytest.fixture(
     scope="module",
-    params=[(3, 16, 101), (7, 50, 68), (85, 686, 101)],
+    params=one_row_by_default([(3, 16, 101), (7, 50, 68), (85, 686, 101)], default=(7, 50, 68)),
     ids=["retirement", "working-years", "life-cycle"],
 )
 def pension_trellis(request, tmp_path_factory):

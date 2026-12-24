@@ -77,36 +77,6 @@ from bellman_workbench import model, recipe, trellis
 def test_item_1_the_bars_read_the_new_names_the_error_mark_lists_refusals_no_file_holds_the_old(
     page, server, model_folder, original
 ):
-    """With cons.bl open, the text pane has no running head and the graph
-    bar reads `Semantic graph` (unit N, Task 1; design pass 10 §2), and the
-    strip of the panel under the text names the file `cons.bl`, the panel
-    having no head (unit N, Task 2; design pass 10 §4), the loop's state,
-    `constructed`, standing in the status line and not in the panel (unit
-    R, R-D50); the head of the pane under the graph reads `Details` (spec
-    0.4 §5.5; unit R, brief rule 6; L-D12; L-D28). No text file under
-    `packages/bellman-workbench` or `docs/overview` holds any of the three
-    old names (the search of item 1), and no file under
-    `packages/bellman-workbench` but its documents holds a sentence the
-    page's words removed (A2-D14; the amendment's §6a rule 2), each found
-    by a part that the code before wrote within one string; the files
-    searched include `app.py` and `07-workbench.md`.
-
-    The graph bar ends with the error mark, Problems (A2-D13; the
-    amendment's §6a rule 1; rulings R44 and R45; design pass 10 §2). With
-    nothing refused the mark is quiet, in ink-3 (design pass 8 §6; unit M,
-    Task 4) and with
-    no count, and a click on it opens the
-    list under it, which reads `nothing refused`. Two refusals made to
-    stand, the loop's refusal of `a = m_d - - c` at line 18 and, in the
-    trellis view, the package's refusal of the restriction `periods 9`,
-    make the mark read 2 in orange, and the list holds the package's two
-    sentences, newest first, the loop's with its file and its line as a
-    link, which moves the editor to line 18. The panel's refusal names its
-    place and its rule without the sentence, and the restriction's select
-    is marked without one. `all` in the restriction's menu clears its
-    refusal, and the mark reads 1; the line restored, nothing stands, the
-    mark is quiet again and the list reads `nothing refused`; a second
-    click on the mark closes the list. The file on disk is unchanged."""
     open_cons(page, server)
     page.wait_for_selector(".bl-class-row", timeout=10_000)
     assert page.locator(".bl-file > .bl-head").count() == 0
@@ -321,33 +291,6 @@ def test_item_1_the_bars_read_the_new_names_the_error_mark_lists_refusals_no_fil
 def test_item_2_a_double_click_opens_the_occurrence_and_alt_arrows_go_back_and_forward(
     page, server_on, lifecycle_folder
 ):
-    """On the trellis of the lifecycle registry's recipe, a double click on
-    the occurrence `periods[1]/cons`, sent as the viewer's events (the
-    element's `hoveredNodeChanged` naming the occurrence's layer and a
-    `dblclick` on its host), opens `declaration/stages/cons/cons.bl` in the
-    BellmanSym pane bound as that occurrence: the occurrence line reads
-    `periods[1] / cons`, the status line's version word `bound`, the
-    Semantic graph shows the stage's view, and the breadcrumb reads
-    `lifecycle › spec.yml › periods[1] › cons` (A2-D2, A2-D3; the
-    amendment's §3 rules 2 and 3). Alt+←, pressed with the focus outside
-    any text field, returns to the trellis view with that occurrence
-    selected, in the panel and in the viewer, and its layer open in the
-    viewer, the breadcrumb reading `lifecycle › spec.yml › periods[1] ›
-    cons`, the selected occurrence standing as the path's last parts (unit
-    N, Task 1; design pass 10 §2); Alt+→ returns to the stage (A2-D4; rule
-    4). Alt+← and Alt+→ pressed with no wait between
-    them, the second while the editor's switch to the trellis's file still
-    waits, leave the stage with its file in the editor. The button ←
-    stands in the breadcrumb while a place stands behind, and → while one
-    stands ahead (specification §10). With the recipe opened again from
-    the tree, which shows the trellis with the recipe as text, the button
-    of the selected occurrence's panel reads `open the stage` and does the
-    same, and Alt+← and Alt+→ then do the same. Alt+← pressed in the field
-    at the foot of the restriction's menu keeps the browser's word-movement
-    default on macOS; on other platforms, the page prevents the browser's
-    default step back in its history. The expected prevention follows the
-    platform the browser reports. The page stays on the trellis with its
-    URL, the field's text and the buttons as they were."""
     open_trellis(page, server_on(lifecycle_folder), RECIPE_FILE, minimum=10)
     layer = "periods[1]/cons___group___"
 
@@ -360,6 +303,9 @@ def test_item_2_a_double_click_opens_the_occurrence_and_alt_arrows_go_back_and_f
     address, buttons = page.url, history_buttons(page)
     open_restriction(page)
     page.fill(field, "periods 0–1")
+    # on macOS Alt+← in a text field moves the cursor by a word, so the page
+    # keeps that default there; on other platforms Alt+← steps back in the
+    # browser's history, which the page prevents
     assert press_in_field(page, field, "Alt+ArrowLeft") is (not is_macos)
     page.wait_for_timeout(1_000)
     assert page.url == address and page.locator(".bl-window").count() == 1
@@ -491,50 +437,6 @@ def test_item_2_a_double_click_opens_the_occurrence_and_alt_arrows_go_back_and_f
 def test_item_3_a_stage_from_the_tree_offers_its_positions_its_uses_and_the_recipes_holding_it(
     page, server_on, durables_folder
 ):
-    """On a copy of the durables model, whose recipe `declaration/spec.yml`
-    binds `keeper_cons.bl` and `tenure.bl` at 51 positions each and whose
-    variant `declaration/spec.two-stages.yml` binds `keeper_cons.bl` at 51
-    and holds no tenure stage, with the restriction `periods 0–2` standing
-    (the amendment's §3 rules 5 and 6; the brief's rules 2 and 6).
-
-    `bequest.bl` opened from the tree, which `spec.yml` holds at one
-    position, reads `periods[0] / bequest` on the occurrence line, with
-    neither a choice of positions nor a link to a recipe, and the
-    breadcrumb `durables › spec.yml › bequest › periods[0]`.
-    `keeper_cons.bl` opened from the tree is bound as its first occurrence
-    in the tab's recipe, `spec.yml`: the occurrence line reads
-    `periods[0] / keeper_cons`, the version word `bound`, the breadcrumb
-    `durables › spec.yml › keeper_cons › periods[0]`. `periods[3]`
-    chosen on the occurrence line binds it there, the breadcrumb reading
-    `durables › spec.yml › periods[3] › keeper_cons`; Alt+← returns to the
-    first form and Alt+→ to the second, since the choice records the place
-    it leaves. The breadcrumb's period, which the restriction omits, opens
-    the trellis drawn under `periods 3` with that period selected and open,
-    and Alt+← returns to the stage.
-
-    With nothing selected, the panel prints where the file is used as one
-    range for each recipe (unit K, Task 3): `0–50` under `periods` for
-    `spec.yml`, the tab's, and `declaration/spec.two-stages.yml · periods
-    0–50` under `also`, each a link at the occurrence the stage is bound as.
-    The link of `spec.yml`, at `periods[3]/keeper_cons`, which the
-    restriction omits, opens that recipe's trellis drawn under `periods 3`:
-    the occurrence is the head and the panel's subject, and the viewer
-    selects it with its layer open, a layer that a trellis of 51 periods
-    keeps closed, as it keeps that of `periods[3]/tenure`. Alt+← returns to
-    the stage at `periods[3]` and restores the restriction `periods 0–2`,
-    under which the trellis of the next link is drawn: with `periods[1]`
-    chosen on the occurrence line, the link of `spec.two-stages.yml`, at
-    `periods[1]/keeper_cons`, which the restriction holds, opens that
-    recipe's trellis with the occurrence selected and open.
-
-    Under that recipe `tenure.bl` from the tree reads `durables › tenure.bl`,
-    its occurrence line saying that the recipe holds no occurrence of it,
-    the version word `symbolic`, with one link, to `declaration/spec.yml`.
-    The link makes `spec.yml` the tab's recipe and binds the file as
-    `periods[0] / tenure`, the version word `bound`, with the income
-    functions supplied by the declared calibration source, under `durables ›
-    spec.yml › tenure › periods[0]`, the stage's view kept; Alt+←
-    returns to `durables › tenure.bl`."""
     open_trellis(page, server_on(durables_folder), RECIPE_FILE, minimum=10, timeout=240_000)
     restrict(page, "periods 0–2")
     wait_until(
@@ -626,6 +528,7 @@ def test_item_3_a_stage_from_the_tree_offers_its_positions_its_uses_and_the_reci
     press_outside_fields(page, "Alt+ArrowLeft")
     stage(KEEPER_CONS, "periods[3] / keeper_cons", chosen, "bound")
 
+    # both recipes bind keeper_cons.bl in each of their 51 periods
     def uses(address: str) -> list[tuple[str, str, str]]:
         # each recipe's periods as the panel prints them, the tab's first,
         # each a link at `address`
@@ -653,6 +556,8 @@ def test_item_3_a_stage_from_the_tree_offers_its_positions_its_uses_and_the_reci
         occurrence_head("periods[3]/keeper_cons"),
         "periods[3]/keeper_cons___group___",
     )
+    # a trellis of 51 periods keeps the layers of the stage occurrences of
+    # periods[3] closed, all but the one that the link selects
     assert "periods[3]/tenure___group___" not in view_state(page)["open"]
     press_outside_fields(page, "Alt+ArrowLeft")
     stage(KEEPER_CONS, "periods[3] / keeper_cons", chosen, "bound")
@@ -700,72 +605,6 @@ def test_item_3_a_stage_from_the_tree_offers_its_positions_its_uses_and_the_reci
 def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_the_occurrence(
     page, server_on, scratch_durables
 ):
-    """On a copy of the durables model, the backend of the BellmanType
-    panel's Parameters, Settings and Methods tabs (the amendment's §5 rules 3
-    to 6; the brief's rule 7; A2-D8).
-
-    At `periods[3]/tenure`, the seven parameters retain their sets and
-    source positions. Y and y_R are complete functions on Age in the last
-    calibration file, wage_schedule.yml. An edit of R changes its original
-    source alone. Removing R_H from the temporary copy makes it unvalued;
-    its replacement appends to the last calibration source. A replacement
-    list for Y is refused by the current source editor, without changing
-    any bytes. A scalar string for y_R is written and then refused by the
-    package as a value of Age → ℝ₊; the refusal ends the steps, so the
-    Settings tab holds no row and says that the settings wait for the
-    parameter values, until y_R is restored. Invalid YAML and aliases are
-    refused before writing, including deeply nested input. The
-    Settings tab lists the settings of `declaration/settings/durables.yml`,
-    each with the set its declaration in the addition names and its value as
-    the file writes it, `fues_eps_d`, which no addition declares, written
-    `1.0e-05`, and `400` typed for `n_a`, declared in ℕ, lands at
-    line 13 of that file; a text nested deeper than the reader can follow,
-    typed within quotes for the text setting `keeper_upper_envelope`, reads
-    as a string and is written at line 37 in double quotes, since its plain
-    form does not read. The Methods tab lists the four places the stage's
-    addition types (`stage.methods`; decision S7-W1 of specification 0.7),
-    each with the line of its entry in `stages/tenure/methods.bl`, and
-    offers at each the words the package admits at the place, the branching
-    stage's places listed as any stage's (unit L, Task 18).
-    At `periods[3]/keeper_cons` the Methods tab shows the `!Linear` its
-    addition types at the decision builder's Evaluation, with its line;
-    `write_method` replaces that word in the block's header at line 60 of
-    `stages/keeper_cons/methods.bl` by `!pchip`, the keyword arguments
-    kept, and an alias typed as the word is refused as no word of the
-    method table. No other byte of the copy changes, and the tabs read
-    again show each value written, the keeper's Evaluation bound by
-    `!pchip`; the text written for `keeper_upper_envelope`, outside the set
-    the keeper's addition declares, is refused at that binding under
-    `setting-outside-set` (decision S7-S1).
-
-    In the page, on the copy as the fixture made it (the brief's rule 7;
-    the amendment's §5 rules 1 and 6), `tenure.bl` opened from the tree and
-    bound as `periods[3]/tenure` on the occurrence line shows the panel's
-    four tabs in its bar, Fields first and shown. Parameters names the
-    calibration file it writes and shows `R` `1.045`, linked to its source line,
-    and `Y` as a finite list; Settings shows `n_a`, in ℕ, `300`;
-    Methods shows its four rows, each with a choice of method, and no
-    sentence. `1.05` typed
-    for `R`, with Enter, changes the source line of R alone, and
-    the tree marks the file changed; `[1, 2` typed for `y_R`, which does not
-    read as YAML, is refused, the row's input marked and the sentence
-    standing in the list under the error mark with the calibration file
-    (A2-D13, ruling R46), the tab
-    showing `1.05` for `R`; the tab chosen again shows `1.05`. No other
-    file of the copy changes.
-
-    Fields, chosen again, shows the branching of `tenure.bl` (the amendment's
-    §5 rule 2, A2-D12): at `cntn`, the group of each branch, headed
-    `cntn · d = keep` and `cntn · d = adjust` by the control that selects
-    it, with that branch's states and the values on them, then the group
-    `cntn · all branches`, holding the two incoming age fields,
-    each group with its own +. `ℝ₊` entered as the set of z_kp in the group
-    `keep` and saved changes line 23 of the file alone, z_adj of `adjust`
-    keeping its set; `x`, `ℝ₊`, `state` added in the group `all branches`
-    and saved is written into the nested block of each branch, lines 23 and
-    28, which the sentence under the group names, and no other byte of the
-    copy changes. The loop then refuses that text, since each branch writes
-    fields of its own."""
     folder = model.open_folder(scratch_durables)
     calibration = "declaration/calibration/durables.yml"
     wages = "declaration/calibration/wage_schedule.yml"
@@ -917,6 +756,7 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
         f"'{deep}'",
     )
     assert written.saved
+    # the plain form of the text does not read, so it is written in quotes
     lines[settings][36] = f'  keeper_upper_envelope: "{deep}"'
     assert written.text == "\n".join(lines[settings])
 
@@ -1046,11 +886,13 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
     assert page.locator(".bl-values-file").text_content() == f"writes {wages}"
     assert (value("R"), value("Y")) == ("1.045", original_y)
     # the row's name is the button that opens its file at its line (unit R,
-    # R-D23)
+    # R-D23), described by that file and line, then by the parameter's note
     link = page.locator('.bl-values-row[data-name="R"] .bl-values-name button')
     assert link.get_attribute("data-path") == calibration
     assert link.get_attribute("data-line") == str(r_line)
-    assert link.get_attribute("aria-description") == f"{calibration}:{r_line}"
+    assert link.get_attribute("aria-description") == (
+        f"{calibration}:{r_line}, gross return on financial assets"
+    )
     chosen("Settings")
     assert page.locator(".bl-values-file").text_content() == f"writes {settings}"
     assert value("n_a") == "300"
@@ -1181,31 +1023,6 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
 def test_item_5_the_add_buttons_read_plus_and_the_handle_resizes_the_panes(
     page, server_on, lifecycle_folder
 ):
-    """With `declaration/stages/cons/cons.bl` of the lifecycle registry
-    open, the button that adds a variant, `New variant` in the head of the
-    folder column, is the icon button of the Codicon `versions`, which
-    prints no text, its hover saying what it writes and its accessible name
-    its word; the button that adds a field, `+` in the last row of each
-    table of the BellmanType panel, the icon button of the Codicon `add`,
-    prints no text, its hover `Add field` and its accessible name `Add field
-    at` and its table's perch (unit L, Task 29; design pass 6 §§3.6 and
-    3.7, AAS, L-D24); `New trellis` is the icon button of the Codicon
-    `new-folder`, its word its accessible name (A2-D10; the amendment's §6
-    rule 1; design pass 8 §§3 and 6, unit M, Task 6). The folder's bar no
-    longer holds `add stage` and `add period`, whose forms open from the
-    forward trellis graph (model interface specification 0.4, §3.6; unit
-    J's item 5).
-
-    The handle between the panes, on the right edge of the BellmanSym pane,
-    sizes that pane (A2-D11; the amendment's §6 rule 2). The test drags the
-    handle with the mouse: the pane's right edge follows the pointer; past
-    the least width, the pane is 300 px wide (spec 0.4 §5.1; R-D14); after
-    the release, the pane keeps its width through a reload of the page; with
-    cons.bl opened again, a window too narrow for that width leaves the
-    Semantic graph pane its least width, 300 px, and narrows the BellmanSym
-    pane, which has its kept width again in the wide window; and a double
-    click returns the pane to its default width, which a further reload
-    keeps."""
     open_file(page, server_on(lifecycle_folder), CONS, minimum=4)
     page.wait_for_selector(".bl-class-row", timeout=10_000)
     variants = page.locator(".bl-new-variant")
@@ -1245,6 +1062,7 @@ def test_item_5_the_add_buttons_read_plus_and_the_handle_resizes_the_panes(
         return found["x"] + found["width"]
 
     default, edge = width(), right_edge()
+    # the least width of the BellmanSym pane and of the Semantic graph pane
     least = 300
     box = handle.bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2

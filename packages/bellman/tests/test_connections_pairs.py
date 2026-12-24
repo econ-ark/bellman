@@ -1,11 +1,11 @@
 """The connections between the stages of a trellis: the pairs that connectors
 author and that equal names infer, their endpoints, the candidates and their
-cycles and disputes, the routes, the joins and the order of a period, the
-fields that no join reaches, and the connection report of a trellis whose
-connections are unfinished.
+rejection as a cycle or as disputed, where one variable has several
+candidates, the routes, the joins and the order of a period, the variables
+that no join reaches, and the connection report of an unfinished trellis.
 
-An endpoint that names no field or several, a continuation field that two
-entries map and an authored cycle stay on the constructed trellis with a
+An endpoint that names no variable or several, a continuation variable that
+two entries map and an authored cycle stay on the constructed trellis with a
 diagnostic, and the forward order refuses the last two. A test that gives
 the calibrations as mappings calls `select_connections` directly."""
 
@@ -16,7 +16,7 @@ import pytest
 from application_files import PORTFOLIO
 from model_explorer_views import needs_viewer
 from stage_builders import stage_from_text
-from stage_texts import BOUNDED, TWO_FIELDS, UNCHANGED, renamed
+from stage_texts import BOUNDED, TWO_STATE_IDENTITY, UNCHANGED, renamed
 from trellises import (
     candidate_groups,
     declarations_copy,
@@ -45,13 +45,14 @@ from bellman.trellis import (
     unpaired_joins,
 )
 
-# the connector that maps the two fields of S to the two fields of T crossed,
-# `a` to `b` and `b` to `a`
+# the connector that maps the two variables of S to the two variables of T
+# crossed, `a` to `b` and `b` to `a`
 CROSSED_CONNECTOR = {"S.a": "T.b", "S.b": "T.a"}
 
 
 def trellis_of(*periods, inter_connectors=()):
-    """The elaborated trellis of the periods given, `periods[0]` first."""
+    """The elaborated trellis of the periods given, the first argument at
+    `periods[0]`."""
     return elaborate_trellis(
         {"periods": list(periods), "inter_connectors": list(inter_connectors)}
     )
@@ -71,8 +72,8 @@ def port_attributes(view, direction):
 
 
 def relay_text(name, arrivals, continuations):
-    """The text of a stage `name` that sums its arrival fields `arrivals` into
-    its decision state and continues to each of `continuations`, all in ℝ₊."""
+    """The text of a stage `name` summing its arrival variables `arrivals` into
+    its decision state and continuing to each of `continuations`, all in ℝ₊."""
     ins = ", ".join(f"{a} : ℝ₊" for a in arrivals)
     outs = ", ".join(f"{c} : ℝ₊" for c in continuations)
     lines = "\n".join(f"    {c} = s" for c in continuations)
@@ -89,19 +90,20 @@ def relay_text(name, arrivals, continuations):
 
 
 @pytest.fixture(scope="module")
-def renamed_two_fields():
-    """The two-field stage named `two_t`, so that the two occurrences of a
-    crossed connector hold stages of different names."""
-    return stage_from_text(renamed(TWO_FIELDS, "two_t"), "two_t.bl")
+def renamed_two_state_identity_stage():
+    """The two-state identity stage named `two_t`, so that the two stage
+    occurrences of a crossed connector hold stages of different names."""
+    return stage_from_text(renamed(TWO_STATE_IDENTITY, "two_t"), "two_t.bl")
 
 
 @pytest.fixture(scope="module")
-def crossed_trellis(two_state_identity_stage, renamed_two_fields):
-    """A trellis of one period whose connector maps `S`'s two fields to
+def crossed_trellis(two_state_identity_stage, renamed_two_state_identity_stage):
+    """A trellis of one period whose connector maps `S`'s two variables to
     `T`'s crossed."""
     return trellis_of(
         period_record(
-            {"S": two_state_identity_stage, "T": renamed_two_fields}, [CROSSED_CONNECTOR]
+            {"S": two_state_identity_stage, "T": renamed_two_state_identity_stage},
+            [CROSSED_CONNECTOR],
         )
     )
 
@@ -119,11 +121,11 @@ def crossed_view(crossed_trellis):
 
 
 @pytest.fixture(scope="module")
-def unfinished_trellis(two_state_identity_stage, renamed_two_fields, identity_stage):
+def unfinished_trellis(two_state_identity_stage, renamed_two_state_identity_stage, identity_stage):
     """A trellis of two periods whose earlier period's connector `{a: q}` and
-    inter-period connector `{a: a, b: b}` name no field or several."""
+    inter-period connector `{a: a, b: b}` name no variable or several."""
     later = period_record(
-        {"S": two_state_identity_stage, "T": renamed_two_fields}, [CROSSED_CONNECTOR]
+        {"S": two_state_identity_stage, "T": renamed_two_state_identity_stage}, [CROSSED_CONNECTOR]
     )
     earlier = period_record({"S": two_state_identity_stage, "U": identity_stage}, [{"a": "q"}])
     return trellis_of(later, earlier, inter_connectors=[{"a": "a", "b": "b"}])
@@ -144,14 +146,14 @@ def unfinished_restricted_report(unfinished_trellis):
 
 @pytest.fixture(scope="module")
 def unfinished_periods(unfinished_trellis):
-    """The two periods of the unfinished trellis, the later one first."""
+    """The two periods of the unfinished trellis, the later one at index 0."""
     return unfinished_trellis["periods"]
 
 
 @pytest.fixture(scope="module")
 def incompatible_pair_trellis(identity_stage):
-    """A trellis of one period whose connector maps `S`'s field `a` in ℝ₊ to
-    the field `a` in ℝ₊₊ of `T`, a stage named `positive`."""
+    """A trellis of one period whose connector maps `S`'s variable `a` in ℝ₊ to
+    the variable `a` in ℝ₊₊ of `T`, a stage named `positive`."""
     positive = stage_from_text(renamed(UNCHANGED.replace("ℝ₊", "ℝ₊₊"), "positive"), "positive.bl")
     return trellis_of(period_record({"S": identity_stage, "T": positive}, [{"S.a": "T.a"}]))
 
@@ -172,7 +174,7 @@ def three_arrivals_at_a(identity_stage, disc_with_k_next):
 @pytest.fixture(scope="module")
 def duplicate_claim_trellis(identity_stage):
     """A trellis of one period of three stages that carry `a` unchanged,
-    whose two connectors both map `S`'s field `a`, written `S.a` in each."""
+    whose two connectors both map `S`'s variable `a`, written `S.a` in each."""
     return trellis_of(
         period_record(
             {"S": identity_stage, "T": identity_stage, "U": identity_stage},
@@ -184,7 +186,7 @@ def duplicate_claim_trellis(identity_stage):
 @pytest.fixture(scope="module")
 def bare_and_keyed_claim_trellis(three_arrivals_at_a):
     """A trellis of one period whose bare connector `{a: T.a}` and keyed
-    connector from `S` to `U` both map `S`'s field `a`."""
+    connector from `S` to `U` both map `S`'s variable `a`."""
     return trellis_of(
         period_record(
             three_arrivals_at_a,
@@ -207,20 +209,20 @@ def authored_cycle_trellis(identity_stage):
 
 @pytest.fixture(scope="module")
 def self_pair_trellis(two_state_identity_stage):
-    """A trellis of one period of the two-field stage `S`, whose connector
-    maps its continuation field `a` to its own arrival field `b`."""
+    """A trellis of one period whose connector maps the continuation variable
+    `a` of the two-state identity stage `S` to its own arrival variable `b`."""
     return trellis_of(period_record({"S": two_state_identity_stage}, [{"S.a": "S.b"}]))
 
 
 @pytest.fixture(scope="module")
-def self_field_trellis(three_arrivals_at_a):
-    """A trellis of one period whose connector maps `S`'s continuation field
-    `a` to its own arrival field `a`."""
+def self_variable_trellis(three_arrivals_at_a):
+    """A trellis of one period whose connector maps `S`'s continuation variable
+    `a` to its own arrival variable `a`."""
     return trellis_of(period_record(three_arrivals_at_a, [{"S.a": "S.a"}]))
 
 
 @pytest.fixture(scope="module")
-def three_unchanged_periods(identity_stage):
+def three_periods_of_identity_stages(identity_stage):
     """Three periods of stages that carry `a` unchanged: `T` and `U` in the
     terminal period, `S` alone in each of the two earlier ones."""
     return (
@@ -231,10 +233,10 @@ def three_unchanged_periods(identity_stage):
 
 
 @pytest.fixture(scope="module")
-def shared_connector_trellis(three_unchanged_periods):
+def shared_connector_trellis(three_periods_of_identity_stages):
     """The trellis of the three periods whose two inter-period connectors
     are both `{a: a}`."""
-    return trellis_of(*three_unchanged_periods, inter_connectors=[{"a": "a"}, {"a": "a"}])
+    return trellis_of(*three_periods_of_identity_stages, inter_connectors=[{"a": "a"}, {"a": "a"}])
 
 
 @pytest.fixture(scope="module")
@@ -246,28 +248,30 @@ def shared_connector_report(shared_connector_trellis):
 @pytest.fixture(scope="module")
 def shared_connector_periods(shared_connector_trellis):
     """The three periods of the trellis of the shared connector, the
-    terminal one first."""
+    terminal one at index 0."""
     return shared_connector_trellis["periods"]
 
 
 @pytest.fixture(scope="module")
-def qualified_connector_trellis(three_unchanged_periods):
+def qualified_connector_trellis(three_periods_of_identity_stages):
     """The trellis of the three periods whose inter-period connector into
     the terminal period is `{a: T.a}` and whose other one is `{a: a}`."""
-    return trellis_of(*three_unchanged_periods, inter_connectors=[{"a": "T.a"}, {"a": "a"}])
+    return trellis_of(
+        *three_periods_of_identity_stages, inter_connectors=[{"a": "T.a"}, {"a": "a"}]
+    )
 
 
 @pytest.fixture(scope="module")
 def portfolio_disc():
-    """The discounting stage of the portfolio-choice model, which continues
-    to `a`, as the consumption stage does."""
+    """The discounting stage, continuing to `a` as the consumption stage does,
+    of the portfolio application, `applications/portfolio-choice`."""
     return elaborate_stage(load_stage(str(PORTFOLIO / "stages/disc/disc.bl")))
 
 
 @pytest.fixture(scope="module")
 def cons_port_period(cons, port, portfolio_disc):
-    """A period of the stages `port`, `cons` and `disc`, whose connector
-    joins `port`'s `m_next` to `cons`'s `m`."""
+    """A period of the portfolio stage `port` and the stages `cons` and `disc`,
+    whose connector joins `port`'s `m_next` to `cons`'s `m`."""
     return period_record({"port": port, "cons": cons, "disc": portfolio_disc}, [{"m_next": "m"}])
 
 
@@ -289,14 +293,14 @@ def cons_port_trellis(cons_port_period):
 @pytest.fixture(scope="module")
 def unresolved_cons_port_trellis(cons_port_trellis):
     """The cons-port trellis with the connector of `periods[1]` replaced by
-    `{q: m}`, whose field `q` no stage continues to."""
+    `{q: m}`, whose name `q` no stage continues to."""
     trellis = cons_port_trellis
     earlier = {**trellis["periods"][1], "connectors": [{"q": "m"}]}
     return {**trellis, "periods": [trellis["periods"][0], earlier]}
 
 
 @pytest.fixture(scope="module")
-def unproved_report():
+def not_established_report():
     """The connection report of the terminal period of a trellis where `S`
     continues to `a` in `[a_min, inf)` and `T` arrives at `a` in ℝ₊."""
     bounded = stage_from_text(
@@ -324,15 +328,15 @@ def unproved_report():
     scope="module",
     params=[("S.b", "T.q"), ("S.q", "T.b"), ("S.b", "b"), ("b", "T.b")],
     ids=[
-        "arrival-names-no-field",
-        "continuation-names-no-field",
-        "arrival-names-two-fields",
-        "continuation-names-two-fields",
+        "arrival-names-no-variable",
+        "continuation-names-no-variable",
+        "arrival-names-two-variables",
+        "continuation-names-two-variables",
     ],
 )
-def failed_second_entry_selection(request, two_state_identity_stage):
-    """The selection of a period of two two-field stages whose connector maps
-    `S.a` to `T.a` and holds a second entry, one side of which fails."""
+def ambiguous_or_unresolved_second_entry_selection(request, two_state_identity_stage):
+    """The selection of a period whose connector maps `S.a` to `T.a` and holds
+    a second entry, one side of which names no variable or two."""
     source, target = request.param
     stages = {"S": two_state_identity_stage, "T": two_state_identity_stage}
     return selection_of_periods([period_record(stages, [{"S.a": "T.a", source: target}])])
@@ -341,7 +345,7 @@ def failed_second_entry_selection(request, two_state_identity_stage):
 @pytest.fixture(scope="module")
 def three_stage_cycle_selection(two_state_identity_stage, identity_stage):
     """The selection of a period whose connectors join `S` to `T`, `T` to the
-    two-field stage `W` and `W` to `S`, all by the field `a`."""
+    two-state identity stage `W` and `W` to `S`, all by the variable `a`."""
     stages = {"S": identity_stage, "T": identity_stage, "W": two_state_identity_stage}
     connectors = [{"S.a": "T.a"}, {"W.a": "S.a"}, {"T.a": "W.a"}]
     return select_connections([period_record(stages, connectors)], [])
@@ -349,7 +353,8 @@ def three_stage_cycle_selection(two_state_identity_stage, identity_stage):
 
 @pytest.fixture(scope="module")
 def lone_stage_selection(two_state_identity_stage):
-    """The selection of a period that holds the two-field stage `W` alone."""
+    """The selection of a period that holds the two-state identity stage `W`
+    alone."""
     return selection_of_periods([period_record({"W": two_state_identity_stage})])
 
 
@@ -361,8 +366,8 @@ def pension_selection(pension_trellis_with_arrival_builders):
 
 @pytest.fixture(scope="module")
 def relay_stages():
-    """The relay stages `A`, `B` and `C`, whose fields pair `A → B`, `B → C`,
-    `C → A` and `A → C` by equal names."""
+    """The relay stages `A`, `B` and `C`, whose variables pair `A → B`,
+    `B → C`, `C → A` and `A → C` by equal names."""
     return {
         "A": stage_from_text(relay_text("relay_a", ["ca"], ["ab", "ac"]), "relay_a.bl"),
         "B": stage_from_text(relay_text("relay_b", ["ab"], ["bc"]), "relay_b.bl"),
@@ -378,7 +383,9 @@ def relay_with_authored_pair(relay_stages):
 
 
 @pytest.fixture(scope="module")
-def competing_stages(identity_stage, strictly_positive_identity_stage, bounded_identity_stage):
+def stages_with_a_disputed_arrival(
+    identity_stage, strictly_positive_identity_stage, bounded_identity_stage
+):
     """The stage occurrences of a period in which `T` arrives at `a` in ℝ₊,
     `S` continues to `a` in ℝ₊₊ and `U` continues to `a` in `[a_min, inf)`."""
     return {
@@ -427,8 +434,8 @@ def test_the_stage_key_of_an_endpoint_is_all_that_stands_before_its_last_dot(
         {"from": ("foo", "a"), "to": ("T", "b")},
         {"from": ("foo.bar", "a"), "to": ("T", "a")},
     ]
-    # each source supplies one of T's two arrival fields, so that the routes
-    # are incomplete, and no endpoint is diagnosed
+    # each source supplies one of T's two arrival variables, so that the
+    # routes are incomplete, and no endpoint is diagnosed
     assert [d.rule for d in connection_report(dotted).diagnostics] == ["route-incomplete"] * 2
     missing = selection_of_periods(
         [period_record({"foo.bar": identity_stage, "T": disc_with_k_next}, [{"bar.a": "T.a"}])]
@@ -466,14 +473,15 @@ def test_an_unknown_arrival_state_is_diagnosed_with_the_available_states(
     assert diagnostic.message.endswith("the arrival states there are a")
 
 
-def test_an_authored_endpoint_whose_other_endpoint_fails_is_joined_by_no_inferred_pair(
-    failed_second_entry_selection,
+def test_an_authored_endpoint_whose_other_endpoint_does_not_resolve_is_joined_by_no_inferred_pair(
+    ambiguous_or_unresolved_second_entry_selection,
 ):
     pairs = [
-        (str(p.writing), str(p.reading), p.origin) for p in failed_second_entry_selection.pairs
+        (str(p.writing), str(p.reading), p.origin)
+        for p in ambiguous_or_unresolved_second_entry_selection.pairs
     ]
     assert pairs == [("periods[0].S.a", "periods[0].T.a", "authored")]
-    assert failed_second_entry_selection.diagnostics[0].rule in (
+    assert ambiguous_or_unresolved_second_entry_selection.diagnostics[0].rule in (
         "endpoint-unresolved",
         "endpoint-ambiguous",
     )
@@ -500,7 +508,7 @@ def test_an_authored_endpoint_whose_other_endpoint_fails_is_joined_by_no_inferre
         ),
     ],
 )
-def test_a_continuation_field_that_two_entries_map_is_diagnosed_with_both_entries(
+def test_a_continuation_variable_that_two_entries_map_is_diagnosed_with_both_entries(
     request, trellis, entries
 ):
     diagnostic = connection_report(request.getfixturevalue(trellis)).diagnostics[0]
@@ -512,7 +520,7 @@ def test_a_continuation_field_that_two_entries_map_is_diagnosed_with_both_entrie
     assert diagnostic.source_entries == entries
 
 
-def test_an_authored_chain_stands_and_excludes_each_inference_against_it(identity_stage):
+def test_an_authored_chain_stands_and_excludes_each_reverse_inference(identity_stage):
     stages = {"S": identity_stage, "T": identity_stage, "U": identity_stage}
     chain = selection_of_periods([period_record(stages, [{"S.a": "T.a"}, {"T.a": "U.a"}])])
     assert printed_pairs(chain) == [
@@ -534,8 +542,8 @@ def test_an_authored_chain_stands_and_excludes_each_inference_against_it(identit
 @pytest.mark.parametrize(
     "trellis",
     [
-        pytest.param("self_pair_trellis", id="to-another-field-of-the-stage"),
-        pytest.param("self_field_trellis", id="to-the-same-field"),
+        pytest.param("self_pair_trellis", id="to-another-variable-of-the-stage"),
+        pytest.param("self_variable_trellis", id="to-the-same-variable"),
     ],
 )
 def test_a_connector_from_a_stage_to_itself_is_diagnosed_as_an_authored_cycle(request, trellis):
@@ -544,7 +552,7 @@ def test_a_connector_from_a_stage_to_itself_is_diagnosed_as_an_authored_cycle(re
     assert "a stage cannot take a field it produces" in diagnostic.message
 
 
-def test_the_selector_keeps_the_three_pairs_of_an_authored_cycle_and_counts_one_cycle(
+def test_select_connections_keeps_the_three_pairs_of_an_authored_cycle_and_counts_one_cycle(
     three_stage_cycle_selection,
 ):
     selection = three_stage_cycle_selection
@@ -559,7 +567,7 @@ def test_the_selector_keeps_the_three_pairs_of_an_authored_cycle_and_counts_one_
             "connector-names-no-field",
             "periods[0].connectors[1]",
             "both map the continuation field 'a' of S",
-            id="a-field-that-two-entries-map",
+            id="a-variable-that-two-entries-map",
         ),
         pytest.param(
             "authored_cycle_trellis",
@@ -590,7 +598,7 @@ def test_the_forward_order_refuses_a_period_whose_connectors_it_cannot_order(
 # Inferred pairs and candidates
 
 
-def test_two_stages_that_carry_one_field_with_no_connector_are_ordered_by_key(identity_stage):
+def test_two_stages_that_carry_one_variable_with_no_connector_are_ordered_by_key(identity_stage):
     period = period_record({"T": identity_stage, "U": identity_stage})
     # the period joins neither stage to the other
     assert period_joins(period, "periods[0]")["joins"] == []
@@ -600,8 +608,8 @@ def test_two_stages_that_carry_one_field_with_no_connector_are_ordered_by_key(id
 def test_the_two_coordinates_that_one_source_offers_a_destination_form_one_candidate(
     pension_selection,
 ):
-    # `retiree_saving`, whose continuation fields bear other names, offers no
-    # candidate
+    # `retiree_saving`, whose continuation variables bear other names, offers
+    # no candidate
     assert candidate_groups(pension_selection)[(1, "retire_choice")] == {
         (1, "worker_saving"): [("y_f", "y_f", None), ("y_p", "y_p", None)]
     }
@@ -627,7 +635,7 @@ def test_the_selection_of_the_pension_trellis_rejects_no_candidate(pension_selec
     "order",
     [pytest.param(("A", "B", "C"), id="A-B-C"), pytest.param(("C", "B", "A"), id="C-B-A")],
 )
-def test_the_inferred_pairs_of_overlapping_cycles_are_all_withdrawn_in_either_order(
+def test_the_candidates_of_overlapping_cycles_are_all_rejected_as_a_cycle_in_either_order(
     relay_stages, order
 ):
     selection = selection_of_periods([period_record({key: relay_stages[key] for key in order})])
@@ -645,7 +653,7 @@ def test_the_inferred_pairs_of_overlapping_cycles_are_all_withdrawn_in_either_or
     assert all("among the stages A, B, C" in r.message for r in selection.rejected)
 
 
-def test_an_authored_pair_on_overlapping_cycles_stands_while_the_inferred_pairs_are_withdrawn(
+def test_an_authored_pair_on_overlapping_cycles_stands_and_the_other_three_are_rejected_as_a_cycle(
     relay_with_authored_pair,
 ):
     selection = relay_with_authored_pair
@@ -663,7 +671,7 @@ def test_an_authored_pair_on_overlapping_cycles_stands_while_the_inferred_pairs_
     )
 
 
-def test_a_route_that_maps_one_of_two_continuation_fields_is_incomplete_and_uncertified(
+def test_a_route_that_maps_one_of_two_continuation_variables_is_incomplete_and_uncertified(
     relay_with_authored_pair,
 ):
     (route,) = relay_with_authored_pair.routes
@@ -675,9 +683,9 @@ def test_a_route_that_maps_one_of_two_continuation_fields_is_incomplete_and_unce
 
 
 def test_a_bound_without_a_value_leaves_both_candidates_into_one_arrival_disputed(
-    competing_stages,
+    stages_with_a_disputed_arrival,
 ):
-    selection = selection_of_periods([period_record(competing_stages)])
+    selection = selection_of_periods([period_record(stages_with_a_disputed_arrival)])
     assert selection.pairs == ()
     disputed = [
         (str(r.writing), str(r.reading), r.rule)
@@ -692,18 +700,18 @@ def test_a_bound_without_a_value_leaves_both_candidates_into_one_arrival_dispute
     assert "periods[0].U.a (not established: " in message and "a_min of periods[0].U" in message
 
 
-def test_a_candidate_that_a_symbolic_bound_leaves_unproved_is_rejected_naming_the_bound(
-    unproved_report,
+def test_a_candidate_that_a_symbolic_bound_leaves_not_established_is_rejected_naming_the_bound(
+    not_established_report,
 ):
-    assert unproved_report.pairs == () and unproved_report.diagnostics == ()
-    assert [(r.rule, str(r.writing), str(r.reading)) for r in unproved_report.rejected] == [
+    assert not_established_report.pairs == () and not_established_report.diagnostics == ()
+    assert [(r.rule, str(r.writing), str(r.reading)) for r in not_established_report.rejected] == [
         ("candidate-not-established", "periods[0].S.a", "periods[0].T.a")
     ]
-    assert "a_min" in unproved_report.rejected[0].message
+    assert "a_min" in not_established_report.rejected[0].message
 
 
-def test_the_printed_report_names_its_rejected_inferences(unproved_report):
-    assert "rejected inference" in str(unproved_report)
+def test_the_printed_report_names_its_rejected_inferences(not_established_report):
+    assert "rejected inference" in str(not_established_report)
 
 
 @pytest.mark.parametrize(
@@ -713,7 +721,9 @@ def test_the_printed_report_names_its_rejected_inferences(unproved_report):
         pytest.param("lone_stage_selection", id="alone-in-its-period"),
     ],
 )
-def test_each_field_of_a_stage_is_listed_twice_among_the_uses_of_the_selection(request, selection):
+def test_each_variable_of_a_stage_is_listed_twice_among_the_uses_of_the_selection(
+    request, selection
+):
     uses = request.getfixturevalue(selection).uses
     assert [str(use) for use in uses if use.key == "W"] == [
         "periods[0].W.a",
@@ -733,6 +743,7 @@ def test_the_selection_records_a_digest_of_each_calibration_given_and_none_where
     # the calibration of S gives β a value in its set (0, 1); T is given none
     selection = select_connections(periods, [], {(0, "S"): {"β": 0.9}, (0, "T"): None})
     assert set(selection.bindings) == {(0, "S"), (0, "T")}
+    # a SHA-256 digest holds 64 hexadecimal characters
     assert selection.bindings[(0, "T")] is None and len(selection.bindings[(0, "S")]) == 64
     assert select_connections(periods, []).bindings == {}
 
@@ -766,8 +777,9 @@ def test_a_period_whose_connector_resolves_to_no_pair_has_no_join(unfinished_tre
 
 # each inter-period connector `inter_connectors[h]`, the fixture of the
 # periods that it joins, `h`, and the joins that it makes; the connector names
-# continuation fields of `periods[h + 1]` and arrival fields of `periods[h]`
-INTER_PERIOD_JOINS = [
+# continuation variables of `periods[h + 1]` and arrival variables of
+# `periods[h]`
+JOINS_OF_INTER_PERIOD_CONNECTORS = [
     pytest.param(
         {"a": "k"}, "cons_port_period_twice", 0, [], id="a-name-that-two-stages-continue-to"
     ),
@@ -798,8 +810,8 @@ INTER_PERIOD_JOINS = [
 ]
 
 
-@pytest.mark.parametrize("connector, periods, h, joins", INTER_PERIOD_JOINS)
-def test_an_inter_period_connector_joins_a_name_only_where_it_names_one_field_on_each_side(
+@pytest.mark.parametrize("connector, periods, h, joins", JOINS_OF_INTER_PERIOD_CONNECTORS)
+def test_an_inter_period_connector_joins_a_name_only_where_it_names_one_variable_on_each_side(
     request, connector, periods, h, joins
 ):
     held = request.getfixturevalue(periods)
@@ -819,8 +831,8 @@ def test_a_connector_qualified_where_its_name_was_ambiguous_leaves_one_inferred_
     qualified_connector_trellis,
 ):
     qualified = connection_report(qualified_connector_trellis)
-    # `T`'s arrival field, now authored, leaves the pair from `T` to `U` the
-    # one candidate within the terminal period
+    # `T`'s arrival variable, now authored, leaves the pair from `T` to `U`
+    # the one candidate within the terminal period
     assert [(str(p.writing), str(p.reading), p.origin) for p in qualified.pairs] == [
         ("periods[1].S.a", "periods[0].T.a", "authored"),
         ("periods[2].S.a", "periods[1].S.a", "authored"),
@@ -829,13 +841,13 @@ def test_a_connector_qualified_where_its_name_was_ambiguous_leaves_one_inferred_
     assert qualified.diagnostics == () and qualified.counts["certified"] == 3
 
 
-def test_a_field_mapped_both_in_its_period_and_by_an_inter_period_connector_is_claimed_twice(
+def test_a_variable_mapped_both_in_its_period_and_by_an_inter_period_connector_is_claimed_twice(
     cons_port_period,
 ):
     period = cons_port_period
     assert inter_period_joins({"m_next": "m"}, period, period, "inter_connectors[0]") == []
-    # the arguments: the periods, the terminal one first, the inter-period
-    # connectors, and the index of the first period
+    # the arguments: the periods, the terminal period at index 0, the
+    # inter-period connectors, and the number given to the period at index 0
     with pytest.raises(FactoryError) as refused:
         checked_selection([period, period], [{"m_next": "m"}], 0)
     assert (refused.value.rule, refused.value.address) == (
@@ -855,7 +867,7 @@ def test_the_drawing_of_a_trellis_names_its_inter_period_connector_once(cons_por
 # Routes
 
 
-def test_the_route_of_a_crossed_connector_is_certified_with_the_permutation_of_its_fields(
+def test_the_route_of_a_crossed_connector_is_certified_with_the_permutation_of_its_variables(
     crossed_report,
 ):
     (route,) = crossed_report.routes
@@ -917,7 +929,7 @@ def test_both_diagnostics_of_one_connector_entry_keep_the_entry_as_written(unfin
     )
 
 
-def test_an_endpoint_that_names_no_field_is_diagnosed_in_a_sentence_naming_its_period(
+def test_an_endpoint_that_names_no_variable_is_diagnosed_in_a_sentence_naming_its_period(
     unfinished_report,
 ):
     unresolved = unfinished_report.diagnostics[1]
@@ -953,11 +965,11 @@ def test_a_report_restricted_to_a_period_holds_the_pairs_and_diagnostics_that_re
     assert restricted.pairs == () and len(restricted.diagnostics) == 5
 
 
-# each restricted report and its open fields on each side, the continuation
-# fields that no join reads and the arrival fields that no join reaches; the
-# whole trellis holds open fields of other periods
+# each restricted report and its open variables on each side, the
+# continuation variables that no join reads and the arrival variables that no
+# join reaches; the whole trellis holds open variables of other periods
 @pytest.mark.parametrize(
-    "report, fields",
+    "report, variables",
     [
         pytest.param(
             "unfinished_restricted_report",
@@ -968,42 +980,42 @@ def test_a_report_restricted_to_a_period_holds_the_pairs_and_diagnostics_that_re
             id="unfinished-trellis-at-its-earlier-period",
         ),
         pytest.param(
-            "unproved_report",
+            "not_established_report",
             {
                 "writing": [(0, "S", "a"), (0, "T", "y")],
                 "reading": [(0, "S", "x"), (0, "T", "a")],
             },
-            id="unproved-candidate-at-the-terminal-period",
+            id="candidate-not-established-at-the-terminal-period",
         ),
     ],
 )
-def test_a_report_restricted_to_a_period_holds_only_the_unjoined_fields_of_that_period(
-    request, report, fields
+def test_a_report_restricted_to_a_period_holds_only_the_unjoined_variables_of_that_period(
+    request, report, variables
 ):
     unjoined = request.getfixturevalue(report).unjoined
     held = {
-        side: sorted(field for scope in unjoined.values() for field in scope[side])
+        side: sorted(variable for scope in unjoined.values() for variable in scope[side])
         for side in ("writing", "reading")
     }
-    assert held == fields
+    assert held == variables
 
 
-def test_the_report_places_an_open_field_of_an_earlier_period_inside_and_at_the_exterior(
+def test_the_report_places_an_open_variable_of_an_earlier_period_inside_and_at_the_exterior(
     unfinished_report,
 ):
-    # the later period could read the continuation field `a` of `U`
+    # the later period could read the continuation variable `a` of `U`
     assert (1, "U", "a") in unfinished_report.unjoined["internal"]["writing"]
-    # the arrival field `a` of `U` stands in the earliest period
+    # the arrival variable `a` of `U` stands in the earliest period
     assert (1, "U", "a") in unfinished_report.unjoined["exterior"]["reading"]
 
 
-def test_the_report_tells_an_open_field_inside_the_trellis_from_one_at_its_exterior(
-    unproved_report,
+def test_the_report_tells_an_open_variable_inside_the_trellis_from_one_at_its_exterior(
+    not_established_report,
 ):
-    # the earlier period could reach the arrival field `a` of `T`
-    assert (0, "T", "a") in unproved_report.unjoined["internal"]["reading"]
-    # the continuation field `a` of `S` stands in the terminal period
-    assert (0, "S", "a") in unproved_report.unjoined["exterior"]["writing"]
+    # the earlier period could reach the arrival variable `a` of `T`
+    assert (0, "T", "a") in not_established_report.unjoined["internal"]["reading"]
+    # the continuation variable `a` of `S` stands in the terminal period
+    assert (0, "S", "a") in not_established_report.unjoined["exterior"]["writing"]
 
 
 @pytest.mark.parametrize(
@@ -1017,11 +1029,13 @@ def test_the_report_tells_an_open_field_inside_the_trellis_from_one_at_its_exter
     ],
 )
 def test_a_connector_of_no_admitted_shape_refuses_the_construction(
-    two_state_identity_stage, renamed_two_fields, connectors
+    two_state_identity_stage, renamed_two_state_identity_stage, connectors
 ):
     with pytest.raises(FactoryError) as refused:
         trellis_of(
-            period_record({"S": two_state_identity_stage, "T": renamed_two_fields}, connectors)
+            period_record(
+                {"S": two_state_identity_stage, "T": renamed_two_state_identity_stage}, connectors
+            )
         )
     assert refused.value.rule == "connector-names-no-field"
 
@@ -1039,7 +1053,7 @@ def test_an_unfinished_trellis_is_drawn_with_a_box_for_each_occurrence(unfinishe
     assert repr(diagram_trellis(unfinished_trellis)) == "Drawing of 4 boxes"
 
 
-def test_the_report_lists_a_connector_endpoint_that_names_no_field_at_its_address(
+def test_the_report_lists_a_connector_endpoint_that_names_no_variable_at_its_address(
     unresolved_cons_port_trellis,
 ):
     diagnostics = connection_report(unresolved_cons_port_trellis).diagnostics
@@ -1085,10 +1099,10 @@ def test_each_graph_of_the_view_of_an_unfinished_trellis_is_drawn(unfinished_tre
     assert all(len(graph.nodes) > 1 for graph in view.graphs)
 
 
-# The fields that no join reaches
+# The variables that no join reaches
 
 
-def test_each_arrival_field_that_a_join_reaches_keeps_the_address_of_its_connector(
+def test_each_arrival_variable_that_a_join_reaches_keeps_the_address_of_its_connector(
     unfinished_trellis,
 ):
     assert unjoined_fields(unfinished_trellis)["sources"] == {
@@ -1097,7 +1111,7 @@ def test_each_arrival_field_that_a_join_reaches_keeps_the_address_of_its_connect
     }
 
 
-def test_unjoined_fields_names_the_ends_of_the_cons_port_trellis_and_the_source_of_each_join(
+def test_unjoined_fields_names_the_ends_of_the_port_cons_vfi_trellis_and_the_source_of_each_join(
     tmp_path,
 ):
     _, complete = declarations_copy(tmp_path / "complete")
@@ -1116,7 +1130,7 @@ def test_unjoined_fields_names_the_ends_of_the_cons_port_trellis_and_the_source_
     }
 
 
-def test_with_its_connector_and_inter_period_connector_emptied_each_period_leaves_four_fields(
+def test_with_every_connector_emptied_each_period_leaves_four_variables_unjoined(
     tmp_path,
 ):
     emptied = specify_trellis(
@@ -1127,10 +1141,14 @@ def test_with_its_connector_and_inter_period_connector_emptied_each_period_leave
     # `disc`'s `a` is reached by equal names
     assert unjoined_fields(emptied) == {
         "writing": sorted(
-            (h, key, field) for h in range(6) for key, field in (("disc", "a"), ("port", "w"))
+            (h, key, variable)
+            for h in range(6)
+            for key, variable in (("disc", "a"), ("port", "w"))
         ),
         "reading": sorted(
-            (h, key, field) for h in range(6) for key, field in (("cons", "m"), ("port", "k"))
+            (h, key, variable)
+            for h in range(6)
+            for key, variable in (("cons", "m"), ("port", "k"))
         ),
         "sources": {(h, "disc", "a"): (None,) for h in range(6)},
     }

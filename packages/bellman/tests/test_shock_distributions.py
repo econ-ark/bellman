@@ -1,7 +1,7 @@
-"""Shock distributions: what a declaration denotes and constructs, the
-measure at its written arguments and the numbers that measure gives, the
-product law of an indexed shock, and the encoding and the source form of a
-declaration."""
+"""Shock distributions: the objects that a declaration denotes and the
+builders graphs that its stage constructs, the measure at the written
+arguments and the numbers that the measure gives, the product distribution
+of an indexed shock, and the encoding and the source form of a declaration."""
 
 import json
 import math
@@ -30,10 +30,13 @@ from stage_texts import (
 
 from bellman.display.encoding_checks import validate_encoding
 
-# `truncation.mass` computes the standard normal probability of a window of
-# the standard-normal variable, and `truncation.standardized_window` the
-# window of a truncated lognormal law in that variable; no family of the
-# package calls either function
+# a window is the truncation interval [l, u] of a truncated distribution
+# written in the standard-normal variable: [(l − μ)/σ, (u − μ)/σ] for a
+# truncated normal distribution and [(ln l − μ)/σ, (ln u − μ)/σ] for a
+# truncated lognormal distribution; `truncation.standardized_window` gives
+# the window of a truncated lognormal distribution, and `truncation.mass`
+# the standard normal probability of a window; no family of the package
+# calls either function
 from bellman.distributions import truncation
 from bellman.distributions.families import TRUNCATED_LOGNORMAL, law_tree
 from bellman.native.identity import box_identity
@@ -64,7 +67,7 @@ EPSILON_IDENTITY = "chain:distribution:ε"
 # the truncations of the lognormal law of y, by their ids: the arguments as
 # written and as numbers (μ, σ, l, u); the far tail is [e⁹, e¹⁰], whose
 # window in the standard-normal variable is [9, 10]
-TRUNCATED_LOGNORMAL_WINDOWS = {
+TRUNCATED_LOGNORMAL_ARGUMENTS = {
     "two-sided": ("0.1, 0.5, 0.5, 2", (0.1, 0.5, 0.5, 2.0)),
     "the-whole-half-line": ("0, 1, 0, inf", (0.0, 1.0, 0.0, math.inf)),
     "one-sided": ("0.2, 0.3, 1, inf", (0.2, 0.3, 1.0, math.inf)),
@@ -76,7 +79,7 @@ TRUNCATED_LOGNORMAL_WINDOWS = {
 
 # the truncations of the normal law of y, by their ids: the arguments as
 # written and as numbers (μ, σ, l, u); the far tail is l = μ + 9σ, u = μ + 10σ
-TRUNCATED_NORMAL_WINDOWS = {
+TRUNCATED_NORMAL_ARGUMENTS = {
     "symmetric": ("0, 1, -1, 1", (0, 1, -1, 1)),
     "one-sided": ("0, 1, 0, inf", (0, 1, 0, math.inf)),
     "nonstandard": ("2, 0.5, 1, 4", (2, 0.5, 1, 4)),
@@ -117,6 +120,11 @@ FAMILIES = (
 EXTREME_VALUE_LOW, EXTREME_VALUE_HIGH = -8, 60
 
 
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the state k, the control c in [0, 1], the shocks y and z, each drawn
+# from N(0, 1), and two nodes in its block `cntn_to_dcsn`, each an
+# expectation over y and z.
+
 # the two-node stage whose shock y has the parent z
 NORMAL_GIVEN_PARENT = two_nodes_text_with_changes(declarations="z : ℝ\nz ~ N(0,1)\ny ~ N(z, 1)\n")
 
@@ -143,18 +151,18 @@ def law_of(stage, shock):
     return record.equations[0].law
 
 
-def number(term, point=None):
+def numeric_value(term, point=None):
     """The number, as an `mpmath` number, of an arithmetic term of a measure,
     its one bound variable at `point`."""
     if isinstance(term, Number):
         return mpmath.mpf(term.value)
     if isinstance(term, Neg):
-        return -number(term.operand, point)
+        return -numeric_value(term.operand, point)
     if isinstance(term, Call):
         if str(term.fun) != "external:exp":
             raise ValueError(f"no number for the call {term}")
         (argument,) = term.args
-        return mpmath.exp(number(argument, point))
+        return mpmath.exp(numeric_value(argument, point))
     if isinstance(term, Sym):
         name = str(term.symbol.name)
         if name in ("inf", "∞"):
@@ -165,8 +173,8 @@ def number(term, point=None):
             raise LookupError(name)
         return mpmath.mpf(point)
     if isinstance(term, Pow):
-        return number(term.base, point) ** number(term.exponent, point)
-    left, right = number(term.left, point), number(term.right, point)
+        return numeric_value(term.base, point) ** numeric_value(term.exponent, point)
+    left, right = numeric_value(term.left, point), numeric_value(term.right, point)
     return {
         Add: lambda: left + right,
         Sub: lambda: left - right,
@@ -193,7 +201,7 @@ def region(comprehension):
         sides = (part.subject,) if isinstance(part, Member) else (part.left, part.right)
         for side in sides:
             try:
-                bounds.append(number(side))
+                bounds.append(numeric_value(side))
             except LookupError:
                 images.append(side)
     return tuple(sorted(bounds)), images[0]
@@ -201,8 +209,8 @@ def region(comprehension):
 
 def location_and_scale(image):
     """The location m and the scale s of an affine image m + s·z."""
-    location = number(image, 0)
-    return location, number(image, 1) - location
+    location = numeric_value(image, 0)
+    return location, numeric_value(image, 1) - location
 
 
 def density_and_image(integral):
@@ -210,7 +218,7 @@ def density_and_image(integral):
     variable z, and the location m and the scale s of its image m + s·z."""
     _, image = region(integral.binding[1])
     location, scale = location_and_scale(image)
-    return (lambda z: number(integral.body, z)), location, scale
+    return (lambda z: numeric_value(integral.body, z)), location, scale
 
 
 def measure_of(text, origin=DEFAULT_ORIGIN):
@@ -358,8 +366,8 @@ def joint_normal_chain():
 
 @pytest.fixture(scope="module")
 def hafiscal():
-    """The HAFiscal stage of the corpus, whose employment state z is drawn
-    from a `Categorical` law."""
+    """The stage `HAFiscal`, a copy of a stage file kept with the tests, whose
+    employment state z is drawn from a `Categorical` distribution."""
     path = f"{COPIED_FILES_FOLDER}/HAFiscal/HAFiscal.bl"
     return stage_from_text((ROOT / path).read_text(encoding="utf-8"), path)
 
@@ -367,20 +375,20 @@ def hafiscal():
 @pytest.fixture(scope="module")
 def truncated_lognormal_measures():
     """The measure that `y ~ TruncatedLogNormal(...)` of the two-node stage
-    denotes for each truncation of `TRUNCATED_LOGNORMAL_WINDOWS`, by its id."""
+    denotes for each truncation of `TRUNCATED_LOGNORMAL_ARGUMENTS`, by id."""
     return {
-        window: measure_of(two_nodes_text_with_law_of_y(f"TruncatedLogNormal({written})"))
-        for window, (written, _) in TRUNCATED_LOGNORMAL_WINDOWS.items()
+        truncation_id: measure_of(two_nodes_text_with_law_of_y(f"TruncatedLogNormal({written})"))
+        for truncation_id, (written, _) in TRUNCATED_LOGNORMAL_ARGUMENTS.items()
     }
 
 
 @pytest.fixture(scope="module")
 def truncated_normal_measures():
     """The measure that `y ~ TruncatedNormal(...)` of the two-node stage
-    denotes, for each truncation of `TRUNCATED_NORMAL_WINDOWS` by its id."""
+    denotes for each truncation of `TRUNCATED_NORMAL_ARGUMENTS`, by id."""
     return {
-        window: measure_of(two_nodes_text_with_law_of_y(f"TruncatedNormal({written})"))
-        for window, (written, _) in TRUNCATED_NORMAL_WINDOWS.items()
+        truncation_id: measure_of(two_nodes_text_with_law_of_y(f"TruncatedNormal({written})"))
+        for truncation_id, (written, _) in TRUNCATED_NORMAL_ARGUMENTS.items()
     }
 
 
@@ -412,9 +420,9 @@ def extreme_value_measure():
         ),
     ],
 )
-def test_the_record_of_a_declaration_holds_the_law_that_the_file_writes(request, stage, written):
-    # `to_source` prints the law without the parentheses of the location that
-    # the file writes
+def test_the_record_of_a_declaration_holds_the_distribution_as_written(request, stage, written):
+    # `to_source` prints the distribution without the parentheses of the
+    # location as written
     assert to_source(law_of(request.getfixturevalue(stage), "ψ")) == written
 
 
@@ -715,6 +723,8 @@ SCALAR_LAW_DECLARATIONS = [
 
 @pytest.mark.parametrize("text, law, position", SCALAR_LAW_DECLARATIONS)
 def test_a_scalar_declaration_prints_to_source_as_written(request, text, law, position):
+    # the `core` of a parsed statement is the statement without the
+    # annotation `:: [...]` that its line may carry
     term = parse_with_spans(request.getfixturevalue(text), DEFAULT_ORIGIN).term
     assert to_source(term.items[position].core) == f"y ~ {law}"
 
@@ -770,29 +780,29 @@ def test_a_period_of_two_occurrences_of_a_stage_with_a_scalar_law_certifies_its_
     assert [diagnostic.rule for diagnostic in report.selection.diagnostics] == []
 
 
-@pytest.mark.parametrize("window", TRUNCATED_LOGNORMAL_WINDOWS)
-def test_the_measure_of_a_truncated_lognormal_holds_its_window_and_its_image(
-    truncated_lognormal_measures, window
+@pytest.mark.parametrize("truncation_id", TRUNCATED_LOGNORMAL_ARGUMENTS)
+def test_the_measure_of_a_truncated_lognormal_holds_its_truncation_interval_and_its_image(
+    truncated_lognormal_measures, truncation_id
 ):
-    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
-    measure = truncated_lognormal_measures[window]
+    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_ARGUMENTS[truncation_id]
+    measure = truncated_lognormal_measures[truncation_id]
     assert isinstance(measure, Measure) and isinstance(measure.body, Div)
-    above, below = measure.body.left, measure.body.right
-    assert isinstance(above, Integral) and isinstance(below, Integral)
-    assert format_expression(below.measure) == "Lebesgue"
-    (left, right), image = region(below.binding[1])
+    numerator, denominator = measure.body.left, measure.body.right
+    assert isinstance(numerator, Integral) and isinstance(denominator, Integral)
+    assert format_expression(denominator.measure) == "Lebesgue"
+    (left, right), image = region(denominator.binding[1])
     assert (float(left), float(right)) == (low, high)
-    assert region(above.binding[1])[0] == (left, right)
-    assert "∈ B" in flat(above.binding[1]) and "∈ B" not in flat(below.binding[1])
+    assert region(numerator.binding[1])[0] == (left, right)
+    assert "∈ B" in flat(numerator.binding[1]) and "∈ B" not in flat(denominator.binding[1])
     # the image is exp(μ + σ·z): its logarithm at z = 0 is μ, and at z = 1 is
     # μ + σ
-    location = mpmath.log(number(image, 0))
-    scale = mpmath.log(number(image, 1)) - location
+    location = mpmath.log(numeric_value(image, 0))
+    scale = mpmath.log(numeric_value(image, 1)) - location
     assert agree(location, mu) and agree(scale, sigma)
 
 
 @pytest.mark.parametrize(
-    "window, expected",
+    "truncation_id, expected",
     [
         pytest.param(
             "two-sided",
@@ -804,10 +814,10 @@ def test_the_measure_of_a_truncated_lognormal_holds_its_window_and_its_image(
         pytest.param("far-tail", (9, 10), id="far-tail"),
     ],
 )
-def test_the_standardized_window_of_a_truncated_lognormal_is_its_log_window_in_sigmas(
-    window, expected
+def test_the_standardized_window_of_a_truncated_lognormal_is_the_standardized_log_of_its_endpoints(
+    truncation_id, expected
 ):
-    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
+    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_ARGUMENTS[truncation_id]
     assert truncation.standardized_window(mu, sigma, low, high) == pytest.approx(expected)
 
 
@@ -830,7 +840,7 @@ def test_the_standardized_window_of_a_truncated_lognormal_is_its_log_window_in_s
         pytest.param(0, math.inf, id="normal-one-sided"),
         # (1 − 2)/0.5 and (4 − 2)/0.5
         pytest.param(-2, 4, id="normal-nonstandard"),
-        # a window below the mean, whose upper end is negative
+        # a window below the mean, whose upper endpoint is negative
         pytest.param(-2, -1, id="below-the-mean"),
     ],
 )
@@ -846,22 +856,25 @@ def test_truncation_mass_of_the_whole_line_is_exactly_one():
     assert truncation.mass(-math.inf, math.inf) == 1.0
 
 
-@pytest.mark.parametrize("window", TRUNCATED_LOGNORMAL_WINDOWS)
+@pytest.mark.parametrize("truncation_id", TRUNCATED_LOGNORMAL_ARGUMENTS)
 def test_the_mean_of_a_truncated_lognormal_draw_is_its_closed_form(
-    truncated_lognormal_measures, window
+    truncated_lognormal_measures, truncation_id
 ):
-    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_WINDOWS[window]
-    below = truncated_lognormal_measures[window].body.right
-    _, image = region(below.binding[1])
+    _, (mu, sigma, low, high) = TRUNCATED_LOGNORMAL_ARGUMENTS[truncation_id]
+    denominator = truncated_lognormal_measures[truncation_id].body.right
+    _, image = region(denominator.binding[1])
     z_low, z_high = truncation.standardized_window(mu, sigma, low, high)
     mass = truncation.mass(z_low, z_high)
-    # an infinite end of the window is integrated to 40 in standard units
+    # an infinite endpoint of the window is integrated to 40 in standard units
     lowest = -40 if math.isinf(z_low) else z_low
     highest = 40 if math.isinf(z_high) else z_high
     with mpmath.workdps(40):
         exact = mpmath.ncdf(z_high) - mpmath.ncdf(z_low)
         drawn_mean = (
-            mpmath.quad(lambda z: number(image, z) * number(below.body, z), [lowest, highest])
+            mpmath.quad(
+                lambda z: numeric_value(image, z) * numeric_value(denominator.body, z),
+                [lowest, highest],
+            )
             / exact
         )
     closed = (
@@ -870,7 +883,7 @@ def test_the_mean_of_a_truncated_lognormal_draw_is_its_closed_form(
     assert agree(drawn_mean, closed), (drawn_mean, closed)
 
 
-def test_the_table_of_definitions_defines_the_truncated_lognormal_on_four_bindings():
+def test_the_table_of_definitions_defines_the_truncated_lognormal_with_four_arguments_m_s_l_u():
     definition = primitive_definition(TRUNCATED_LOGNORMAL)
     assert definition is not None
     expression = definition.equations[0]
@@ -887,72 +900,74 @@ def test_the_measure_of_a_uniform_law_integrates_over_its_interval_against_lebes
     uniform_measure,
 ):
     assert isinstance(uniform_measure, Measure) and isinstance(uniform_measure.body, Integral)
-    integral = uniform_measure.body
-    assert format_expression(integral.measure) == "Lebesgue"
-    (a, b), image = region(integral.binding[1])
+    uniform_integral = uniform_measure.body
+    assert format_expression(uniform_integral.measure) == "Lebesgue"
+    (a, b), image = region(uniform_integral.binding[1])
     # the image of z = 1.25 is 1.25
-    assert (a, b) == (0, 2) and number(image, 1.25) == 1.25
+    assert (a, b) == (0, 2) and numeric_value(image, 1.25) == 1.25
 
 
 def test_the_density_of_a_uniform_law_is_constant_with_mass_one(uniform_measure):
-    integral = uniform_measure.body
-    (a, b), _ = region(integral.binding[1])
-    density = number(integral.body)
+    uniform_integral = uniform_measure.body
+    (a, b), _ = region(uniform_integral.binding[1])
+    density = numeric_value(uniform_integral.body)
     assert density == 0.5
     assert density * (b - a) == 1
 
 
 def test_the_mean_of_a_uniform_law_is_the_midpoint_of_its_interval(uniform_measure):
-    integral = uniform_measure.body
-    (a, b), _ = region(integral.binding[1])
-    mean = mpmath.quad(lambda x: x * number(integral.body, x), [a, b])
+    uniform_integral = uniform_measure.body
+    (a, b), _ = region(uniform_integral.binding[1])
+    mean = mpmath.quad(lambda x: x * numeric_value(uniform_integral.body, x), [a, b])
     assert agree(mean, (a + b) / 2) and agree(mean, 1)
 
 
-@pytest.mark.parametrize("window", TRUNCATED_NORMAL_WINDOWS)
-def test_the_measure_of_a_truncated_normal_holds_its_window_and_its_image(
-    truncated_normal_measures, window
+@pytest.mark.parametrize("truncation_id", TRUNCATED_NORMAL_ARGUMENTS)
+def test_the_measure_of_a_truncated_normal_holds_its_truncation_interval_and_its_image(
+    truncated_normal_measures, truncation_id
 ):
-    _, (mu, sigma, low, high) = TRUNCATED_NORMAL_WINDOWS[window]
-    measure = truncated_normal_measures[window]
+    _, (mu, sigma, low, high) = TRUNCATED_NORMAL_ARGUMENTS[truncation_id]
+    measure = truncated_normal_measures[truncation_id]
     assert isinstance(measure, Measure) and isinstance(measure.body, Div)
-    above, below = measure.body.left, measure.body.right
-    assert isinstance(above, Integral) and isinstance(below, Integral)
-    assert format_expression(below.measure) == "Lebesgue"
-    (left, right), image = region(below.binding[1])
-    assert (left, right) == (low, high) and region(above.binding[1])[0] == (low, high)
-    assert "∈ B" in flat(above.binding[1]) and "∈ B" not in flat(below.binding[1])
+    numerator, denominator = measure.body.left, measure.body.right
+    assert isinstance(numerator, Integral) and isinstance(denominator, Integral)
+    assert format_expression(denominator.measure) == "Lebesgue"
+    (left, right), image = region(denominator.binding[1])
+    assert (left, right) == (low, high) and region(numerator.binding[1])[0] == (low, high)
+    assert "∈ B" in flat(numerator.binding[1]) and "∈ B" not in flat(denominator.binding[1])
     assert location_and_scale(image) == (mu, sigma)
 
 
-@pytest.mark.parametrize("window", TRUNCATED_NORMAL_WINDOWS)
+@pytest.mark.parametrize("truncation_id", TRUNCATED_NORMAL_ARGUMENTS)
 def test_a_truncated_normal_density_integrates_to_the_mass_of_its_window(
-    truncated_normal_measures, window
+    truncated_normal_measures, truncation_id
 ):
-    below = truncated_normal_measures[window].body.right
-    (left, right), image = region(below.binding[1])
+    denominator = truncated_normal_measures[truncation_id].body.right
+    (left, right), image = region(denominator.binding[1])
     location, scale = location_and_scale(image)
     lower, upper = (left - location) / scale, (right - location) / scale
     with mpmath.workdps(40):
         exact = mpmath.ncdf(upper) - mpmath.ncdf(lower)
-        retained = mpmath.quad(lambda z: number(below.body, z), [lower, upper])
-    assert agree(retained, exact), retained
+        integrated = mpmath.quad(lambda z: numeric_value(denominator.body, z), [lower, upper])
+    assert agree(integrated, exact), integrated
 
 
 def test_the_measure_of_an_extreme_value_law_integrates_its_density_at_an_affine_image(
     extreme_value_measure,
 ):
     assert isinstance(extreme_value_measure, Measure)
-    integral = extreme_value_measure.body
-    assert isinstance(integral, Integral)
-    assert format_expression(integral.measure) == "Lebesgue"
-    assert flat(integral.body) == "exp(−z − exp(−z))"
-    assert "1.5 + 2 · z ∈ B" in flat(integral.binding[1])
-    _, image = region(integral.binding[1])
+    extreme_value_integral = extreme_value_measure.body
+    assert isinstance(extreme_value_integral, Integral)
+    assert format_expression(extreme_value_integral.measure) == "Lebesgue"
+    assert flat(extreme_value_integral.body) == "exp(−z − exp(−z))"
+    assert "1.5 + 2 · z ∈ B" in flat(extreme_value_integral.binding[1])
+    _, image = region(extreme_value_integral.binding[1])
     assert location_and_scale(image) == (1.5, 2)
 
 
-def test_the_extreme_value_density_has_the_heavier_tail_on_the_right(extreme_value_measure):
+def test_the_extreme_value_density_is_higher_at_z_equal_to_3_than_at_z_equal_to_minus_3(
+    extreme_value_measure,
+):
     density, _, _ = density_and_image(extreme_value_measure.body)
     assert density(3) > density(-3)
 
@@ -1064,8 +1079,8 @@ def test_the_measure_of_an_indexed_shock_is_the_product_of_the_scalar_measure(
     first, second = request.getfixturevalue(stage).definitions[EPSILON_IDENTITY].math.denoted
     assert isinstance(second.expression, ProductMeasure)
     assert second.expression.binding == first.expression.binding
-    measure = second.expression.body
-    assert isinstance(measure, Measure) and isinstance(measure.body, body_kind)
+    scalar_measure = second.expression.body
+    assert isinstance(scalar_measure, Measure) and isinstance(scalar_measure.body, body_kind)
     assert phrase in flat(second.expression)
 
 
@@ -1093,7 +1108,7 @@ def test_the_measure_of_an_indexed_shock_with_a_parent_is_a_product_given_the_pa
         pytest.param((CHAIN_CALIBRATION_J1, CHAIN_CALIBRATION_J2), id="J-is-2-after-J-is-1"),
     ],
 )
-def test_an_indexed_shock_takes_the_size_of_its_index_set_from_its_last_calibration(
+def test_the_chain_stage_holds_the_value_of_J_that_its_last_calibration_gives(
     calibrations,
 ):
     stage = stage_from_text(EXTREME_VALUE_CHAIN_TEXT, "chain.bl")
@@ -1110,7 +1125,7 @@ def test_the_encoding_of_an_indexed_shock_writes_its_product_measure():
     assert '"semantic.ProductMeasure"' in json.dumps(encoding)
 
 
-def test_the_product_density_integrates_over_a_rectangle_to_the_product_of_its_sides(
+def test_the_product_density_gives_a_rectangle_the_product_of_the_probabilities_of_its_sides(
     extreme_value_chain,
 ):
     _, second = extreme_value_chain.definitions[EPSILON_IDENTITY].math.denoted
@@ -1170,7 +1185,7 @@ def test_the_index_of_a_product_is_primed_where_the_law_reads_a_parameter_of_its
     assert flat(product.expression) == "⊗_{i′ ∈ I_J} TypeIExtremeValue(i, 1)"
 
 
-def test_the_card_of_a_declaration_given_a_parent_lists_the_parents_declaration_once():
+def test_the_card_of_a_declaration_given_a_parent_lists_the_declaration_of_the_parent_alone():
     card = stage_from_text(NORMAL_GIVEN_PARENT).definitions[Y_IDENTITY].math
     assert [str(item.identity) for item in card.definitions] == ["two_nodes:distribution:z"]
 
@@ -1249,10 +1264,14 @@ def test_the_two_spellings_of_a_truncated_lognormal_have_one_tree():
     values = {"σ_ψ": 0.1, "ψ_min": 0.8, "ψ_max": 1.25}
     composed = law_of("Truncated(LogNormal(-(σ_ψ^2)/2, σ_ψ), ψ_min, ψ_max)")
     written = law_of("TruncatedLogNormal(-(σ_ψ^2)/2, σ_ψ, ψ_min, ψ_max)")
-    assert law_tree(composed, values) == law_tree(written, values) == (
-        "Truncated",
-        ("LogNormal(-σ_ψ^2/2, σ_ψ)", "ψ_min", "ψ_max"),
-        (("LogNormal", ("-σ_ψ^2/2", "σ_ψ"), (-(0.1**2) / 2, 0.1)), 0.8, 1.25),
+    assert (
+        law_tree(composed, values)
+        == law_tree(written, values)
+        == (
+            "Truncated",
+            ("LogNormal(-σ_ψ^2/2, σ_ψ)", "ψ_min", "ψ_max"),
+            (("LogNormal", ("-σ_ψ^2/2", "σ_ψ"), (-(0.1**2) / 2, 0.1)), 0.8, 1.25),
+        )
     )
 
 

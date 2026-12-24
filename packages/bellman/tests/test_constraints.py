@@ -15,10 +15,10 @@ from stage_builders import stage_from_text
 from stage_texts import (
     ARGMAX_DOC_LINE,
     BUDGET_SET_LINE,
-    BUFFER_STOCK_READING_THE_SECOND_FIELD,
-    BUFFER_STOCK_WRITING_THE_SECOND_FIELD,
+    BUFFER_STOCK_READING_THE_SECOND_VARIABLE,
+    BUFFER_STOCK_WRITING_THE_SECOND_VARIABLE,
     BUNDLES,
-    CHANGES_TO_READ_THE_SECOND_FIELD,
+    CHANGES_TO_READ_THE_SECOND_VARIABLE,
     JOINT_CHOICE,
     buffer_stock_text,
     changed,
@@ -40,35 +40,27 @@ from bellman.typing import typed_expressions
 # white space: the saving over Xa, each value that the candidate admits
 # there, and the grid line read at that value; one quantifier or two, the
 # parentheses of its statement written or not
-OVER_THE_ADMITTED_PAIRS = re.compile(r"∀a∈Xa,(∀)?x∈𝑐≻\(a\):\(?f\(a\+x\)=x\)?")
+RELATION_OVER_THE_ADMITTED_PAIRS = re.compile(r"∀a∈Xa,(∀)?x∈𝑐≻\(a\):\(?f\(a\+x\)=x\)?")
 
 
 # a methods file that binds a representation of the policy, `!Linear`, at the
-# Evaluation that closes the policy builder of `cons_kt`
+# Evaluation, the last operator of the policy builder of `cons_kt`
 LINEAR_EVALUATION = {
     "text": "@methods: cons_kt\npolicy.evaluate.method : !Linear\n",
     "origin": "cons_kt.methods.bl",
 }
 
 
-# the terms of the slack and of the Kuhn–Tucker system: the bounded quantity
-# x, the bound b, and the left and the right side of a line
+# the terms of the slack and of the Kuhn–Tucker condition: the bounded
+# expression x, the bound b, and the left and the right side of a line
 X, BOUND, LEFT, RIGHT = (terms.Sym(terms.Constant(name)) for name in ("x", "b", "l", "r"))
 
 
 ZERO = terms.Number(0)
 
 
-# the malformed declarations of a multiplier and the malformed clauses, each
-# as the stage text that it changes, the text as written and as changed, and
-# the rule under which it is refused: the multiplier of `cons_obs.bl`
-# written without its clause, with two bounds, at the arrival perch, without
-# a mark, bounding the control or a decision state, declared twice, with its
-# bound written with the number first, or listed on the header of its block;
-# and the clause of the first-order condition of `cons_kt` written as a
-# chain that descends, is strict or is mixed, or with its one bound written
-# with the number first, whose Kuhn–Tucker condition would take the reversed
-# sign
+# the declaration of the multiplier in `cons_obs.bl` and the clause of the
+# first-order condition of `cons_kt`, as each file writes it
 DECLARED_MULTIPLIER = "μ[>]   : ℝ₊ ⟂ a >= 0"
 
 
@@ -76,18 +68,24 @@ FIRST_ORDER_CLAUSE = "⟂ m_d - c >= 0"
 
 
 def malformed_multiplier(written, rule, name):
-    """A row of `MALFORMED_CLAUSES` that writes the declared multiplier of
-    `cons_obs.bl` as `written`."""
+    """A row of `MALFORMED_MULTIPLIERS_AND_CLAUSES` that writes the declared
+    multiplier of `cons_obs.bl` as `written`."""
     return pytest.param("cons_obs_file_text", DECLARED_MULTIPLIER, written, rule, id=name)
 
 
 def malformed_clause(written, name):
-    """A row of `MALFORMED_CLAUSES` that writes the clause of the
-    first-order condition of `cons_kt` as `written`."""
+    """A row of `MALFORMED_MULTIPLIERS_AND_CLAUSES` that writes the clause of
+    the first-order condition of `cons_kt` as `written`."""
     return pytest.param("cons_kt_text", FIRST_ORDER_CLAUSE, written, "readable-form", id=name)
 
 
-MALFORMED_CLAUSES = [
+# the malformed declarations of a multiplier and the malformed clauses: each
+# row gives the fixture of the stage text, the text as written, the text as
+# changed, and the rule under which the package refuses it. A clause of the
+# first-order condition with its one bound written with the number first is
+# refused under `readable-form`, since its Kuhn–Tucker condition would take
+# the reversed sign.
+MALFORMED_MULTIPLIERS_AND_CLAUSES = [
     malformed_multiplier("μ[>]   : ℝ₊", "syntax", "multiplier-without-its-clause"),
     malformed_multiplier(
         "μ[>]   : ℝ₊ ⟂ 0 <= a <= 1", "multiplier-declaration", "multiplier-with-two-bounds"
@@ -126,11 +124,7 @@ MALFORMED_CLAUSES = [
 ]
 
 
-# the builders of one direction of a stage whose cards have a Where section
-# that names the law of motion or its section at a label, by the fixture of
-# the stage and the direction. The rows of `tenure` are in the default set,
-# since each of its three builder cards has a Where section and no card of
-# the consumption stage has one.
+# the word of each direction in the ids of the rows of `WHERE_CARDS`
 DIRECTION_WORDS = {"bwd": "backward", "fwd": "forward"}
 
 
@@ -141,6 +135,11 @@ def where_row(name, direction, default=False):
     return pytest.param(name, direction, id=f"{name}-{DIRECTION_WORDS[direction]}", marks=marks)
 
 
+# the builders of one direction of a stage whose cards have a section `Where`
+# that names the law of motion or its sections at the branch labels, by the
+# fixture of the stage and the direction. The rows of `tenure` are in the
+# default set: three of its builder cards have a section `Where`, while no
+# card of the consumption stage `cons` has one.
 WHERE_CARDS = [
     where_row("tenure", "bwd", default=True),
     where_row("tenure", "fwd", default=True),
@@ -178,7 +177,7 @@ ANNOTATION = ' :: [id=feasible, "the authored set"]'
 # the stage of a joint choice of the coordinates of `u` whose feasible set is
 # the product, which the binder of the maximization statement names at the
 # decision state
-ON_A_PRODUCT = (
+JOINT_CHOICE_ON_A_PRODUCT = (
     JOINT_CHOICE.replace("@stage: joint_choice", "@stage: joint_choice\n" + PRODUCT_LINE)
     .replace("x : ℝ", "x : ℝ₊")
     .replace("x_d : ℝ", "x_d : ℝ₊")
@@ -189,9 +188,9 @@ ON_A_PRODUCT = (
 
 # the same stage with three coordinates of `u` and the budget set
 # `BUDGET_SET_LINE`
-ON_A_BUDGET_SET = ON_A_PRODUCT.replace(PRODUCT_LINE, BUDGET_SET_LINE).replace(
-    "u : ℝ₊ × ℝ₊", "u : ℝ₊ × ℝ₊ × ℝ₊"
-)
+JOINT_CHOICE_ON_A_BUDGET_SET = JOINT_CHOICE_ON_A_PRODUCT.replace(
+    PRODUCT_LINE, BUDGET_SET_LINE
+).replace("u : ℝ₊ × ℝ₊", "u : ℝ₊ × ℝ₊ × ℝ₊")
 
 
 def annotated(text):
@@ -199,33 +198,39 @@ def annotated(text):
     return text.replace("\n[id=arvl", ANNOTATION + "\n[id=arvl", 1)
 
 
-def unused(text):
+def text_with_the_feasible_set_unused(text):
     """`text` with the bare binder `argmax_{u}`, so that no line names the
     feasible set."""
     return text.replace("argmax_{u : Γ(x_d)}", "argmax_{u}")
 
 
-def indexed(body):
+def stage_after_integer_declarations(body):
     """The stage of a product with its feasible set unused and written as
     `body`, after the declarations of the integers `J` and `κ`."""
     feasible = "J : ℕ\nκ : ℤ\nΓ(z : ℝ₊) := " + body
-    return unused(ON_A_PRODUCT.replace(PRODUCT_LINE, feasible))
+    return text_with_the_feasible_set_unused(
+        JOINT_CHOICE_ON_A_PRODUCT.replace(PRODUCT_LINE, feasible)
+    )
 
 
 FEASIBLE_SETS = {
-    "product": ON_A_PRODUCT,
-    "comprehension": ON_A_BUDGET_SET,
-    "comprehension-with-an-inequality": ON_A_BUDGET_SET.replace("= z}", "= z, q[3] <= z}"),
-    "comprehension-at-a-state-named-q": ON_A_BUDGET_SET.replace("x_d", "q"),
-    "annotated-product": annotated(ON_A_PRODUCT),
-    "annotated-comprehension": annotated(ON_A_BUDGET_SET),
-    "integer-range": indexed("{0, …, J} × ℝ₊"),
-    "list-of-integers": indexed("{0, κ} ⊂ ℤ × ℝ₊"),
-    "unused-product": unused(ON_A_PRODUCT),
-    "comprehension-on-a-bounded-base": unused(
-        ON_A_BUDGET_SET.replace("q : ℝ₊ × ℝ₊ × ℝ₊", "q : [0, z] × ℝ₊ × ℝ₊")
+    "product": JOINT_CHOICE_ON_A_PRODUCT,
+    "comprehension": JOINT_CHOICE_ON_A_BUDGET_SET,
+    "comprehension-with-an-inequality": JOINT_CHOICE_ON_A_BUDGET_SET.replace(
+        "= z}", "= z, q[3] <= z}"
     ),
-    "interval-and-labels": unused(ON_A_PRODUCT.replace("[0, z] × ℝ₊", "(0, z) × {low, high}")),
+    "comprehension-at-a-state-named-q": JOINT_CHOICE_ON_A_BUDGET_SET.replace("x_d", "q"),
+    "annotated-product": annotated(JOINT_CHOICE_ON_A_PRODUCT),
+    "annotated-comprehension": annotated(JOINT_CHOICE_ON_A_BUDGET_SET),
+    "integer-range": stage_after_integer_declarations("{0, …, J} × ℝ₊"),
+    "list-of-integers": stage_after_integer_declarations("{0, κ} ⊂ ℤ × ℝ₊"),
+    "unused-product": text_with_the_feasible_set_unused(JOINT_CHOICE_ON_A_PRODUCT),
+    "comprehension-on-a-bounded-base": text_with_the_feasible_set_unused(
+        JOINT_CHOICE_ON_A_BUDGET_SET.replace("q : ℝ₊ × ℝ₊ × ℝ₊", "q : [0, z] × ℝ₊ × ℝ₊")
+    ),
+    "interval-and-labels": text_with_the_feasible_set_unused(
+        JOINT_CHOICE_ON_A_PRODUCT.replace("[0, z] × ℝ₊", "(0, z) × {low, high}")
+    ),
 }
 
 
@@ -299,8 +304,8 @@ def two_bound_clause_text(cons_kt_text):
 
 @pytest.fixture(scope="module")
 def constraint_texts(cons_obs_file_text, two_bound_clause_text):
-    """The stage texts whose syntax round-trips through its JSON encoding, by
-    the row ids of that test."""
+    """The texts of a declared multiplier, a two-bound clause and two annotated
+    feasible sets, by the row ids of the test of their JSON encoding."""
     return {
         "declared-multiplier": cons_obs_file_text,
         "two-bound-clause": two_bound_clause_text,
@@ -320,33 +325,33 @@ def worker_saving_with_its_methods(worker_saving):
 
 
 @pytest.fixture(scope="module")
-def feasible_set_reads_the_field():
-    """The buffer-stock stage whose feasible set `Γ_c` also reads the
-    continuation field `Θ[>]`, which the header of the policy block lists."""
-    return stage_from_text(BUFFER_STOCK_READING_THE_SECOND_FIELD, "buffer_stock.bl")
+def buffer_stock_with_the_feasible_set_reading_theta():
+    """The buffer-stock stage whose feasible set `Γ_c` also reads `Θ[>]`, a
+    second variable of value type, written `Θ`, listed in the policy header."""
+    return stage_from_text(BUFFER_STOCK_READING_THE_SECOND_VARIABLE, "buffer_stock.bl")
 
 
 @pytest.fixture(scope="module")
-def value_block_also_writes_the_field():
-    """The same stage, whose value block and arrival block also write the
-    field `Θ` as they write the value."""
+def buffer_stock_with_the_backward_blocks_also_writing_theta():
+    """The buffer-stock stage whose feasible set reads `Θ[>]` and whose two
+    backward blocks also write `Θ` as they write the value."""
     return stage_from_text(
-        changed(BUFFER_STOCK_WRITING_THE_SECOND_FIELD, *CHANGES_TO_READ_THE_SECOND_FIELD),
+        changed(BUFFER_STOCK_WRITING_THE_SECOND_VARIABLE, *CHANGES_TO_READ_THE_SECOND_VARIABLE),
         "buffer_stock.bl",
     )
 
 
 @pytest.fixture(scope="module")
-def no_line_reads_the_field():
+def buffer_stock_with_theta_listed_and_unread():
     """The buffer-stock stage whose policy block lists `Θ[>]` in its header,
     and whose feasible set and other lines do not read it."""
-    _, listed = CHANGES_TO_READ_THE_SECOND_FIELD
+    _, listed = CHANGES_TO_READ_THE_SECOND_VARIABLE
     return stage_from_text(changed(buffer_stock_text(), listed), "buffer_stock.bl")
 
 
 @pytest.fixture(scope="module")
 def cons_without_the_maximization_statement(cons_with_egm_lines_text):
-    """`cons.bl` with the policy lines of the candidate line and without its
+    """`cons.bl` with the lines of the endogenous grid method and without its
     maximization statement, so no line names a feasibility correspondence."""
     return stage_from_text(
         changed(cons_with_egm_lines_text, (ARGMAX_DOC_LINE, "")), "cons_law_image.bl"
@@ -354,17 +359,17 @@ def cons_without_the_maximization_statement(cons_with_egm_lines_text):
 
 
 @pytest.fixture(scope="module")
-def mckenzie():
-    """The accumulation stage of `mckenzie-1976`, whose feasible set holds the
-    terminal stocks at which the file's undefined utility exceeds `-inf`."""
+def accumulation_stage_of_mckenzie_1976():
+    """The accumulation stage of the model of McKenzie (1976), whose feasible
+    set holds the terminal stocks at which its undefined utility exceeds −∞."""
     path = f"{COPIED_FILES_FOLDER}/mckenzie-1976/accumulation.bl"
     return stage_from_text((ROOT / path).read_text(encoding="utf-8"), path)
 
 
 @pytest.fixture(scope="module")
-def bundles():
-    """The stage `BUNDLES`, whose maximization statement binds its own
-    letter `cp` over the correspondence `Γ(k_d)`."""
+def bundles_stage():
+    """The stage `BUNDLES`, whose maximization statement binds the bound
+    variable `cp` over the correspondence `Γ(k_d)`."""
     return stage_from_text(BUNDLES, "bundles.bl")
 
 
@@ -379,7 +384,8 @@ def feasible_set_stage():
 def feasible_set_encoding():
     """`feasible_set_encoding(name)`: the encoding of the stage of the text
     `FEASIBLE_SETS[name]` cut before its block `dcsn_to_cntn`."""
-    # the cut text is small and holds the feasible set and the arrival block
+    # the cut text is small: it holds the feasible set and the forward block
+    # `arvl_to_dcsn`
 
     def encoding(name):
         text = FEASIBLE_SETS[name]
@@ -434,7 +440,7 @@ def test_the_identification_relates_the_policy_and_the_candidate_over_the_admitt
     cons_with_egm_lines,
 ):
     relation = flat(str(cons_with_egm_lines.builder.policy["cons_choice:Pullback"].signature()))
-    assert OVER_THE_ADMITTED_PAIRS.search(relation), relation
+    assert RELATION_OVER_THE_ADMITTED_PAIRS.search(relation), relation
     assert "f(𝑚_d≻(a))" not in relation
 
 
@@ -445,7 +451,9 @@ def test_a_clause_on_an_inequality_keeps_the_sign_that_the_candidate_line_writes
     assert "     rule: 𝑐≻(a) ≤ 𝑑𝑢𝑖𝑛𝑣(D_{a}𝑉≻(a)) ⟂ a ≥ 0\n" in card
 
 
-def test_a_first_order_condition_with_its_clause_forms_one_aggregation_read_at_the_point(cons_kt):
+def test_a_first_order_condition_with_its_clause_forms_one_aggregation_read_at_the_decision_state(
+    cons_kt,
+):
     policy = cons_kt.builder.policy
     assert [str(key) for key in policy.primitives.list()] == [
         "Pullback",
@@ -504,7 +512,7 @@ def test_a_representation_bound_at_the_evaluation_adds_the_condition_evaluation_
 ):
     held = [item.condition for item in obligations(cons_kt_with_a_linear_evaluation)]
     # the place of the added condition in the list is not compared, since the
-    # conditions on the fields that the stage takes in at its continuation
+    # conditions on the variables that the stage takes in at its continuation
     # perch are listed after the conditions of a representation
     assert [name for name in held if name != "evaluation-domain"] == [
         item.condition for item in obligations(cons_kt)
@@ -534,7 +542,7 @@ def test_a_declared_multiplier_has_a_definition_that_prints_its_line(cons_obs):
 
 
 def test_a_declared_multiplier_is_no_wire_of_the_policy_builder(cons_obs):
-    # the stage declares the multiplier, a field of its continuation perch
+    # the stage declares the multiplier, a variable of its continuation perch
     assert variables(cons_obs)["cons_obs:cntn:μ"].role == "multiplier"
     policy = cons_obs.builder.policy
     wires = [str(w.identity) for w in policy.signature().inputs + policy.signature().outputs]
@@ -554,7 +562,9 @@ def test_a_two_bound_clause_parses_to_a_chain_and_prints_as_written(two_bound_cl
     "name",
     ["declared-multiplier", "two-bound-clause", "annotated-product", "annotated-comprehension"],
 )
-def test_a_constraint_round_trips_through_the_json_encoding_of_its_syntax(constraint_texts, name):
+def test_a_constraint_read_back_from_the_json_encoding_of_its_syntax_is_the_term_written(
+    constraint_texts, name
+):
     parsed = parse_with_spans(constraint_texts[name], "t.bl").term
     assert from_json(json.loads(json.dumps(to_json(parsed)))) == parsed
 
@@ -592,7 +602,7 @@ def test_kuhn_tucker_pairs_the_residual_with_the_slack_of_each_kind_of_bound(cor
     assert typed_expressions.format_expression(kuhn_tucker(core, bound), width=None) == system
 
 
-@pytest.mark.parametrize("text, written, malformed, rule", MALFORMED_CLAUSES)
+@pytest.mark.parametrize("text, written, malformed, rule", MALFORMED_MULTIPLIERS_AND_CLAUSES)
 def test_a_malformed_multiplier_declaration_or_clause_is_refused_under_its_rule(
     request, text, written, malformed, rule
 ):
@@ -608,7 +618,7 @@ def test_on_a_card_with_a_where_section_only_a_pullback_writes_the_law_of_motion
     request, name, direction
 ):
     cards = cards_with_a_where_section(request.getfixturevalue(name), direction)
-    # the direction has what the claim is about, a card with a Where section
+    # the direction has at least one card with a Where section
     assert cards
     written = []
     for builder, card in cards:
@@ -678,23 +688,23 @@ def test_the_durables_card_names_the_law_outputs_once_and_its_residuals_read_the
     "name, inputs",
     [
         pytest.param(
-            "feasible_set_reads_the_field",
+            "buffer_stock_with_the_feasible_set_reading_theta",
             "in   𝑉≻ : (a : Xa) → ℝ\nin   (𝛩≻, ℎ_min≻) : (a : Xa) → ℝ × ℝ₊,  constant",
             id="feasible-set-reads-it",
         ),
         pytest.param(
-            "value_block_also_writes_the_field",
+            "buffer_stock_with_the_backward_blocks_also_writing_theta",
             "in   𝑉≻ : (a : Xa) → ℝ\nin   (𝛩≻, ℎ_min≻) : (a : Xa) → ℝ × ℝ₊,  constant",
-            id="value-block-also-writes-it",
+            id="backward-blocks-also-write-it",
         ),
         pytest.param(
-            "no_line_reads_the_field",
+            "buffer_stock_with_theta_listed_and_unread",
             "in   𝑉≻ : (a : Xa) → ℝ\nin   ℎ_min≻ : (a : Xa) → ℝ₊,  constant",
             id="no-line-reads-it",
         ),
     ],
 )
-def test_the_policy_signature_lists_a_header_field_only_where_the_feasible_set_reads_it(
+def test_the_policy_signature_lists_a_header_variable_only_where_the_feasible_set_reads_it(
     request, name, inputs
 ):
     stage = request.getfixturevalue(name)
@@ -706,16 +716,24 @@ def test_the_policy_signature_lists_a_header_field_only_where_the_feasible_set_r
 @pytest.mark.parametrize(
     "name, unread",
     [
-        pytest.param("feasible_set_reads_the_field", [], id="feasible-set-reads-it"),
-        pytest.param("value_block_also_writes_the_field", [], id="value-block-also-writes-it"),
         pytest.param(
-            "no_line_reads_the_field",
+            "buffer_stock_with_the_feasible_set_reading_theta", [], id="feasible-set-reads-it"
+        ),
+        pytest.param(
+            "buffer_stock_with_the_backward_blocks_also_writing_theta",
+            [],
+            id="backward-blocks-also-write-it",
+        ),
+        pytest.param(
+            "buffer_stock_with_theta_listed_and_unread",
             [("unread-input", "policy", ("buffer_stock:cntn:Θ",))],
             id="no-line-reads-it",
         ),
     ],
 )
-def test_a_header_field_is_an_unread_input_unless_the_feasible_set_reads_it(request, name, unread):
+def test_a_header_variable_is_an_unread_input_unless_the_feasible_set_reads_it(
+    request, name, unread
+):
     diagnostics = request.getfixturevalue(name).diagnostics()["unread_inputs"]
     assert [(item.rule, item.address, item.candidates) for item in diagnostics] == unread
 
@@ -754,15 +772,25 @@ def test_the_policy_is_feasible_by_the_named_correspondence_or_by_the_image_of_t
     assert typed_expressions.format_expression(carrier, width=None) == policies
 
 
-def test_a_feasible_set_whose_condition_reads_minus_infinity_bounds_the_policy(mckenzie):
-    signature = flat("\n".join(card_section_lines(str(mckenzie.builder.policy), "Signature")))
+def test_a_feasible_set_whose_condition_reads_minus_infinity_bounds_the_policy(
+    accumulation_stage_of_mckenzie_1976,
+):
+    signature = flat(
+        "\n".join(
+            card_section_lines(
+                str(accumulation_stage_of_mckenzie_1976.builder.policy), "Signature"
+            )
+        )
+    )
     assert flat("out 𝑦∼ : (k_d : Xk) → Xk, 𝑦∼(k_d) ∈ Γ(k_d)") in signature
-    card = flat(str(mckenzie.definitions["accumulation:correspondence:Γ"].math))
+    card = flat(
+        str(accumulation_stage_of_mckenzie_1976.definitions["accumulation:correspondence:Γ"].math)
+    )
     assert flat("Γ : Xk ⇉ Xk") in card and flat("> −∞}") in card
 
 
-def test_a_correspondence_denotes_its_interval_at_each_argument(bundles):
-    [correspondence] = bundles.definitions["bundles:correspondence:Γ"].math.denoted
+def test_a_correspondence_denotes_its_interval_at_each_argument(bundles_stage):
+    [correspondence] = bundles_stage.definitions["bundles:correspondence:Γ"].math.denoted
     assert str(correspondence.mathematical_type) == "ℝ ⇉ ℝ₊₊"
     assert str(correspondence.expression) == "k ↦ (0, 1]"
 
@@ -924,7 +952,7 @@ def test_a_declaration_is_read_as_a_function_or_a_correspondence_by_its_body(dec
     ],
     ids=[*(row.id for row in DECLARATIONS), "annotated-product", "annotated-comprehension"],
 )
-def test_a_declaration_prints_back_to_the_same_term(declaration):
+def test_the_printed_source_of_a_declaration_parses_to_the_same_term(declaration):
     core = first_statement("@stage: declarations\n" + declaration + "\n")
     assert (
         parse_with_spans("@stage: declarations\n" + to_source(core) + "\n").term.items[1].core
@@ -938,25 +966,27 @@ def test_a_declaration_prints_back_to_the_same_term(declaration):
     "text, rule, position",
     [
         pytest.param(
-            ON_A_BUDGET_SET.replace("q[2] = z", "q[4] = z"),
+            JOINT_CHOICE_ON_A_BUDGET_SET.replace("q[2] = z", "q[4] = z"),
             "family-selection",
             (2, 1),
             id="selection-beyond-the-coordinates",
         ),
         pytest.param(
-            ON_A_BUDGET_SET.replace("q[2] = z", "q[2] = missing"),
+            JOINT_CHOICE_ON_A_BUDGET_SET.replace("q[2] = z", "q[2] = missing"),
             "name-in-scope",
             (2, 1),
             id="undeclared-name",
         ),
         pytest.param(
-            ON_A_BUDGET_SET.replace("q[1] + q[2]", "q[0] + q[2]"),
+            JOINT_CHOICE_ON_A_BUDGET_SET.replace("q[1] + q[2]", "q[0] + q[2]"),
             "family-selection",
             (2, 1),
             id="selection-before-the-first-coordinate",
         ),
         pytest.param(
-            ON_A_PRODUCT.replace("@stage: joint_choice", "@stage: joint_choice\nθ : ℝ, = 1"),
+            JOINT_CHOICE_ON_A_PRODUCT.replace(
+                "@stage: joint_choice", "@stage: joint_choice\nθ : ℝ, = 1"
+            ),
             "syntax",
             (2, 6),
             id="comma-after-a-type",

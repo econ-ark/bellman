@@ -1,4 +1,4 @@
-"""The field each listing of a block header names, read from a stage text
+"""The variable each listing of a block header names, read from a stage text
 without the construction of the stage (`bellman.stage.header_fields`)."""
 
 from pathlib import Path
@@ -19,8 +19,10 @@ def _read(key):
 
 
 def test_a_constant_listed_by_a_forward_block_stands_at_the_continuation_perch():
-    fields = header_fields(*_read("consumption"))
-    held = {address: (str(field.identity), field.role) for address, field in fields.items()}
+    variables = header_fields(*_read("consumption"))
+    held = {
+        address: (str(variable.identity), variable.role) for address, variable in variables.items()
+    }
     # the backward block `cntn_to_dcsn` takes the constant `age_next` in at the
     # continuation perch
     assert held["arvl_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "value")
@@ -32,12 +34,12 @@ def test_a_constant_listed_by_a_forward_block_stands_at_the_continuation_perch()
 
 
 @pytest.mark.parametrize("key", ("consumption", "draw", "mortality"))
-def test_the_listings_are_those_of_the_span_table_and_the_fields_those_of_the_stage(key):
+def test_the_listings_are_those_of_the_span_table_and_the_variables_those_of_the_stage(key):
     text, origin = _read(key)
-    fields = header_fields(text, origin)
+    variables = header_fields(text, origin)
     spans = source_spans(text, origin)
     listed = [address for address in spans if address.rpartition(".")[0].endswith((".in", ".out"))]
-    assert list(fields) == listed
+    assert list(variables) == listed
     stage = elaborate_text(text, origin)
     for direction in ("forward", "backward"):
         graph = getattr(stage.initial, direction)
@@ -45,8 +47,8 @@ def test_the_listings_are_those_of_the_span_table_and_the_fields_those_of_the_st
             inputs, outputs = header_of(graph[name].box)
             for side, sorts in (("in", inputs), ("out", outputs)):
                 read = [
-                    field.identity
-                    for address, field in fields.items()
+                    variable.identity
+                    for address, variable in variables.items()
                     if address.split(".")[0] == name and address.split(".")[-2] == side
                 ]
                 assert read == [sort.identity for sort in sorts], (name, side)

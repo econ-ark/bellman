@@ -93,7 +93,7 @@ def test_derivative_passes_through_an_expectation_under_the_identity_law():
             assert diagnostic.address == "periods[0].stages['supplier']"
 
 
-def test_connection_compares_function_endpoints_at_each_periods_calibration():
+def test_connection_compares_function_endpoints_at_the_calibration_of_each_period():
     text = """\
 @stage: bounded
 b : ℝ

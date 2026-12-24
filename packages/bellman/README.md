@@ -433,7 +433,8 @@ the strict build of the site among other checks. `-n logical`
 starts one process for each logical processor, and `-rfEsxX` lists each
 failure, skip and expected failure with its reason. The workflow runs the
 complete set on a pull request and on a push to `main`, and the default set
-on a push to any other branch.
+in a run started by hand on any other branch. A push to a branch other than
+`main` starts no run.
 
 In a run with `-n`, the cases of one stage file run in one process, and so
 do the other cases of one test file, except those that the file puts in a

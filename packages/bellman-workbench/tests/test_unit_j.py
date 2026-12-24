@@ -305,91 +305,6 @@ def unjoined_on_card(page, box: str) -> list[str]:
 def test_item_1_a_drag_within_a_period_types_the_flat_connector_into_the_entry_the_package_names(
     browser, server_on, tmp_path
 ):
-    """Item 1 (spec 0.4 §8 J (1)): the region's part (spec 0.4 §§3.2 to
-    3.4; brief §5; unit J's plan, Task 9), then the line typed and drawn
-    (spec 0.4 §§3.1, 3.3; brief rules 6 and 7; Task 10), the drag made
-    through the cables' ports and the cable's list since unit N's Task 7
-    (design pass 10 §§6 and 7). In the copy `emptied_port_cons`, its
-    trellis file opened. In the backward graph no port starts a drag and
-    the region holds no record of a reading. In the forward graph the
-    fields the cards' ports name as unjoined are those
-    `trellis.unjoined_ports` answers; a drag starts at a branch port whose
-    branch holds an unjoined field or which a cable leaves, and at an
-    arrival port one cable reaches, not at a port of the card's own for an
-    arrival tuple no cable reaches (design pass 10 §7); and the region holds
-    the record `trellis.reading_record` gives, with the number of the
-    elaboration drawn. With the event `connected` held back, a drag from
-    `port`'s branch port to `cons`'s arrival port in `periods[2]` draws its
-    line in ultramarine-light, marks the region, the arrival ports that
-    would take it, among those drawn, and the arrival port as a valid end
-    while the button is held, and opens the cable's list, whose one row,
-    `m`, takes `m_next`; `join` sends one event whose detail holds the
-    region's record, the two occurrences and the pair of the two ports'
-    ids in the graph JSON, marked as the whole cable's; a drag to `cons`'s
-    arrival port in `periods[4]` draws its line, marks no valid end, opens
-    no list and sends nothing. With the occurrence `periods[2]/port`
-    closed, its card keeps the two cable ports, which name its two unjoined
-    fields, and the same drag sends the same event. One character typed
-    into the open trellis file takes every port a drag starts at away
-    before the editor's change event, and the reading of the typed text
-    restores them under a new elaboration's number. The two events held,
-    sent then, name the earlier elaboration: the list under the error mark
-    holds the sentence "An old graph" and nothing is typed. The same drag,
-    not held, types the flat connector into the trellis file's connector;
-    the tree and the title mark the file `unsaved`, the status line reads
-    the note of §5, the trellis is drawn again from the buffer with the join
-    on its wire in every period, and the file on disk is unchanged. In a
-    stage's graph and in an initial diagram no port is connectable and the
-    region holds no record. In the portfolio model, whose trellis entry
-    names the period file, the drag made with the recipe open types the
-    connector into the closed period file's buffer, which the tree marks
-    `unsaved` and whose title does so once it is opened; where the entry
-    writes its own `connectors`, the drag made with the trellis file open
-    types it there. In each, the join stands on its wire in every period and
-    the note names the file and the address; in the period file the drag
-    opened, one undo leaves the text the drag made, since the opening
-    begins the file's own undo history (R-D45). Each portfolio copy's
-    answers.yml requires the connector and the inter-period mapping: the
-    checklist's count falls from two to one, the mapping's entry standing.
-    Then the removal and the move of a join (unit J, Task 19; decisions
-    J-D33, J-D34, J-D39 and J-D40): a click on the join wire within
-    `periods[2]` selects it, drawn in ultramarine-light, and Details names
-    the join, its two stage occurrences and the line that writes it, the
-    rows `trellis.join_rows` answers, the route, its status and its wires
-    first (design pass 10 §8), with the button `remove`; Backspace, the
-    focus in the region, takes the connector out, `- {}` left, the status
-    line names the removal, the trellis is drawn with the two fields
-    unjoined again in every period and is not refused, the status line
-    counts the unjoined fields by the checklist's rule, `2 unjoined internal entry fields`,
-    the arrival fields m of cons and k of port outside the earliest period,
-    the inter-period mapping standing emptied (unit L, Task 21), and the
-    open file shows the line selected; the editor's undo types the
-    connector again, and the button `remove` takes it out once more. The
-    join `a` by equal names from `cons` to `disc`, which no entry writes, is
-    a join wire too (unit L, Task 15): a click selects it, Details prints
-    `joined by the names` under `written` and offers `rename` and no
-    `remove`, and Backspace removes nothing. In the copy
-    `two_cons_one_joined`, the reading end of the keyed connector's wire
-    within `periods[2]`, dragged from `cons_one` to `cons_two`'s arrival
-    port, whose one field `m` is unjoined, replaces the connector by the one
-    to `cons_two` in one edit, which the editor's undo takes back whole.
-    Last, the time on the corpus's largest trellis (unit J's plan, Task 16;
-    decision J-D8): in the copy `durables_without_a`, its recipe opened and
-    its forward graph restricted as the folder opens, `periods 0–2`, the
-    drag from `keeper_cons`'s branch port in `periods[2]`, which `h` and `z`
-    join to `tenure` in `periods[1]` already, to `tenure`'s arrival port is
-    the move of that cable onto its own destination: its list keeps the two
-    pairs and takes `a_nxt_kp` for `a`, and `join` adds `a_nxt_kp: a` to the
-    standing inter-period mapping of the closed trellis file, whose line
-    the editor then shows selected (J-D40), and `adjuster_cons`'s
-    `a_nxt_adj`, the second branch, stays unjoined, the note naming the
-    draft the package reports for that branch's route; the same drag from
-    `adjuster_cons`'s branch port adds `a_nxt_adj: a` to the same mapping,
-    `tenure`'s `a`, which the entry reaches, taking a further source
-    (decisions J-D41 and J-D42). The seconds on the page's clock from the
-    event `moved` to the first layout of the trellis drawn again, and to
-    the trellis file open at the typed line, are printed with the machine;
-    no bound is asserted, since the specification states none."""
     copy = emptied_port_cons(tmp_path / "port-cons")
     on_disk = (copy / PORT_CONS).read_text(encoding="utf-8")
     folder = model.open_folder(copy)
@@ -832,6 +747,7 @@ def test_item_1_a_drag_within_a_period_types_the_flat_connector_into_the_entry_t
             "the second branch's field joined",
         )
         assert (durables / TRELLIS_FILE).read_text(encoding="utf-8") == standing
+        # the specification states no bound on the times, so none is asserted
         drawn = (times["drawn"] - times["connected"]) / 1000
         opened = (times["opened"] - times["connected"]) / 1000
         print(
@@ -847,22 +763,6 @@ def test_item_1_a_drag_within_a_period_types_the_flat_connector_into_the_entry_t
 def test_item_2_a_drag_between_periods_adds_its_entry_to_the_inter_period_mapping(
     browser, server_on, tmp_path
 ):
-    """Item 2 (spec 0.4 §8 J (2); spec 0.4 §3.1; brief rule 1, its third
-    row, and §5): in the copy `emptied_port_cons`, its trellis file opened.
-    In the backward graph a drag between two ports starts no line, sends no
-    event and types nothing. In the forward graph a drag from `disc`'s
-    branch port in `periods[3]` to `port`'s arrival port in `periods[2]`,
-    the period after it in time, opens the cable's list, whose row `k` takes
-    `a` (design pass 10 §7; unit N, Task 7), and `join` adds the entry
-    `disc.a: k`, its key naming the writer since `cons` writes an `a` too,
-    to the one inter-period mapping the file writes; the note of §5
-    names every period, and the trellis is drawn
-    again from the buffer with the join on `port`'s arrival port in every
-    period but the earliest, whose arrival no join reaches. In the copy
-    `five_mappings_port_cons`, whose trellis file writes one mapping for
-    each of its five pairs, the same drag fills `inter_connectors[2]` alone,
-    the list keeps its five mappings, the note names periods 2 and 3, and
-    the join stands between those two periods alone."""
     standing = emptied_port_cons(tmp_path / "standing")
     five = five_mappings_port_cons(tmp_path / "five")
     notes = {}
@@ -888,6 +788,8 @@ def test_item_2_a_drag_between_periods_adds_its_entry_to_the_inter_period_mappin
             standing,
             ["  - {disc.a: k}"],
             "inter_connectors[0]: disc.a: k written, entry, periods 0–5",
+            # the join stands in every period but the earliest, whose arrival
+            # no join reaches
             {PORT_ARRIVAL.format(h): f"inter_connectors[{h}] a → k" for h in range(5)},
         ),
         (
@@ -937,34 +839,6 @@ def test_item_2_a_drag_between_periods_adds_its_entry_to_the_inter_period_mappin
 def test_item_3_a_refused_drag_is_taken_out_and_an_old_event_writes_nothing(
     browser, server_on, tmp_path
 ):
-    """Item 3 (spec 0.4 §8 J (3); brief rules 6 to 8). Its first part, a
-    refused line typed: in the copy `emptied_port_cons`, its trellis file
-    opened, the connector `- {}` is filled with `a: m`, which closes a
-    cycle, and no gesture made the text. The trellis's reading of the
-    buffer is refused, and the editor of the open file marks the place the
-    package's refusal names, counted in the buffer's text, the entry of
-    `periods[0]`: the line's text underlined in orange and the gutter's
-    mark on it, its tooltip the package's sentence with no button `take the
-    line out`. The list under the error mark holds that sentence alone,
-    linked to the file and that line; the last graph stays drawn, dimmed;
-    and the file on disk is unchanged. A line typed by hand is marked at the
-    package's place, since no record names the line typed (J-I55).
-
-    Its second part, in a new tab (unit J's plan, Task 10): a drag whose
-    event is held while the reader opens `trellis.port-cons-vfi.yml`, and
-    sent there, names the other source's reading: the list holds the
-    sentence "An old graph" at that file, and neither file is edited. Back
-    on lesson 05's trellis, the drag from `disc`'s branch port to `cons`'s
-    arrival port in `periods[2]`, `a` chosen for `m` in the cable's list
-    (design pass 10 §7), types the keyed connector, which the package
-    refuses: the
-    package's sentence stands in the list linked to the typed line, the
-    editor marks that line with the button `take the line out`, and the
-    graph is dimmed (J-D32). The button restores the text before the drag,
-    which the trellis then reads. The drag made again marks the typed line
-    with the button again; one character typed in the file withdraws the
-    button, and the sentence returns to the package's place. Nothing is
-    written to disk."""
     copy = emptied_port_cons(tmp_path)
     on_disk = (copy / PORT_CONS).read_text(encoding="utf-8")
     emptied = "      - {}"
@@ -989,6 +863,8 @@ def test_item_3_a_refused_drag_is_taken_out_and_an_old_event_writes_nothing(
         tab.keyboard.type("a: m")
         assert line_text(tab, CONNECTOR_LINE) == "      - {a: m}"
         tab.wait_for_selector(".cm-content .cm-lintRange-error", timeout=30_000)
+        # a line typed by hand is marked at the package's place, since no
+        # record names the line typed
         underlined = tab.evaluate(LINT_RANGE_JS)
         assert (underlined["line"], underlined["column"], underlined["text"]) == (
             7,
@@ -1098,38 +974,6 @@ def test_item_3_a_refused_drag_is_taken_out_and_an_old_event_writes_nothing(
 def test_item_4_two_continuation_states_show_two_unjoined_ports_each_dragged_to_its_entry(
     browser, server_on, tmp_path
 ):
-    """Item 4 (spec 0.4 §8 J (4); spec 0.4 §3.4; brief §4, decision J-D11).
-    In the copy `emptied_pension`, whose standing inter-period mapping is
-    emptied, the Workbench's `trellis.unjoined_ports` answers 144 unjoined
-    ports for the forward graph of the whole trellis, the two ends
-    counted. On the page, its recipe opened, the whole trellis shown and its
-    forward graph chosen, the status line counts the four fields of them
-    that the checklist lists, the arrival fields outside the earliest period
-    once for each stage and field (unit L, Task 21). With the
-    occurrence `periods[2]/retiree_saving` closed, its card carries one
-    branch port and one arrival port, which name its four unjoined fields,
-    the two continuation fields `y_f_ret` and `y_p_ret` on the branch port
-    (design pass 10 §6; unit N, Task 7). A drag from the closed card's
-    branch port to `retiree_saving`'s arrival port in `periods[1]`, the next
-    period in time, opens the cable's list, in which `y_f_ret` is chosen for
-    `y_f_r`, and `join` adds `y_f_ret: y_f_r` to the one inter-period
-    mapping; the same drag, now the move of that cable onto its own
-    destination, keeps that pair and takes `y_p_ret` for `y_p_r`, and `join`
-    adds `y_p_ret: y_p_r` to the same mapping (design pass 10 §7); each
-    status line names the entry and every period, the first its form, the
-    trellis file opens at the line, and the trellis drawn again from the
-    buffer counts one unjoined field fewer after each. The list keeps its
-    one mapping, no other character of the file changes, the tree marks the
-    file `unsaved`, and the file on disk is unchanged.
-
-    With the keyword off a lesson's graph JSON is unchanged (spec 0.4 §3.4;
-    the plan's ruling J-P22). A lesson records of a graph the two paths its
-    cell `checkout.explore` prints, the files `write_model_explorer` writes,
-    which git ignores. The trellis `two` that lesson 05 builds, written by
-    `write_model_explorer` after the view of `two` was made with the keyword
-    on, which then holds the two ends' ports, is byte for byte the file
-    written before it, `trellis.graph.json`, holds no port marked
-    `unjoined`, and reads as the view made with the keyword off."""
     copy = emptied_pension(tmp_path / "pension")
     folder = model.open_folder(copy)
     whole = trellis.show_trellis(folder, recipe.Source("recipe", RECIPE_FILE)).shown
@@ -1227,32 +1071,6 @@ def test_item_4_two_continuation_states_show_two_unjoined_ports_each_dragged_to_
 def test_item_5_a_stage_and_a_period_are_added_by_drops_by_pointer_and_by_keyboard(
     browser, server_on, repository, tmp_path
 ):
-    """Item 5 (spec 0.4 §8 J (5); spec 0.4 §§3.2, 3.5, 3.6; brief rule 9 and
-    §5). On a folder `new trellis` wrote, its recipe opened: the folder's
-    bar holds `new trellis` and `new variant` and no longer `add stage` or
-    `add period`; the backward graph draws no button `stages` and no `+
-    period` control; the forward graph draws one control at the earliest
-    end and one between each two periods, none at the terminal end, every
-    control standing left of `periods[0]`. The template of `noport`,
-    dropped by the pointer on `periods[2]`, marks the six layers its entry
-    writes during the drag, writes the stage folder to disk, types its edits
-    into the recipe, the period file and answers.yml, which the tree marks
-    `unsaved` and the disk does not hold, names them on the status line, and
-    the graph is drawn with `noport` in every period. Enter on the control
-    at the earliest end opens the form `add period` headed `before
-    periods[5]`, whose button writes the period file `period.young.yml`
-    with `cons` and `disc`. The folder stage `port`, sent by the keyboard to
-    `periods[6]`, the period that does not list it, types its key into that
-    period file's buffer. `cons`, dropped by the pointer on the control
-    between `periods[3]` and `periods[2]`, opens the form headed `between
-    periods[3] and periods[2]` with `cons` chosen; its button splits the
-    repeated entry, and the status line and the restriction's select name the
-    new period and its neighbors, `periods 2–4`. On a copy of
-    `applications/cons-port`, whose trellis file writes its stages as
-    records, the list is headed `This folder's stages`; Backspace and
-    Delete remove nothing from the forward trellis graph, and a stage's
-    graph draws no button `stages`, no control and no port a drag can
-    take."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     folder = created.folder
@@ -1368,6 +1186,8 @@ def test_item_5_a_stage_and_a_period_are_added_by_drops_by_pointer_and_by_keyboa
     finally:
         context.close()
 
+    # the trellis file of the cons-port application writes its stages as
+    # records
     copy = applications_copy(tmp_path / "records")
     context, tab = new_tab(browser)
     try:

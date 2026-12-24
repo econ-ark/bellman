@@ -1,5 +1,5 @@
-"""A trellis read and elaborated: what load_recipe and load_trellis read,
-elaborate_trellis with and without a previous trellis, accrete, and a
+"""A trellis read and elaborated: what `load_recipe` and `load_trellis` read,
+`elaborate_trellis` with and without a previous trellis, `accrete`, and a
 parameter that two stages of one period declare."""
 
 import hashlib
@@ -45,13 +45,15 @@ RECORD_OF_A_STAGE_TEXT = {
 
 
 # a registry of a period of two stages that both declare the parameter β,
-# written over the files of the small registry of `bellman.refusal_examples`,
-# `REGISTRY_FILES`: the two-node stage `two_nodes` of that registry
-# (`bellman.refusal_examples.TWO_NODES`) declares β in ℝ₊₊ and its
-# calibration file supplies it; the discounting stage DISC_TEXT declares β in
-# (0,1) and its calibration list holds a slot alone; the two-node stage
-# continues to `a`, at which the discounting stage arrives, and the
-# discounting stage's `k_next` is the next period's `k`
+# whose files replace or add to the files `REGISTRY_FILES` of
+# `bellman.refusal_examples` as `write_registry` writes them. The two-node
+# stage `two_nodes` of those files (`bellman.refusal_examples.TWO_NODES`) is
+# a stage in which two nodes of one backward block integrate two shocks; it
+# declares β in ℝ₊₊, and its calibration file supplies it. The discounting
+# stage, of the text `DISC_WITH_K_NEXT_TEXT`, declares β in (0,1), and its
+# calibration list holds a slot alone. The two-node stage continues to `a`,
+# at which the discounting stage arrives, and the `k_next` of the discounting
+# stage is the `k` of the next period.
 SHARED_BETA_REGISTRY = {
     "stages/disc/disc.bl": DISC_WITH_K_NEXT_TEXT,
     "period.yml": "name: two_stages\nstages: [two_nodes, disc]\nconnectors: []\n",
@@ -125,8 +127,8 @@ def registry_declaring_beta(folder, two_nodes_line, disc_line):
 
 
 def cons_then_port(cons, port):
-    """A trellis of cons alone, and the trellis that accrete makes of it with a
-    period of port, joined by the mapping from port's m_next to cons's m."""
+    """A trellis of `cons` alone, and the trellis that `accrete` makes of it
+    with a period of the portfolio stage `port`, joined by `{m_next: m}`."""
     trellis = accrete(
         {"periods": [], "inter_connectors": []}, {"stages": {"cons": cons}, "connectors": []}
     )
@@ -136,14 +138,14 @@ def cons_then_port(cons, port):
 
 @pytest.fixture(scope="module")
 def cons_record(corpus_path):
-    """The record that load_stage reads from the stage file of cons."""
+    """The record that `load_stage` reads from the stage file of `cons`."""
     return load_stage(corpus_path("cons"))
 
 
 @pytest.fixture(scope="module")
 def port_to_m():
     """A copy of the portfolio stage `port` that continues to `m` in place of
-    `m_next`, the field at which `cons` arrives."""
+    `m_next`, the variable at which `cons` arrives."""
     return elaborate_stage(
         {
             "stage": {"text": corpus_text("port").replace("m_next", "m"), "origin": "port.bl"},
@@ -167,7 +169,7 @@ def opposite_pairs(cons, port_to_m):
 @pytest.fixture(scope="module")
 def durables_without_tenure():
     """The durables recipe without the tenure stage, elaborated, and the origin
-    of each stage text that elaborate_trellis constructs meanwhile."""
+    of each stage text that `elaborate_trellis` constructs meanwhile."""
     constructions, construct = [], trellis_module.construct_stage
 
     def counted(text, origin, additions=()):
@@ -182,17 +184,17 @@ def durables_without_tenure():
 
 @pytest.fixture(scope="module")
 def one_record_trellis():
-    """The text of the stage file of cons and the elaborated trellis of one
-    period with a record of that text under the key cons and no bindings."""
+    """The text of the stage file of `cons` and the elaborated trellis of one
+    period with a record of that text under the key `cons` and no bindings."""
     text = corpus_text("cons")
-    occurrence = {
+    record = {
         "stage": {"text": text, "origin": "cons.bl"},
         "methods": {},
         "settings": {},
         "calibration": {},
     }
     trellis = {
-        "periods": [{"stages": {"cons": occurrence}, "connectors": []}],
+        "periods": [{"stages": {"cons": record}, "connectors": []}],
         "inter_connectors": [],
     }
     return text, elaborate_trellis(trellis)
@@ -200,8 +202,8 @@ def one_record_trellis():
 
 @pytest.fixture(scope="module")
 def records_and_a_placed_stage(cons_record, cons):
-    """A trellis whose terminal period holds two records of cons and whose next
-    holds the stage cons itself, and the trellis elaborate_trellis answers."""
+    """A trellis whose terminal period holds two records of `cons` and whose
+    `periods[1]` holds the stage `cons`, and its elaborated trellis."""
     trellis = {
         "periods": [
             {"stages": {"first": cons_record, "second": dict(cons_record)}, "connectors": []},
@@ -244,7 +246,7 @@ def written_out_folder(tmp_path_factory, corpus_path):
 
 @pytest.fixture(scope="module")
 def written_out(written_out_folder):
-    """The syntactic trellis that load_trellis reads from the file
+    """The syntactic trellis that `load_trellis` reads from the file
     trellis.yml of `written_out_folder`."""
     return load_trellis(written_out_folder / "trellis.yml")
 
@@ -273,14 +275,14 @@ def methods_folder(tmp_path_factory, corpus_path):
 
 @pytest.fixture(scope="module")
 def methods_list_record(methods_folder):
-    """The record of cons that load_trellis reads from the file whose record
-    names a list of one methods file."""
+    """The record of `cons` that `load_trellis` reads from the file whose
+    record names a list of one methods file."""
     return load_trellis(methods_folder / "trellis.yml")["periods"][0]["stages"]["cons"]
 
 
 @pytest.fixture(scope="module")
 def durables_recipe():
-    """The syntactic trellis that load_recipe reads from the recipe spec.yml
+    """The syntactic trellis that `load_recipe` reads from the recipe spec.yml
     of the durables application."""
     return load_recipe(DURABLES, "spec.yml")
 
@@ -294,7 +296,7 @@ def shared_beta_registry(tmp_path_factory):
 @pytest.fixture(scope="module")
 def shared_beta_trellis(shared_beta_registry):
     """The syntactic trellis of the recipe of SHARED_BETA_REGISTRY and the
-    trellis that specify_trellis answers for it."""
+    trellis that `specify_trellis` answers for it."""
     syntactic = load_recipe(shared_beta_registry, "spec.yml")
     return syntactic, specify_trellis(syntactic)
 
@@ -302,7 +304,7 @@ def shared_beta_trellis(shared_beta_registry):
 @pytest.fixture(scope="module")
 def respecified_shared_beta(shared_beta_registry, shared_beta_trellis):
     """The recipe of SHARED_BETA_REGISTRY with the fill β = 0.9, changing only
-    the two-node stage's record, and the trellis respecify_trellis answers."""
+    the two-node stage's record, and the trellis `respecify_trellis` gives."""
     before, specified = shared_beta_trellis
     after = load_recipe(shared_beta_registry, "spec.yml", fill={"β": 0.9})
     return after, respecify_trellis(specified, before, after)
@@ -310,7 +312,7 @@ def respecified_shared_beta(shared_beta_registry, shared_beta_trellis):
 
 @pytest.fixture(scope="module")
 def conflicting_shared_beta(shared_beta_registry):
-    """The recipe with β = 0.5 for disc and β = 0.96 for two_nodes."""
+    """The recipe with β = 0.5 for `disc` and β = 0.96 for `two_nodes`."""
     return load_recipe(shared_beta_registry, "spec.yml", disc_fill={"β": 0.5})
 
 
@@ -396,7 +398,7 @@ def test_load_recipe_reads_the_two_income_tables_into_the_calibration_of_each_te
     } == {("calibration/durables", "calibration/wage_schedule", "fill")}
 
 
-def test_load_trellis_of_the_two_stage_model_written_out_equals_load_recipe_of_its_recipe(
+def test_load_trellis_of_the_durables_trellis_without_tenure_written_out_equals_load_recipe(
     tmp_path,
 ):
     stages = {
@@ -586,7 +588,7 @@ def test_the_two_inferred_candidates_that_close_a_cycle_of_three_stages_are_reje
     ]
 
 
-def test_two_authored_pairs_in_opposite_directions_are_refused_naming_the_fields_of_each(
+def test_two_authored_pairs_in_opposite_directions_are_refused_naming_the_variables_of_each(
     opposite_pairs,
 ):
     # no rejection of an inferred candidate can break the cycle that the
@@ -622,7 +624,7 @@ def test_the_edit_asked_for_two_authored_pairs_in_opposite_directions_names_the_
     assert "_next" in refused.value.write
 
 
-def test_elaborate_trellis_writes_empty_connectors_and_mappings_for_a_trellis_that_writes_none(
+def test_elaborate_trellis_answers_empty_connectors_and_mappings_for_a_trellis_writing_them_empty(
     one_record_trellis,
 ):
     _, elaborated = one_record_trellis
@@ -756,7 +758,9 @@ def test_accrete_leaves_the_trellis_that_it_is_given_unchanged(cons, port):
     assert (len(trellis["periods"]), trellis["inter_connectors"]) == (1, [])
 
 
-def test_accrete_admits_a_mapping_of_unknown_fields_and_the_report_names_each_endpoint(cons, port):
+def test_accrete_admits_a_mapping_of_unknown_variables_and_the_report_names_each_endpoint(
+    cons, port
+):
     trellis, _ = cons_then_port(cons, port)
     unfinished = accrete(trellis, {"stages": {"port": port}, "connectors": []}, {"a": "k"})
     report = connection_report(unfinished)
@@ -915,7 +919,7 @@ def test_a_changed_value_of_a_shared_parameter_binds_again_both_stages_of_each_p
     assert [stage.par["β"].value for stage in again["periods"][1]["stages"].values()] == [0.9, 0.9]
 
 
-def test_respecify_trellis_after_a_change_of_a_shared_parameter_answers_what_specify_answers(
+def test_respecify_trellis_after_a_change_of_a_shared_parameter_answers_as_specify_trellis_does(
     respecified_shared_beta,
 ):
     after, again = respecified_shared_beta
@@ -1064,16 +1068,16 @@ def test_a_name_inside_a_union_is_read_as_the_set_that_its_own_stage_defines(tmp
             id="union-through-a-name",
         ),
         pytest.param(
-            "Xb @ (0, 5)", "[0, 1) @ (0, 5)", "[0, 2) @ (0, 5)", id="name-bounded-by-a-second-set"
+            "Xb @ (0, 5)", "[0, 1) @ (0, 5)", "[0, 2) @ (0, 5)", id="intersection-through-a-name"
         ),
     ],
 )
 def test_one_text_that_two_stages_read_as_two_sets_is_refused(tmp_path, declared, first, second):
-    renamed = registry_declaring_beta(
+    two_definitions_of_xb = registry_declaring_beta(
         tmp_path, f"Xb := [0,1)\nβ : {declared}", f"Xb := [0,2)\nβ : {declared}"
     )
     with pytest.raises(FactoryError) as refused:
-        elaborate_trellis(load_recipe(renamed, "spec.yml"))
+        elaborate_trellis(load_recipe(two_definitions_of_xb, "spec.yml"))
     error = refused.value
     assert (error.rule, error.address) == ("period-parameter-agreement", "periods[0]")
     assert error.written == f"β : {declared} in two_nodes; β : {declared} in disc"

@@ -51,8 +51,8 @@ CASES = {
 
 
 def test_t_item_5_the_rule_of_the_shortcuts_on_the_extensions_table(node):
-    """Each case gives the expansion above on the sixty-six snippets of the
-    extension (Review Focus 4)."""
+    # each case gives the expansion above on the sixty-six snippets of the
+    # extension
     script = NODE_SCRIPT % {"module": json.dumps(MODULE.as_uri())}
     expansions = node_output(
         node, script, {"cases": list(CASES), "shortcuts": model.unicode_shortcuts()}

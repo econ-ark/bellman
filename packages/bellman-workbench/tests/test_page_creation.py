@@ -69,20 +69,6 @@ from bellman_workbench import creation, model
 def test_item_1_new_trellis_writes_the_folder_and_offers_the_first_commit(
     browser, server_on, repository
 ):
-    """Through the page over the test repository: the form's note names
-    where the folder is written, by default beside the open folder, in the
-    folder that holds it, which no repository holds, and no absolute path,
-    the repository's root and push destination no longer among them (unit
-    L, Tasks 13 and 23; design pass 4 §§2 and 3; K-D11); with the test
-    repository's folder typed as the parent folder, the note names it and
-    no new repository, and `write the folder`
-    writes the files of §4, opens the new folder with its recipe in the
-    editor, holds the keywords of its six slots in its Recipe tab (unit
-    M, Task 10) and counts none of them in the checklist, on the
-    status line or in the tree, since a slot is a parameter of the load
-    and no lack (unit K, K-D28 and K-D29), and opens the commit form with
-    the folder's files listed and nothing committed; `commit` makes the
-    first commit with those files alone (spec 0.3 §4 and §5; C item 1)."""
     work, bare = repository
     context, tab = new_tab(browser)
     try:
@@ -117,6 +103,8 @@ def test_item_1_new_trellis_writes_the_folder_and_offers_the_first_commit(
             for key, _ in DEMO_STAGES
             for kind in creation.SLOT_KINDS
         ]
+        # a slot is a parameter of the load and no missing file, so the
+        # checklist, the status line and the tree count none of them
         assert checklist_count(tab) == 0 and tab.locator(".bl-checklist-entry").count() == 0
         assert "to fill" not in status_text(tab)
         assert "to fill" not in tab.locator(".bl-tree").text_content()
@@ -140,16 +128,6 @@ def test_item_1_new_trellis_writes_the_folder_and_offers_the_first_commit(
 def test_new_trellis_lists_each_template_on_one_line_and_asks_each_stage_s_periods(
     browser, server_on, repository
 ):
-    """Through the page (unit K, Task 12; the usability walkthrough §4
-    items 7, 20 and 21; unit L, Task 23, design pass 4 §3): in the form
-    `new trellis`, each template's row prints on one line its key, the name
-    of its model's folder and the parameters its calibration must give,
-    none where it gives none, and its hover holds its model's title, the
-    parameters and the files it brings, named by their paths from the
-    template's folder, `brings no file` where it brings none; a chosen
-    template's row offers the text buttons `Every period` and `Terminal
-    period` (unit M, Task 6), `Every period` pressed, and a press on
-    `Terminal period` moves the mark to it."""
     work, _ = repository
     context, tab = new_tab(browser)
     try:
@@ -199,21 +177,9 @@ def test_new_trellis_lists_each_template_on_one_line_and_asks_each_stage_s_perio
 
 
 def test_item_2_add_stage_and_add_period_from_the_page(browser, server_on, repository):
-    """Through the page over a folder new trellis wrote, its recipe open
-    and its forward trellis graph shown, the forms open from the graph
-    (spec 0.4 §§3.5, 3.6; brief rule 9, J-D7): the template of cons, whose
-    key the recipe holds, dropped on a period opens `add stage` with that
-    template chosen. With the template of noport chosen in its place, the
-    form copies the stage and its two companions to disk, which the tree
-    shows, and types its edits into the buffers of the recipe, the period
-    file and answers.yml, which the tree marks `unsaved` and the disk does
-    not yet hold; once they are saved, the line `slots` under the recipe's
-    blocks lists eight keywords (K-D29). Enter on the
-    `+ period` control at the earliest end opens `add period`, which with
-    noport, cons and disc writes period.young.yml, which the tree shows, and
-    types its edits into the buffers of the trellis file and answers.yml;
-    once the reader opens and saves each file the tree marks `unsaved`, the
-    factory reads seven periods (spec 0.3 §4; C item 2; J-D14)."""
+    # the forms `add stage` and `add period`, opened from the graph, write
+    # the new stage or period file to disk and type their edits into the
+    # buffers of the other files, which the disk holds once they are saved
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe = created.folder / "declaration/spec.yml"
@@ -266,19 +232,6 @@ DISC_FOLDER = ROOT / "applications/portfolio-choice/declaration/stages/disc"
 def test_add_stage_from_a_folder_refuses_a_held_key_and_copies_under_another(
     browser, server_on, repository
 ):
-    """Through the page over a folder new trellis wrote, its forward trellis
-    graph shown (unit K, Task 25; K-D26): the item `From a folder…` dragged
-    from the list of `stages` onto periods[0] opens the form "add stage"
-    from a folder, its field on the folder that holds the model folder. The
-    portfolio model's `disc/` written in the field, then its entry
-    `disc.bl` clicked in the chooser, prints disc's row, whose hover says it
-    brings `methods.bl`, under the key `disc`, which the folder holds: `add
-    the stage` is refused in the form with the creation unit's sentence and
-    writes nothing. With the key `discount` typed in its place, the stage
-    file and its addition are written under `declaration/stages/discount/`,
-    each naming the key, the recipe, the period file and answers.yml are
-    left unsaved, and answers.yml, once saved, records the path of `disc.bl`
-    as given and the SHA-256 of the two files."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     before = file_bytes(created.folder)
@@ -340,15 +293,6 @@ def test_add_stage_from_a_folder_refuses_a_held_key_and_copies_under_another(
 def test_new_stage_from_the_page_refuses_a_held_key_and_adds_the_stage_to_the_recipe(
     browser, server_on, repository
 ):
-    """Through the page over a folder new trellis wrote, its trellis shown
-    (unit K's decision K-D7): the form `new stage` says in one line that it
-    writes declaration/stages/<key>/<key>.bl and adds the stage to the
-    recipe and answers.yml; with the key cons, whose stage folder exists,
-    it is refused in the form and writes nothing; with the key buyer it
-    writes the empty stage file, which the tree shows and the editor opens,
-    and writes the stage's row into the recipe and its two slots into
-    answers.yml on disk with it, no file then unsaved (unit L, Task 17;
-    defect 22 of the UX simulation)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     stage = "declaration/stages/buyer/buyer.bl"
@@ -391,12 +335,11 @@ def test_new_stage_from_the_page_refuses_a_held_key_and_adds_the_stage_to_the_re
 def test_item_3_the_letters_the_named_commit_the_export_and_the_push(
     browser, server_on, repository
 ):
-    """Through the page over a folder new trellis wrote, with unrelated
-    work staged in the repository: the tree's letters equal `git status
-    --porcelain`; `export view` writes the shown view and its record, which
-    git ignores; `commit` lists the folder's files alone and commits them,
-    the staged work staying; `push` reaches the destination and shows
-    git's sentence (spec 0.3 §5; C items 3 and 4)."""
+    # the tree's letters and their hovers are those of `git status --porcelain`
+    # as `model.git_mark_shown` prints them, `U` for an untracked file; `export
+    # view` writes the shown view, which git ignores; `commit` commits the
+    # folder's files alone and leaves the staged work staged; `push` reaches
+    # the destination and shows git's sentence
     work, bare = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     (work / "unrelated.md").write_text("staged and not the model's\n", encoding="utf-8")
@@ -407,15 +350,18 @@ def test_item_3_the_letters_the_named_commit_the_export_and_the_push(
         open_tree_file(tab, CONS)
         wait_until(lambda: status_settled_on(tab, CONS), 60.0, f"the loop of {CONS}")
         porcelain = git(work, "status", "--porcelain", "--untracked-files=all").splitlines()
-        letters = {
-            line[3:].removeprefix("lifecycle-demo/"): line[:2].strip() for line in porcelain
+        shown = {
+            line[3:].removeprefix("lifecycle-demo/"): model.git_mark_shown(line[:2])
+            for line in porcelain
         }
+        assert shown[CONS] == (" U", "not tracked by git")
         open_every_folder(tab)
         rows = tab.locator(".bl-tree-file")
         for number in range(rows.count()):
-            row = rows.nth(number)
-            mark = row.locator(".bl-tree-mark").text_content().strip()
-            assert mark == letters.get(row.get_attribute("data-path"), "")
+            mark = rows.nth(number).locator(".bl-tree-mark")
+            letter, state = shown.get(rows.nth(number).get_attribute("data-path"), ("", None))
+            printed = (mark.text_content().strip(), mark.get_attribute("title"))
+            assert printed == (letter.strip(), state)
         show_status(tab)
         tab.click(".bl-git-export")
         wait_until(lambda: "exported" in git_line_sentence(tab), 30.0, "the export")
@@ -440,11 +386,6 @@ def test_item_3_the_letters_the_named_commit_the_export_and_the_push(
 
 
 def test_item_3_a_push_that_would_prompt_shows_gits_sentence(browser, server_on, repository):
-    """Through the page, a push to a destination that asks for a user name
-    fails at once: git's own sentence stands in the list under the error
-    mark, the button `push` is marked as refused and git's line prints no
-    sentence; no field of the page asks for a
-    credential (spec 0.3 §5)."""
     work, _ = repository
     with refusing_server() as url:
         git(work, "remote", "set-url", "origin", url)
@@ -470,16 +411,6 @@ def test_item_3_a_push_that_would_prompt_shows_gits_sentence(browser, server_on,
 
 
 def test_a_slot_filled_in_the_recipe_binds_the_stage_shown(browser, server_on, repository):
-    """Through the page over a folder new trellis wrote: cons.bl is shown
-    symbolic, with no methods bound, while no file is written in place of
-    its slots, since a stage waits for its parameter values before its
-    methods and settings are bound; once its two slots are replaced
-    by files in the recipe, by typing in the editor and saving, the line
-    `slots` lists four keywords, and cons.bl, opened again, is bound by
-    the recipe's calibration and its addition, since the page watches the
-    recipe with the sources it names (spec 0.3 §2.2 rule 1, C-R11); with the
-    operative builders shown, `!egm` stands on its policy builder, since
-    the declared builders print no method row (decision S7-U7)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     context, tab = new_tab(browser)
@@ -487,6 +418,8 @@ def test_a_slot_filled_in_the_recipe_binds_the_stage_shown(browser, server_on, r
         open_workbench(tab, server_on(created.folder))
         open_tree_file(tab, CONS)
         wait_until(lambda: status_settled_on(tab, CONS), 60.0, f"the loop of {CONS}")
+        # a stage waits for its parameter values before its methods and
+        # settings are bound, so with its slots unfilled cons.bl is symbolic
         shown = status_text(tab)
         assert " · symbolic · " in shown and " · methods " not in shown, shown
         assert " · calibration " not in shown, shown
@@ -503,6 +436,8 @@ def test_a_slot_filled_in_the_recipe_binds_the_stage_shown(browser, server_on, r
         # a selection made while the view lays out a new graph is lost, so
         # the node is selected once the status line has settled
         wait_until(lambda: status_settled_on(tab, CONS), 30.0, "the bound graph drawn")
+        # the declared builders print no method row, so the operative
+        # builders are shown
         tab.click(".bl-layers-button")
         select_node(tab, "policy___group___", "backward")
         wait_until(
@@ -517,17 +452,6 @@ def test_a_slot_filled_in_the_recipe_binds_the_stage_shown(browser, server_on, r
 def test_new_variant_writes_three_files_beside_the_recipe_and_nothing_else(
     browser, server_on, scratch_pension
 ):
-    """Through the page over a copy of the pension model, whose
-    `declaration/` holds spec.yml: `new variant` with the name two-stages
-    writes declaration/spec.two-stages.yml, trellis.two-stages.yml and
-    period.two-stages.yml, which the page's tree shows, and opens the
-    variant's recipe in the editor and its trellis in the view, the panel
-    under the editor on its Recipe tab naming the variant (unit M, Task 10;
-    design pass 9 §2); the folder's tree, read by
-    `model.folder_tree`, holds the three files as a recipe, a trellis file
-    and a period file, and no other file of the folder changed (spec 0.3
-    §4, new variant; the page test of Task 6 of the model folder's
-    layout)."""
     before = file_bytes(scratch_pension)
     context, tab = new_tab(browser)
     try:

@@ -1,12 +1,12 @@
-"""The set that a declaration writes for a name: several sets in one type,
-the set kept and printed for them, the sets that parameters of application
-stage files keep, the sets refused where they are written, perch words,
-empty intervals and differences, the sets that may hold an infinity, the
-intersection of the sets of a field, and the observable set of a policy block.
+"""The set that a declaration writes for a name: several sets in one type, the
+set kept and printed for them, the sets that parameters of application stage
+files keep, the sets refused where they are written, perch words, empty
+intervals and differences, the sets that may hold an infinity, the intersection
+of the sets of a variable, and the observable set of a policy block.
 
-`test_declared_sets_at_calibration.py` holds the tests of the names that
-the set of a parameter, a setting or a derived parameter may read, and of
-the membership of a value in its set, which calibration and configuration
+`test_declared_sets_at_calibration.py` holds the tests of the names that the
+set of a parameter, a setting or a derived parameter may read, and of the
+membership of a value in its set, which parameterization and settingization
 decide."""
 
 import functools
@@ -42,6 +42,19 @@ from bellman.syntax.terms import Comprehension
 # may read
 DEFINITION_OF_XN = "Xn := [0, 9]\n"
 
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the parameters β and R, the shocks y and z, the four blocks that join
+# its perches and its policy block; the tests write their declarations into its
+# text.
+#
+# A refusal of a top-level declaration of the two-node stage names the file
+# `t.bl`, which `stage_from_text` gives as the origin, and the line of the
+# declaration at column 1; the address of the declaration is the number of that
+# line. β stands on line 2, R on line 3 and the shock y on line 4, so a second
+# line written in place of β stands on line 3. The address of a line of a block
+# is the id of the block and the position of the line in the block, as
+# `cntn_to_dcsn.1` for the first line of `cntn_to_dcsn`.
+
 
 def set_of_beta(declaration):
     """The declared set of β of the two-node stage whose declaration of β is
@@ -50,7 +63,7 @@ def set_of_beta(declaration):
 
 
 def kept_set(declaration):
-    """The set that the reading of `declaration` keeps, read from the parsed
+    """The set that the lowering of `declaration` keeps, read from the parsed
     line with no stage built."""
     return declared_set_of(DEFINITION_OF_XN + declaration)
 
@@ -63,9 +76,9 @@ def base_and_conditions(declared):
     return to_source(declared.base), [to_source(condition) for condition in declared.conds]
 
 
-# the readings of a stage in which a parameter, a setting and a derived
-# parameter are declared in the set that each reading is given
-READINGS = [
+# for a set as written, the two-node stage in which a parameter, a setting or a
+# derived parameter is declared on that set
+KINDS_OF_DECLARATION = [
     pytest.param(
         lambda written: two_nodes_stage_with_declared_sets(f"β : {written}"), id="a-parameter"
     ),
@@ -168,7 +181,7 @@ def test_a_declaration_that_the_parser_cannot_read_is_refused_with_no_word_of_a_
 LAW_OF_MOTION = "a = k_d*(c*y + (1-c)*R) + z"
 
 
-def test_a_comparison_after_a_comma_where_no_declaration_ends_is_refused_at_the_comparison():
+def test_a_comparison_after_a_comma_inside_a_call_is_refused_at_its_column():
     assert TWO_NODES.count(LAW_OF_MOTION) == 1
     text = TWO_NODES.replace(LAW_OF_MOTION, "a = max(k_d, < 2)")
     with pytest.raises(ConstructionError) as refused:
@@ -214,7 +227,8 @@ SEVERAL_SETS_OF_BETA = [
         "(0, 1) @ (R, 2*R)",
         id="a-number-and-a-formula-on-each-side",
     ),
-    # of several numbers on one side the tightest, and it alone restricts
+    # where several numbers bound one side, the tightest of them alone
+    # restricts that side
     pytest.param(
         "β : (0, 5) @ (-inf, 2)", "(0, 2)", [], "(0, 2)", id="the-tightest-number-on-each-side"
     ),
@@ -232,7 +246,8 @@ SEVERAL_SETS_OF_BETA = [
         "ℝ @ (1, 2)",
         id="the-tightest-numbers-of-two-intervals-on-the-reals",
     ),
-    # where no number bounds a side, the first formula in the order printed
+    # where no number bounds a side, the base takes the formula that stands
+    # first in the printed order
     pytest.param(
         "β : (0, R) @ (0, 2*R)",
         "(0, 2*R)",
@@ -268,7 +283,8 @@ SEVERAL_SETS_OF_BETA = [
         "(0, 1) @ [R, 2*R]",
         id="two-closed-bounds-by-formulas",
     ),
-    # an endpoint written with both brackets is open, the stricter
+    # an endpoint that one set closes and another opens is open, the stricter
+    # of the two; an endpoint that both sets close stays closed
     pytest.param(
         "β : [0,1] @ (0, R)",
         "(0, 1]",
@@ -334,7 +350,8 @@ SEVERAL_SETS_OF_BETA = [
         "ℝ̄ @ (0, 5) @ [-inf, R)",
         id="two-intervals-on-the-extended-reals",
     ),
-    # among intervals the base itself excludes the infinity
+    # where every set is an interval, an open infinite endpoint opens the base
+    # itself at that infinity and adds no condition
     pytest.param(
         "β : (0, inf] @ (R, inf)",
         "(0, inf)",
@@ -388,12 +405,12 @@ POOL_INTERVALS = [
 
 # the four sets of the pool that are no intervals, each with its endpoints
 # written as an interval, or None for the named set Xn, whose endpoints the
-# reading of a declaration does not know
+# lowering of a declaration does not know
 POOL_OTHERS = {"ℝ": "(-inf, inf)", "ℝ₊₊": "(0, inf)", "ℝ̄": "[-inf, inf]", "Xn": None}
 
 
-# the endpoints of the pool that are numbers, by their spelling; an
-# endpoint that is a formula of R bounds nothing that the reading decides
+# the endpoints of the pool that are numbers, by their spelling; an endpoint
+# that is a formula of R bounds nothing that the lowering decides
 POOL_NUMBERS = {"-inf": -math.inf, "0": 0.0, "1": 1.0, "2": 2.0, "inf": math.inf}
 
 
@@ -410,18 +427,31 @@ def pool_pairs():
 def share_a_number(first, second):
     """Whether the endpoints that are numbers of two sets of the pool leave a
     number in common, an open endpoint stricter than an equal closed one."""
-    lower, lower_open, upper, upper_open = -math.inf, False, math.inf, False
+    greatest_lower, greatest_lower_open, least_upper, least_upper_open = (
+        -math.inf,
+        False,
+        math.inf,
+        False,
+    )
     for written in (first, second):
         interval = POOL_OTHERS.get(written, written)
         if interval is None:
             continue
         low, high = interval[1:-1].split(", ")
-        opened_low, opened_high = interval[0] == "(", interval[-1] == ")"
-        if low in POOL_NUMBERS and (POOL_NUMBERS[low], opened_low) > (lower, lower_open):
-            lower, lower_open = POOL_NUMBERS[low], opened_low
-        if high in POOL_NUMBERS and (-POOL_NUMBERS[high], opened_high) > (-upper, upper_open):
-            upper, upper_open = POOL_NUMBERS[high], opened_high
-    return lower < upper or (lower == upper and not lower_open and not upper_open)
+        low_open, high_open = interval[0] == "(", interval[-1] == ")"
+        if low in POOL_NUMBERS and (POOL_NUMBERS[low], low_open) > (
+            greatest_lower,
+            greatest_lower_open,
+        ):
+            greatest_lower, greatest_lower_open = POOL_NUMBERS[low], low_open
+        if high in POOL_NUMBERS and (-POOL_NUMBERS[high], high_open) > (
+            -least_upper,
+            least_upper_open,
+        ):
+            least_upper, least_upper_open = POOL_NUMBERS[high], high_open
+    return greatest_lower < least_upper or (
+        greatest_lower == least_upper and not greatest_lower_open and not least_upper_open
+    )
 
 
 @pytest.fixture(scope="module")
@@ -437,16 +467,16 @@ def pool_kept_sets():
 
 def test_two_sets_of_the_pool_that_share_a_number_keep_one_set_in_either_order(pool_kept_sets):
     for (first, second), kept in pool_kept_sets.items():
-        written = f"`{first} @ {second}`, kept as `{to_source(kept)}`"
-        assert kept_set(f"β : {second} @ {first}") == kept, written
+        pair_and_kept_set = f"`{first} @ {second}`, kept as `{to_source(kept)}`"
+        assert kept_set(f"β : {second} @ {first}") == kept, pair_and_kept_set
 
 
 def test_the_set_kept_for_two_sets_of_the_pool_is_read_back_from_its_printed_text(
     pool_kept_sets,
 ):
     for (first, second), kept in pool_kept_sets.items():
-        written = f"`{first} @ {second}`, kept as `{to_source(kept)}`"
-        assert kept_set(f"β : {to_source(kept)}") == kept, written
+        pair_and_kept_set = f"`{first} @ {second}`, kept as `{to_source(kept)}`"
+        assert kept_set(f"β : {to_source(kept)}") == kept, pair_and_kept_set
 
 
 def test_a_third_interval_of_the_outer_endpoints_of_two_intervals_changes_no_kept_set(
@@ -458,10 +488,10 @@ def test_a_third_interval_of_the_outer_endpoints_of_two_intervals_changes_no_kep
         if first in POOL_INTERVALS and second in POOL_INTERVALS
     }
     for (first, second), kept in intervals.items():
-        written = f"`{first} @ {second}`, kept as `{to_source(kept)}`"
+        pair_and_kept_set = f"`{first} @ {second}`, kept as `{to_source(kept)}`"
         low, high = first.split(", ")[0], second.split(", ")[1]
         regrouped = kept_set(f"β : {first} @ {second} @ {low}, {high}")
-        assert regrouped == kept, written
+        assert regrouped == kept, pair_and_kept_set
 
 
 def test_two_sets_of_the_pool_whose_endpoints_leave_no_number_are_refused_in_either_order():
@@ -505,8 +535,8 @@ def test_a_listed_set_that_holds_an_infinity_is_read_back_from_its_printed_text(
     assert kept_set(f"β : {to_source(listed)}") == listed
 
 
-# a declaration of the value V[>], a name with a perch mark, whose second
-# set is bounded below by V, the same name at another perch
+# a declaration of the value V[>], a name with a perch mark. Its second set is
+# bounded below by V, the same name at another perch.
 MARKED_NAME_ABOVE_V = "V[>] : ℝ @ (V, inf)"
 
 
@@ -541,7 +571,7 @@ def test_a_set_of_labels_among_several_sets_is_refused_at_the_declaration():
     assert [phrase for phrase in phrases if phrase not in error.parts.why] == []
 
 
-def test_one_name_typed_inside_its_parentheses_is_refused_as_no_declaration_of_several_names():
+def test_a_name_typed_inside_its_parentheses_is_refused_for_that_type_not_as_several_names():
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(two_nodes_text_with_parameter_sets("(β : (0,1)) : (0, R) @ (0, 2)"))
     error = refused.value
@@ -589,8 +619,8 @@ def test_several_sets_on_a_name_listed_in_a_header_are_refused_at_the_block():
 
 @pytest.fixture(scope="module")
 def two_nodes_with_one_perch_word_twice():
-    """The two-node stage whose arrival field k is listed as
-    `(k : ℝ @ !arvl @ !arvl) : !arvl`; the reading raises any refusal here."""
+    """The two-node stage whose arrival variable k is listed as
+    `(k : ℝ @ !arvl @ !arvl) : !arvl`; elaboration here raises any refusal."""
     return stage_from_text(
         TWO_NODES.replace(TWO_NODES_ARRIVAL_K_DECLARATION, "(k : ℝ @ !arvl @ !arvl) : !arvl")
     )
@@ -635,9 +665,10 @@ def test_a_perch_word_that_disagrees_with_its_header_is_refused_with_the_advice_
     assert error.write == "Remove `!dcsn` from the listing of k in block 'arvl_to_dcsn'"
 
 
-# several sets whose endpoints written as ratios of two integers leave no
-# number, each with the sets and the two endpoints as the refusal quotes
-# them, as the file writes them
+# declarations of several sets whose endpoints, written as ratios of two
+# integers or as decimals, leave no number in common; each row gives the sets
+# as written, the sets as the refusal quotes them, and the words of the refusal
+# for the two endpoints between which no number lies
 NO_NUMBER_IN_COMMON = [
     pytest.param(
         "(0,1) @ (1/2, 1/3)",
@@ -686,6 +717,8 @@ def printed_ratio_sets_that_leave_a_number():
 def test_sets_with_ratio_endpoints_are_refused_only_where_they_leave_no_number_quoting_them(
     printed_ratio_sets_that_leave_a_number, written, carried, between
 ):
+    # the printed texts of `β : (0,1) @ (1/4, 1/2)`, `β : (0,1) @ (1/2, R)` and
+    # `β : [0.1, 1] @ [0, 1/10]`, in this order
     assert printed_ratio_sets_that_leave_a_number == (
         "(0, 1) @ (1/4, 1/2)",
         "(0, 1) @ (1/2, R)",
@@ -774,13 +807,16 @@ def test_a_line_of_a_block_that_writes_a_parameter_a_derived_parameter_or_a_sett
     assert [phrase for phrase in phrases if phrase not in error.message] == []
 
 
-# the reason of the refusal of an interval whose lower endpoint lies above
-# its upper one, and of one whose endpoints are equal and one end open, with
-# the two endpoints in its two places
-ABOVE = "has the lower endpoint {} above the upper endpoint {}, so it is empty; "
+# the reason of the refusal of an interval whose lower endpoint lies above its
+# upper one; the two `{}` take the lower and the upper endpoint
+LOWER_ENDPOINT_ABOVE_UPPER_REASON = (
+    "has the lower endpoint {} above the upper endpoint {}, so it is empty; "
+)
 
 
-EQUAL = (
+# the reason of the refusal of an interval whose endpoints are equal and that
+# has an open end; the two `{}` take the two endpoints
+EQUAL_ENDPOINTS_WITH_AN_OPEN_END_REASON = (
     "has the lower endpoint {} equal to the upper endpoint {} and an open end, so it is empty; "
 )
 
@@ -788,15 +824,41 @@ EQUAL = (
 # intervals of numbers that hold no number, each with the reason of its
 # refusal
 EMPTY_INTERVALS = [
-    pytest.param("(2, 1)", ABOVE.format(2, 1), id="open-with-the-lower-endpoint-above"),
-    pytest.param("[2, 1]", ABOVE.format(2, 1), id="closed-with-the-lower-endpoint-above"),
     pytest.param(
-        "(1/2, 1/3)", ABOVE.format("1/2", "1/3"), id="ratios-with-the-lower-endpoint-above"
+        "(2, 1)",
+        LOWER_ENDPOINT_ABOVE_UPPER_REASON.format(2, 1),
+        id="open-with-the-lower-endpoint-above",
     ),
-    pytest.param("(1, -inf)", ABOVE.format(1, "-inf"), id="an-upper-endpoint-at-minus-infinity"),
-    pytest.param("(1, 1)", EQUAL.format(1, 1), id="equal-endpoints-open-at-both-ends"),
-    pytest.param("[1, 1)", EQUAL.format(1, 1), id="equal-endpoints-open-at-the-upper-end"),
-    pytest.param("(1, 1]", EQUAL.format(1, 1), id="equal-endpoints-open-at-the-lower-end"),
+    pytest.param(
+        "[2, 1]",
+        LOWER_ENDPOINT_ABOVE_UPPER_REASON.format(2, 1),
+        id="closed-with-the-lower-endpoint-above",
+    ),
+    pytest.param(
+        "(1/2, 1/3)",
+        LOWER_ENDPOINT_ABOVE_UPPER_REASON.format("1/2", "1/3"),
+        id="ratios-with-the-lower-endpoint-above",
+    ),
+    pytest.param(
+        "(1, -inf)",
+        LOWER_ENDPOINT_ABOVE_UPPER_REASON.format(1, "-inf"),
+        id="an-upper-endpoint-at-minus-infinity",
+    ),
+    pytest.param(
+        "(1, 1)",
+        EQUAL_ENDPOINTS_WITH_AN_OPEN_END_REASON.format(1, 1),
+        id="equal-endpoints-open-at-both-ends",
+    ),
+    pytest.param(
+        "[1, 1)",
+        EQUAL_ENDPOINTS_WITH_AN_OPEN_END_REASON.format(1, 1),
+        id="equal-endpoints-open-at-the-upper-end",
+    ),
+    pytest.param(
+        "(1, 1]",
+        EQUAL_ENDPOINTS_WITH_AN_OPEN_END_REASON.format(1, 1),
+        id="equal-endpoints-open-at-the-lower-end",
+    ),
 ]
 
 
@@ -804,26 +866,26 @@ EMPTY_INTERVALS = [
 def intervals_of_one_number():
     """The two-node stage in which β and the derived parameter q are declared
     on intervals of one number, calibrated at those numbers."""
-    # a setting on such an interval is configured, to raise any refusal here
-    configured = configure(
-        two_nodes_stage_with_declared_sets("β : ℝ₊₊", "tol : [1, 1]\n"), {"tol": 1.0}
-    )
-    assert configured.bindings.settings["tol"] == 1.0
-    one = stage_from_text(two_nodes_text_with_parameter_sets("β : [1, 1]\nq : [2, 2] := β*R"))
-    return one.bind({"β": 1.0, "R": 2.0})
+    stage = stage_from_text(two_nodes_text_with_parameter_sets("β : [1, 1]\nq : [2, 2] := β*R"))
+    return stage.bind({"β": 1.0, "R": 2.0})
 
 
-@pytest.mark.parametrize("read", READINGS)
-@pytest.mark.parametrize("interval, fault", EMPTY_INTERVALS)
+@pytest.mark.parametrize("declare", KINDS_OF_DECLARATION)
+@pytest.mark.parametrize("interval, reason", EMPTY_INTERVALS)
 def test_an_interval_of_numbers_that_holds_no_number_is_refused_and_one_of_one_number_is_read(
-    intervals_of_one_number, read, interval, fault
+    intervals_of_one_number, declare, interval, reason
 ):
     assert undecided_memberships(intervals_of_one_number) == []
-    error = construction_refusal(lambda: read(interval))
+    error = construction_refusal(lambda: declare(interval))
     assert error.rule == "readable-form"
-    assert f"the set {interval} {fault}" in error.message
+    assert f"the set {interval} {reason}" in error.message
     assert "an interval of numbers holds at least one number" in error.message
     assert error.write.startswith("Write the smaller endpoint first")
+
+
+def test_a_setting_declared_on_an_interval_of_one_number_takes_that_number_at_settingization():
+    stage = two_nodes_stage_with_declared_sets("β : ℝ₊₊", "tol : [1, 1]\n")
+    assert configure(stage, {"tol": 1.0}).bindings.settings["tol"] == 1.0
 
 
 @pytest.mark.parametrize(
@@ -833,7 +895,7 @@ def test_an_interval_of_numbers_that_holds_no_number_is_refused_and_one_of_one_n
         pytest.param("[1/10, 0.1]", id="the-ratio-first"),
     ],
 )
-def test_a_decimal_and_a_ratio_that_write_one_number_are_one_endpoint_of_an_interval(closed):
+def test_a_decimal_and_a_ratio_of_one_number_are_read_as_equal_endpoints_of_an_interval(closed):
     assert (
         stage_from_text(two_nodes_text_with_parameter_sets(f"β : {closed}")).par["β"].domain
         is not None
@@ -842,10 +904,13 @@ def test_a_decimal_and_a_ratio_that_write_one_number_are_one_endpoint_of_an_inte
         lambda: stage_from_text(two_nodes_text_with_parameter_sets("β : (0.1, 1/10]"))
     )
     assert error.rule == "readable-form"
-    assert "the set (0.1, 1/10] " + EQUAL.format("0.1", "1/10") in error.message
+    assert (
+        "the set (0.1, 1/10] " + EQUAL_ENDPOINTS_WITH_AN_OPEN_END_REASON.format("0.1", "1/10")
+        in error.message
+    )
 
 
-def test_a_field_listed_on_a_header_with_an_empty_interval_is_refused():
+def test_a_variable_listed_on_a_header_with_an_empty_interval_is_refused():
     assert TWO_NODES.count(TWO_NODES_ARRIVAL_K_DECLARATION) == 1
     error = construction_refusal(
         lambda: stage_from_text(
@@ -859,7 +924,7 @@ def test_a_field_listed_on_a_header_with_an_empty_interval_is_refused():
 SHOCK_Y = "y : ℝ\n"
 
 
-def test_a_field_declared_at_the_top_level_with_an_empty_interval_is_refused_at_its_line():
+def test_a_variable_declared_at_the_top_level_with_an_empty_interval_is_refused_at_its_line():
     assert TWO_NODES.count(SHOCK_Y) == 1
     error = construction_refusal(
         lambda: stage_from_text(TWO_NODES.replace(SHOCK_Y, "y : (2, 1)\n"))
@@ -898,7 +963,7 @@ READABLE_DIFFERENCES = ("ℝ₊ \\ {1}", "(0, R) \\ (0, 1)", "(0,1) \\ ℝ₊ \\
 @pytest.fixture(scope="module")
 def stages_with_readable_differences():
     """The two-node stages whose β is declared on each of
-    `READABLE_DIFFERENCES`; the reading raises any refusal here."""
+    `READABLE_DIFFERENCES`; the elaboration raises any refusal here."""
     return [
         stage_from_text(two_nodes_text_with_parameter_sets(f"β : {declared}"))
         for declared in READABLE_DIFFERENCES
@@ -906,15 +971,15 @@ def stages_with_readable_differences():
 
 
 @pytest.mark.usefixtures("stages_with_readable_differences")
-@pytest.mark.parametrize("read", READINGS)
-@pytest.mark.parametrize("difference, fault", EMPTY_DIFFERENCES)
+@pytest.mark.parametrize("declare", KINDS_OF_DECLARATION)
+@pytest.mark.parametrize("difference, reason", EMPTY_DIFFERENCES)
 def test_a_difference_is_refused_as_empty_only_where_its_left_side_lies_within_its_right(
-    read, difference, fault
+    declare, difference, reason
 ):
-    error = construction_refusal(lambda: read(difference))
+    error = construction_refusal(lambda: declare(difference))
     assert error.rule == "readable-form"
     assert error.message == (
-        f"{fault}, so it is empty; a difference holds at least one number, so its left "
+        f"{reason}, so it is empty; a difference holds at least one number, so its left "
         "side holds a number that its right side does not hold"
     )
     assert error.write == ("Write a left side that holds a number outside the right side")
@@ -928,13 +993,14 @@ def test_an_empty_difference_of_a_named_set_is_refused_at_the_declaration():
     assert "the set Xb \\ ℝ₊ has the left side Xb within the right side ℝ₊" in error.message
 
 
-# sets of one declaration, each with whether its form may hold inf and
-# whether it may hold -inf: an interval closed at that side whose endpoint
-# is the infinity or the bare name of a parameter, an extended real set
-# that holds the infinity, a union with such a member, a difference with
-# such a left side, and a set with conditions on such a base, none of whose
-# conditions excludes the infinity; an interval open at that side, or
-# closed at a number or at a formula that computes, holds none
+# sets of one declaration, each with whether its form may hold inf and whether
+# it may hold -inf. A form may hold the infinity of a side where it is an
+# interval closed at that side at the infinity or at the bare name of a
+# parameter, an extended real set that holds the infinity, a union with a
+# member of that form, a difference whose left side is of that form, or a set
+# with conditions on a base of that form of which no condition excludes the
+# infinity. An interval open at that side, or closed at a number or at a
+# formula such as `2*T` or `-T`, may hold no infinity at that side.
 INFINITY_BY_FORM = [
     pytest.param("(0, inf]", True, False, id="an-interval-closed-at-inf"),
     pytest.param("(0, inf)", False, False, id="an-interval-open-at-inf"),
@@ -973,17 +1039,17 @@ INFINITY_BY_FORM = [
 
 @pytest.mark.parametrize("written, above, below", INFINITY_BY_FORM)
 def test_the_form_of_a_declared_set_shows_which_infinities_it_may_hold(written, above, below):
-    held = declared_set_of(f"β : {written}")
-    assert may_hold_infinity(held, negative=False) is above
-    assert may_hold_infinity(held, negative=True) is below
+    declared = declared_set_of(f"β : {written}")
+    assert may_hold_infinity(declared, negative=False) is above
+    assert may_hold_infinity(declared, negative=True) is below
 
 
-# named sets written with a bar, each with whether it may hold inf and
-# whether it may hold -inf: a condition excludes inf where it bounds the
-# name strictly from above, `x < e` with any `e`, or by a number, `x <= 5`,
-# and -inf in mirror image, also where it writes the name on its right
-# side; a condition that bounds the name by another name, `x >= T`,
-# excludes neither
+# named sets written with a bar, each with whether it may hold inf and whether
+# it may hold -inf. A condition excludes inf where it bounds the name that the
+# set binds, x, strictly from above, `x < e` with any `e`, or from above by a
+# number, `x <= 5`; it excludes -inf where it bounds x from below in the same
+# two ways; both hold also where the condition writes x on its right side. A
+# weak bound of x by another name, `x >= T`, excludes neither.
 INFINITY_BY_CONDITIONS = [
     pytest.param("{x : ℝ̄ | x < 100}", False, True, id="a-strict-upper-bound"),
     pytest.param(
@@ -1001,26 +1067,26 @@ def test_the_conditions_of_a_named_set_with_a_bar_show_which_infinities_it_may_h
     written, above, below
 ):
     term, _ = parse_with_spans(f"H := {written}\n", "t.bl")
-    held = term.items[-1].core.value.set
-    assert isinstance(held, Comprehension)
-    assert may_hold_infinity(held, negative=False) is above
-    assert may_hold_infinity(held, negative=True) is below
+    defined = term.items[-1].core.value.set
+    assert isinstance(defined, Comprehension)
+    assert may_hold_infinity(defined, negative=False) is above
+    assert may_hold_infinity(defined, negative=True) is below
 
 
-def field_sets(text):
-    """The declared set of each field of the stage `text`, as printed, or
-    None for a field with no declared set, by the field's identity."""
+def variable_sets(text):
+    """The declared set of each variable of the stage `text`, as printed, or
+    None where the variable has none, by the identity of the variable."""
     return {
         identity: None if sort.domain is None else to_source(sort.domain)
         for identity, sort in variables(stage_from_text(text)).items()
     }
 
 
-# a stage whose arrival fields x, y and z are listed with a set on the
-# headers of two blocks; `R++` is the plain spelling of ℝ₊₊, and the named
-# set Xa, which the stage defines by a set with a bar, is a form that the
-# rules of the intersection do not decide
-THREE_FIELDS_LISTED_TWICE = (
+# a stage whose arrival variables x, y and z are listed with a set on the
+# headers of two blocks; `R++` is a second spelling of ℝ₊₊, and the named set
+# Xa, which the stage defines by a set with a bar, is a set that the package
+# does not intersect with another
+THREE_VARIABLES_LISTED_TWICE = (
     "@stage: t\n"
     "Xa := {q : ℝ | q >= 1}\n"
     "[id=b, (x : ℝ, y : [0, 2), z : Xa) : !arvl -> (w : ℝ) : !dcsn] {\n    w = x\n}\n"
@@ -1028,18 +1094,18 @@ THREE_FIELDS_LISTED_TWICE = (
 )
 
 
-# a stage whose arrival field x is listed on the interval [-inf, inf) and
+# a stage whose arrival variable x is listed on the interval [-inf, inf) and
 # on the reals
-ONE_FIELD_ON_THE_EXTENDED_AND_THE_REAL_LINE = (
+ONE_VARIABLE_ON_THE_EXTENDED_AND_THE_REAL_LINE = (
     "@stage: t\n"
     "[id=b, (x : [-inf, inf)) : !arvl -> (w : ℝ) : !dcsn] {\n    w = x\n}\n"
     "[id=d, (x : ℝ) : !arvl -> (v : ℝ) : !dcsn] {\n    v = x\n}\n"
 )
 
 
-# a stage whose arrival field x is listed on the named set Xa and on ℝ₊, a
-# pair that the rules of the intersection do not intersect
-ONE_FIELD_ON_TWO_SETS_NOT_INTERSECTED = (
+# a stage whose arrival variable x is listed on the named set Xa and on ℝ₊, a
+# pair that the package does not intersect
+ONE_VARIABLE_ON_TWO_SETS_NOT_INTERSECTED = (
     "@stage: t\n"
     "Xa := {q : ℝ | q >= 1}\n"
     "[id=b, (x : Xa) : !arvl -> (w : ℝ) : !dcsn] {\n    w = x\n}\n"
@@ -1051,46 +1117,47 @@ ONE_FIELD_ON_TWO_SETS_NOT_INTERSECTED = (
     "text, identities, sets",
     [
         pytest.param(
-            THREE_FIELDS_LISTED_TWICE,
+            THREE_VARIABLES_LISTED_TWICE,
             ("t:arvl:x", "t:arvl:y", "t:arvl:z"),
             ("ℝ₊₊", "(1, 2)", "Xa"),
-            id="three-fields-listed-twice",
+            id="three-variables-listed-twice",
         ),
         pytest.param(
-            ONE_FIELD_ON_THE_EXTENDED_AND_THE_REAL_LINE,
+            ONE_VARIABLE_ON_THE_EXTENDED_AND_THE_REAL_LINE,
             ("t:arvl:x",),
             ("ℝ",),
             id="an-interval-of-the-extended-reals-and-the-reals",
         ),
     ],
 )
-def test_a_field_carries_the_intersection_of_the_sets_of_its_listings(text, identities, sets):
-    found = field_sets(text)
+def test_a_variable_carries_the_intersection_of_the_sets_of_its_listings(text, identities, sets):
+    found = variable_sets(text)
     assert tuple(found[identity] for identity in identities) == sets
 
 
-def test_a_field_whose_sets_the_rules_do_not_intersect_carries_no_set():
-    assert field_sets(ONE_FIELD_ON_TWO_SETS_NOT_INTERSECTED)["t:arvl:x"] is None
+def test_a_variable_whose_listed_sets_the_package_does_not_intersect_carries_no_set():
+    assert variable_sets(ONE_VARIABLE_ON_TWO_SETS_NOT_INTERSECTED)["t:arvl:x"] is None
 
 
-# a stage file of the corpus whose decision field r, the return, is
-# declared on ℝ₊₊ @ [ρ, inf) with the parameter ρ
+# a copy of the stage file `generation.bl` of the folder
+# `benhabib-bisin-zhu-2011`, kept with the tests, whose decision variable r,
+# the return, is declared on ℝ₊₊ @ [ρ, inf) with the parameter ρ
 GENERATION = f"{COPIED_FILES_FOLDER}/benhabib-bisin-zhu-2011/generation.bl"
 
 
-def test_a_field_may_be_declared_on_a_set_bounded_by_a_parameter():
+def test_a_variable_may_be_declared_on_a_set_bounded_by_a_parameter():
     stage = stage_from_file(GENERATION)
     assert to_source(variables(stage)["generation:dcsn:r"].domain) == "ℝ₊₊ @ [ρ, inf)"
 
 
-def test_the_observable_set_of_the_policy_block_holds_a_bound_that_names_a_parameter():
+def test_the_observable_set_of_the_policy_block_is_written_with_a_bound_that_names_a_parameter():
     text = (
         corpus_text("cons_obs")
         .replace("Xa := ℝ₊", "Xa := ℝ\nθ : ℝ₊")
         .replace("μ[>]   : ℝ₊ ⟂ a >= 0", "μ[>]   : ℝ₊ ⟂ a >= -θ")
     )
     card = str(stage_from_text(text, "cons_obs.bl").builder.policy)
-    # the card writes the name of the set Xa in roman type, the coordinates
-    # a and μ with no perch mark, listed as a set with a bar lists them, and
+    # the card writes the name of the set Xa in roman type; it lists the
+    # coordinates a and μ, with no perch mark, before the bar; and it writes
     # the slack of a ≥ −θ as a − (−θ)
     assert "A≻,policy = {a, μ ∈ Xa × ℝ₊ | a ≥ −θ ∧ μ · (a − (−θ)) = 0}" in card

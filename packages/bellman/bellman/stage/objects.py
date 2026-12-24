@@ -31,7 +31,7 @@ from bellman.stage.grains import DIRECTIONS, graph_of
 from bellman.stage.input_requirements import continuation_inputs
 from bellman.stage.kernel_records import derivative_term_of_field, edge_mark
 from bellman.stage.kernels import derivative_kernels, stated_derivative
-from bellman.stage.stage_answers import parameters_of, parsed_source
+from bellman.stage.stage_answers import notes_of, parameters_of, parsed_source
 from bellman.stage.term_operations import reference_term, restrict, tuple_term
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
@@ -387,7 +387,8 @@ class _Reading(_Handle):
 class ObjectHandle(_Reading):
     """The address of an initial wire, a declared variable or a name a line
     writes, at its perch, `stage.cntn["V"]`, with the readings `func`,
-    `dist`, `var` and `d`; `val.num` reads a supplied population sample.
+    `dist`, `var` and `d`; `val.num` reads a supplied population sample, and
+    `describes` the note that the stage file writes for the variable.
 
     See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md`."""
 
@@ -405,6 +406,17 @@ class ObjectHandle(_Reading):
     def math(self):
         """The initial wire with its definitions."""
         return wire_record(self.version, self.sort, with_definitions=True, name=self.name)
+
+    @property
+    def describes(self):
+        """The note of the variable: the entries that the declaration line of
+        its name writes, joined by `; `, one note for the name at every perch;
+        the empty text for a name without a note and on a stage that retains
+        no text. The notes are read from the parsed text of the version once
+        and kept for it (`bellman.stage.stage_answers.notes_of`).
+
+        See `docs/Bellman-Sym/API/stage/01a-variables-and-functions.md` §2."""
+        return "; ".join(notes_of(self.version).get(self.identity.field, ()))
 
     def denote(self):
         """The record `math` answers, which is the read to use."""

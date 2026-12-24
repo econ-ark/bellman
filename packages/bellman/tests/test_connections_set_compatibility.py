@@ -1,7 +1,8 @@
 """The compatibility of a pair between two stages: whether the continuation set
-of its writing field lies in the arrival set of its reading field, decided from
-the declarations of the two stages or at the values that the calibrations of
-their periods bind, and the bindings that a decision names.
+of its writing variable lies in the arrival set of its reading variable,
+decided from the declarations of the two stages or at the values that the
+calibrations of their periods bind, and the basis of the pair, the bindings at
+which its compatibility is decided.
 
 Where the bindings of the periods are given as mappings, a test calls the
 selection of the connections, `select_connections`, directly.
@@ -34,12 +35,13 @@ from bellman.native.provenance import source_description
 from bellman.trellis import connection_report, load_recipe, respecify_trellis, specify_trellis
 
 # the files of a model folder of two periods: the later period `p1` holds one
-# occurrence `b1` of the bounded stage, whose state lies in `[a_min, inf)`;
-# the earlier period `p2` holds a second occurrence `b2` beside an occurrence
-# of the unchanged stage, which carries `a` unchanged from its arrival perch
-# to its continuation perch and shares `β` with `b2`; `a_min` is one
-# parameter of each period, bound to 0 in `p1` and to 1 in `p2`, and the
-# slots `$b2_fill` and `$u_fill` take a further calibration source
+# stage occurrence `b1` of the bounded identity stage, whose state lies in
+# `[a_min, inf)`; the earlier period `p2` holds a second stage occurrence `b2`
+# beside a stage occurrence of the identity stage, which carries `a` unchanged
+# from its arrival perch to its continuation perch and shares `β` with `b2`;
+# `a_min` is one parameter of each period, bound to 0 in `p1` and to 1 in
+# `p2`, and the slots `$b2_fill` and `$u_fill` take a further calibration
+# source
 BOUNDED_MODEL_FILES = {
     "stages/b1/b1.bl": renamed(BOUNDED, "b1"),
     "stages/b2/b2.bl": renamed(BOUNDED, "b2"),
@@ -80,7 +82,7 @@ def named_sets(continuation_set, arrival_set, declarations=""):
     )
 
 
-def listed_sets(continuation_set, arrival_set, declarations=""):
+def sets_in_block_headers(continuation_set, arrival_set, declarations=""):
     """The buffer-stock stage text with the sets `continuation_set` of `a` and
     `arrival_set` of `k` written in the block headers, with `declarations`."""
     return buffer_stock_text_with_changes(
@@ -139,8 +141,8 @@ def lowered_report(bounded_folder, bounded_trellis):
 
 @pytest.fixture(scope="module")
 def inclusion_selection(identity_stage, strictly_positive_identity_stage):
-    """The selection of one period of an occurrence S of the unchanged stage
-    with its state in ℝ₊₊ and T with its state in ℝ₊, under no connector."""
+    """The selection of one period of two stage occurrences of the identity
+    stage, S with its state in ℝ₊₊ and T with it in ℝ₊, under no connector."""
     return selection_of_periods(
         [period_record({"S": strictly_positive_identity_stage, "T": identity_stage})]
     )
@@ -148,8 +150,8 @@ def inclusion_selection(identity_stage, strictly_positive_identity_stage):
 
 @pytest.fixture(scope="module")
 def label_stages():
-    """Two copies of the unchanged stage, by the finite set of labels in which
-    their state lies."""
+    """Two stages of the text of the identity stage, each with its state in a
+    finite set of labels, by that set."""
     return {
         labels: stage_from_text(UNCHANGED.replace("ℝ₊", labels), f"{name}.bl")
         for labels, name in (("{low, high}", "finite"), ("{low, high, mid}", "wider"))
@@ -158,8 +160,8 @@ def label_stages():
 
 @pytest.fixture(scope="module")
 def bounded_periods(bounded_identity_stage):
-    """Two periods of one occurrence each of the bounded stage: T in the later
-    period, `periods[0]`, and S in the earlier, `periods[1]`."""
+    """Two periods of one stage occurrence each of the bounded identity stage:
+    T in the later period, `periods[0]`, and S in the earlier, `periods[1]`."""
     return [
         period_record({"T": bounded_identity_stage}),
         period_record({"S": bounded_identity_stage}),
@@ -167,12 +169,10 @@ def bounded_periods(bounded_identity_stage):
 
 
 @pytest.fixture(scope="module")
-def bounded_at(bounded_identity_stage):
-    """Two calibrations of the bounded stage, by the value of `a_min`."""
-    return {
-        bound: bounded_identity_stage.bind({"a_min": bound, "β": 0.9})
-        for bound in (0.0, 1.0)
-    }
+def bounded_stage_versions(bounded_identity_stage):
+    """Two stage versions of the bounded identity stage, calibrated with
+    `a_min` at 0 and at 1, by that value."""
+    return {bound: bounded_identity_stage.bind({"a_min": bound, "β": 0.9}) for bound in (0.0, 1.0)}
 
 
 # the basis of a pair decided at values: for each side, its period, its stage
@@ -223,7 +223,7 @@ def test_a_second_calibration_with_the_earlier_bound_below_the_later_makes_the_p
     assert between.status == "uncertified"
 
 
-def test_a_lower_bound_of_the_earlier_period_admits_the_pair_from_its_unchanged_stage(
+def test_lowering_the_bound_of_the_earlier_period_admits_the_pair_from_its_identity_stage(
     bounded_report, lowered_report
 ):
     assert [
@@ -257,7 +257,7 @@ def test_a_pair_inferred_by_the_inclusion_of_state_sets_certifies_one_route_with
     assert inclusion_selection.counts["certified"] == 1 and inclusion_selection.diagnostics == ()
 
 
-def test_a_bare_endpoint_is_ambiguous_where_two_stages_write_the_field_whatever_their_sets(
+def test_a_bare_endpoint_is_ambiguous_where_two_stages_write_the_variable_whatever_their_sets(
     identity_stage, strictly_positive_identity_stage
 ):
     stages = {"S": strictly_positive_identity_stage, "T": identity_stage, "U": identity_stage}
@@ -269,10 +269,12 @@ def test_a_bare_endpoint_is_ambiguous_where_two_stages_write_the_field_whatever_
 
 def test_a_named_set_is_read_through_the_definition_of_its_own_stage():
     named = UNCHANGED.replace("β : (0,1)\n", "β : (0,1)\nX := ℝ₊\n").replace("a : ℝ₊", "a : X")
-    nonnegative = stage_from_text(named, "nonnegative.bl")
-    strictly = stage_from_text(named.replace("X := ℝ₊\n", "X := ℝ₊₊\n"), "strictly.bl")
+    nonnegative_stage = stage_from_text(named, "nonnegative.bl")
+    strictly_positive_stage = stage_from_text(
+        named.replace("X := ℝ₊\n", "X := ℝ₊₊\n"), "strictly.bl"
+    )
     authored = selection_of_periods(
-        [period_record({"S": nonnegative, "T": strictly}, [{"S.a": "T.a"}])]
+        [period_record({"S": nonnegative_stage, "T": strictly_positive_stage}, [{"S.a": "T.a"}])]
     )
     (pair,) = authored.pairs
     assert (
@@ -288,8 +290,10 @@ def test_a_named_set_is_read_through_the_definition_of_its_own_stage():
 
 
 def test_one_finite_set_of_labels_written_on_both_sides_of_a_pair_is_one_set(label_stages):
-    finite = label_stages["{low, high}"]
-    selection = selection_of_periods([period_record({"S": finite, "T": finite}, [{"S.a": "T.a"}])])
+    finite_stage = label_stages["{low, high}"]
+    selection = selection_of_periods(
+        [period_record({"S": finite_stage, "T": finite_stage}, [{"S.a": "T.a"}])]
+    )
     (pair,) = selection.pairs
     assert pair.compatibility == "compatible" and "are one set, {low, high}" in pair.reason
     assert [diagnostic.rule for diagnostic in selection.diagnostics] == []
@@ -397,7 +401,7 @@ def test_one_spelling_of_a_bound_in_two_periods_names_two_parameters_without_a_v
             {(1, "S"): {"a_min": -1.0}, (0, "T"): {"a_min": -2.5}},
             ("compatible", "certified"),
             "[-2.5, inf)",
-            id="a negative later bound with a fraction",
+            id="a negative later bound that is not an integer",
         ),
         pytest.param(
             {(1, "S"): {"a_min": float("-inf")}, (0, "T"): {"a_min": 0.0}},
@@ -410,7 +414,8 @@ def test_one_spelling_of_a_bound_in_two_periods_names_two_parameters_without_a_v
 def test_a_bound_in_two_periods_is_decided_at_the_binding_given_for_each_period(
     bounded_periods, bindings, expected, phrase
 ):
-    # the periods, the inter-period mappings and the bindings by position
+    # the arguments in order: the two periods, the one inter-period mapping,
+    # which joins them, and the bindings by position
     selection = select_connections(bounded_periods, [{"a": "a"}], bindings)
     (pair,), (route,) = selection.pairs, selection.routes
     assert (pair.compatibility, route.status) == expected
@@ -427,22 +432,24 @@ def test_a_bound_in_two_periods_is_decided_at_the_binding_given_for_each_period(
         pytest.param((1.0, 0.0, 1.0), id="periods bound at 1, 0 and 1"),
     ],
 )
-def test_a_selection_reads_the_fields_of_one_stage_text_twice_whatever_its_bindings(
-    bounded_at, monkeypatch, bounds
+def test_a_selection_reads_the_variables_of_one_stage_text_twice_whatever_its_bindings(
+    bounded_stage_versions, monkeypatch, bounds
 ):
-    field_reads = []
-    native_fields = connections.variables
+    variable_reads = []
+    native_variables = connections.variables
 
-    def counted_fields(stage):
-        field_reads.append(stage.provenance["sha256"])
-        return native_fields(stage)
+    def counted_variables(stage):
+        variable_reads.append(stage.provenance["sha256"])
+        return native_variables(stage)
 
-    monkeypatch.setattr(connections, "variables", counted_fields)
-    report = connection_report(three_bounded_periods([bounded_at[bound] for bound in bounds]))
+    monkeypatch.setattr(connections, "variables", counted_variables)
+    report = connection_report(
+        three_bounded_periods([bounded_stage_versions[bound] for bound in bounds])
+    )
     assert len(set(report.bindings.values())) == 2
-    # the selection reads the fields once to find the field uses and once to
-    # read their compatibility
-    assert len(field_reads) == 2 and len(set(field_reads)) == 1
+    # the selection reads the variables once to find the uses of each and once
+    # to read their compatibility
+    assert len(variable_reads) == 2 and len(set(variable_reads)) == 1
 
 
 @pytest.mark.parametrize(
@@ -457,9 +464,11 @@ def test_a_selection_reads_the_fields_of_one_stage_text_twice_whatever_its_bindi
     ],
 )
 def test_each_pair_of_three_periods_is_decided_at_the_bindings_of_its_own_two_periods(
-    bounded_at, bounds, compatibilities
+    bounded_stage_versions, bounds, compatibilities
 ):
-    report = connection_report(three_bounded_periods([bounded_at[bound] for bound in bounds]))
+    report = connection_report(
+        three_bounded_periods([bounded_stage_versions[bound] for bound in bounds])
+    )
     assert [pair.compatibility for pair in report.pairs] == compatibilities
     for pair in report.pairs:
         positions = ((pair.writing.h, "B"), (pair.reading.h, "B"))
@@ -477,28 +486,28 @@ def test_each_pair_of_three_periods_is_decided_at_the_bindings_of_its_own_two_pe
             "{x : ℝ | x > 0}",
             "{x : ℝ | x > -0.3}",
             ("compatible", "certified"),
-            id="a condition within a lower bound",
+            id="a condition, the earlier bound above the later",
         ),
         pytest.param(
-            listed_sets,
+            sets_in_block_headers,
             "(0, inf)",
             "(-0.3, inf)",
             ("compatible", "certified"),
-            id="an interval within a lower bound",
+            id="an interval, the earlier bound above the later",
         ),
         pytest.param(
             named_sets,
             "{x : ℝ | x > -0.5}",
             "{x : ℝ | x > -0.3}",
             ("incompatible", "uncertified"),
-            id="a condition below a lower bound",
+            id="a condition, the earlier bound below the later",
         ),
         pytest.param(
-            listed_sets,
+            sets_in_block_headers,
             "(-0.5, inf)",
             "(-0.3, inf)",
             ("incompatible", "uncertified"),
-            id="an interval below a lower bound",
+            id="an interval, the earlier bound below the later",
         ),
         pytest.param(
             named_sets,
@@ -512,7 +521,7 @@ def test_each_pair_of_three_periods_is_decided_at_the_bindings_of_its_own_two_pe
             "{x : ℝ₊ | x < 5}",
             "{x : ℝ | x >= 0}",
             ("compatible", "certified"),
-            id="an upper bound within a set with a lower end of its own",
+            id="an upper bound within a set with a lower endpoint of its own",
         ),
     ],
 )
@@ -577,7 +586,7 @@ def test_a_bound_that_names_a_parameter_is_read_at_the_value_of_the_parameter(
     ("form", "continuation_set", "arrival_set", "derived", "compatibility", "status", "phrases"),
     [
         pytest.param(
-            listed_sets,
+            sets_in_block_headers,
             "(l, inf)",
             "(j, inf)",
             "j := l - 0.25",
@@ -603,7 +612,7 @@ def test_a_bound_that_names_a_parameter_is_read_at_the_value_of_the_parameter(
             id="conditions, the earlier bound above the later",
         ),
         pytest.param(
-            listed_sets,
+            sets_in_block_headers,
             "(l, inf)",
             "(j, inf)",
             "j := l + 0.25",
@@ -628,7 +637,9 @@ def test_a_bound_that_is_a_derived_parameter_is_read_at_its_value(
 
 
 def test_a_bound_that_is_a_derived_parameter_has_no_value_without_a_calibration():
-    pair, _ = pair_and_route(listed_sets("(l, inf)", "(j, inf)", "l : ℝ\nj := l + 0.25\n"))
+    pair, _ = pair_and_route(
+        sets_in_block_headers("(l, inf)", "(j, inf)", "l : ℝ\nj := l + 0.25\n")
+    )
     assert (str(pair.writing), str(pair.reading)) == ("periods[1].bs.a", "periods[0].bs.k")
     assert pair.compatibility == "not-established" and pair.basis == ()
     assert (
@@ -637,7 +648,7 @@ def test_a_bound_that_is_a_derived_parameter_has_no_value_without_a_calibration(
     )
 
 
-def test_two_bounds_without_values_leave_the_pair_undecided_naming_the_two_parameters():
+def test_two_bounds_without_values_leave_the_pair_not_established_naming_the_two_parameters():
     text = named_sets("{x : ℝ | x > l}", "{x : ℝ | x > j}", "l : ℝ\nj : ℝ\n")
     pair, route = pair_and_route(text)
     assert (str(pair.writing), str(pair.reading)) == ("periods[1].bs.a", "periods[0].bs.k")
@@ -656,7 +667,7 @@ def test_two_bounds_without_values_leave_the_pair_undecided_naming_the_two_param
         pytest.param("{x : ℝ | x > 0, x < 5}", id="two conditions"),
     ],
 )
-def test_a_set_of_a_form_that_the_package_does_not_compare_leaves_the_pair_undecided(
+def test_a_set_of_a_form_that_the_package_does_not_compare_leaves_the_pair_not_established(
     continuation_set,
 ):
     text = named_sets(continuation_set, "{x : ℝ | x > -0.3}")

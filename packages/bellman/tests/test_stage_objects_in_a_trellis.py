@@ -138,10 +138,10 @@ def test_each_trellis_function_makes_the_next_level_at_every_position(
     syntactic, elaborated, calibrated, methodized
 ):
     def reached(trellis):
-        return {tuple(levels_of(place.stage)) for place in positions(trellis)}
+        return {tuple(levels_of(position.stage)) for position in positions(trellis)}
 
-    configured = configure_trellis(methodized, syntactic)
-    made = [reached(trellis) for trellis in (elaborated, calibrated, methodized, configured)]
+    specified = configure_trellis(methodized, syntactic)
+    made = [reached(trellis) for trellis in (elaborated, calibrated, methodized, specified)]
     assert made == [{LEVELS[:count]} for count in (1, 2, 3, 4)]
     assert layers_held(worker(methodized).methodized) == ("parameters", "methods")
 
@@ -211,8 +211,8 @@ def test_kinds_that_leave_out_an_earlier_kind_are_refused(syntactic):
 def test_bind_on_a_stored_occurrence_is_refused_naming_the_trellis_function(
     syntactic, request, reached, kind, layer, function, former
 ):
-    placed = worker(request.getfixturevalue(reached))
-    levels = levels_of(placed)
+    stored_stage_occurrence = worker(request.getfixturevalue(reached))
+    levels = levels_of(stored_stage_occurrence)
     source = syntactic["periods"][0]["stages"]["worker_cons"][kind]
     sentence = (
         "stage 'worker_cons' stands at periods[0].stages['worker_cons'] of a trellis, where "
@@ -221,20 +221,20 @@ def test_bind_on_a_stored_occurrence_is_refused_naming_the_trellis_function(
     )
     whole = f"^{re.escape(sentence)}$"
     with pytest.raises(ValueError, match=whole):
-        placed.bind(source)
+        stored_stage_occurrence.bind(source)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FutureWarning)
         with pytest.raises(ValueError, match=whole):
-            getattr(placed, former)(source)
-    assert levels_of(placed) == levels
+            getattr(stored_stage_occurrence, former)(source)
+    assert levels_of(stored_stage_occurrence) == levels
 
 
 def test_a_copy_of_a_stored_occurrence_takes_the_step_outside_the_trellis(syntactic, elaborated):
     values = syntactic["periods"][0]["stages"]["worker_cons"]["calibration"]
-    outside = copy.copy(worker(elaborated))
-    assert outside.bind(values) is outside
-    assert repr(outside) == "Stage('worker_cons', parameterized)"
-    assert all("position" not in level.provenance for level in levels_of(outside).values())
+    copied_stage = copy.copy(worker(elaborated))
+    assert copied_stage.bind(values) is copied_stage
+    assert repr(copied_stage) == "Stage('worker_cons', parameterized)"
+    assert all("position" not in level.provenance for level in levels_of(copied_stage).values())
     assert repr(worker(elaborated)) == "Stage('worker_cons', declared)"
 
 
@@ -317,9 +317,9 @@ def test_a_supply_and_a_discard_at_a_trellis_keep_the_earlier_levels_of_a_stage(
 
 def test_the_trellis_functions_leave_a_methodized_stage_placed_by_hand_unchanged(syntactic):
     record = syntactic["periods"][0]["stages"]["worker_cons"]
-    placed = Stage({**record, "settings": {}})
+    hand_stage = Stage({**record, "settings": {}})
     beside = {
-        "periods": [{"stages": {"hand": placed, "worker_cons": record}, "connectors": []}],
+        "periods": [{"stages": {"hand": hand_stage, "worker_cons": record}, "connectors": []}],
         "inter_connectors": [],
     }
     trellis = elaborate_trellis(beside)

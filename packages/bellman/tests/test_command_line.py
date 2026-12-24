@@ -38,9 +38,10 @@ from bellman.refusals import ConstructionError
 # full dossier, which `dossier_lines` answers, prints every card of the stage;
 # `python -m bellman --dossier` prints it with the stage's source. The compact
 # dossier, which `compact_dossier_lines` answers, states each fact once and
-# leaves out the cards that repeat another. A rule line is a line drawn with
-# the characters of `RULE_CHARACTERS` alone, such as the heavy line under the
-# title of a card. The period line is the last line of the dossier of a
+# leaves out the cards that repeat another. A drawn line is a line written
+# only with the characters of `RULE_CHARACTERS`, those of a heavy line, of a
+# hairline in full or in dashes, and `═`; the heavy line under the title of
+# a card is one. The period line is the last line of the dossier of a
 # period file, which says whether the stages that the period names elaborate
 # as one period.
 
@@ -91,7 +92,7 @@ INVALID_ARGUMENTS = {
 
 def run_command(*arguments):
     """The answer of `python -m bellman` with `arguments`, run from the root of
-    the repository in a new interpreter that imports this checkout."""
+    the repository in a new interpreter that imports its package."""
     # the command is a program of its own, so the tests run it in a new
     # interpreter
     return subprocess.run(
@@ -204,7 +205,7 @@ def durables_with_moved_stage_files(tmp_path):
 
 
 # each row runs `python -m bellman` once, in a new process that imports the
-# package; the row that prints the public view is in the default set; the
+# package; the row that prints the view is in the default set; the
 # test runs in the process of the tests that read the catalogue of refusals
 @pytest.mark.xdist_group(REFUSAL_CATALOGUE_GROUP)
 @pytest.mark.parametrize("output", one_row_by_default(PRINTED, default="view"))
@@ -229,7 +230,7 @@ def test_the_command_prints_the_view_the_encoding_the_dossier_or_the_refusal_cat
         ),
     ],
 )
-def test_the_period_line_of_the_dossier_refuses_a_period_file_only_where_it_writes_a_key_twice(
+def test_the_period_line_says_that_a_period_file_is_refused_only_where_it_writes_a_key_twice(
     period_files, period, ending
 ):
     # the package's one reader of YAML refuses a key written twice, which YAML
@@ -277,9 +278,7 @@ def test_the_compact_dossier_has_fewer_lines_than_the_full_one_and_under_half_it
 
 
 @pytest.mark.parametrize("path", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_the_compact_dossier_holds_no_line_of_rule_characters_alone_where_the_full_one_does(
-    both_dossiers, path
-):
+def test_the_compact_dossier_holds_no_drawn_line_while_the_full_one_does(both_dossiers, path):
     full, compact = (line_texts(lines) for lines in both_dossiers(path))
     assert any(text.strip() and set(text.strip()) <= RULE_CHARACTERS for text in full)
     assert not any(text.strip() and set(text.strip()) <= RULE_CHARACTERS for text in compact)
@@ -316,7 +315,7 @@ def test_the_compact_dossier_prints_the_card_of_each_block_once(
 
 
 @pytest.mark.parametrize("path", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_the_compact_dossier_leaves_out_the_cards_of_the_builders_that_the_full_one_prints(
+def test_the_compact_dossier_leaves_out_the_lists_of_primitives_and_the_backward_builder_cards(
     both_dossiers, read_only_stage_from_file, path
 ):
     stage = read_only_stage_from_file(path)
@@ -352,21 +351,21 @@ def test_a_condition_printed_under_a_builders_graph_is_printed_once_and_under_no
     under_builders = Counter(condition_key(row) for row in condition_rows(builders))
     assert under_builders
     assert not (set(under_builders) & under_definitions)
-    # the package holds each condition once at two places: the stage keeps one
+    # the package holds each condition once by two means: the stage keeps one
     # condition where two have one term, and the compact dossier prints a
     # condition once under a builders graph however many of its primitives
     # state it; this count fails only where both are removed, and then in the
-    # row of the Epstein-Zin savings stage
+    # row of the Epstein–Zin savings stage
     assert all(count == 1 for count in under_builders.values())
 
 
 @pytest.mark.parametrize("path", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_the_compact_dossier_hides_the_name_of_its_stage_before_a_colon_and_in_its_first_line(
+def test_the_compact_dossier_writes_stage_as_its_first_line_and_no_stage_name_before_a_colon(
     both_dossiers, read_only_stage_from_file, path
 ):
     stage, compact = read_only_stage_from_file(path), line_texts(both_dossiers(path)[1])
-    hidden = re.compile(rf"(?<![0-9A-Za-z_.]){re.escape(stage.name)}(?=:)")
-    assert not any(hidden.search(text) for text in compact)
+    name_before_a_colon = re.compile(rf"(?<![0-9A-Za-z_.]){re.escape(stage.name)}(?=:)")
+    assert not any(name_before_a_colon.search(text) for text in compact)
     assert compact[0] == "stage"
 
 
@@ -378,7 +377,7 @@ def test_the_full_dossier_prints_the_card_of_the_backward_initial_diagram_and_th
     assert not any(text.endswith("/ BACKWARD INITIAL DIAGRAM") for text in compact)
 
 
-def test_the_compact_dossier_prints_the_table_of_fields_that_the_full_one_leaves_out(
+def test_the_compact_dossier_prints_the_section_of_fields_that_the_full_one_leaves_out(
     buffer_stock_dossiers,
 ):
     full, compact = buffer_stock_dossiers
@@ -393,12 +392,13 @@ def test_the_compact_dossier_prints_the_value_line_of_the_buffer_stock_stage_und
     assert source and all("𝑢(c) + β*V[>]" in text for text in source)
 
 
-def test_the_full_and_the_compact_dossier_hide_the_name_of_the_buffer_stock_stage_before_a_colon(
+def test_neither_dossier_of_the_buffer_stock_stage_writes_its_name_before_a_colon(
     buffer_stock_dossiers,
 ):
     full, compact = buffer_stock_dossiers
-    # each form hides the name where it begins an identity, such as
-    # `stage:dcsn:m`; the titles of the cards still print it
+    # each form writes `stage` in place of the name where the name begins an
+    # identity, such as `stage:dcsn:m`; the titles of the cards still print
+    # the name
     assert not any("buffer_stock:" in text for text in full + compact)
 
 
@@ -429,15 +429,17 @@ def test_the_command_prints_the_refusal_that_elaboration_gives_a_text_that_does_
 @pytest.mark.parametrize(
     "case",
     one_row_by_default(
-        (place, output) for place in ("missing", "folder") for output in OUTPUT_OPTIONS
+        (missing_or_folder, output)
+        for missing_or_folder in ("missing", "folder")
+        for output in OUTPUT_OPTIONS
     ),
     ids="-".join,
 )
 def test_the_command_refuses_an_unreadable_path_in_four_lines_where_what_why_and_write(
     tmp_path, case
 ):
-    place, output = case
-    unreadable = {"missing": tmp_path / "missing.bl", "folder": tmp_path}[place]
+    missing_or_folder, output = case
+    unreadable = {"missing": tmp_path / "missing.bl", "folder": tmp_path}[missing_or_folder]
     answer = run_command(str(unreadable), *OUTPUT_OPTIONS[output])
     assert answer.returncode == 1 and not answer.stderr
     lines = answer.stdout.splitlines()

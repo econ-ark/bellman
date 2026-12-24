@@ -38,6 +38,7 @@ from workbench_support import (  # noqa: E402, F401  (the fixtures, found here b
     git_identity,
     handler_settings_folder,
     lifecycle_folder,
+    lifecycle_with_a_refused_backward_graph,
     matsya_durables,
     matsya_stub,
     model_folder,

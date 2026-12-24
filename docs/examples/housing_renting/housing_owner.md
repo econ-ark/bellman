@@ -75,7 +75,7 @@ where:
 
 ## 4 Files
 
-The application folder holds each stage file with its methods file and its note in the stage's folder, a note that cites the paper the model follows and the structural tests. The methods file of the consumption stage types the policy builder with the endogenous grid method and writes the method's lines; the methods file of the housing stage appends the derivative lines of its two values and types no method. The consumption stage's exogenous grid of savings, in a file of numerical techniques, and the settings file that gives the grid's bounds and its count are no part of the model or of the application: they stand with the package's tests, in `packages/bellman/tests/additions/housing-owner/`:
+The application folder holds each stage file with its methods file and its note in the stage's folder, a note that cites the paper the model follows and the structural test of the consumption stage. The methods file of the consumption stage types the policy builder with the endogenous grid method and writes the method's lines; the methods file of the housing stage appends the derivative lines of its two values and types no method. The consumption stage's exogenous grid of savings, in a file of numerical techniques, and the settings file that gives the grid's bounds and its count are no part of the model or of the application: they stand with the package's tests, in `packages/bellman/tests/additions/housing-owner/`:
 
 ```
 applications/housing-owner/
@@ -85,7 +85,7 @@ applications/housing-owner/
 │       ├── housing_choice/        housing_choice.bl  methods.bl  housing_choice.md
 │       └── consumption_choice/    consumption_choice.bl  methods.bl  consumption_choice.md
 ├── reference/                     README.md
-└── tests/                         test_housing_choice_ast.py  test_consumption_choice_ast.py
+└── tests/                         test_consumption_choice_ast.py
 ```
 
 The listings below are taken from the earlier dolo-plus folder, which held the model in YAML files:

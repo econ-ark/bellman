@@ -1,7 +1,8 @@
 """The files of the view of a stage or a trellis in Model Explorer, Google's
 viewer of large graphs: the two files that `write_model_explorer` and
 `explore` write, the viewer's server that `serve` uses or starts, and the
-stage views that an export keeps in memory and in the user's cache folder."""
+stage views that `to_model_explorer` keeps in memory and in the user's cache
+folder."""
 
 import contextlib
 import importlib
@@ -51,9 +52,10 @@ from bellman.stage import (
 from bellman.trellis import load_trellis, specify_trellis
 
 # A stage view is the graph of one direction of one stage version, which the
-# view of a trellis places at each occurrence of that version. An export
-# keeps each stage view in memory, in `_VIEW_CACHE`, and between processes
-# as one file of the folder of the views under the user's cache folder.
+# view of a trellis places at each stage occurrence of that version.
+# `to_model_explorer` keeps each stage view in memory, in `_VIEW_CACHE`, and
+# between processes as one file of the folder of the views under the user's
+# cache folder.
 
 
 def released_port():
@@ -73,7 +75,7 @@ def listening_without_answering():
         yield busy.getsockname()[1]
 
 
-def configuration_stub():
+def viewer_configuration_stand_in():
     """A stand-in for the viewer's module `config`, whose configuration adds
     a graph file and writes an empty configuration into the address."""
     config = SimpleNamespace(
@@ -116,8 +118,8 @@ def small_graph_file(tmp_path):
 @pytest.fixture
 def server_starts(monkeypatch):
     """The starts of the viewer's server recorded and nothing started, with
-    the stand-in for the viewer's configuration (`configuration_stub`)."""
-    return replace_the_viewers_server(monkeypatch, configuration_stub())
+    `viewer_configuration_stand_in` for the viewer's configuration."""
+    return replace_the_viewers_server(monkeypatch, viewer_configuration_stand_in())
 
 
 @pytest.fixture(scope="module")
@@ -129,8 +131,8 @@ def cons_files(cons, tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def port_files(port, tmp_path_factory):
-    """The graph file and the file of the perch overlays of the view of
-    `port`, the portfolio stage of the portfolio-choice application."""
+    """The two files of the view of the portfolio stage `port` of the portfolio
+    application, `applications/portfolio-choice`."""
     return write_model_explorer(port, tmp_path_factory.mktemp("port-view"))
 
 
@@ -145,8 +147,8 @@ def no_views_in_memory():
 
 @pytest.fixture
 def folder_name_restored():
-    """The name of the folder of the views held by the process, cleared after
-    the test, so that the next test reads the name the installed files give."""
+    """The name that `_source_version` computes for the folder of the views and
+    holds, cleared after the test so that the next test computes it anew."""
     yield
     model_explorer._source_version.cache_clear()
 
@@ -201,7 +203,7 @@ def test_without_the_viewer_to_model_explorer_answers_the_view_that_it_answers_w
     cons, monkeypatch, no_views_in_memory, tmp_path
 ):
     with_the_viewer = to_model_explorer(cons)
-    # the export without the viewer computes the view again: no stage view or
+    # the call without the viewer computes the view again: no stage view or
     # hypergraph is kept in memory, and the cache folder is empty
     model_explorer._VIEW_CACHE.clear()
     with monkeypatch.context() as hidden:
@@ -409,7 +411,7 @@ def test_explore_opens_the_browser_at_the_address_from_a_daemon_thread_only_wher
             None,
             id="the-viewers-server-answers",
         ),
-        # this row also reads the argument `port=` that the sentence names
+        # this row also checks that the sentence names the argument `port=`
         pytest.param(
             lambda: answering_server("another program"),
             "port {port}; .* port=",
@@ -534,7 +536,7 @@ def test_an_address_of_the_graph_forward_shows_that_graph_with_no_layer_opened(
 @pytest.mark.parametrize(
     "status", [pytest.param(200, id="status-200"), pytest.param(500, id="status-500-an-error")]
 )
-def test_the_wait_for_the_server_ends_answered_at_an_answer_of_any_status(status):
+def test_the_wait_for_a_server_ends_as_answered_at_an_answer_of_any_status(status):
     # a standard-library server on a free port; no viewer is needed
     with answering_server("", status=status) as port:
         assert model_explorer._wait_until_answered(f"http://localhost:{port}/")
@@ -616,19 +618,19 @@ INSTALLED_VERSION = metadata.version
 READ_BYTES = Path.read_bytes
 
 
-def another_discopy(name):
+def version_with_another_discopy(name):
     """The installed version of `name`, and 0.0.1 for `discopy`."""
     return "0.0.1" if name == "discopy" else INSTALLED_VERSION(name)
 
 
-def no_discopy(name):
+def version_without_discopy(name):
     """The installed version of `name`; `discopy` is not installed."""
     if name == "discopy":
         raise metadata.PackageNotFoundError(name)
     return INSTALLED_VERSION(name)
 
 
-def unreadable(path):
+def read_bytes_refused_for_refusals_py(path):
     """The bytes of the file `path`; a PermissionError for the package's
     `refusals.py`."""
     if path == model_explorer._PACKAGE_FOLDER / "refusals.py":
@@ -637,7 +639,7 @@ def unreadable(path):
     return READ_BYTES(path)
 
 
-def undecodable(name):
+def version_with_undecodable_lark_metadata(name):
     """The installed version of `name`; for `lark`, the error of a METADATA
     file that is no UTF-8."""
     if name == "lark":
@@ -659,13 +661,13 @@ def folder_name_with(monkeypatch, version):
 
 
 @pytest.mark.usefixtures("folder_name_restored")
-def test_the_name_of_the_folder_of_the_views_follows_the_installed_version_of_a_distribution(
+def test_the_name_of_the_folder_of_the_views_follows_the_installed_version_of_discopy(
     monkeypatch,
 ):
     model_explorer._source_version.cache_clear()
     installed = model_explorer._source_version()
-    another = folder_name_with(monkeypatch, another_discopy)
-    absent = folder_name_with(monkeypatch, no_discopy)
+    another = folder_name_with(monkeypatch, version_with_another_discopy)
+    absent = folder_name_with(monkeypatch, version_without_discopy)
     assert len({installed, another, absent}) == 3
     assert absent is not None
     assert model_explorer._source_version() == installed
@@ -720,8 +722,18 @@ def test_the_name_of_the_folder_of_the_views_is_computed_when_the_module_is_impo
 @pytest.mark.parametrize(
     "owner, name, stand_in",
     [
-        pytest.param(Path, "read_bytes", unreadable, id="a-source-file-that-cannot-be-read"),
-        pytest.param(metadata, "version", undecodable, id="metadata-that-is-no-utf-8"),
+        pytest.param(
+            Path,
+            "read_bytes",
+            read_bytes_refused_for_refusals_py,
+            id="a-source-file-that-cannot-be-read",
+        ),
+        pytest.param(
+            metadata,
+            "version",
+            version_with_undecodable_lark_metadata,
+            id="metadata-that-is-no-utf-8",
+        ),
     ],
 )
 def test_the_name_of_the_folder_of_the_views_is_none_where_a_file_it_reads_cannot_be_read(
@@ -735,13 +747,13 @@ def test_the_name_of_the_folder_of_the_views_is_none_where_a_file_it_reads_canno
 
 @needs_viewer
 @pytest.mark.usefixtures("folder_name_restored", "no_views_in_memory")
-def test_with_no_name_for_the_folder_of_the_views_an_export_keeps_no_view_in_the_cache_folder(
+def test_with_no_name_for_the_folder_of_the_views_making_a_view_writes_no_file_in_the_cache_folder(
     one_period_cons_trellis, computed_views, monkeypatch, tmp_path
 ):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     model_explorer._source_version.cache_clear()
     with monkeypatch.context() as patch:
-        patch.setattr(Path, "read_bytes", unreadable)
+        patch.setattr(Path, "read_bytes", read_bytes_refused_for_refusals_py)
         assert model_explorer._source_version() is None
     assert graph_named(to_model_explorer(one_period_cons_trellis), "backward").nodes
     assert sorted(computed_views) == ["backward", "forward"]
@@ -756,11 +768,11 @@ def test_with_no_name_for_the_folder_of_the_views_an_export_keeps_no_view_in_the
 
 
 @pytest.fixture
-def draw_trellis(one_period_cons_trellis, computed_views, monkeypatch):
-    """A function that draws the trellis of `cons` with `SHORT_LABELS` at the
-    value given, answering a label and the number of stage views computed."""
+def make_trellis_view(one_period_cons_trellis, computed_views, monkeypatch):
+    """A function from a value of `SHORT_LABELS` to a label of the view of the
+    trellis of `cons` and the number of stage views computed in making it."""
 
-    def draw(short):
+    def make_view(short):
         computed_views.clear()
         with monkeypatch.context() as patch:
             patch.setattr(model_explorer, "SHORT_LABELS", short)
@@ -774,23 +786,23 @@ def draw_trellis(one_period_cons_trellis, computed_views, monkeypatch):
             computed_views
         )
 
-    return draw
+    return make_view
 
 
 @needs_viewer
 @pytest.mark.usefixtures("no_views_in_memory")
 def test_with_no_view_in_memory_each_value_of_short_labels_reads_its_own_cache_entries(
-    draw_trellis, monkeypatch, tmp_path
+    make_trellis_view, monkeypatch, tmp_path
 ):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     # the label with the switch off and with it on
     written_out, short = "m_d ↦ 𝑢(𝑐∼(m_d)) + 𝑉≻(𝑔≻(m_d, 𝑐∼(m_d)))", "𝑉(m_d)"
-    # the two drawings that compute the four stage views and write them
-    draw_trellis(False)
-    draw_trellis(True)
+    # the two views that compute the four stage views and write them
+    make_trellis_view(False)
+    make_trellis_view(True)
     model_explorer._VIEW_CACHE.clear()
-    assert draw_trellis(True) == (short, 0)
-    assert draw_trellis(False) == (written_out, 0)
+    assert make_trellis_view(True) == (short, 0)
+    assert make_trellis_view(False) == (written_out, 0)
     assert len(list(tmp_path.rglob("*.json"))) == 4
     assert model_explorer.SHORT_LABELS is False
 
@@ -826,10 +838,10 @@ def test_to_model_explorer_with_unjoined_false_answers_the_view_without_the_keyw
 
 
 @needs_viewer
-def test_a_view_with_unjoined_fields_changes_no_stage_view_kept_in_memory(
+def test_a_view_with_unjoined_variables_changes_no_stage_view_kept_in_memory(
     port_cons_vfi_trellis, views_without_unjoined
 ):
-    # the fields that no join reaches are a fact of the trellis, not of the
+    # the variables that no join reaches are a fact of the trellis, not of the
     # stage version that keys a stage view
     kept = {key: asdict(view) for key, view in model_explorer._VIEW_CACHE.items()}
     assert kept
@@ -844,13 +856,13 @@ def test_a_view_with_unjoined_fields_changes_no_stage_view_kept_in_memory(
 
 
 @needs_viewer
-def test_a_view_with_unjoined_fields_writes_no_unjoined_port_into_the_cache_folder(
+def test_a_view_with_unjoined_variables_writes_the_text_unjoined_into_no_file_of_the_cache_folder(
     port_cons_vfi_trellis, views_without_unjoined, cache_folder
 ):
     assert to_model_explorer(port_cons_vfi_trellis, unjoined=True) != views_without_unjoined.plain
     files = [path for path in Path(cache_folder).rglob("*") if path.is_file()]
     assert files
-    # the fields that no join reaches are a fact of the trellis, not of the
+    # the variables that no join reaches are a fact of the trellis, not of the
     # stage version that keys a stage view
     #
     # a library may keep a file of its own in the user's cache folder that is

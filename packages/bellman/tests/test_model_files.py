@@ -60,7 +60,7 @@ STAGES_AND_LABEL = (
 
 # a block mapping whose last entry is a text after "|", which ends before its
 # line breaks, and a key after the mapping
-NOTED = "stages:\n  a: 1\n  note: |\n    a note\nregistry: 2\n"
+MAPPING_ENDING_IN_A_TEXT_AFTER_A_BAR = "stages:\n  a: 1\n  note: |\n    a note\nregistry: 2\n"
 
 
 # a list of stages in block style with a comment after its first item and a
@@ -96,7 +96,7 @@ FIELDS = "fields:\n  a: k  # the first\n  # the second\n  m_next: m\n  h: h\nnam
 ON_DASH = "inter_connectors:\n  - a: k  # a\n    m_next: m\n"
 
 # a mapping in flow style on one line with a comment after it
-FLOW_FIELDS = "inter_connectors:\n  - {a: k, m_next: m, h: h}  # three\n"
+FLOW_INTER_CONNECTOR = "inter_connectors:\n  - {a: k, m_next: m, h: h}  # three\n"
 
 
 @pytest.fixture(scope="module")
@@ -210,7 +210,7 @@ def test_a_string_written_over_a_slot_of_the_recipe_changes_that_slot_alone_and_
     assert entry_value(written, "stages.retiree_saving.calibration.all[0]") == "$fill"
 
 
-def test_replace_entry_judges_values_that_merge_mappings_through_aliases_within_one_second():
+def test_replace_entry_quotes_strings_and_refuses_tags_merging_aliased_mappings_within_a_second():
     # seven levels of ten aliases: read as YAML, the flow mapping `merged`
     # merges 10**8 entries, which take a reader that builds them some 15
     # seconds and 2 GB of memory
@@ -416,7 +416,7 @@ def test_replace_entry_writes_a_number_a_boolean_or_a_tag_plain_and_it_reads_bac
 
 
 @pytest.mark.parametrize(
-    ("value", "kind"),
+    ("value", "name_in_message"),
     [
         pytest.param([1.05], "a list", id="a-list"),
         pytest.param(shared_levels(6), "a list", id="a-list-of-six-levels-of-shared-lists"),
@@ -428,11 +428,13 @@ def test_replace_entry_writes_a_number_a_boolean_or_a_tag_plain_and_it_reads_bac
         ),
     ],
 )
-def test_replace_entry_refuses_a_collection_with_a_message_that_names_its_kind(value, kind):
+def test_replace_entry_refuses_a_list_a_mapping_or_a_tag_on_a_collection_with_a_message_naming_it(
+    value, name_in_message
+):
     with pytest.raises(ValueError) as refused:
         replace_entry(BINDINGS, "calibration.R", value)
     assert str(refused.value) == (
-        f"{kind} is no string, int, float, boolean or tag, and cannot be written at "
+        f"{name_in_message} is no string, int, float, boolean or tag, and cannot be written at "
         "'calibration.R'"
     )
 
@@ -508,11 +510,11 @@ def test_an_entry_appended_to_a_file_of_the_pension_model_follows_the_last_entry
             id="a-flow-mapping",
         ),
         pytest.param(
-            NOTED,
+            MAPPING_ENDING_IN_A_TEXT_AFTER_A_BAR,
             append_to_mapping,
             "stages",
             ("b", "2"),
-            NOTED.replace("a note\n", "a note\n  b: 2\n"),
+            MAPPING_ENDING_IN_A_TEXT_AFTER_A_BAR.replace("a note\n", "a note\n  b: 2\n"),
             id="a-block-mapping-whose-last-entry-is-a-text-after-a-bar",
         ),
     ],
@@ -802,7 +804,7 @@ REFUSED_INSERTIONS = [
     ("text", "address", "index", "item", "refusal", "match"),
     REFUSED_INSERTIONS,
 )
-def test_insert_in_sequence_refuses_an_item_that_it_cannot_place_as_text(
+def test_insert_in_sequence_refuses_an_address_an_index_or_an_item_that_does_not_admit_insertion(
     text, address, index, item, refusal, match
 ):
     with pytest.raises(refusal, match=match):
@@ -903,7 +905,9 @@ def test_the_split_of_the_last_entry_of_the_pension_trellis_keeps_the_comment_li
         ),
     ],
 )
-def test_split_entry_refuses_an_entry_that_it_cannot_split(text, address, at, refusal):
+def test_split_entry_refuses_an_address_an_entry_or_a_value_of_at_that_does_not_admit_the_split(
+    text, address, at, refusal
+):
     with pytest.raises(ValueError, match=refusal):
         split_entry(text, address, at)
 
@@ -1026,7 +1030,7 @@ def test_the_removal_of_the_one_connector_of_the_port_cons_trellis_leaves_an_emp
         ),
     ],
 )
-def test_remove_from_sequence_refuses_an_item_that_it_cannot_take_out_as_text(
+def test_remove_from_sequence_refuses_an_address_or_index_that_does_not_admit_the_removal_as_text(
     text, address, index, refusal, match
 ):
     with pytest.raises(refusal, match=match):
@@ -1069,24 +1073,24 @@ KEY_REMOVALS = [
         id="the-second-key-of-a-mapping-on-a-dash",
     ),
     pytest.param(
-        FLOW_FIELDS,
+        FLOW_INTER_CONNECTOR,
         "inter_connectors[0]",
         "a",
-        FLOW_FIELDS.replace("a: k, ", ""),
+        FLOW_INTER_CONNECTOR.replace("a: k, ", ""),
         id="a-flow-mapping-first",
     ),
     pytest.param(
-        FLOW_FIELDS,
+        FLOW_INTER_CONNECTOR,
         "inter_connectors[0]",
         "m_next",
-        FLOW_FIELDS.replace("m_next: m, ", ""),
+        FLOW_INTER_CONNECTOR.replace("m_next: m, ", ""),
         id="a-flow-mapping-middle",
     ),
     pytest.param(
-        FLOW_FIELDS,
+        FLOW_INTER_CONNECTOR,
         "inter_connectors[0]",
         "h",
-        FLOW_FIELDS.replace(", h: h", ""),
+        FLOW_INTER_CONNECTOR.replace(", h: h", ""),
         id="a-flow-mapping-last",
     ),
     pytest.param(
@@ -1164,7 +1168,7 @@ def test_removing_the_one_key_of_the_port_cons_inter_period_mapping_leaves_the_m
         ),
     ],
 )
-def test_remove_from_mapping_refuses_a_key_that_it_cannot_take_out_as_text(
+def test_remove_from_mapping_refuses_an_address_or_a_key_that_does_not_admit_the_removal_as_text(
     text, address, key, refusal, match
 ):
     with pytest.raises(refusal, match=match):

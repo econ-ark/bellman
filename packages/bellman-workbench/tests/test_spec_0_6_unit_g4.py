@@ -127,15 +127,6 @@ def _open_tenure(browser, server_on, durables_folder):
 def test_item_2_the_column_stands_on_the_page_s_ground_and_one_hairline_separates_it(
     browser, server_on, durables_folder
 ):
-    """Acceptance item 2 (S0-9; amendment 06 §2 item 28; record §3 rule 1),
-    read from the colors of a screenshot's pixels at device scale 1. The
-    column's ground is the window's, `--bl-ground`, across its empty
-    conversation; between the graph column's right edge and the column's
-    text edge exactly one pixel differs from the ground, the divider at the
-    middle of the column gap, in `--bl-hairline` composited over the
-    ground, on the row of the head, of the conversation and of the composer;
-    no rule stands under the head; and the main bar's hairline and the
-    status line's reach the divider across the gap."""
     context, tab = _open_tenure(browser, server_on, durables_folder)
     try:
         tokens = tab.evaluate(TOKENS_JS)
@@ -240,19 +231,6 @@ COMPOSER_JS = r"""
 def test_item_3_the_composer_is_one_bordered_box_with_the_context_row_above_and_the_foot_row_below(
     browser, server_on, durables_folder
 ):
-    """Acceptance item 3 (amendment 06 §2 items 1 and 28; record §3 rule
-    7). The composer `.bl-matsya-row` is one box: a 1-px border in
-    `--bl-control-border`, radius 4, on `--bl-raised`, its outer edge on
-    the column's text edge, 12 px in. Its children, in order, are the
-    handle `composer` on its top edge (amendment 07 of spec 0.4, §2 item 5)
-    and its rows, the context `.bl-matsya-context`, the field and the foot
-    row `.bl-matsya-foot`, the context above the field and the foot row
-    below it; the send control
-    `.bl-matsya-ask` is the foot row's last control, at its right end, 8 px
-    inside the box's right edge, on the foot row's axis. The field's text
-    is in Label, Archivo at 13 px; the chips are in Code small, IBM Plex
-    Mono at 11 px, and name the recipe `spec.yml` with `saved`, the
-    session `not connected` and the service."""
     context, tab = _open_tenure(browser, server_on, durables_folder)
     try:
         tokens = tab.evaluate(TOKENS_JS)
@@ -266,6 +244,7 @@ def test_item_3_the_composer_is_one_bordered_box_with_the_context_row_above_and_
         assert _rgb(drawn["background"])[:3] == _rgb(tokens["raised"])[:3], drawn["background"]
         assert drawn["radius"] == "4px", drawn["radius"]
         box, column = drawn["box"], drawn["column"]
+        # the box's outer edges stand on the column's text edges, 12 px in
         assert abs(box["left"] - (column["left"] + 12)) <= 0.5, (box, column)
         assert abs(box["right"] - (column["right"] - 12)) <= 0.5, (box, column)
         assert drawn["children"] == [
@@ -286,6 +265,7 @@ def test_item_3_the_composer_is_one_bordered_box_with_the_context_row_above_and_
             ask,
             foot,
         )
+        # the field's text is in the type style Label, the chips in Code small
         assert drawn["field"] == ["Archivo", 13], drawn["field"]
         kinds = {chip["kind"]: chip for chip in drawn["chips"]}
         assert {"source", "session", "service"} <= set(kinds), drawn["chips"]
@@ -348,21 +328,6 @@ def _click(rendered, class_: str) -> None:
 def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reached_from_it(
     matsya_durables, open_in_app
 ):
-    """Acceptance item 5, first part (amendment 06 §2 items 3, 20, 22, 23
-    and 25). In a folder connected to Matsya, a job unit G2's adapter
-    submitted and the stand-in ended, with a changed calibration, stands in
-    the column as a message of its own: its number and state, then its
-    five parts apart, in order: `converged`, the one comment on the prose,
-    the one unresolved assumption, `not downloaded` and `not run`, each
-    detail under its part; and the actions `Discuss`, which selects the job
-    as the one the conversation discusses and names it in the composer's
-    chips, and `Download returned files`. The
-    download writes the saved copy, after which the construction and
-    binding of the copy reads `constructed`, with its two declared terminal
-    inputs, and the actions are `Open returned files`
-    and `Replace model files…`. The plan names the calibration's
-    destination with its line difference; `Replace model files` writes it,
-    and `Commit…` stands for the recorded adoption."""
     from bellman_workbench import app
 
     folder = model.open_folder(matsya_durables)
@@ -446,15 +411,6 @@ def test_item_5_a_job_s_result_shows_its_five_parts_apart_and_its_files_are_reac
 def test_item_5_a_citation_opens_its_destination_or_names_it_unavailable(
     scratch_durables
 ):
-    """Acceptance item 5, second part (amendment 06 §2 item 6). A path of
-    the model folder opens that file at the line its location names; a
-    retrieved passage opens its quotation with its path and page; a job's
-    returned file is `not downloaded` until the folder holds a saved copy of
-    the job, and then opens that copy; any other path is `unavailable`. In
-    the column, an answer's passage of a model file is a button whose click
-    asks the page to open the file at its line, a retrieved passage opens
-    its quotation below its row, and the passage of an unresolved
-    destination is text, with its state, which nothing opens."""
     folder = model.open_folder(scratch_durables)
     session = _connected(folder)
     tenure = "declaration/stages/tenure/tenure.bl"
@@ -544,7 +500,6 @@ TENURE = "declaration/stages/tenure/tenure.bl"
 def test_a_build_is_two_steps_the_request_and_then_the_reviewed_material_with_one_action(
     matsya_durables, open_in_app, tmp_path, monkeypatch
 ):
-    """Review the prompt and a saved file version before sending either."""
     from bellman_workbench import app
 
     log = tmp_path / "calls.jsonl"
@@ -637,14 +592,6 @@ def _column(app):
 def test_search_sources_starts_no_turn_and_no_job_and_a_passage_is_discussed_in_chat(
     scratch_durables, open_in_app, tmp_path, monkeypatch
 ):
-    """Amendment 06 §2 item 8. `Search sources` in the collection
-    `literature` runs the client's `search` alone, with no turn and no job:
-    the stand-in's log holds one `search` naming `--collections literature`
-    and the query after `--`. The column lists the literature passage the
-    stand-in's index answers, under `Search sources · literature`; its
-    quotation opens below its row with its collection, path and page; and
-    `Discuss` puts the quotation and the passage's name in the field as the
-    start of a question, the kind of request `Ask`."""
     from bellman_workbench import app
 
     log = tmp_path / "calls.jsonl"
@@ -694,13 +641,6 @@ def test_search_sources_starts_no_turn_and_no_job_and_a_passage_is_discussed_in_
 def test_connect_this_folder_to_matsya_writes_the_client_s_project_files_and_names_the_session(
     scratch_durables, open_in_app, tmp_path, monkeypatch
 ):
-    """Amendment 06 §2 items 3, 9 and 14; D-1. A folder not connected
-    shows `Connect this folder to Matsya` at the head of the conversation,
-    with the folder's name, its `economics.md` and the service it reaches
-    under it, and the session's chip reads `not connected`. The click runs
-    the client's `project init` on the folder once, which writes
-    `.bellman-matsya/project.json`; the button leaves the conversation, and
-    the session's chip names the session after the folder."""
     from bellman_workbench import app
 
     log = tmp_path / "calls.jsonl"
@@ -740,10 +680,6 @@ def test_connect_this_folder_to_matsya_writes_the_client_s_project_files_and_nam
 def test_a_job_that_has_not_ended_is_followed_until_its_result_stands(
     matsya_durables, open_in_app
 ):
-    """Amendment 06 §2 items 18 and 20. A job submitted and still queued
-    stands as a message with its state and no part; the column reads it
-    again every `FOLLOW_SECONDS`, and once the service's answer holds a
-    result its five parts stand, with no file written by the following."""
     from bellman_workbench import app
 
     folder = model.open_folder(matsya_durables)
@@ -771,14 +707,6 @@ def test_a_job_that_has_not_ended_is_followed_until_its_result_stands(
 def test_item_2_the_ground_and_the_hairline_hold_with_a_conversation_and_in_the_build_mode(
     browser, server_on, durables_folder
 ):
-    """Acceptance item 2 in the column's other states, read from the colors
-    of a screenshot's pixels at device scale 1: with a question answered
-    and the composer in the mode `Build declaration`, the column's ground
-    under its conversation is the window's, exactly one pixel of hairline
-    stands between the graph column and the column's text edge on the rows
-    of the head, of the conversation and of the composer, and the composer's
-    border, the focus elsewhere, is `--bl-control-border` over the raised
-    surface, the ground just outside it."""
     context, tab = _open_tenure(browser, server_on, durables_folder)
     try:
         field = tab.locator(".bl-matsya-field textarea")
@@ -825,14 +753,6 @@ def test_item_2_the_ground_and_the_hairline_hold_with_a_conversation_and_in_the_
 def test_a_question_of_a_connected_folder_is_a_turn_of_its_project_session(
     scratch_durables, open_in_app, tmp_path, monkeypatch
 ):
-    """SG4-25 (D-1; amendment 06 §2 items 14, 17 and 18). In a folder not
-    connected a question goes to unit M's conversation, the client's
-    `session new` and `ask --json`. Once the folder is connected, a
-    question starts a turn in the folder's project session by `ask
-    --no-wait` with a delivery identifier, the request's record standing in
-    the folder before the client runs; the answer is read by `turn status`
-    once the service has finished the turn, with its passages, and no
-    question goes to unit M's conversation."""
     from bellman_workbench import app
 
     log = tmp_path / "calls.jsonl"

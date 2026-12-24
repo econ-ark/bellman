@@ -14,6 +14,7 @@ from application_files import (
     BUFFER_STOCK_TECHNIQUES,
     ROOT,
 )
+from two_sets import one_row_by_default
 
 from bellman.stage import elaborate_text
 from bellman.stage.sources import load_settings
@@ -35,12 +36,19 @@ def evaluate(kernel, values):
     return kernel.func(*(values[name] for name in kernel.arguments))
 
 
-@pytest.mark.parametrize("wealth", [0, 2])
+@pytest.mark.parametrize(
+    "wealth",
+    one_row_by_default([0, 2], default=2),
+    ids=["a borrowing limit of zero", "a borrowing limit of minus two"],
+)
 def test_savings_grid_starts_at_the_offset_above_the_borrowing_limit(wealth):
     stage = gridded_stage()
     inputs = {stage.cntn["V"].func: lambda a: -1 / (1 + a), stage.cntn["h_min"].func: wealth}
     stage.check_inputs(inputs)
     grid = stage.dcsn.builder.policy.kernels(inputs=inputs).grids["policy"]
+    # The file of techniques writes the savings grid from extra_grid minus the
+    # incoming minimum human wealth to a_max in n_a points; the offset is
+    # 0.001, and settings.yml gives a_max = 20 and n_a = 960.
     np.testing.assert_allclose(
         np.array(grid.points, dtype=float)[:, 0], np.linspace(0.001 - wealth, 20, 960)
     )

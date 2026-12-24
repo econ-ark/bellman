@@ -1,6 +1,8 @@
 /* The graph region (model interface specification 0.4, §§2 and 4).
    collection is the graph JSON, or null; graph names the graph shown.
-   layers names the deepest open namespaces, as a list or by graph id.
+   layers names the deepest open namespaces, as a list or by graph id; in a
+   trellis's initial diagram the region also keeps each perch's layer open
+   under its closed occurrence (`perchLayers`).
    scope identifies the file and view: a change forgets each graph's open
    layers, seen layers and selection. The layout's direction is the page's,
    one for every graph of every stage and of the trellis in every tab: DOWN
@@ -11,9 +13,10 @@
    diagram no longer turns on its own (design pass 14 §2; S-D5). A new collection under
    the same scope preserves that state and opens newly seen layers named
    by layers; a trellis graph that newly shows one period alone opens that
-   period's occurrences and opens the view on it at the reading scale
-   (unit L, Task 22). select {nodeId, graphId, n} opens and selects once by n.
+   period and, in a builders graph, its occurrences, and opens the view on
+   it at the reading scale (unit L, Task 22). select {nodeId, graphId, n} opens and selects once by n.
    place {graph, layers, nodeId, n} restores layers and selection once by n,
+   an occurrence it opens in a trellis's initial diagram whole,
    centering the selected box at the opening scale. A change of the
    region's size that finds the view still where the graph shown opened
    opens that graph again at the new size; any other change of the region's
@@ -236,9 +239,10 @@
    the stage list draws the icon of an item's kind before its key
    (KIND_ICONS), the control that closes either list draws `close`, and a
    card's chevron draws `chevron-right` or `chevron-down` (AAS, L-D16). The
-   foot's controls, the layout and the zoom, are VSCode Elements' toolbar
-   buttons drawing their Codicons, in the element the property `controls`
-   answers, which floats inside the canvas's lower left.
+   foot's controls, the layout, the zoom and, in a trellis graph, the
+   control that closes every stage occurrence (`collapse-all`), are VSCode
+   Elements' toolbar buttons drawing their Codicons, in the element the
+   property `controls` answers, which floats inside the canvas's lower left.
    The layout is flow-layout.js with ELK; labels and ports come from the JSON. */
 (function () {
   'use strict';
@@ -280,13 +284,14 @@
   var KIND_ICONS = { stage: 'symbol-structure', template: 'layers', library: 'library', folder: 'folder' };
   // the Codicon of each list's head, by the list (design pass 8 §3): the stage list and the pairing list of a join
   var LIST_ICONS = { stages: 'symbol-structure', join: 'link' };
-  // the Codicon and the accessible name of each control at the canvas's foot, by its word (design pass 8 §§3 and 6): the two layouts, which a click turns to, and the zoom
+  // the Codicon and the accessible name of each control at the canvas's foot, by its word (design pass 8 §§3 and 6): the two layouts, which a click turns to, the zoom, and the control of a trellis graph that closes every stage occurrence
   var FOOT_CONTROLS = {
     vertical: ['split-vertical', 'Lay out from top to bottom'],
     horizontal: ['split-horizontal', 'Lay out from left to right'],
     'zoom in': ['zoom-in', 'Zoom in'],
     'zoom out': ['zoom-out', 'Zoom out'],
-    fit: ['screen-full', 'Fit']
+    fit: ['screen-full', 'Fit'],
+    'close stages': ['collapse-all', 'Close all stages in every graph']
   };
   // The key in the browser's storage of the page's layout direction (design pass 14 §2, rule 2; S-D5): the value
   // `horizontal` where the layout is turned to the right, nothing where it is laid out downward, the default; kept
@@ -1787,10 +1792,22 @@
     }, []);
     var pendingToggle = useRef(null), focusFrame = useRef(null);
     var _inside = useState(false), inside = _inside[0], setInside = _inside[1];
+    /* The layers of the graph shown that stand open under a closed layer
+       from the first: in a trellis's initial diagram, each perch's layer of
+       a stage occurrence. Python opens the periods of that diagram alone,
+       so that each occurrence stands closed, as its card; whatever opens
+       an occurrence, its chevron, a selection or a place, then shows it
+       whole, its fields in their perches, and a perch's layer closes by
+       its own toggle alone. Empty for every other graph. */
+    function perchLayers() {
+      if (!m || !L.INITIAL_GRAPH.test(p.graph)) return [];
+      return Object.keys(m.layers).filter(function (ns) { return L.OCCURRENCE.test(m.layers[ns].parent || ''); });
+    }
     function openSet() {
       var state = kept.current;
       var given = Array.isArray(p.layers) ? p.layers : (p.layers && p.layers[p.graph]);
       var defaults = opening(given || (m ? Object.keys(m.layers) : []));
+      perchLayers().forEach(function (ns) { defaults.add(ns); });
       if (!state.sets[p.graph]) {
         state.sets[p.graph] = defaults;
         state.seen[p.graph] = new Set();
@@ -1831,6 +1848,42 @@
       openLayers([ns].concat(inside), ns, outgoing);
     }, [openLayers, m]);
     var openBuilder = useCallback(function (ns, outgoing) { openLayers([ns], ns, outgoing); }, [openLayers]);
+    /* Every stage occurrence of every graph of the scope closed, as one
+       change, by the foot's control of FOOT_CONTROLS: a builders graph
+       loses the layers inside its occurrences; an initial diagram loses
+       its occurrences' own layers and keeps their perches' layers
+       (`perchLayers`); each occurrence is then drawn as at its first
+       drawing, as its card. The periods stay as they are. Where the
+       drawing of the graph shown changes, the graph is laid out again
+       and opens as at first. */
+    var closeStages = useCallback(function () {
+      var state = kept.current;
+      openSet();
+      Object.keys(state.sets).forEach(function (id) {
+        // a layer stays where no occurrence stands above it, a period's; where it is an occurrence's own layer
+        // of a builders graph, the last of the layers above it, itself among them; and where it is a perch's
+        // layer of an initial diagram, the occurrence the last but one of them
+        var fromEnd = L.INITIAL_GRAPH.test(id) ? 2 : 1;
+        state.sets[id] = new Set(Array.from(state.sets[id]).filter(function (ns) {
+          var above = L.chain(ns), at = above.findIndex(function (a) { return L.OCCURRENCE.test(a); });
+          return at < 0 || at === above.length - fromEnd;
+        }));
+      });
+      // the layers drawn open, each with every layer above it open, as the report lists them: the press takes
+      // layers away alone, so that as many of them as before are the same layers, and the drawing stands
+      var open = state.sets[p.graph];
+      var drawn = Array.from(open).filter(function (ns) {
+        return !!m.layers[ns] && L.chain(ns).every(function (above) { return open.has(above); });
+      });
+      if (drawn.length === p.report.open.length) return;
+      pendingToggle.current = null;
+      state.opens[p.graph] = true;
+      setTick(function (n) { return n + 1; });
+    }, [p.scope, p.graph, m]);
+    // whether the graph shown holds a stage occurrence, which only a trellis graph can
+    var holdsOccurrences = useMemo(function () {
+      return !!m && Object.keys(m.layers).some(function (ns) { return L.OCCURRENCE.test(ns); });
+    }, [m]);
     // the page's direction, one for every graph of every stage and of the trellis in every tab, which `turn` turns
     // and the browser's storage keeps (design pass 14 §2; S-D5); every region mounted lays its graph out again at
     // a turn
@@ -2701,11 +2754,13 @@
       // occurrences open, and the region opens on it (unit L, Task 22):
       // those layers join the open layers once, which the reader's toggles
       // then change as any others, and a new reading of the same period
-      // alone keeps the view (§2.3).
+      // alone keeps the view (§2.3). In an initial diagram the period's
+      // layer alone joins them, its occurrences closed as at every first
+      // drawing of that diagram.
       var alone = periodAlone(m);
       if (alone && alone !== state.alone[p.graph]) {
         open.add(alone);
-        Object.keys(m.layers).forEach(function (ns) { if (m.layers[ns].parent === alone) open.add(ns); });
+        if (!L.INITIAL_GRAPH.test(p.graph)) Object.keys(m.layers).forEach(function (ns) { if (m.layers[ns].parent === alone) open.add(ns); });
         state.opens[p.graph] = true;
       }
       state.alone[p.graph] = alone;
@@ -2718,6 +2773,8 @@
         previous.forEach(function (ns) {
           if (m.layers[ns] && !L.chain(m.layers[ns].parent).every(function (ancestor) { return visible.has(ancestor); })) open.add(ns);
         });
+        // an occurrence the place opens in an initial diagram is whole, as at its first opening
+        perchLayers().forEach(function (ns) { if (visible.has(m.layers[ns].parent)) open.add(ns); });
         state.sets[p.graph] = open;
         state.chosen[p.graph] = place.nodeId || null;
         if (place.nodeId) reveal(place.nodeId, open);
@@ -3519,7 +3576,8 @@
       iconButton(direction, turn),
       iconButton('zoom in', function () { rf.zoomIn({ duration: 0 }); }),
       iconButton('zoom out', function () { rf.zoomOut({ duration: 0 }); }),
-      iconButton('fit', fitGraph)), target) : null;
+      iconButton('fit', fitGraph),
+      holdsOccurrences ? iconButton('close stages', closeStages) : null), target) : null;
     // The button `stages` at the graph's head (§3.5), drawn where the graph
     // lays out the `+ period` controls and pressed while the stage list can
     // open, a reading that stands refused included (unit L, Task 14).
@@ -3743,12 +3801,13 @@
      pass 8 §§3 and 6): VSCode Elements' toolbar button drawing its Codicon
      in a 24-pixel target, with its accessible name as its hover; a layout's
      button, .bl-layout-button, carries in data-layout the layout a click
-     turns to, and a zoom's, .bl-zoom-button, its word in data-zoom. */
+     turns to, a zoom's, .bl-zoom-button, its word in data-zoom, and the
+     button that closes every stage occurrence is .bl-close-stages-button. */
   function iconButton(word, action) {
-    var layout = word === 'horizontal' || word === 'vertical', control = FOOT_CONTROLS[word];
+    var layout = word === 'horizontal' || word === 'vertical', closes = word === 'close stages', control = FOOT_CONTROLS[word];
     return h('vscode-toolbar-button', { key: layout ? 'direction' : word,
-      class: 'bl-graph-icon ' + (layout ? 'bl-layout-button' : 'bl-zoom-button'),
-      'data-zoom': layout ? undefined : word, 'data-layout': layout ? word : undefined,
+      class: 'bl-graph-icon ' + (layout ? 'bl-layout-button' : closes ? 'bl-close-stages-button' : 'bl-zoom-button'),
+      'data-zoom': layout || closes ? undefined : word, 'data-layout': layout ? word : undefined,
       icon: control[0], label: control[1], title: control[1], onClick: action });
   }
 

@@ -150,88 +150,6 @@ OPEN_FOLDS = {region: False for region in ("folder", "inspector", "details", "ma
 def test_item_1_the_window_stands_in_the_frames_measures_and_folds_and_narrows_in_order(
     page, server, model_folder, server_on, cagetti_folder, scratch_consport, scratch_folder
 ):
-    """Item 1, first part (spec 0.4 §5.1; brief rules 2 and 3; R-D14,
-    R-D15, R-D30, R-D31): the folder opens on its recipe with every folder
-    of the tree closed but `declaration/`, the one folder on the recipe's
-    path (R-D52). With cons.bl open at 1600 × 1000, the four
-    columns have the widths FRAME_TRACKS gives, with the folder open and
-    with the folder folded by the main bar's toggle `Files` (unit N, Task
-    1; design pass 10 §3), its hover `Files`, whose `aria-expanded` follows
-    the fold and whose folder hides its tree while folded; the
-    main bar and the status line end at the graph column's right
-    edge, and Matsya's column spans the window's rows (Task 12). A drag of
-    the handle `folder` stops at 170 px; a drag of the handle `file` stops
-    at 300 px for the text to the left and at 300 px for the graph to the
-    right; a drag of the handle `matsya` to the right stops at 300 px; a
-    double click on a handle returns the frame's widths. Matsya folded by
-    the button of its head takes no width, its column 0 px wide and the
-    text and the graph sharing the rest (MATSYA_FOLDED_TRACKS; unit K's
-    decision K-D19), and opened again by the main bar's toggle `Matsya`
-    has the frame's width. At 1800, 1460, 1446 and 1380 px the columns
-    narrow in the order of §5.1, the width function folding the folder at
-    1380 px, each step 120 px lower than before the window's left padding
-    left with the rail (unit N, Task 1) and its right margin of 60 px with
-    design pass 13 §4 (Q-D6). At 1140 px the width function
-    folds the folder and stores no fold; `Save`, `Types` and the main bar
-    stand whole
-    in the viewport; a click on `Files` opens the folder, the text giving
-    up width to its least, where the BellmanType panel's head scrolls its
-    context sideways and no part of its controls is drawn beyond the text's
-    column (R-D32), and the tree's root row is visible, the recipe having
-    left the folder column for the panel under the editor (unit M, Task 10;
-    design pass 9 §5).
-
-    The boxes (spec 0.4 §5.3; R-D49): each box of cons.bl's backward graph
-    prints its label, its symbol with its method mark, and nothing else, no
-    label of an output port among it; each output port keeps its label as
-    its title and at the head of its accessible description; an operator's
-    box is as wide as its label as drawn with its two 1 px borders and its
-    9 px paddings, or 140 px, the least width of a box, so that
-    `dcsn_to_arvl:Aggregation`, whose label is `𝐺`, is 140 px wide.
-
-    The head (spec 0.4 §§5.1 and 5.2; brief rule 4; Design brief 7 §§2, 6
-    and 7): the mark, the silhouette, is 20 px high at the main bar's left
-    (design pass 10 §3), and no wordmark is drawn (design pass 8 §8, item
-    5; unit M, Task 4), whether the folder is open or folded; no running
-    head `BellmanSym` stands; the Files head, the tabs' row and the graph
-    bar, which holds `Semantic graph`, begin on one line under the main bar
-    (design pass 10 §2), and Matsya's head stands at the window's top, 36
-    px high, level with the main bar (design pass 8 §6; unit M, Tasks 6 and
-    7); the running heads, the tabs, the buttons, the path, in Code small
-    since design pass 10 §3, and the tree's files have the faces and the
-    sizes of SIZES, the tabs, `Save` and the tree's files in the system of
-    design pass 8 (unit M, Task 6); the Files head, the tabs' row, the
-    graph bar, 36 px or, where its items take further rows, a whole number
-    of rows of 36 px (amendment 02 ruling 5), and the tree's rows have the
-    heights of
-    ROW_HEIGHTS. With `entrepreneur_death.bl` of cagetti-denardi-2006 open
-    at 1600 × 1000, the tree's rows, whose names are longer than the folder
-    is wide, are still one row high, and `Types` and `Save` stand left of
-    the handle between the text and the graph and clear of the graph's
-    name (ruling R-P15).
-
-    The legend in Details (spec 0.4 §§2.1 and 5.5; brief rule 6; G-R23,
-    G-R76; R-D36; unit K, Task 3): with nothing selected and with a box
-    selected, it stands under a `details` element whose summary reads
-    `legend`, the last element of Details' body, and the graph's viewport,
-    its place, its scale and the host's size, is unchanged by the
-    selection.
-
-    The five states (spec 0.4 §8, R item 1; brief §4; R-D12): at 1600 ×
-    1000, with cons.bl constructed, with its backward initial diagram, with
-    the trellis PORT_CONS of cons-port, six periods, with a refusal of
-    cons.bl made by an edit after a construction, and with a refusal before
-    any construction, cons.bl holding the refused text on disk before the
-    page opens, the window's measures equal the tables within 1 px: the
-    columns FRAME_TRACKS, the rows ROW_HEIGHTS, the status line's among
-    them, and the space above it, the grounds SURFACES and the faces and
-    sizes SIZES, a size exactly. Every region of SURFACES is drawn but the
-    palette, which is closed, the user messages, of which there are none,
-    and, in the trellis's state, the BellmanType panel, which a trellis
-    file has not. The trellis's state folds Matsya, the graph taking its
-    width (TRELLIS_TRACKS; unit K's decision K-D6), and is measured with
-    Matsya opened by the main bar's toggle `Matsya` (K-D19; unit N, Task
-    1)."""
     # the tree as the folder opens on its recipe: the rows drawn are the
     # folders of the folder's top and of `declaration/`, all closed but
     # `declaration/`
@@ -258,6 +176,8 @@ def test_item_1_the_window_stands_in_the_frames_measures_and_folds_and_narrows_i
         assert [line for title, _ in box["outputs"] for line in title.split("\n")] == labels, node["id"]
         assert all(about.startswith(title.split("\n")[0]) for title, about in box["outputs"]), node["id"]
         if box["role"] == "label":
+            # the label as drawn with two borders of 1 px and two paddings of
+            # 9 px, or 140 px, the least width of a box
             assert box["width"] == max(140, math.ceil(box["measure"] + 2 + 2 * 9)), node["id"]
     assert measured["dcsn_to_arvl:Aggregation"]["width"] == 140
     fold = page.locator('.bl-fold[data-fold="folder"]')
@@ -453,6 +373,8 @@ def test_item_1_the_window_stands_in_the_frames_measures_and_folds_and_narrows_i
             wait_until(lambda: tracks_near(page, FRAME_TRACKS[1600, False]), 5.0, "Matsya opened")
         found = measures(page)
         assert measure_faults(found, FRAME_TRACKS[1600, False]) == [], state
+        # the palette is closed and no user message stands, and a trellis
+        # file has no BellmanType panel
         regions = set(SURFACES) - {"Goto Anything", "user messages"}
         if state == "trellis":
             regions -= {"BellmanType panel"}
@@ -462,108 +384,6 @@ def test_item_1_the_window_stands_in_the_frames_measures_and_folds_and_narrows_i
 def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_links_and_each_file_is_written_once(  # noqa: E501  (the name the plan gives the test)
     page, server, model_folder, original
 ):
-    """Item 2, first part (spec 0.4 §5.1; brief rule 4; R-D4, R-D32): text
-    typed in cons.bl, then port.bl opened from the tree and typed in. The
-    tabs stand in the order the files were opened, the recipe's first, since
-    the folder opens on its trellis with the recipe as text, then cons.bl
-    and port.bl, each of these two reading `unsaved`, port.bl's active. A
-    click on the tab of cons.bl gives the editor cons.bl's typed text, and
-    the name on the active tab reads `cons.bl` with cons.bl's path. Neither
-    file on disk has changed.
-
-    The token colors (spec 0.4 §5.2; brief rule 5; R-D18): each token of
-    TOKEN_COLORS, a perch tag and a role tag among them, has the color of
-    its custom property of brand.css, its weight and its style.
-
-    The decorations (spec 0.4 §§5.2 and 5.4; brief rule 5; R-D26, R-D34):
-    the stage name `cons` on line 1 is drawn at 18/24 px in Archivo, in ice
-    and at the width --bl-stage-name-stretch gives, on a line 24 px high
-    (L-D3);
-    every line of cons.bl that holds `::` is drawn as a statement and its
-    annotation. The editor's document is the file's bytes with the
-    decorations drawn, with the types hidden, line 8's annotation then
-    reading `:: [util]`, and with the types shown again. A click before a
-    token, of the statement and of the annotation of an annotated line and
-    of the stage name, then the key X, puts X at that token's offset in the
-    file's text, and one undo restores the bytes; before the key, the
-    status line's place reads the token's line and column, counted in code
-    points as the file's text counts them (spec 0.4 §5.7; R-D20). A refusal
-    of line 22, an annotated line, written through the search panel, is
-    underlined from the package's line and column; one undo restores the
-    bytes.
-
-    The text minimap (spec 0.4 §5.4; brief rule 5; review 4; R-D35): a
-    strip 60 px wide at the editor's right edge, beside the text, which
-    still holds 78 characters on its first visual line in a window of
-    2200 px, wide enough for them, on a ground of 4 percent ice and hidden
-    from assistive technology. It holds one mark per
-    line of the file, 2 px high and 1 px apart, 0.6 px wide per character
-    up to 56 px. The header marks are the lines whose first character that
-    is no white space opens a group GROUP_HEAD matches; the stage name's
-    line is `stage`; the mark of an annotated statement is an ordinary
-    line's, of the same kind and color; each kind has its color of §5.4. A
-    click on the mark of a header line and on that of line 24 makes each
-    the active line, the document unchanged; the key X then stands at the
-    start of line 24, and one undo restores the bytes.
-
-    The lower panes (spec 0.4 §5.5; brief rule 6; review 13; R-D23,
-    R-D36; ruling R-P9): at 1600 × 1000 the three perch tables of Fields
-    stand on one top, each 12 px right of the one before, under the titles
-    `≺ Arrival`, `∼ Decision` and `≻ Continuation` in Archivo at 13 px,
-    headed `Field`, `Set` and `Role` (unit L, Task 29; design pass 6 §§3.1
-    and 3.3, AAS, L-D24), with no line column; the button of the field c,
-    whose accessible description
-    is `line 17`, focused and given Enter, makes line 17 the active line.
-    The bar of the BellmanType panel holds no state of the loop, which the
-    status line prints, `constructed` (R-D50). The panel has one height on
-    its four tabs, at its default and at 120 px dragged on its handle, each
-    tab's content standing inside it and scrolling, Methods' content taller
-    than the dragged panel; a double click on the handle returns the
-    default (R-D51). Details is headed `Details` (unit L, Task 29; L-D28),
-    and a key of its rows is
-    64 px wide in IBM Plex Mono at 10.5 px. In each of Parameters, Settings
-    and Methods, the button of a row's name, whose accessible description is
-    the row's file and line, focused and given Enter, opens that file with
-    that line active, and the tree opens the folders on its path, so that
-    its row is seen (R-D52).
-
-    The panel under a refusal (R-D57; amendment 02 rulings 7 to 10): `h`,
-    `ℝ₊`, `state` added in the continuation table is written on line 17,
-    which the editor then selects whole, and the package refuses the text,
-    since no line defines h. The tables stay editable, read from the text:
-    the row of h stands, its field text with no link to a box, in orange,
-    the package's sentence its hover, and no other row is marked. `k` added
-    next is written after h. A later text that does not parse leaves the
-    tables of the last parse, h and k among them, dimmed and locked; one
-    undo makes them editable again. The two equations `h = a` and `k = a`
-    typed in the editor construct the stage again: the mark goes and the
-    field h links to its box. Three undos return the file's text.
-
-    The button `paper` (spec 0.4 §5.5; brief rule 7; R-D17, R-D41): with
-    the builder `policy` selected, a click writes `paper/cons.md` and
-    `paper/cons.svg`, which then stand, the button is omitted, and git's
-    line and the status line's note print `paper/cons.md written with
-    paper/cons.svg` (ruling R-P6); the two files are removed again, so that
-    the session's folder stays as copied.
-    With a key typed in the editor and the loop's answer to that text
-    shown, the builder still selected, no button stands.
-
-    The button `notebook` (spec 0.4 §5.9; brief rule 7; R-D41, R-D42), the
-    last of the folder's buttons: a click writes
-    `notebooks/<folder>.ipynb`, which then stands alone in `notebooks/`, the
-    button is omitted, and the status line's note prints
-    `notebooks/<folder>.ipynb written`; the open file, its text and the tabs
-    are unchanged. The folder is removed again.
-
-    The tabs' close controls (R-D53; amendment 02 rulings 1 and 2; design
-    pass 8 §§3 and 5.5): each tab holds the icon button `close`, named
-    `Close` and the file's name, its hover `Close`; the controls of cons.bl
-    and port.bl, unsaved, are disabled, their hover `Save the file first.`,
-    the control under the pointer at its center, so that the hover is
-    shown, and a click on one closes nothing. The open file's close control
-    closes its tab and opens the tab to its left; the recipe's, its tab not
-    open, closes its tab alone. Neither unsaved file on disk has
-    changed."""
     port_text = (model_folder / PORT).read_text(encoding="utf-8")
     kept = edited(original, 1, "@stage: cons  # kept")
     open_cons(page, server)
@@ -875,6 +695,8 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
     click_line(page, 1)
     page.keyboard.press("End")
     page.keyboard.type("  # typed")
+    # the recipe's tab stands first, since the folder opens on its trellis
+    # with the recipe as text
     opened = [
         {"path": RECIPE_FILE, "active": False, "unsaved": False},
         {"path": CONS, "active": False, "unsaved": True},
@@ -961,71 +783,6 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
 def test_item_3_goto_anything_previews_and_cancels_and_the_keyboard_reaches_every_region_and_the_folds_persist(  # noqa: E501  (the name the plan gives the test)
     page, server, model_folder
 ):
-    """Item 3, first part (spec 0.4 §5.1; R-D3, R-D16): with the handle
-    `file` dragged and the folder folded by the main bar's toggle `Files`,
-    the record in the browser's storage under the folder's path holds the
-    keys `sizes` and `folds` and no other, each key of `sizes` the name of a
-    handle and `folds` the fold of each region of the main bar's toggles,
-    the folder's, the two panels' and Matsya's (unit L, Task 12; AAS,
-    L-D12; unit N, Task 1, N-D4);
-    Matsya folded by its button then stands in the record's folds too (Task
-    12); the page loaded again keeps the folder and Matsya folded and the
-    columns' widths.
-
-    The graph's header (R-D55, R-D56; amendment 02 rulings 3 to 6), the
-    graph bar since unit N's Task 1 (design pass 10 §2): with cons.bl open
-    at 1600 × 1000, the bar is a whole number of rows of the frame's height,
-    Problems in the first, holding `Semantic graph`, the select `graph`,
-    whose options are `Operator` and `Initial`,
-    the select `direction`, whose options are `Backward` and `Forward`, each
-    a combobox of that name with its capital, and the view tabs `Stage` and
-    `Trellis` (unit K, K-D20; design pass 8 §§4 and 6); each pair of words
-    shows its graph, which the view lays out. A keyboard reader opens a
-    select with ↓, VSCode Elements' list then marking the option chosen
-    active, moves with the arrow keys and chooses with Enter. The choices
-    make no place of the history: one ← shows the recipe's trellis the tab
-    left for cons.bl, and → shows cons.bl
-    again in the graph last chosen. `trellis` shows the trellis where the
-    breadcrumb's `spec.yml` goes, marked, the select `graph` omitted, the
-    occurrence cons.bl is bound as selected; ← shows the stage and its graph
-    again. In the trellis view the restriction's select, with no label of
-    its own, stands with the graph's name and the view tabs on the bar's
-    one row (unit K, K-D17 and K-D18); a text with a stage clause typed at
-    the foot of its menu keeps the row at 1600 px; at 1200 px, the graph at
-    its least width (R-D59), the bar in the system's controls takes two
-    rows of 36 px, each item centered on one of them, Problems on the first
-    and the restriction's select on the second (amendment 02 ruling 5; unit
-    M, Task 7); and `all` in its menu shows the whole trellis.
-
-    Goto Anything (spec 0.4 §5.8; brief rule 9; reviews 1 and 17; R-D35),
-    with the box `cntn_to_dcsn:Pullback` selected and the cursor on line 8:
-    P with the primary modifier opens the palette, the browser's printing
-    prevented, and its input holds the focus; `:2` marks line 2, a further
-    key grows the input's value to `:20`, which marks line 20, and the
-    editor's document is unchanged; `@Aggregation` previews its first box,
-    which Details then shows. Escape closes the palette and leaves the
-    document, the editor's `view()`, the graph's `view()`, the focused
-    element, Details' heading and the buttons of the history as they were
-    before the key, with no line marked. `@` with a block's name lists the
-    block first at its header's line and its boxes after it, and Enter makes
-    the header the active line. `#argmax` lists the lines that hold it, each
-    at its line and column; Tab leaves the input for the first result, and
-    Escape there closes the palette. `>hide types` with Enter hides the
-    types and `>show types` shows them; `>fold folder` folds the folder and
-    opens it again; `>high contrast` makes the passive line numbers opaque
-    ice-3, and the page loaded again keeps them so (R-D24). Each result
-    prints its kind and its address, a command's address empty.
-
-    The keyboard's reach (spec 0.4 §§2.4 and 5.8; brief §4; R-D13): in the
-    recipe's trellis, the selection cleared by Escape, Tab from the
-    region's first box reaches boxes that lie outside the view, the view
-    moving to each, and from the last of them leaves the graph's region
-    within twenty presses. In cons.bl's view, Tab reaches the last icon of
-    the graph's controls, the last field's button in Fields, the last
-    name's button in each of Parameters, Settings and Methods, and Matsya's
-    list of exchanges, each reached again by Tab after Shift+Tab, and from
-    each moves the focus out of its region within twenty presses
-    (`focus_faults`)."""
     open_cons(page, server)
     record_layouts(page)
 
@@ -1069,6 +826,8 @@ def test_item_3_goto_anything_previews_and_cancels_and_the_keyboard_reaches_ever
     page.evaluate(KEEP_FOCUS_JS)
     kept = state()
     assert kept["graph"]["selection"] == "cntn_to_dcsn:Pullback" and kept["details"]
+    # the key that opens the palette prints the page unless the page
+    # prevents its default
     page.evaluate(KEY_PREVENTED_RECORDER_JS)
     open_goto(page)
     assert page.evaluate("() => window.keyPrevented") is True
@@ -1380,38 +1139,6 @@ def test_item_3_goto_anything_previews_and_cancels_and_the_keyboard_reaches_ever
 def test_item_4_contrast_names_focus_and_no_animation_hold_and_orange_marks_a_refusal_alone(
     page, server, original, server_on, scratch_consport, scratch_folder
 ):
-    """Item 4, first part: with cons.bl constructed at 1600 × 1000, no
-    element under the window or Vuetify's menus has a transition or an
-    animation but CodeMirror's caret layer (brief rule 10; review 8); every
-    text meets 4.5:1 on its composited ground, or 3:1 within a button, but
-    for the exceptions of spec 0.4 §5.8 and R-D38; the window stands on the
-    chrome, and the editor's frame and the graph's host on the lit surface
-    (§5.2); and no element under the window is drawn on the ice ground
-    (brief rule 10). The menu of the occurrence line's six positions opens
-    and closes with no animation, those of the Web Animations API included,
-    and holds no element that moves while open (§5.8: "selection and preview
-    changes are immediate").
-
-    A refusal (spec 0.4 §5.7; brief rule 8): with `- ` typed before `c` on
-    line 18, which the parser refuses, the orange marks are the error mark
-    with its count, the refused span's underline and its gutter mark, and
-    no element of the status line. The status line prints `not parsed`
-    with the digest of the refused text, `1 refused` and no sentence of the
-    refusal, its square neutral. The graph stands at 32 percent and reads
-    above it `last constructed` with the digest the status line printed
-    before the edit; the tables of Fields and of Parameters stand at 50
-    percent.
-
-    Names, focus and words (spec 0.4 §§5.1, 5.6 and 5.8; brief §4): with
-    cons.bl constructed, no element under the window is drawn in orange
-    (ORANGE_ELEMENTS_JS); every drawn button and link has an accessible
-    name (NAMELESS_JS); each icon and each fold button, ICON_BUTTONS,
-    which names every drawn button that holds a drawing, draws an outline
-    while it holds the keyboard's focus; the two running heads read
-    `Semantic graph` and `Matsya` (unit N, Task 1); and Υ is drawn in
-    periwinkle. With the palette open on `@cntn`, every text meets its
-    bound. In each of the five states of item 1 every text meets its
-    bound, but for the exceptions."""
     open_cons(page, server)
     page.wait_for_selector(".bl-class-row", timeout=10_000)
     assert page.evaluate(MOTION_JS) == []
@@ -1495,32 +1222,6 @@ def test_item_4_contrast_names_focus_and_no_animation_hold_and_orange_marks_a_re
 def test_item_5_matsya_answers_in_its_column_and_the_page_draws_with_the_network_closed(
     page, server, server_on, model_folder, original
 ):
-    """Item 5: the server answers every file js/fonts/build.sh writes at
-    static/assets/fonts/<name> with the bytes of the committed file, so that
-    the runtime fonts are served locally (spec 0.4 §5.2; R-D1). The files
-    themselves are checked against the record of js/fonts/README.md in
-    `test_built_files.py`.
-
-    The network closed (spec 0.4 §5.2 and §8, R item 5; brief §4): with
-    every request of the page outside the server's origin refused, cons.bl
-    opens and its graph draws; the page asked the server
-    for every font file of FONT_FILES; every text under the window is drawn
-    in a face the page loaded (`fonts_drawn`); and each of the seven
-    symbols of brief rule 1 is drawn in STIX Two Math, the served file, in
-    each of the four stacks (`symbol_faces`), as Task 1 measured.
-
-    Matsya's column (spec 0.4 §§5.6 and 6; brief rule 8; review 8; R-D7,
-    R-D8): with cons.bl open, a question sent by the Enter key is answered
-    in the column under the speaker `Matsya`, with its two passages; no
-    button, link or chip of the column reads `Apply to buffer`, `Discard`
-    or `@`; a question that holds `silent` is answered by the one sentence
-    NO_ANSWER, and a key typed in the editor afterwards changes the
-    editor's document. On a server started with `matsya_command="off"` no
-    Matsya column, handle or fold button stands, and the three columns have
-    the widths OFF_TRACKS gives, with the folder open, with the folder
-    folded by the reader and at 1080 px, where the width function folds the
-    folder, the window having no left padding since unit N's Task 1 and no
-    right margin since design pass 13 §4 (Q-D6)."""
     for relpath in FONT_FILES.values():
         data = (WORKBENCH / relpath).read_bytes()
         name = relpath.rsplit("/", 1)[1]

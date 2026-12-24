@@ -30,5 +30,9 @@ def test_a_constant_read_by_a_forward_branch_has_a_connected_supplier():
     (retire,) = (route for route in routes if route.branch == "retire")
     assert any(component.required.endswith(":L_r") for component in retire.components)
 
-    unread = elaborate_text(text.replace("a_r = a + L_r[>]", "a_r = a"), "choice.bl")
-    assert "L_r" not in {port.identity.field for port in unread.builder.bwd.signature().inputs}
+    stage_without_the_read = elaborate_text(
+        text.replace("a_r = a + L_r[>]", "a_r = a"), "choice.bl"
+    )
+    assert "L_r" not in {
+        port.identity.field for port in stage_without_the_read.builder.bwd.signature().inputs
+    }

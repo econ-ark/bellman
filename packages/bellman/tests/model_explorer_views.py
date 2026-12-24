@@ -1,7 +1,7 @@
-"""Functions that read a view of Model Explorer, the rows of a table over the
-stages that fixtures give, a stage whose backward builders graph is refused, a
-trellis of two periods, the mark of a test that needs the viewer, and a server
-that answers every request with one text."""
+"""Functions that read the view in Model Explorer, the rows of a table over
+the stages that fixtures give, a stage whose backward builders graph is
+refused, a trellis of two periods, the mark of a test that needs the viewer,
+and a server that answers every request with one text."""
 
 import contextlib
 import dataclasses
@@ -60,7 +60,7 @@ def occurrence_of(node_id):
 # the words by which the id of a row names the stage that a fixture gives
 STAGE_WORDS = {
     "cons_methodized_without_calibration": "methodized cons",
-    "cons_configured": "configured cons",
+    "cons_specified": "specified cons",
     "house_choice_methodized": "methodized house_choice",
     "keeper_cons_methodized": "methodized keeper_cons",
 }
@@ -171,8 +171,8 @@ def answering_server(text, status=200):
 
 
 def two_period_lesson_trellis(cons, port):
-    """The trellis of two periods of the stages port, cons and disc, with
-    `m_next` joined to `m` within a period and `a` to `k` between periods."""
+    """The trellis of two periods of the portfolio stage `port`, `cons` and
+    `disc`: `m_next` joined to `m` in a period, `a` to `k` between periods."""
     disc = elaborate_stage(
         load_stage(str(ROOT / "applications/portfolio-choice/declaration/stages/disc/disc.bl"))
     )

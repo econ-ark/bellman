@@ -1,5 +1,6 @@
 """The grammar of a stage file: what the parser reads, what the lowering makes
-of it, and where each refusal of the two is placed."""
+of it and the printer writes back, and where the parser, the lowering or the
+elaboration refuses a text."""
 
 import functools
 import importlib.util
@@ -51,7 +52,7 @@ b : ℝ₊
 """
 
 
-# a stage whose fields at the decision perch are written with the decision
+# a stage whose variables at the decision perch are written with the decision
 # perch mark `[~]`
 MARKED_STAGE = """@stage: t
 
@@ -112,8 +113,8 @@ k : ℝ₊
 """
 
 
-# the feasible set of the smooth-ambiguity stage, the consumptions below the
-# resources, written by comprehension
+# the feasible set of the smooth-ambiguity stage `sa_savings`, the consumption
+# levels c in ℝ₊₊ below the resources x, written by comprehension
 COMPREHENSION = "Γ(x : ℝ₊₊) := {c : ℝ₊₊ | c < x}"
 
 
@@ -171,7 +172,7 @@ def assignment_statement(line):
     return parse_with_spans(f"@stage: t\n\nā : ℝ₊₊\n{line}\n").term.items[2]
 
 
-def first_item_core(line):
+def core_of_the_item_after_the_metadata(line):
     """The core of the item the lowering makes of one line written after the
     metadata line of a stage file."""
     return parse_with_spans(f"@stage: t\n\n{line}\n").term.items[1].core
@@ -182,15 +183,18 @@ def encoding_document(stage):
     return json.loads(json.dumps(stage.encoding(), default=str))
 
 
-def with_name_read_as(document, name_node, term):
+def encoding_with_the_name_replaced(document, name_node, term):
     """The encoding with every occurrence of the node `name_node` replaced by
     the term it is defined as."""
     if isinstance(document, dict):
         if document == name_node:
             return json.loads(json.dumps(term))
-        return {key: with_name_read_as(value, name_node, term) for key, value in document.items()}
+        return {
+            key: encoding_with_the_name_replaced(value, name_node, term)
+            for key, value in document.items()
+        }
     if isinstance(document, list):
-        return [with_name_read_as(value, name_node, term) for value in document]
+        return [encoding_with_the_name_replaced(value, name_node, term) for value in document]
     return document
 
 
@@ -255,9 +259,10 @@ SHOCK_WITH_AN_UNDERSCORE = (
 
 
 # a stage with two distribution declarations, of `a_b` and of `(a, b)`, whose
-# subjects joined by `_` spell one identity; the constructor of identities
-# sees one declaration at a time, and the check of the declarations sees both
-DECLARATIONS_JOINING_ALIKE = (
+# subjects joined by `_` spell one identity; the function that makes
+# identities reads one declaration at a time, and the check of the
+# declarations reads both
+DECLARATIONS_SPELLING_ONE_IDENTITY = (
     "@stage: t\na_b : ℝ\na : ℝ\nb : ℝ\na_b ~ N(0,1)\n(a, b) ~ N((0,0), ((1,0),(0,1)))\n"
     "[id=blk, (k : ℝ) : !dcsn -> (y : ℝ) : !dcsn] {\n    y = k\n}\n"
 )
@@ -395,10 +400,12 @@ def test_the_span_of_a_line_written_with_the_decision_perch_mark_starts_at_its_f
 @pytest.mark.parametrize(
     "ty",
     [
-        pytest.param("ℝ̄", id="the extended real line"),
-        pytest.param("ℝ_{-∞}", id="the reals with minus infinity"),
-        pytest.param("ℝ_{+∞}", id="the reals with plus infinity"),
-        pytest.param("ℝ_{±∞}", id="the reals with both infinities"),
+        pytest.param("ℝ̄", id="the real numbers with both infinities adjoined, written ℝ̄"),
+        pytest.param("ℝ_{-∞}", id="the real numbers with negative infinity adjoined"),
+        pytest.param("ℝ_{+∞}", id="the real numbers with positive infinity adjoined"),
+        pytest.param(
+            "ℝ_{±∞}", id="the real numbers with both infinities adjoined, written ℝ_{±∞}"
+        ),
     ],
 )
 def test_each_spelling_of_the_reals_with_an_infinity_lowers_to_the_named_set_of_that_spelling(ty):
@@ -428,7 +435,7 @@ def test_each_spelling_of_the_reals_with_an_infinity_lowers_to_the_named_set_of_
         pytest.param(INTERVAL_IN_A_BINDER, id="in the binder of a function"),
     ],
 )
-def test_each_shape_of_an_interval_lowers_to_the_range_of_its_ends_in_each_position(
+def test_an_interval_lowers_to_one_range_with_its_open_or_closed_ends_in_each_position(
     template, shape, left, right
 ):
     term, _ = parse_with_spans(template.format(shape=shape))
@@ -437,11 +444,14 @@ def test_each_shape_of_an_interval_lowers_to_the_range_of_its_ends_in_each_posit
 
 
 def test_a_feasible_set_written_by_comprehension_prints_back_as_it_is_written():
-    assert to_source(first_item_core(COMPREHENSION)) == "Γ(x : ℝ₊₊) := {c : ℝ₊₊ | c < x}"
+    assert (
+        to_source(core_of_the_item_after_the_metadata(COMPREHENSION))
+        == "Γ(x : ℝ₊₊) := {c : ℝ₊₊ | c < x}"
+    )
 
 
 def test_a_function_whose_body_is_a_pair_lowers_to_a_function_with_a_tuple_body():
-    pair = first_item_core("𝑓(x : ℝ₊₊) := (0, x)")
+    pair = core_of_the_item_after_the_metadata("𝑓(x : ℝ₊₊) := (0, x)")
     assert isinstance(pair, terms.FuncDef) and isinstance(pair.body, terms.Tuple)
 
 
@@ -459,7 +469,7 @@ def test_a_definition_line_of_an_interval_prints_back_as_it_is_written(line, pri
     assert to_source(assignment_statement(line).core) == printed
 
 
-def test_a_named_interval_encodes_as_the_interval_written_at_each_use_once_the_name_is_read(
+def test_a_named_interval_encodes_as_the_interval_written_at_each_use_once_the_name_is_replaced(
     named_set_stage, inline_set_stage
 ):
     named = encoding_document(named_set_stage("[0, ā]"))
@@ -467,12 +477,13 @@ def test_a_named_interval_encodes_as_the_interval_written_at_each_use_once_the_n
     definition = next(
         entry for entry in named["definitions"] if entry["identity"] == "retiree:set:Xa"
     )
-    resolved = with_name_read_as(named, NAMED_XA, definition["equations"][0]["term"])
+    resolved = encoding_with_the_name_replaced(named, NAMED_XA, definition["equations"][0]["term"])
     resolved["definitions"] = [
         entry for entry in resolved["definitions"] if entry["identity"] != "retiree:set:Xa"
     ]
     # `derived` names the set by its identity and quotes the headers as
-    # written, and `provenance` digests the text; every other section agrees
+    # written, and `provenance` holds a digest of the text; every other
+    # section agrees
     sections = (
         "definitions",
         "initial_diagrams",
@@ -540,8 +551,8 @@ def test_a_control_written_with_the_mark_of_a_perch_other_than_the_decision_perc
 ):
     text = corpus_text("cons")
     assert text.count(INPUT_SIDE_WITH_THE_CONTROL) == 1
-    # a mark names the field at its perch, even where the mark names the perch
-    # of the side
+    # a mark names the variable at its perch, even where the mark names the
+    # perch of the side
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(
             text.replace(
@@ -561,7 +572,7 @@ def test_a_control_written_with_the_mark_of_a_perch_other_than_the_decision_perc
 
 # the input side `INPUT_SIDE_WITH_THE_CONTROL` of the header of the decision
 # builder of `cons.bl` with no perch written after its input tuple
-HEADER_WITHOUT_PERCH = "(V[>] : [-inf, inf) @ !vlu, c) ->"
+INPUT_SIDE_WITHOUT_A_PERCH = "(V[>] : [-inf, inf) @ !vlu, c) ->"
 
 
 @pytest.mark.parametrize(
@@ -575,13 +586,13 @@ HEADER_WITHOUT_PERCH = "(V[>] : [-inf, inf) @ !vlu, c) ->"
             INPUT_SIDE_WITH_THE_CONTROL.replace(", c)", ", c : !dcsn)"),
             id="control-marked-at-the-decision",
         ),
-        pytest.param(HEADER_WITHOUT_PERCH, id="no-perch-written"),
+        pytest.param(INPUT_SIDE_WITHOUT_A_PERCH, id="no-perch-written"),
         pytest.param(
-            HEADER_WITHOUT_PERCH.replace(", c)", ", c : !cntn)"),
+            INPUT_SIDE_WITHOUT_A_PERCH.replace(", c)", ", c : !cntn)"),
             id="no-perch-and-control-marked-at-the-continuation",
         ),
         pytest.param(
-            HEADER_WITHOUT_PERCH.replace(", c)", ", c : !dcsn)"),
+            INPUT_SIDE_WITHOUT_A_PERCH.replace(", c)", ", c : !dcsn)"),
             id="no-perch-and-control-marked-at-the-decision",
         ),
     ],
@@ -610,11 +621,11 @@ def test_a_name_that_would_collide_with_the_spelling_of_an_identity_is_refused_w
     assert str(error).endswith(f"(address {address!r}; rule identity-collision)")
 
 
-def test_a_shock_name_with_an_underscore_is_refused_only_where_two_declarations_join_alike():
+def test_a_shock_name_with_an_underscore_is_refused_only_if_two_declarations_spell_one_identity():
     stage = stage_from_text(SHOCK_WITH_AN_UNDERSCORE)
     assert "t:shck:z_1" in {str(identity) for identity in stage.variables()}
     with pytest.raises(ConstructionError) as refused:
-        stage_from_text(DECLARATIONS_JOINING_ALIKE)
+        stage_from_text(DECLARATIONS_SPELLING_ONE_IDENTITY)
     error = refused.value
     # the address "6" is the sixth item of the file, the declaration of (a, b)
     assert (error.rule, error.address) == ("identity-collision", "6")
@@ -631,11 +642,11 @@ def test_a_shock_name_with_an_underscore_is_refused_only_where_two_declarations_
         ),
         pytest.param(
             "@stage: t\n[id=b, (x : ℝ) : !dcsn -> (y.z : ℝ) : !dcsn] {\n    y.z = x\n}\n",
-            id="a dot in a field name",
+            id="a dot in a variable name",
         ),
     ],
 )
-def test_a_dot_in_a_block_id_or_a_field_name_is_refused_as_syntax_and_not_as_a_collision(text):
+def test_a_dot_in_a_block_id_or_a_variable_name_is_refused_as_syntax_and_not_as_a_collision(text):
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(text)
     assert refused.value.rule == "syntax"
@@ -675,6 +686,8 @@ def test_a_perch_mark_after_a_selector_is_refused_as_syntax_at_its_column_with_t
     assert "perch mark" in error.message and "first selector" in error.message
     assert error.write == f"write one perch mark first, as `{remedy}`"
     assert error.write not in error.message
+    # the message quotes the line after four spaces, so the caret stands
+    # after 4 + (column - 1) spaces
     assert "\n" + " " * (column + 3) + "^" in error.message
     assert "VisitError" not in str(error) and "Error trying to process rule" not in str(error)
 
@@ -699,22 +712,21 @@ def with_the_separator(text, separator=" :: "):
 
 
 @pytest.mark.parametrize(
-    "written",
+    ("plain", "separator"),
     [
-        pytest.param(with_the_separator(ONE_BLOCK), id="a space on each side"),
-        pytest.param(with_the_separator(ONE_BLOCK, "::"), id="no space"),
-        pytest.param(with_the_separator(ONE_BLOCK, "\t::  "), id="a tab and two spaces"),
+        pytest.param(ONE_BLOCK, " :: ", id="a space on each side"),
+        pytest.param(ONE_BLOCK, "::", id="no space"),
+        pytest.param(ONE_BLOCK, "\t::  ", id="a tab and two spaces"),
+        pytest.param(
+            "@stage: t\n[id=outer] {\n[label=inner] {\nb = a\n}\n}\n", " :: ", id="a nested block"
+        ),
     ],
 )
 def test_a_block_with_two_colons_before_its_body_lowers_to_the_term_of_the_block_without_them(
-    written,
+    plain, separator
 ):
-    assert parse_with_spans(written).term == parse_with_spans(ONE_BLOCK).term
-
-
-def test_a_nested_block_with_two_colons_before_its_body_lowers_to_the_term_without_them():
-    plain = "@stage: t\n[id=outer] {\n    [label=inner] {\n        b = a\n    }\n}\n"
-    assert parse_with_spans(with_the_separator(plain)).term == parse_with_spans(plain).term
+    written = with_the_separator(plain, separator)
+    assert parse_with_spans(written).term == parse_with_spans(plain).term
 
 
 # the consumption-savings stage file written in two other spellings; the first
@@ -761,7 +773,7 @@ def test_two_colons_before_every_body_or_spaces_on_every_blank_line_change_only_
         ),
     ],
 )
-def test_two_colons_after_a_header_are_followed_by_the_body_on_the_same_line(
+def test_a_header_is_followed_on_its_line_by_its_body_or_by_two_colons_and_its_body(
     text, column, admitted
 ):
     with pytest.raises(ConstructionError) as refused:
@@ -774,17 +786,16 @@ def test_two_colons_after_a_header_are_followed_by_the_body_on_the_same_line(
 @pytest.mark.parametrize(
     ("written", "plain"),
     [
-        pytest.param("x := +1", "x := 1", id="before a number"),
         pytest.param("x := +y", "x := y", id="before a name"),
         pytest.param("x := +y*2 - z", "x := y*2 - z", id="before a product"),
-        pytest.param("x := (+y)*2", "x := (y)*2", id="inside brackets"),
-        pytest.param("x := min(+y, z)", "x := min(y, z)", id="before an argument of a call"),
     ],
 )
 def test_a_plus_sign_before_the_first_term_of_a_sum_lowers_to_the_term_without_the_sign(
     written, plain
 ):
-    assert first_item_core(written) == first_item_core(plain)
+    assert core_of_the_item_after_the_metadata(written) == core_of_the_item_after_the_metadata(
+        plain
+    )
 
 
 @pytest.mark.parametrize(

@@ -66,9 +66,9 @@ STAGE_OBJECT_PAGES = tuple(
 )
 
 
-# the pages of the stage object, with the page of the language on a stage
-# and the overview of the semantics
-STAGE_PAGES_WITH_OVERVIEWS = STAGE_OBJECT_PAGES + (
+# the pages on the stage: the pages of the stage object, the page of the
+# language on a stage and the overview of the semantics
+STAGE_PAGES = STAGE_OBJECT_PAGES + (
     "docs/Bellman-Sym/01-stage.md",
     "docs/overview/05-semantics.md",
 )
@@ -80,9 +80,10 @@ WIKI_PAGES = tuple(
 )
 
 
-# the four pages of the calculus that write functions and fields, and the page
-# of its symbols
-CALCULUS_PAGES = (
+# the four pages of the calculus that write functions and variables, and the
+# page of the symbol conventions of the language,
+# docs/Bellman-Sym/reference/symbols-conventions.md
+CALCULUS_AND_SYMBOL_PAGES = (
     "docs/bellman-calculus/02-Illustrative example.md",
     "docs/bellman-calculus/03-Stages and perches.md",
     "docs/bellman-calculus/04-fields, functions and types.md",
@@ -117,22 +118,23 @@ def test_no_piece_of_the_stage_object_answers_a_retired_name(cons):
         cons.definitions,
     )
     stage_names = ("builders", "initial_diagrams", "parameters", "denotation", "build")
-    held = [(cons, name) for name in (*stage_names, "operators_of")]
-    held += [(handle, name) for handle in handles for name in ("denotation", "draw")]
-    held += [(graph, name) for graph in graphs for name in ("arvl", "dcsn", "policy")]
+    retired_names = [(cons, name) for name in (*stage_names, "operators_of")]
+    retired_names += [(handle, name) for handle in handles for name in ("denotation", "draw")]
+    retired_names += [(graph, name) for graph in graphs for name in ("arvl", "dcsn", "policy")]
     # the grain named by a string, which an attribute now opens
-    held += [(cons.builder.bwd, "at"), (cons.dcsn.builder.bwd, "at")]
-    held += [
+    retired_names += [(cons.builder.bwd, "at"), (cons.dcsn.builder.bwd, "at")]
+    retired_names += [
         (namespace, name)
         for namespace in (bellman.period, bellman.trellis)
         for name in ("draw_trellis", "draw_period")
     ]
-    assert [(holder, name) for holder, name in held if hasattr(holder, name)] == []
+    assert [(holder, name) for holder, name in retired_names if hasattr(holder, name)] == []
 
 
-# --- the colors of the view ---
+# --- the colors of the view in Model Explorer ---
 
-# The palette is the set of the colors of the view. Each color is a token: the
+# The palette is the set of the colors of the view in Model Explorer, which
+# `write_model_explorer` writes. Each color is a token: the
 # value of a custom property of `docs/_stylesheets/bellman.css`, under whose
 # name `PALETTE` holds it.
 
@@ -154,9 +156,11 @@ def colors_in(document):
 
 
 def contrast(first, second):
-    """The contrast ratio of two colors written `#RRGGBB`, as WCAG 2.2
-    defines it: the lighter relative luminance plus 0.05 over the darker
-    plus 0.05."""
+    """The contrast ratio of two colors written `#RRGGBB`: the lighter
+    relative luminance plus 0.05 over the darker plus 0.05."""
+
+    # WCAG 2.2, the Web Content Accessibility Guidelines of the W3C, define
+    # the contrast ratio and the relative luminance computed here
 
     def luminance(color):
         channels = [int(color[at : at + 2], 16) / 255 for at in (1, 3, 5)]
@@ -256,15 +260,15 @@ def test_the_edges_of_each_perch_overlay_can_be_seen_on_the_white_page(perch):
 # --- the generated reference pages ---
 
 
-# the types page, which the same script prints from the tables of types
+# the types page, which the same generator writes from the tables of types
 TYPES_PAGE = "docs/Bellman-Sym/reference/types.md"
 
 
 @pytest.fixture(scope="module")
 def reference_pages():
-    """The script that prints the reference pages, imported with its folder
-    `docs/_hooks` at the front of the module path, or a skip of the test
-    where the package markdown of the extra `docs` is not installed."""
+    """The generator of the reference pages, imported from `docs/_hooks`; a
+    skip where the package markdown of the extra `docs` is not installed."""
+    # the folder `docs/_hooks` stands at the front of the module path
     require_package("markdown", extra="docs")
     with pytest.MonkeyPatch.context() as patch:
         patch.syspath_prepend(str(HOOKS))
@@ -272,24 +276,24 @@ def reference_pages():
 
 
 @pytest.fixture(scope="module")
-def printed_methods_table(reference_pages):
-    """The table of the methods page as the script prints it from the records
-    of the package."""
+def written_methods_table(reference_pages):
+    """The table of the methods page as the generator writes it from the
+    records of the package."""
     return reference_pages.methods_table(METHODS_PAGE)
 
 
-def test_no_entry_of_the_methods_table_links_a_source_on_github(printed_methods_table):
+def test_no_entry_of_the_methods_table_links_a_source_on_github(written_methods_table):
     """No entry of the methods table links a source on GitHub, since no
     exported revision of the public repository holds the definitions."""
-    assert "github.com" not in printed_methods_table
+    assert "github.com" not in written_methods_table
 
 
-def test_the_types_page_holds_the_tables_that_the_script_prints(reference_pages, text_of):
+def test_the_types_page_holds_the_tables_that_the_generator_writes(reference_pages, text_of):
     """The types page holds, between its two markers, the tables that the
-    script prints from the tables of types of the package."""
+    generator writes from the tables of types of the package."""
     page = text_of(TYPES_PAGE)
     start, end = reference_pages.region(page)
-    # the script writes its tables after one empty line, and ends them with
+    # the generator writes its tables after one empty line, and ends them with
     # a newline
     assert page[start:end] == "\n\n" + reference_pages.types_table(TYPES_PAGE) + "\n"
 
@@ -297,7 +301,7 @@ def test_the_types_page_holds_the_tables_that_the_script_prints(reference_pages,
 # --- the words of the pages ---
 
 
-@pytest.mark.parametrize("path", STAGE_PAGES_WITH_OVERVIEWS, ids=page_id)
+@pytest.mark.parametrize("path", STAGE_PAGES, ids=page_id)
 def test_no_page_of_the_stage_writes_a_call_that_the_stage_object_no_longer_answers(text_of, path):
     """No page of the stage object, the page of the language on a stage or
     the overview of the semantics writes a call that the stage object no
@@ -329,11 +333,14 @@ def test_no_page_of_the_stage_writes_a_call_that_the_stage_object_no_longer_answ
     assert [retired for retired in retired_names if retired in shown] == []
 
 
-@pytest.mark.parametrize("path", CALCULUS_PAGES, ids=page_id)
-def test_no_page_of_the_calculus_writes_a_function_in_the_roman_type_of_a_field(text_of, path):
-    """No page of the calculus applies a roman letter to arguments, since a
-    function is written in italic and a field in roman."""
+@pytest.mark.parametrize("path", CALCULUS_AND_SYMBOL_PAGES, ids=page_id)
+def test_no_calculus_or_symbol_conventions_page_writes_a_function_in_the_roman_type_of_a_variable(
+    text_of, path
+):
     shown = text_of(path)
+    # a function is written in italic and a variable in roman, so neither a
+    # page of the calculus nor the page of the symbol conventions applies a
+    # roman letter to arguments
     forms = (
         r"\mathrm v(",
         r"\mathrm v_\succ(",
@@ -341,6 +348,10 @@ def test_no_page_of_the_calculus_writes_a_function_in_the_roman_type_of_a_field(
         r"\mathrm G(",
         r"\mathrm r(",
         r"\mathrm u(",
+        # the sentence of the convention that an earlier text of the
+        # illustrative example stated, under which a roman letter denoted a
+        # function
+        "roman letters denote functions",
     )
     assert [form for form in forms if form in shown] == []
 
@@ -365,7 +376,7 @@ PARAMETER_READINGS = (
 
 
 @pytest.mark.parametrize(
-    "path", STAGE_PAGES_WITH_OVERVIEWS + WIKI_PAGES + ("AGENTS.md",), ids=page_id
+    "path", STAGE_PAGES + WIKI_PAGES + ("AGENTS.md",), ids=page_id
 )
 def test_no_page_reads_a_parameter_or_the_policy_as_a_parameter_of_a_builder(text_of, path):
     """No page of the stage, no page of the wiki and not AGENTS.md reads a
@@ -385,6 +396,8 @@ def test_agents_md_states_how_the_package_names_and_draws_the_semgraph(text_of):
     assistants, holds each passage that states how the package names, types
     and draws the pieces of the semgraph."""
     agents = text_of("AGENTS.md")
+    # the second passage begins after the first letter of "An", so that it
+    # matches the sentence whether it opens with "An" or with "an"
     passages = (
         "Pullback of 𝑉∼ along the law of motion 𝑔≺",
         "n initial diagram, a builders graph, a grain or a value bundle",
@@ -427,12 +440,12 @@ def test_agents_md_states_how_the_package_names_and_draws_the_semgraph(text_of):
         ),
     ],
 )
-def test_each_page_of_the_calculus_writes_the_policy_of_an_operator_as_a_subscript(
+def test_the_calculus_and_the_symbol_conventions_write_the_policy_of_an_operator_as_a_subscript(
     text_of, path, passages
 ):
     """The page of stages and perches, the page of operators and builders and
-    the page of the symbols each state the operator at a policy with the
-    policy as its subscript."""
+    the page of the symbol conventions each state the operator at a policy
+    with the policy as its subscript."""
     text = text_of(path)
     assert [passage for passage in passages if passage not in text] == []
 
@@ -556,7 +569,7 @@ def test_the_changelog_names_the_folder_of_the_pages_of_the_stage_object(text_of
     assert "docs/Bellman-Sym/API/stage/" in text_of("docs/changelog.md")
 
 
-def test_the_entry_of_the_changelog_that_released_the_stage_object_writes_no_former_name(
+def test_the_changelog_entry_of_the_stage_object_writes_no_former_name_and_no_parameter_reading(
     text_of,
 ):
     """The entry of the changelog that released the stage object writes no
@@ -574,7 +587,7 @@ def test_the_entry_of_the_changelog_that_released_the_stage_object_writes_no_for
     ] == []
 
 
-# --- the navigation of the stage object ---
+# --- the pieces of the stage object, read by attribute and by key ---
 
 
 def test_a_builder_reached_from_its_perch_prints_its_card(cons):
@@ -594,8 +607,8 @@ def test_an_operation_of_a_builder_read_by_its_name_prints_its_card_and_its_kern
 
 
 def test_the_pullback_of_a_calibrated_stage_compiles_its_law_of_motion(cons):
-    """The pullback of a calibrated copy of `cons` compiles the law of motion
-    along which it pulls the continuation value back."""
+    """The pullback of a calibrated version of `cons` compiles the law of
+    motion along which it pulls the continuation value back."""
     calibrated = cons.bind({"ρ": 2.0})
     # 𝑔(m_d, c) = m_d − c at m_d = 2 and c = 0.5
     assert float(calibrated.dcsn.builder.bwd["pullback"].kernel.func(2, 0.5)) == 1.5
@@ -664,7 +677,7 @@ def test_each_handle_of_a_methodized_stage_holds_the_methods_bound_within_it(
     cons_methodized,
 ):
     """Each handle of `cons` with its methods file holds the methods of the
-    places within it, by place, and an operation with no method holds
+    tasks within it, by task, and an operator with no method holds
     none."""
     stage = cons_methodized
     assert {name: held.word for name, held in stage.dcsn.builder.bwd.methods.items()} == {
@@ -720,7 +733,7 @@ def test_no_page_of_the_stage_object_shows_a_query_that_takes_a_box_as_its_argum
     assert with_argument == []
 
 
-# --- the docstrings of the public answers ---
+# --- the docstrings of the public records, handles and verbs of a stage ---
 
 # the pages of the API that document the stage object and the
 # index of the API
@@ -745,27 +758,31 @@ def public_docstrings(cons):
     records += [getattr(cards, name) for name in card_records.split()]
     parts = [type(cons), type(cons.metadata), type(cons.provenance), type(cons.bindings)]
     handles = "Definitions Graphs GraphHandle BubbleHandle BoxHandle LineHandle"
-    answering = [getattr(pieces, name) for name in handles.split()]
-    answering += [printed_records.Variables, printed_records.Diagnostics, printed_records.Methods]
-    public = records + parts + answering + [printed_records.Kernel, StageEncoding]
-    answers = [(held.__name__, held) for held in public]
-    for held in public:
-        answers.extend(
-            (held.__name__ + "." + name, member)
-            for name, member in vars(held).items()
+    piece_classes = [getattr(pieces, name) for name in handles.split()]
+    piece_classes += [
+        printed_records.Variables,
+        printed_records.Diagnostics,
+        printed_records.Methods,
+    ]
+    public = records + parts + piece_classes + [printed_records.Kernel, StageEncoding]
+    named_members = [(public_class.__name__, public_class) for public_class in public]
+    for public_class in public:
+        named_members.extend(
+            (public_class.__name__ + "." + name, member)
+            for name, member in vars(public_class).items()
             if not name.startswith("_")
             and (inspect.isfunction(member) or isinstance(member, property))
             and inspect.getdoc(member)
         )
-    answers.extend(
+    named_members.extend(
         ("stage." + name, getattr(cons, name))
         for name in dir(cons)
         if not name.startswith("_") and callable(getattr(cons, name))
     )
-    return [(name, inspect.getdoc(answer)) for name, answer in answers]
+    return [(name, inspect.getdoc(member)) for name, member in named_members]
 
 
-def test_the_docstring_of_each_public_answer_names_its_page_of_the_api_and_a_section(
+def test_the_docstring_of_each_public_record_handle_and_verb_names_its_api_page_and_a_section(
     public_docstrings,
 ):
     """The docstring of each public record, handle and verb of a stage names
@@ -777,7 +794,7 @@ def test_the_docstring_of_each_public_answer_names_its_page_of_the_api_and_a_sec
     ] == []
 
 
-def test_no_docstring_of_a_public_answer_holds_the_code_of_a_change_record(
+def test_no_docstring_of_a_public_record_handle_or_verb_holds_the_code_of_a_change_record(
     public_docstrings,
 ):
     """No docstring of a public record, handle or verb of a stage holds the
@@ -786,7 +803,7 @@ def test_no_docstring_of_a_public_answer_holds_the_code_of_a_change_record(
     assert [name for name, wording in public_docstrings if "AMD-" in (wording or "")] == []
 
 
-def test_no_docstring_of_a_public_answer_writes_a_call_that_the_stage_no_longer_answers(
+def test_no_docstring_of_a_public_record_handle_or_verb_writes_a_call_the_stage_no_longer_answers(
     public_docstrings,
 ):
     """No docstring of a public record, handle or verb of a stage writes a
@@ -827,10 +844,10 @@ def test_the_docstring_of_the_stage_names_each_of_its_attributes(cons):
     assert [attribute for attribute in attributes if f"`{attribute}`" not in docstring] == []
 
 
-# --- the page of the rules ---
+# --- Appendix C and its rules ---
 
-# Appendix C, the page that relates the syntax to its semantics: the page of
-# the rules, by its path from the root
+# Appendix C, the page that relates the syntax to its semantics and states its
+# rules, by its path from the root
 RULES_PAGE = f"docs/{APPENDIX}"
 
 
@@ -838,27 +855,29 @@ RULES_PAGE = f"docs/{APPENDIX}"
 LANGUAGE_PAGES = DOCS / "Bellman-Sym"
 
 
-# the heading of a numbered section 2.1 to 2.5, or of a numbered rule, of the
-# page of the rules
+# the heading of a numbered section 2.1 to 2.5, or of a numbered rule, of
+# Appendix C
 SECTION_HEADING = re.compile(r"^### (2\.\d+|R\d+) ", re.MULTILINE)
 
 
 # a numbered heading of the page, of the second or the third level, with its
-# number: `## 3 The rules`, `### 1.1 Stages, perches, and fields` or the
+# number: `## 3 The rules`, `### 1.1 Stages, perches, and variables` or the
 # heading of a numbered rule
 NUMBERED_HEADING = re.compile(r"^(##|###) (\d+(?:\.\d+)?|R\d+) ")
 
 
-# the marker that opens the printed table of the rules not yet checked
+# the marker that opens the printed table of the rules that the package does
+# not yet check, which stands in the section of Appendix C headed "Open points"
 OPENING_MARKER = "<!-- reference-table -->"
 
 
 def page_sections(text):
-    """The text of each numbered section of `text`, the page of the rules, by
-    its number, on one line, and the number of the section that holds the
-    printed table of the rules not yet checked, None where no section holds
-    it. A section runs from its heading to the next numbered heading, and a
-    heading inside a fenced block is no heading."""
+    """The text of each numbered section of `text`, Appendix C, on one line by
+    number, and the number of the section that holds the printed table."""
+    # the printed table is the table of the rules not yet checked, and its
+    # section is None where no section holds it; a section runs from its
+    # heading to the next numbered heading, and a heading inside a fenced
+    # block is no heading
     sections, label, fenced, table = {}, None, False, None
     for line in text.splitlines():
         if line.lstrip().startswith("```"):
@@ -961,7 +980,7 @@ def test_each_section_and_page_that_a_rule_not_yet_checked_names_stands(text_of)
     assert not problems, problem_lines(problems)
 
 
-def test_no_rule_not_yet_checked_that_another_page_states_names_a_numbered_rule_of_appendix_c(
+def test_no_row_of_unchecked_elsewhere_names_a_numbered_rule_of_appendix_c(
     text_of,
 ):
     """No row of `UNCHECKED_ELSEWHERE` names a numbered section 2.1 to 2.5 or a
@@ -977,7 +996,7 @@ def test_no_rule_not_yet_checked_that_another_page_states_names_a_numbered_rule_
     assert not problems, problem_lines(problems)
 
 
-def test_each_rule_not_yet_checked_that_another_page_states_names_its_section_or_its_page():
+def test_each_row_of_unchecked_elsewhere_names_a_section_or_a_page_that_states_its_rule():
     """Each row of `UNCHECKED_ELSEWHERE` names a section or a page that states
     its rule."""
     problems = [
@@ -988,7 +1007,7 @@ def test_each_rule_not_yet_checked_that_another_page_states_names_its_section_or
     assert not problems, problem_lines(problems)
 
 
-def test_each_section_of_appendix_c_that_points_to_the_table_of_rules_not_yet_checked_is_named(
+def test_each_section_of_appendix_c_pointing_to_the_table_of_unchecked_rules_is_named_by_a_row(
     text_of,
 ):
     """Each section of Appendix C that points to its own table of the rules not
@@ -1011,7 +1030,7 @@ def test_each_section_of_appendix_c_that_points_to_the_table_of_rules_not_yet_ch
     assert not problems, problem_lines(problems)
 
 
-def test_each_page_of_the_language_that_points_to_the_table_of_rules_not_yet_checked_is_named(
+def test_each_page_of_the_language_pointing_to_the_table_of_unchecked_rules_is_named_by_a_row(
     text_of,
 ):
     """Each page of the language that points to the table of the rules not yet
@@ -1022,8 +1041,8 @@ def test_each_page_of_the_language_that_points_to_the_table_of_rules_not_yet_che
         f"printed table of the rules not yet checked"
     )
     named_pages = {path for _, row in unchecked_rows() for path, _ in row.see_also}
-    # a parenthesis that links the page of the rules and cites the table's
-    # section
+    # a parenthesis that links Appendix C and cites the section of the
+    # table
     other = re.compile(
         r"\(\[Appendix C\]\([^)]*"
         + re.escape(posixpath.basename(APPENDIX))
@@ -1039,7 +1058,7 @@ def test_each_page_of_the_language_that_points_to_the_table_of_rules_not_yet_che
         pointing += 1
         if path not in named_pages:
             problems.append(
-                f"docs/{path} points to §{table} of the page of the rules for a rule not yet "
+                f"docs/{path} points to §{table} of Appendix C for a rule not yet "
                 f"checked, and no row names that page"
             )
     assert not problems, problem_lines(problems)
@@ -1050,7 +1069,7 @@ def test_each_page_of_the_language_that_points_to_the_table_of_rules_not_yet_che
 
 # the rules whose sentence addresses a Python caller and keeps the names
 # of the calls that raise it
-PUBLIC_API = (
+PUBLIC_API_RULES = (
     "continuation-input",
     "supplied-result",
     "law-requirement",
@@ -1065,7 +1084,7 @@ PUBLIC_API = (
 # what no sentence that an author reads holds, each a pattern with its name:
 # the codes of the records of the package's development, a section sign, a
 # path under the documentation, an em dash
-CODES = (
+CODES_PATHS_AND_DASHES = (
     (r"AMD-", "an amendment code"),
     (r"§", "a section sign"),
     (r"\b[A-Z]\d\d\b", "a decision or an evidence code"),
@@ -1076,12 +1095,14 @@ CODES = (
 
 
 # what no such sentence holds either where a Python caller does not read it:
-# the name of a module, a type, a call or an attribute of Python, an identity
-# of the package, and the former vocabulary of the targets of a method
-PYTHON = (
+# the name of a module, a type, a call or an attribute of Python, the name of
+# a constructor (a class of the term module), a Python list or mapping as
+# printed, an identity of the package, and the retired vocabulary of the
+# targets of a method
+PYTHON_AND_PACKAGE_NAMES = (
     (r"\.py\b", "a module name"),
     (r"\b(?:str|dict|int|float|bool|NoneType)\b", "a Python type name"),
-    (r"\bStatement\(|\b(?:FuncDef|CorrDef|Typer)\b", "a term class name"),
+    (r"\bStatement\(|\b(?:FuncDef|CorrDef|Typer)\b", "a constructor name"),
     (r"\[\x27|\{\x27", "a Python list or mapping as printed"),
     (
         r"\bload_stage\b|\belaborate_stage\b|\bkernel\(|\bcompile_kernel\b|\.calibration\b"
@@ -1109,18 +1130,26 @@ def test_no_refusal_sentence_for_authors_holds_a_code_a_path_a_dash_or_a_python_
 ):
     """No sentence of the catalogue of refusals that an author reads holds a
     code of the development or a section sign, a path under `docs/`, an em
-    dash, a name of Python or an identity of the package."""
+    dash, a name of Python, the name of a constructor, a Python list or mapping
+    as printed, an identity of the package or the phrase "Method target" of
+    the retired vocabulary of the targets of a method."""
     held = {}
     for each in catalogue_entries:
-        if each.rule in PUBLIC_API:
+        if each.rule in PUBLIC_API_RULES:
             continue
         # an action of the Bellman factory may name the keyword argument that a
         # Python caller writes, `fill={...}`; every other part is read by an
         # author
         factory = each.vocabulary == "the Bellman factory"
         parts = (
-            ("why", each.why, CODES + PYTHON),
-            ("write", each.write, CODES if factory else CODES + PYTHON),
+            ("why", each.why, CODES_PATHS_AND_DASHES + PYTHON_AND_PACKAGE_NAMES),
+            (
+                "write",
+                each.write,
+                CODES_PATHS_AND_DASHES
+                if factory
+                else CODES_PATHS_AND_DASHES + PYTHON_AND_PACKAGE_NAMES,
+            ),
         )
         for part, text, patterns in parts:
             for name, matched in patterns_found(text, patterns):
@@ -1137,8 +1166,8 @@ def test_the_refusals_page_anchors_every_rule_by_its_name_in_the_order_of_the_vo
     assert re.findall(r'<a id="([^"]+)"></a>', page) == rules_in_order()
 
 
-def test_the_rules_that_a_python_caller_meets_are_the_ones_whose_sentence_names_a_call():
-    """The rules of the class `public-API`, which a Python caller meets, are
-    the rules whose sentences may name a call of Python."""
+def test_the_rules_that_a_python_caller_meets_are_the_ones_whose_sentence_may_name_a_call():
     classes = {rule: class_of(rule) for rule in rules_in_order()}
-    assert {rule for rule, held in classes.items() if held == "public-API"} == set(PUBLIC_API)
+    assert {rule for rule, rule_class in classes.items() if rule_class == "public-API"} == set(
+        PUBLIC_API_RULES
+    )

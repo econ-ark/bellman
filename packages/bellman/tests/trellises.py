@@ -1,6 +1,6 @@
-"""Small registries, a trellis file and a connector that the trellis tests
-read, copies of model folders that those tests change, and functions that read
-the pairs and routes of a trellis."""
+"""The added registry files, a trellis file and a connector that the trellis
+tests read, copies of model folders that those tests change, and functions
+that read the pairs and routes of a trellis."""
 
 import shutil
 from pathlib import Path
@@ -13,13 +13,14 @@ from bellman.trellis import calibrate_trellis, connection_report, elaborate_trel
 # a trellis file of two periods written out, with no inter-period mapping
 TWO_PERIOD_TRELLIS_TEXT = "!trellis\nperiods:\n  - stages: [worker]\n  - stages: [worker]\n"
 
-# the six periods of the copies of the portfolio model and of cons-port
+# the six periods of the copies of the portfolio application,
+# `applications/portfolio-choice`, and of the cons-port application
 SIX_PERIODS = (0, 1, 2, 3, 4, 5)
 
 
-# the connector of the terminal period of the two-stage durables trellis: the
-# continuation fields of the keeper and of the adjuster each join the arrival
-# fields a_bq, h_bq and z_bq of the bequest
+# the connector of the terminal period of the durables trellis without the
+# tenure stage: the continuation variables of the keeper and of the adjuster
+# each join the arrival variables a_bq, h_bq and z_bq of the bequest
 BEQUEST_CONNECTOR = {
     "a_nxt_kp": "a_bq",
     "h_nxt_kp": "h_bq",
@@ -55,14 +56,14 @@ def selection_of_periods(periods, inter_connectors=()):
 
 
 def printed_pairs(selection):
-    """The pairs of a selection as `(writing, reading, address)`, each field
-    printed as `periods[h].key.field`."""
+    """The pairs of a selection as `(writing, reading, address)`, each
+    variable printed as `periods[h].key.field`."""
     return [(str(pair.writing), str(pair.reading), pair.address) for pair in selection.pairs]
 
 
 def candidate_groups(selection):
-    """The candidate groups of a selection as
-    `{destination: {source: [(writing field, reading field, branch)]}}`."""
+    """The candidate groups of a selection as `{destination: {source: pairs}}`,
+    pairs being a list of `(writing variable, reading variable, branch)`."""
     return {
         group.destination: {
             candidate.source: [(w.field, r.field, w.branch) for w, r in candidate.pairs]

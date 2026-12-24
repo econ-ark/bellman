@@ -157,18 +157,6 @@ from bellman_workbench import app, creation, icons, model, recipe, trellis
 def test_task_1_a_decision_field_is_listed_in_both_blocks_that_carry_the_decision_perch(
     page, server, cons_file, original
 ):
-    """Task 1: on the portfolio model's
-    cons.bl, `q`, `ℝ₊`, `state` in the box `add field` of the decision
-    group writes both block headers in one edit: the outputs of
-    arvl_to_dcsn, line 13, gain `q : ℝ₊`, and the inputs of dcsn_to_cntn,
-    line 17, gain `q` alone, the side's `!dcsn` standing for it. The editor
-    holds those two lines changed and no other, and the group's note names
-    the declaration's line and the listing's block (Task 5). The loop
-    refuses the text until an equation of arvl_to_dcsn defines q
-    (`output-defined`); with `q = m` typed there, the stage constructs
-    again, and the decision table lists q among its fields, its name
-    linked to its box. The file on disk is unchanged, since the tab
-    changes it by `save` alone."""
     line_13 = "[id=arvl_to_dcsn, (m : Xm) : !arvl -> (m_d : Xm, q : ℝ₊) : !dcsn] {"
     line_17 = "[id=dcsn_to_cntn, (m_d, c : !ctrl @ ℝ₊₊, q) : !dcsn -> (a : Xa) : !cntn] {"
     written = edited(edited(original, 13, line_13), 17, line_17)
@@ -202,12 +190,6 @@ def test_task_1_a_decision_field_is_listed_in_both_blocks_that_carry_the_decisio
 
 
 def test_task_2_matsyas_column_prints_no_sentence_about_its_index(page, server):
-    """Task 2 (AAS, L-D2; the texts' rule): with cons.bl open, no element
-    of Matsya's column holds the words "older than the repository", in its
-    text or in an attribute, and its body holds the list of questions and
-    the composer alone, with no empty element in the sentence's place. The
-    head's heading `Matsya` and its symbol Υ, the question field and the
-    button `ask` stand."""
     open_cons(page, server)
     column = page.locator(".bl-matsya")
     assert "older than the repository" not in column.inner_html()
@@ -222,14 +204,6 @@ def test_task_2_matsyas_column_prints_no_sentence_about_its_index(page, server):
 def test_task_3_the_stage_name_stands_on_the_first_line_at_the_pages_size(
     page, server_on, durables_folder
 ):
-    """Task 3 (AAS, L-D3; spec 0.4 §5.2): with the durables model's
-    keeper_cons.bl open, the stage name `keeper_cons` is drawn at 18 px on
-    a line height of 24 px, in Archivo at weight 400, in ice and at the
-    width --bl-stage-name-stretch gives, and its line is 24 px high; the
-    rest of the line, `@stage:`, stays in IBM Plex Mono at 12.5 px. The
-    line after it is 17.9 px high, and every later line drawn is a whole
-    number of 17.9-px lines. The gutter's line number beside the stage
-    name reads 1, and its baseline stands within 2 px of the name's."""
     open_file(page, server_on(durables_folder), KEEPER_CONS)
     name = stage_name(page)
     assert name is not None and name["text"] == "keeper_cons"
@@ -251,32 +225,6 @@ def test_task_3_the_stage_name_stands_on_the_first_line_at_the_pages_size(
 def test_task_4_the_fields_tabs_set_column_takes_its_contents_width(
     page, server_on, durables_folder
 ):
-    """Task 4 (AAS, L-D4; spec 0.4 §5.5), with the bounds of Task 27 (AAS,
-    L-D21) and the widths of design pass 6 §3.5 (Task 29; AAS, L-D24):
-    with the durables model's keeper_cons.bl open at 1600 × 1000, the
-    Fields tab's three tables stand side by side, 12 px apart, under the
-    titles `≺ Arrival`, `∼ Decision` and `≻ Continuation`, each headed
-    `Field`, `Set`, `Role`. Each table ends with `+`'s column, 24 px, the
-    cell of the button of its box `add field`. In each table the set column
-    is as wide as its widest set with the cell's padding, at least four
-    characters of the set's face with that padding and at most a third of
-    the table, and each set's box fills it and reaches 3 px beyond it on
-    each side; the role column is as wide as its widest role with the
-    cell's padding, at least seven characters with that padding, and each
-    role's box reaches 3 px before it and over `+`'s column; the field
-    column takes the rest, and no field's name wraps, each name's element
-    one line high. Each set and each name stands whole, `dV_w_kp[<]`
-    included, and each hover is the name or the set whole. At 1220 × 1000
-    the continuation table stands under the arrival table, its widths by
-    the same rule. With tenure.bl open at 1460, where the text's column is
-    568 px, as it was at 1600 before the window's left padding left (design
-    pass 10 §2) and its right margin (design pass 13 §4; Q-D6), the
-    decision table's set column is a third of the table,
-    since `{keep, adjust}` is wider: that set is cut with an ellipsis, its
-    hover the set whole; in the branch `adjust`, the name `dV_w_adj[>]`,
-    wider than its column, is cut with an ellipsis, its hover the name
-    whole."""
-
     def set_column(table: dict) -> float:
         # L-D4 and design pass 6 §3.5: the widest set with the cell's
         # padding, at most a third of the table, and at least four
@@ -361,14 +309,6 @@ def test_task_4_the_fields_tabs_set_column_takes_its_contents_width(
 def test_task_5_the_note_and_the_selection_after_add_follow_the_declaration(
     page, server, cons_file, original
 ):
-    """Task 5 (Task 1's review, Minor 1; AAS, L-D1; amendment 02 ruling 9):
-    on a copy of the portfolio model's cons.bl whose two forward blocks
-    stand in the reverse order, dcsn_to_cntn on line 13 and arvl_to_dcsn on
-    line 17, `q`, `ℝ₊`, `state` in the box `add field` of the decision
-    group writes `q` alone on line 13 and `q : ℝ₊` on line 17. The editor
-    selects line 17, the declaration's, though the listing comes first in
-    the text, and the group's note is one sentence that names `q : ℝ₊`
-    with its line and the block that lists it."""
     lines = original.split("\n")
     # the three lines of arvl_to_dcsn (13 to 15) and of dcsn_to_cntn (17 to
     # 19), written in the reverse order
@@ -460,29 +400,6 @@ FOLDER_PERIOD_FORM_JS = """
 def test_task_6_from_a_folder_opens_from_the_head_s_list_with_a_period_and_the_control_keeps_24_px(
     browser, server_on, scratch_durables
 ):
-    """Task 6 (AAS, L-D5; K-D26, K-D27). On a copy of the durables model,
-    `periods 0–2`, its forward trellis graph shown. The item `From a
-    folder…` chosen in the list the button `stages` opens names no period:
-    the region sends the event `dropped` with no target, which the
-    Workbench answers with the form "add stage" from a folder and, for
-    each period drawn, the terminal period first, the period's list as a
-    drop on its layer names it, the drop on a period's layer answering as
-    before; `folder_entries` reads a path from `~` and a path with spaces
-    around it. On the page, `+ stage` has a press target at least 24 px high
-    on the screen and words in Archivo at 11 px times the graph's scale
-    (design pass 13 and Q3a), between the name and the toggle, its bottom
-    at the foot of its period's header row, G.periodHeader high, and
-    taking a click, at the opening scale, 1 here (AAS, M-D15), where it
-    stands inside the header row, at the scale of `fit` and at the reading
-    scale of 0.6. Enter on the item in the head's
-    list, and a click on it, each open the form, headed `Add stage from a
-    folder`, with the select `Period` on `periods[0]` (unit M, Task 6).
-    The path of the corpus's `port` folder written from `~` with spaces
-    around it prints port's row; with the key `keeper_cons`,
-    `add the stage` is refused in the form, which stays open with the key
-    field holding the focus; `port` typed there in its place, `add the
-    stage` copies `port` into the terminal period's list, drawn in
-    periods[0], and writes `declaration/stages/port/`."""
     copy = scratch_durables
     # The current corpus includes an unused port folder; this test imports it anew.
     assert "port" not in creation.recipe_keys(copy)
@@ -688,22 +605,6 @@ STAGE_LIST_LINES_JS = """
 def test_task_7_a_stage_of_the_library_is_listed_under_library_and_copied_with_its_origin(
     browser, server_on, scratch_durables, tmp_path, monkeypatch
 ):
-    """Task 7 (AAS, L-D6; K-D26). With `BELLMAN_STAGE_LIBRARY` naming a
-    temporary folder that holds a copy of the corpus's `port` stage folder,
-    on a copy of the durables model given an answers.yml, `periods 0–2`, its
-    forward trellis graph shown: the list the button `stages` opens prints
-    the heading line `This folder's stages` and the model's stages (Task
-    10), then the heading line `Templates` and the corpus's templates, then
-    the heading line `Library` and `port`, the stage of the library, by its
-    folder's path, and last `From a folder…`, the words in sentence case
-    (design pass 13 §3). `port`
-    dragged onto periods[1] copies `port.bl` and its addition under
-    `declaration/stages/port/` with the texts and the note the Workbench's
-    drop answers for that event, and `port` is drawn in periods[1] and
-    periods[2]; once the three files the tree marks unsaved are saved,
-    answers.yml records the stage's origin, its folder in the library, and
-    the SHA-256 of `port.bl` and `methods.bl`, and the recipe names the
-    copy and never the library. Nothing in the library is written."""
     library = tmp_path / "library"
     shutil.copytree(PORT_FOLDER, library / "port")
     monkeypatch.setenv(creation.LIBRARY_VARIABLE, str(library))
@@ -988,30 +889,6 @@ def compact_builders(tab, occurrence: str, expected: list[tuple], band: bool = F
 def test_task_8_an_open_occurrence_is_drawn_compact_its_builders_coded_by_their_pairs(
     browser, server_on, durables_folder, tmp_path
 ):
-    """Task 8 (AAS, L-D7; spec 0.4 §5.3's four colors), its boxes the
-    segments of Tasks 24 and 30 (AAS, L-D16 and L-D25; design pass 7 §3).
-    On the durables model's trellis at its opening, periods 0 to 2, every
-    open occurrence of the forward graph draws, under its name, inside its
-    card and clear of the labels of its reading and its writing ports, one
-    segment 3 px high at scale 1 for each forward builder of its stage, the
-    segments at equal widths, 2 px apart, from 9 px inside the card's left
-    edge to 29 px inside its right edge (design pass 13 §2, rule 5),
-    from left to right `arvl,dcsn` and
-    `dcsn,cntn` (bequest, whose forward graph holds one builder, the first
-    alone), each segment's `data-pair` that pair, no text printed in it and
-    its hover the pair in words and the id; the ground of `arvl,dcsn`, the
-    builder that joins the arrival perch, is the brand's mint and that of
-    `dcsn,cntn`, the builder that joins the continuation perch, its orange
-    (design pass 14 §9; S-D14). The occurrence `keeper_cons` is at most
-    half its earlier height, and a click on its segment `dcsn_to_cntn` opens
-    that builder in place, the occurrence then drawn in full until the
-    builder is closed again. In the backward graph `keeper_cons` draws
-    `cntn,dcsn` in orange and `dcsn,arvl` in mint, then the policy builder
-    in a tint of ice, 34 percent over the lit navy. On a copy of
-    the portfolio model whose builder `dcsn_to_cntn` of cons.bl is named
-    `solve`, the segment `solve` reads `dcsn,cntn` and takes that pair's
-    orange, and a double click on it opens cons.bl at the block's header, line
-    17, as a double click on a builder opened it before."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -1233,32 +1110,6 @@ SIX_ICONS = {"folder", "file", "layers", "library", "split-horizontal", "close"}
 def test_task_9_the_forms_and_the_lists_over_the_graph_are_one_panel_with_16_px_icons(
     browser, server_on, scratch_durables, tmp_path, monkeypatch
 ):
-    """Task 9 (AAS, L-D8; spec 0.4 §5.8's contrast). On a copy of the
-    durables model, `periods 0–2`, its forward trellis graph shown, with a
-    library of stages that holds `port`: each of the seven forms, `new
-    trellis`, `new variant`, `new stage`, `add stage`, `add stage` from a
-    folder, `add period` and `commit`, opened from its control, and the
-    stage list, opened by `stages` and by a period's `+ stage`, and the
-    cable's list, opened by the move of a join wire's reading end onto
-    `bequest`'s arrival port (design pass 10 §7), each measure a
-    1-px border, a 4-px radius and a width of at most 440 px, 560 px for a
-    wide form (Task 23; L-D14). Each form's heading and the note under its
-    head stand on one line, its last button ends on its right edge, and
-    each field's label, a chosen template's key field's among them, stands
-    above its box on the box's left edge, every box but one in a list of
-    the form or after another on its row on the form's one left edge, its
-    text in Label, Archivo at 13 px (design pass 8 §5.3; unit M, Task 6),
-    and no wider than 32 characters but for a path, the message or a
-    select, which the library sizes to hold its options and its chevron. In
-    the form from a folder, the entry `port.bl` that the field names
-    carries the selection's bar in ultramarine-light (Task 23). Every icon
-    drawn measures 16 × 16 px, and the six kinds, folder, stage file,
-    template, library stage, period and close, are each drawn, by their
-    Codicons in the forms and the lists over the graph (design pass 8 §3;
-    unit M, Tasks 6 and 7). With each panel open, no text
-    under the window
-    falls below its contrast bound (`contrast_faults`, the rows of
-    `screenshots.py --frames`)."""
     library = tmp_path / "library"
     shutil.copytree(PORT_FOLDER, library / "port")
     monkeypatch.setenv(creation.LIBRARY_VARIABLE, str(library))
@@ -1314,6 +1165,8 @@ def test_task_9_the_forms_and_the_lists_over_the_graph_are_one_panel_with_16_px_
             for field in found["fields"]:
                 assert field["above"] and (field["inset"] or field["edge"] == 0), (form, field)
                 assert (field["face"], field["size"]) == ("Archivo", "13px"), (form, field)
+                # a select may be wider than 32 characters, since VSCode
+                # Elements sizes it to hold its options and its chevron
                 bound = field["path"] or field["select"] or field["characters"] <= 32.01
                 assert bound, (form, field)
             tab.click(f"{selector} .bl-form-cancel")
@@ -1408,31 +1261,6 @@ STAGE_LIST_ROWS_JS = r"""
 def test_task_10_each_item_of_the_stage_list_is_one_line_its_title_and_parameters_in_its_hover(
     browser, server_on, scratch_durables, tmp_path, monkeypatch
 ):
-    """Task 10 (AAS, L-D9; design pass 3 §2's row; spec 0.4 §3.5). With a
-    library of stages that holds a copy of the corpus's `port`, on a copy of
-    the durables model, `periods 0–2`, its forward trellis graph shown: the
-    list the button `stages` opens prints the heading lines `This folder's
-    stages`, `Templates` and `Library` in that order, in sentence case, each
-    20 px high in Small, Archivo 500 at 11 px in ink-3 (design pass 13 §3;
-    C14), the model's stages, the corpus's templates and the stage of the
-    library under them, and last `From a folder…`. Each item is one line
-    26 px high (unit N, Task 5; design pass 10 §7): the icon of its kind and
-    its key in Code name, IBM Plex Mono 500 at 12.5 px in ink-1, then the
-    name of its model's folder in Code small, IBM Plex Mono 400 at 11 px in
-    ink-3, `durables` for the model's stages, `portfolio-choice` for the
-    template `cons`, `library` for the stage of the library; its hover is
-    the model's title and the parameters, `<title> · <parameters>`, as
-    `stage_items` gives them, nothing lost; `From a folder…` prints its
-    words alone, in Label, Archivo 400 at 13 px in ink-2, the words of a
-    control at rest (§5), with no hover. The list measures at most 60 percent
-    of the graph region's height and scrolls within it. In the list of
-    periods[1]'s `+ stage`, `cons`, reached by ArrowDown past the heading
-    lines, is sent by Enter to periods[1]; and `cons` dragged onto periods[1]
-    writes as unit J's test of a template's drop has it: its stage file and
-    companions as new files with the texts the Workbench's drop answers, the
-    period file and the recipe edited in their buffers, which the tree marks
-    unsaved and the disk does not hold, the status line's note, and `cons`
-    drawn in periods[1] and periods[2]."""
     library = tmp_path / "library"
     shutil.copytree(PORT_FOLDER, library / "port")
     monkeypatch.setenv(creation.LIBRARY_VARIABLE, str(library))
@@ -1660,26 +1488,6 @@ def opened_in_turn(tab) -> tuple[dict, list]:
 def test_task_11_the_recipe_region_says_which_periods_each_binding_holds_for(
     browser, server_on, scratch_durables
 ):
-    """Task 11 (AAS, L-D10 and L-D11; spec 0.4 §3.2 extended to the
-    ranges), on the Recipe tab of unit M's Task 10 (AAS, M-D17; design pass
-    9 §§3 and 5). On a copy of the durables model whose variant
-    `spec.two-stages.yml` gives keeper_cons's calibration two range lists,
-    `0-1` and `2-50`, beside `all`, its recipe `spec.yml` shown at 1600 ×
-    1000: each row's periods field names in its hover the periods the
-    trellis lists the stage in, `0` for `bequest` and `0–50` for `tenure`,
-    and each binding its entries in the file's order, `—` where the recipe
-    writes none, each row read at rest and opened in turn, the others then
-    at rest (design pass 11 §2); nothing in the table is wider inside than
-    its box but a stage file's name at rest, cut with an ellipsis and whole
-    in its hover. The icon `Open wide` in the panel's strip shows the panel
-    in its wide panel, 760 px wide, with the same rows, where nothing is
-    cut, the strip naming `spec.yml`; a second click returns it to its
-    column, and so does Escape (unit N, Task 2). On the variant, opened
-    from the tree, keeper_cons's calibration prints each range list's
-    periods at the left of its first entry, in the file's order, at rest
-    and with its row open. The period
-    select and the mark of the head's period left with the recipe region
-    (design pass 9 §5)."""
     variant = scratch_durables / TWO_STAGES
     text = variant.read_text(encoding="utf-8")
     assert text.count(KEEPER_CALIBRATION) == 2
@@ -1855,40 +1663,6 @@ FOLDED_FOLDER = 48
 def test_task_12_the_two_panels_take_one_head_and_the_main_bar_s_toggles_open_and_close_them(
     page, server, model_folder
 ):
-    """Task 12 (AAS, L-D12; design pass 3 §§2 and 3), its rail replaced by
-    the main bar's toggles of unit N's Task 1 (design pass 10 §§2 and 3).
-    On the portfolio model at 1600 × 1000, the main bar stands at the
-    window's top, 36 px high, the window's first `nav`, so that Tab from the
-    page's start reaches the brand's mark at its left, then `Back`, before
-    any other element of the window; its right group holds four toggles of
-    26 × 26 px, `Files`, `Inspector`, `Details` and `Matsya` (N-D4), each
-    named and hovered by its panel's name, its icon, of 16 × 16 px, its
-    Codicon and glyph (N-D10), and each marked open by aria-expanded and
-    the on mark of design pass 13 §5 (E1, Q-D9), no wash and a 2 px line in
-    the accent as its foot. Each toggle, pressed by the keyboard (Enter),
-    folds its region, which is then not drawn, its line gone, and pressed
-    again opens it, its mark back. The head of Details measures 28 px on its
-    region's own ground over a 1 px hairline, as design pass 8 §5.5 draws the
-    one head (unit M, Tasks 6 and 7), holding no icon of its panel, the name of
-    its fold's toggle, `Details`, and last the icon button `close`, named
-    `Close details`, a fold button of the fold `details`; the BellmanType panel
-    has no head, its strip in its place (unit N, Task 2; design pass 10
-    §4), and the toggle `Inspector` folds it and opens it again. Details
-    folded stays folded while another file, port.bl, is opened, and the
-    record window.vue keeps holds the fold of each region under the new
-    keys. No button outside the main bar is named `files`, and the graph's
-    bar holds no Υ. The toggle `Types` stands in the tabs' row before
-    `Save`, pressed while the types are shown; its press hides the types in
-    the text (spec 0.4 §5.4), the toggle then unpressed, and leaves the
-    BellmanType panel open, its toggle still marked. The icon `open` of
-    Details stands it in its 760 px wide panel, which Escape closes, and of
-    the BellmanType panel, whose second click then returns it to its
-    column. At 1220 and at 1140 px, 60 px below the widths of before the
-    window's right margin left (design pass 13 §4; Q-D6), the columns keep
-    the widths of spec 0.4 §5.1, none under its least width, the folder's
-    column at the window's left edge and the toggles on one row; at 1220
-    the folder opened by `Files` is 170 px, the text and
-    the graph at least 300 px. Every text meets its contrast bound."""
     page.goto(server)
     page.wait_for_selector(".bl-main-bar .bl-fold", timeout=60_000)
     page.wait_for_selector(f'.bl-tree-file.bl-open[data-path="{RECIPE_FILE}"]', timeout=60_000)
@@ -2075,21 +1849,6 @@ NEW_TRELLIS_JS = r"""
 def test_task_13_new_trellis_writes_beside_the_open_model_with_one_corpus_template_refused(
     browser, tmp_path, monkeypatch
 ):
-    """Task 13 (defects 1, 15, 19 and 26 of the UX simulation; design pass 4
-    §3). A server over a copy of the durables model, `models/durables`,
-    reads its templates from a copy of the corpus whose cons.bl the package
-    refuses under `output-defined`. The form `new trellis` lists the eight
-    entries in their order: the seven templates read, each a row of 24 px,
-    and in the place of `cons` its row with its key, `cons-port` and
-    `refused · output-defined`, the package's sentence in its hover with no
-    absolute path. Its field `parent folder` holds the folder that holds
-    the open model, and the note reads `writes models/<name>/ beside
-    durables, with a new repository`. `write the folder` does not act, its
-    hover `type a name`, until the name is typed, and then acts with no
-    template chosen. With `port` chosen it writes `models/pensions/`, beside
-    the durables model, whose files are as they were, and opens the new
-    folder, whose stage list's hovers carry no title of the durables model,
-    the folder's own stage `port` carrying the new folder's name."""
     corpus = refused_corpus(tmp_path / "corpus")
     monkeypatch.setattr(creation, "CORPUS", corpus)
     site = corpus_startup(tmp_path / "site", corpus)
@@ -2205,7 +1964,8 @@ def refused(tab) -> bool | None:
 def test_task_14_a_stage_moved_between_periods_takes_its_joins_and_a_copied_stage_s_are_named(
     browser, server_on, tmp_path
 ):
-    """Removing a stage removes its authored connectors. Re-entering those connectors leaves a visible draft with unresolved endpoint diagnostics; dropping the missing stage back activates the retained entries and restores the source."""
+    # removing a stage removes its connectors, and dropping the stage back
+    # after the connectors are typed again restores the text of the file
     copy = pensions_copy(tmp_path / "models" / "durables")
     text = (copy / PENSIONS_TRELLIS).read_text(encoding="utf-8")
     assert text.count(BEQUEST_LISTED) == 1 and text.count(BEQUEST_CONNECTOR_LINE) == 1
@@ -2314,27 +2074,6 @@ ALLOCATION_ARRIVAL = "periods[4]/allocation/allocation:measure:arvl"
 def test_task_15_a_join_by_equal_names_is_selected_and_its_reading_field_renamed(
     browser, server_on, tmp_path
 ):
-    """Task 15 (defect 3 of the UX simulation; L-D13; J-D33 and J-D39
-    extended to joins by equal names). On a copy of the pension model the
-    UX simulation's post-doc built, at its first build of the working
-    years, its forward graph restricted to periods[4]: a click on the wire
-    from `contribution` to `allocation`, whose ten joins equal names make,
-    selects that join, drawn in ultramarine-light, and Details prints its
-    head, `joined by the names` under `written`, the two measures and the
-    ten fields, and offers `rename` and no `remove`; Backspace in the region
-    removes nothing. `rename` of the reading field `w_c` to `w_in` writes
-    allocation's stage file at its header's listing and at the line that
-    reads it, as the file's unsaved text, which the editor opens, the
-    status line naming the file and the two lines; no other file changes,
-    and nothing is written to disk until the file is saved. Saved, the
-    trellis is read with contribution's `w_c` and allocation's `w_in` drawn
-    unjoined, each named among the unjoined fields of its card's cable port;
-    the drag from contribution's branch port to allocation's arrival port,
-    the move of the cable onto its own destination, opens the cable's list,
-    in which `w_c` chosen for `w_in` types `{w_c: w_in}` into the
-    connectors of the period file the working years take (design pass 10
-    §7; unit N, Task 7), the trellis read again constructed, not refused,
-    with the two fields joined by that connector."""
     copy = pensions_copy(tmp_path / "models" / "durables", PENSIONS_WORKING_YEARS)
     file = copy / ALLOCATION
     text = file.read_text(encoding="utf-8")
@@ -2478,20 +2217,6 @@ VALUE_INPUTS_JS = r"""
 def test_task_16_values_typed_a_second_apart_all_stand_and_a_matrix_gets_the_package_s_sentence(
     browser, server_on, tmp_path
 ):
-    """Task 16 (defects 4 and 5 of the UX simulation; L-D13; K-D11). On a
-    copy of the pension model the UX simulation's post-doc built, at step
-    29 of its record, `shocks.bl` bound as `periods[0] / shocks` with its
-    Parameters tab writing the calibration file `new file` wrote,
-    `calibration: {}`: the thirteen scalar values the post-doc typed are typed one
-    second apart, each with Enter. After each Enter every value typed so
-    far stands in its input through the next second, none reading
-    `unvalued` again, and after the first the status line prints the loop
-    running. After the reading the thirteen values stand in their inputs,
-    and the file holds each once. The matrix of step 30 typed for `Π_α` is
-    written, the tab composing no sentence about its form, and the
-    package's sentence refusing it, which names `Π_α`, stands in the list
-    under the error mark and on the row: its input shows the matrix,
-    marked, with the sentence as its hover."""
     copy = pensions_copy(tmp_path / "models" / "durables")
     (copy / SHOCKS_CALIBRATION).parent.mkdir(parents=True, exist_ok=True)
     (copy / SHOCKS_CALIBRATION).write_text("calibration: {}\n", encoding="utf-8")
@@ -2585,6 +2310,7 @@ def test_task_16_values_typed_a_second_apart_all_stand_and_a_matrix_gets_the_pac
         assert tab.locator(taste).get_attribute("title") == sentence
         assert [line[0] for line in lines].count(sentence) == 1, lines
         assert "shocks at period 0" in tab.locator(".bl-error-occurrences").all_text_contents()
+        # the tab composes no sentence of its own about the form of the matrix
         assert not [line for line in lines if " reads as " in line[0]], lines
         assert written() == {**expected, "Π_α": entry_value(TASTE_MATRIX)}
     finally:
@@ -2605,23 +2331,6 @@ BUYER_STAGE_FILE = "declaration/stages/buyer/buyer.bl"
 def test_task_17_one_undo_per_gesture_in_every_file_and_new_stage_saved_and_parsing(
     browser, server_on, tmp_path
 ):
-    """Task 17 (defects 6, 7 and 22 of the UX simulation; L-D13; K-D7 and
-    K-I139 amended). On a copy of the portfolio model whose recipe gives
-    `port` the periods 0 to 5, its recipe open: `add period` with the label
-    `young` and the stages port, cons and disc adds the period at the
-    earliest end of the trellis file and widens port's range in the recipe
-    to 0 to 6, both files unsaved; `add period` with `older` does so again,
-    to 0 to 7. One Cmd+Z in the recipe takes the second gesture back in both
-    files and the first in neither: the recipe holds the text the first
-    wrote, and the trellis file, its tab opened, holds it too. Back in the
-    recipe's tab, whose editor history the change of tab began again
-    (R-D45), one Cmd+Z takes the first gesture back in both files, which
-    then hold their texts on disk, no file unsaved. Then `new stage` with
-    the key buyer writes declaration/stages/buyer/buyer.bl and the recipe's
-    row to disk, no tab reading `unsaved`; the stage file, which the editor
-    opens, is not refused by the parser, the BellmanType panel shows its
-    Fields tab, and the box `add field` of the continuation table writes the
-    stage's first field, `a : ℝ₊`, into the output side of dcsn_to_cntn."""
     copy = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     recipe_file, trellis_file = copy / RECIPE_FILE, copy / PORTFOLIO_TRELLIS
     original = recipe_file.read_text(encoding="utf-8").replace(PORT_ROW_END, PORT_RANGE % 5)
@@ -2745,21 +2454,6 @@ METHOD_ROWS_JS = r"""
 def test_task_18_the_methods_tab_offers_what_the_block_admits_and_empties_when_refused(
     browser, server_on, tmp_path
 ):
-    """Task 18, with the tab read from the methods the stage binds
-    (decision S7-W1 of specification 0.7). On a copy of the pension model
-    the UX simulation's post-doc built, at its first build of the working
-    years, `renter_cons.bl` bound as `periods[1] / renter_cons` shows in its
-    Methods tab the four places its addition types, in the package's order,
-    each with the word bound there. The row `arvl_to_dcsn`, a forward
-    identity block, offers the words the package admits there,
-    `admitted_methods` of `bellman.stage`, `!monte_carlo` among them.
-    `!closed_form` chosen at the Evaluation is written into the addition in
-    place of `!Linear`, and the package refuses it, since a closed form reads
-    no grid: the stage then binds no method, so that the tab has no row,
-    and the sentence stands in the list under the error mark. `tenure_pa.bl`,
-    a branching stage, bound as `periods[1] / tenure_pa` shows the four
-    places of its addition, each with a choice among the words the package
-    admits at its target, and no sentence in the tab."""
     copy = pensions_copy(tmp_path / "models" / "durables", PENSIONS_WORKING_YEARS)
     renter = elaborate_text((copy / RENTER_CONS).read_text(encoding="utf-8"), RENTER_CONS)
     tenure = elaborate_text((copy / TENURE_PA).read_text(encoding="utf-8"), TENURE_PA)
@@ -2898,38 +2592,6 @@ def option_text(record: dict) -> str:
 def test_task_19_a_drag_adds_to_the_pair_s_mapping_the_list_ticks_by_name_and_period_keeps_one(
     browser, server_on, tmp_path
 ):
-    """Task 19 (defects 10, 11 and 13 of the UX simulation; L-D13; spec 0.4
-    §§3.1, 3.6; K-D8, K-D23; rows K-I215 and K-I216 amended), its gestures
-    the cable's since unit N's Task 7 (design pass 10 §7). On the pension
-    model at its first construction whose periods[0] writes the one
-    connector `{a_s: a_bq}`, the drag from `shocks`'s branch port, which
-    the cable to `bequest_pa` leaves, to `bequest_pa`'s arrival port is the
-    move of that cable onto its own destination: its list has one row per
-    arrival field of `bequest_pa`, keeps `a_s` for `a_bq`, and `adc_s`
-    chosen for `adc_bq` adds the key to that connector, the text the one
-    `connector_edit` answers for the drag between the two fields and the
-    note the one `removal_edit` answers for the move. With the durables
-    bequest copied into periods[0] beside the pension bequest, the wire
-    from `shocks` to `bequest_pa` selected and its reading end dropped on
-    `bequest_dur`'s arrival port, the list has one row for each of
-    `bequest_dur`'s three arrival fields, `a_bq`, `h_bq` and `z_bq`, each
-    with a select over the eleven continuation fields of `shocks`, `β_s`
-    among them, counts the rows paired, and names before `join` that
-    `bequest_pa` loses every pair of the cable; a tick on a row with no
-    field chosen puts the focus on its select and holds `join` until a
-    field is chosen. `a_s`, `h_s` and `β_s` chosen by hand, `join` sends the
-    whole cable's move, which releases the five pairs of the connector to
-    `bequest_pa` in the same write, no equal name selecting one again, and
-    writes the three chosen in its place as one entry, `{a_s:
-    bequest_dur.a_bq, h_s: bequest_dur.h_bq, β_s: z_bq}`; the text and the
-    note, which names the pairs released and selected and the draft the
-    package reports for the route to `bequest_dur`, are those the one
-    `removal_edit` answers (design pass 10 §7). On the pension model at its
-    first build of the working years, `+ period` between periods[1] and
-    periods[0] with a retirement year's stages writes the new entry above
-    the comment over the retirement years' entry. Its uncertified standing
-    mapping is left empty at the two new interfaces; the other interfaces
-    keep the original mapping, with comments unchanged."""
     # a second drag between shocks and bequest_pa
     copy = pensions_copy(tmp_path / "first" / "durables")
     trellis_file = copy / PENSIONS_TRELLIS
@@ -3168,18 +2830,6 @@ LOOP_PART = re.compile(r" · loop (?P<seconds>\d+\.\d\d) s(?: for (?P<alone>[^·
 def test_task_20_a_setting_typed_on_85_periods_rebinds_its_stage_alone_in_under_10_s(
     browser, server_on, tmp_path
 ):
-    """Task 20 (defect 14 of the UX simulation; L-D13; G-R81). On a copy of
-    the pension model of eighty-five periods and 686 stage occurrences as
-    the post-doc left it, its trellis read once, `renter_cons.bl` open as
-    `periods[1] / renter_cons` and the trellis view shown: the value 35
-    typed for `n_w` in the Settings tab, with Enter, reaches the page at
-    rest in under 10 s, where the record measured 25 to 110 s for such an
-    edit: the file holds it, and the trellis's status line, settled, names
-    `renter_cons` as the stage its loop bound alone, which the first
-    reading's line names nowhere. The stage's own loop has settled by then,
-    as the stage view shows within five seconds. The view the page holds
-    equals the view of the same files read and bound whole in this process,
-    under the same restriction."""
     copy = pensions_life_cycle(tmp_path / "models" / "durables")
     context, tab = new_tab(browser)
     try:
@@ -3277,32 +2927,11 @@ def unjoined_counts(tab) -> tuple[int, int] | None:
 def test_task_21_a_refusal_stands_once_no_slot_is_one_and_the_counts_of_unjoined_fields_agree(
     browser, server_on, tmp_path
 ):
-    """Task 21 (defects 17, 18 and 20 of the UX simulation; L-D13; K-D10,
-    K-D29; A2-D13). On a copy of the pension model at its first reading,
-    step 19 of the record, the fixed profile source deliberately removed so every calibration
-    source is an unbound slot, and every state join written `{}`, the trellis's status line and the checklist's head count
-    the same 25 unjoined fields, where the record read 148 and 25, and the
-    list under the error mark holds no error, where the record listed three
-    lines about the sources no occurrence names, since a slot is no refusal
-    (the open continuation fields of the branches stand in the list as
-    items to review, under `Connections to check`, since the Workbench
-    interface review of 4 November 2026, item 3).
-    `New file` beside the slot of the calibration of `shocks` in the Recipe
-    tab (unit M, Task 10), shocks' row opened by a click (design pass 11
-    §2), writes `calibration: {}` and names it in the recipe's text, which
-    is saved; with `shocks.bl` then
-    bound as `periods[0] / shocks` and its Parameters tab writing that
-    file, no line about the calibration source stands. The first value the
-    post-doc typed, `R`, written by the tab (step 30), leaves the next
-    parameter with no value, which the package refuses in the stage's
-    binding and in the trellis's alike: the list under the error mark holds
-    that refusal alone, once, with its affected occurrence, `shocks` at
-    period 0; the sentence is also the marked row's hover. Back in the trellis view the status line and the checklist's
-    head still count the same 25 fields, the head counting the binding
-    refused."""
     copy = pensions_copy(tmp_path / "models" / "durables")
     recipe_file = copy / PENSIONS_RECIPE
     recipe_text = recipe_file.read_text(encoding="utf-8")
+    # the recipe loses its file of age profiles, so that every calibration
+    # source of the recipe is a slot
     fixed = "calibration/pension_age_profiles, "
     assert recipe_text.count(fixed) == 2
     recipe_file.write_text(recipe_text.replace(fixed, ""), encoding="utf-8")
@@ -3503,29 +3132,6 @@ def editor_text_within_the_scroller(tab) -> int:
 def test_task_22_a_period_alone_opens_on_its_layer_and_a_tree_name_is_cut_after_a_whole_word(
     browser, server_on, tmp_path
 ):
-    """Task 22 (defects 21, 23, 24 and 25 of the UX simulation; L-D13; K-D22;
-    L-D4; as AAS's M-D15 amends the opening). On a copy of the pension model
-    of eighty-five periods as the post-doc left it, its trellis read:
-    restricted to `periods 40`, the forward graph shows that working year
-    alone with the layers of its nine stage occurrences open, at the largest
-    scale, at most 1 and at least the reading scale 0.6, at which the
-    period's layer fills the region less 10 px at each side, the layer
-    moved toward the graph's nearer end as far as it stays within the
-    region, and otherwise with its top left corner, which holds its name,
-    10 px inside the region's (`period_opening`): at 1600, where the layer
-    fills the region at a scale between 0.6 and 1, and, the window
-    narrowed, at 1280 × 1000, the backward graph instead states the native refusal because this historical model lacks derivative correspondence. Then, on shocks.bl with Matsya's column open
-    at 1600: the Fields tab prints the sets [0, 1] and (0, 1) whole, and a
-    set its column cannot hold, [-inf, inf), is cut with an ellipsis and
-    whole in its hover; the editor's content is never wider than its
-    scroller, which ends at the minimap's left edge, so that no annotation
-    stands under the minimap, at 1600 and 1280; and with every folder of
-    the tree open and shocks.bl unsaved, no name of the tree is cut within
-    a word, `declaration` whole, without the slash (design pass 8 §8 item
-    9; unit M, Task 6), and the open file printing `shocks`, at
-    the folder's default width of 170 px, its least width (R-D14), and with
-    the folder opened by the main bar's toggle `Files` at 1280 (unit N,
-    Task 1)."""
     copy = pensions_life_cycle(tmp_path / "models" / "durables")
     url = server_on(copy)
     context, tab = new_tab(browser)
@@ -3550,12 +3156,15 @@ def test_task_22_a_period_alone_opens_on_its_layer_and_a_tree_name_is_cut_after_
         print(f"task 22: periods 40 alone at 1600 {found['view']}, its layer {found['place']}")
         zoom = found["view"]["zoom"]
         assert READING_SCALE < zoom < 1, found
+        # at this scale the layer fills the region less 10 px at each side
         assert abs(found["place"]["width"] * zoom - (found["view"]["width"] - 20)) <= 1, found
         wide = found["view"]["width"]
         tab.set_viewport_size({"width": 1280, "height": 1000})
         wait_until(lambda: viewport(tab)["width"] < wide, 5.0, "the region narrowed at 1280")
         found = opened_alone(tab, occurrences, "periods 40 alone, forward, at 1280")
         print(f"task 22: periods 40 alone at 1280 {found['view']}")
+        # the backward graph of this model is refused, since the marginal
+        # values that its stages read and write do not correspond
         choose_view(tab, None, "backward")
         backward = graph_named(tab.evaluate(HELD_COLLECTION_JS), "backward")
         (refusal,) = backward["nodes"]
@@ -3764,37 +3373,6 @@ WIDE_FORMS = {"new trellis", "from a folder"}
 def test_task_23_the_forms_and_the_lists_measure_as_design_pass_4_draws_them(
     browser, server_on, scratch_durables
 ):
-    """Task 23 (AAS, L-D14, L-D15; design pass 4 §§2 to 5; K-D11; spec 0.4
-    §5.8's contrast). On a copy of the durables model, `periods 0–2`, its
-    forward trellis graph shown, each form of the page opened in turn from
-    its control and closed, by `×`, by `cancel` or by Escape: each `.bl-form`
-    opens in a fade of 120 ms and is at least 360 and at most 440 px wide,
-    560 for `new trellis` and the form from a folder; its head is one line
-    of 28 px, its icon the Codicon of its kind (design pass 8 §3; unit M,
-    Task 6) and its context as §3 names it, the name in Head, Archivo at
-    13 px, and the context in Code small, IBM Plex Mono at 11 px in ice-2,
-    and the icon button `close` last, a 24 px target named `Close`; its
-    note one line at 11 px in the prose face in ice-3, whole in its hover;
-    no box a reader sees as one thing stands higher than 30 px but a list
-    or the commit's text area, each field VSCode Elements' at 26 px; no
-    text and no hover of the form prints an absolute path; `Cancel` stands
-    first in the foot and the primary last at its right edge, each 26 px;
-    the templates and the chooser are lists of 24-px rows; every icon is a
-    Codicon at 16 px, and the form draws no SVG. In `new trellis` the name and
-    the
-    number of periods share one row and `write the folder` names in its
-    hover what it waits for; the templates of `add stage` are a choice of
-    one and the stages of `add period` checkboxes, and ArrowDown moves the
-    focus to the next row; in `new stage` the primary modifier with Enter
-    presses `write the stage`, whose refusal for a held key stands in one
-    line in orange under the key's field, whole in its hover, and nothing
-    is written. The stage list's head and the pairing list's are 28 px with
-    their icon, name, context and `×`, each item of the stage list 26 px
-    (unit N, Task 5; design pass 10 §7) and each row of the pairing list 24
-    px, and the pairing list's foot holds `cancel` then `join`; the pairing
-    list is the cable's list that the move of a join wire's reading end onto
-    `bequest`'s arrival port opens (design pass 10 §7). With each panel open,
-    no text under the window falls below its contrast bound."""
     copy = scratch_durables
     writer, reader = "periods[1]/keeper_cons", "periods[0]/tenure"
     add_stage = (
@@ -4168,34 +3746,6 @@ def printed_fields(found: dict) -> list[str]:
 def test_task_24_the_stage_frame_is_a_card_of_three_bands_and_the_main_bar_draws_its_panels(
     browser, server_on, durables_folder
 ):
-    """Task 24 (AAS, L-D16, L-D17 and L-D19), its card as Task 30 amends it
-    (AAS, L-D25; design pass 7 §3). Chosen while the view stands at the
-    scale 1, the durables model's forward trellis graph, periods 0 to 2, is
-    laid out once to its opening: the view opens on its terminal period's
-    drawn layer at the largest scale, at most 1 and at least the reading
-    scale 0.6, at which the layer fills the region (K-D22 as AAS's M-D15
-    amends it; L-I277). On that graph every open occurrence is a card of
-    bands with no room between them: the name's row, the strip of its
-    builders' segments, each 3 px high at scale 1 from 9 px inside the
-    card's left edge to 29 px inside its right edge, 2 px apart, with no
-    text, and the rows of its unjoined fields; no field of the durables
-    model is unjoined, so each card prints no field's name and no count,
-    and `keeper_cons` is 32 px high at scale 1 (design pass 13 §2); every
-    port's mark a 6-px square centered on the card's edge and about its
-    axis, 14 px from its top. Selected, `keeper_cons`'s card
-    prints its three reading fields and its three writing fields in rows of
-    their own under the band of 20 px and is at most 84 px high; at the
-    scales 1 and 0.9 no card prints a field and the layout does not run
-    again (L-D25). A click on each of `keeper_cons`'s two segments opens
-    that builder in place, and its toggle closes it again. The main bar,
-    which took the rail's buttons (design pass 10 §3; unit N, Task 1), is
-    36 px high, the brand's mark 20 px high at its left and its four
-    toggles 26 × 26 px, 4 px apart (design pass 13 §4; D5), each its panel's icon of 16 px, its
-    Codicon and glyph (unit M, Task 11; AAS, M-D18; N-D10), named and
-    hovered by its panel's name; while the panel is open the icon is in
-    ink-1 and a line of 2 px in the accent stands under the toggle, and
-    while it is closed the icon is in ink-2 with no line. Every text meets
-    its contrast bound."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -4252,6 +3802,8 @@ def test_task_24_the_stage_frame_is_a_card_of_three_bands_and_the_main_bar_draws
             card_bands(found, zoom, G)
             # the chevron that opens the occurrence with every builder open (design pass 13 §2, rule 4)
             assert found["chevron"] == "chevron-right", found
+            # no variable of the durables model is unjoined, so no card
+            # prints one
             assert found["texts"] == [], (namespace, found["texts"])
         keeper = tab.evaluate(CARD_JS, KEEPER_CONS_LAYER)
         print(f"task 24: {KEEPER_CONS_LAYER} folded at {zoom:.3f}: {keeper['size']} at scale 1")
@@ -4429,25 +3981,6 @@ DELETING_ROWS_JS = r"""
 def test_task_25_a_stage_a_period_and_a_file_are_removed_and_deleted_on_save(
     browser, server_on, tmp_path
 ):
-    """Task 25 (AAS, L-D18; J-D33 and J-D39; spec 0.4 §§3.5 and 3.6 by their
-    inverses). On a copy of the durables model without its variant's recipe
-    and trellis file, whose earliest period is written by an entry of its
-    own period file, period.extra.yml, the recipe open: `remove stage` in
-    `bequest`'s row of the Recipe tab (unit M, Task 10) takes the row out
-    of the recipe and, in the trellis file, the key and the connector of
-    its six joins, the status line naming each file and address and `stages/bequest/` as
-    deleted on save; the tree draws that folder dimmed with `deleted on
-    save` and its control `Keep`; nothing is deleted. One Command+Z in the
-    recipe restores both files, no file unsaved and no folder listed. Made
-    again and the recipe saved, the folder is gone from disk, git staging
-    nothing, the save's note naming it, and once the trellis file is saved
-    the trellis is read constructed with no `bequest`. Then `remove period`
-    in Details of periods[50] takes the entry of period.extra.yml out of the
-    trellis file, the note naming the file deleted on save and the
-    restriction written; one Command+Z restores it; made again and saved,
-    period.extra.yml is gone and the trellis holds 50 periods. Last, the
-    tree's `remove` on period.two-stages.yml, which no trellis file names,
-    draws it dimmed with `deleted on save`, and the next save deletes it."""
     copy = tmp_path / "durables"
     shutil.copytree(DURABLES, copy, ignore=shutil.ignore_patterns("__pycache__"))
     for name in ("spec.two-stages.yml", "trellis.two-stages.yml"):
@@ -4623,20 +4156,6 @@ KEEPER_OUTPUT = "cntn_to_dcsn:Evaluation"
 def test_task_26_the_stage_view_s_frames_and_boxes_stand_on_one_axis(
     browser, server_on, durables_folder
 ):
-    """Task 26 (AAS, L-D20). The durables model's `keeper_cons` opened from
-    the tree, its backward builders graph drawn in the stage view: each
-    node's place on the page, relative to the stage's `Inputs`, is the
-    place of the layout's records within 1 px, the records that the
-    bundle's `arrange` aligns with the page's measure; the frames
-    `cntn_to_dcsn` and `dcsn_to_arvl` share their left edge and their width
-    within 1 px, the frame of the policy builder stands beside them at that
-    width within 1 px, `Inputs` and `Outputs` stand on their axis and every
-    box of every open frame on its frame's axis, within 2 px. The output box
-    `cntn_to_dcsn:Evaluation` cuts its label: it is no wider than
-    G.labelMax and its padding, its symbol is drawn narrower than its whole
-    text, its method mark stands whole within the box, and its hover holds
-    the label whole; selected, the box prints the label whole, centered on
-    the box, and the frames stand where they stood."""
     context, tab = new_tab(browser)
     try:
         open_file(tab, server_on(durables_folder), KEEPER_CONS)
@@ -4774,23 +4293,6 @@ ADD_ROWS_JS = r"""
 def test_task_27_every_set_prints_whole_and_the_box_add_field_stands_on_one_line(
     page, server_on, durables_folder
 ):
-    """Task 27 (AAS, L-D21; L-D4; L-D1), with the add row of design pass 6
-    §3.6 (Task 29; AAS, L-D24). With the durables model's keeper_cons.bl
-    open at 1600 × 1000, the page as it opens (K-D22), every set box of the
-    Fields tab holds its set whole, its text no wider than its text area.
-    In each group the box `add field` is its table's last row and stands on
-    one line: its field entry spans the field column, its set entry the set
-    column after the cell's padding, and its role select the role column
-    after the cell's padding, each reaching 3 px beyond its column's text
-    on each side; `+`, 24 px, stands in the cell after the role column, at
-    the row's end; the three entries and `+` share one top and stand within
-    the perch's section, the field entry's reach at its left excepted. The
-    entries read `New field` and `Set`, `+` has the hover `Add field`, and
-    the group draws no words `add field`. `q`, `ℝ₊` and `state` entered in
-    the box of the decision group write `q : ℝ₊` into the outputs of
-    arvl_to_dcsn, line 15, and `q` into the inputs of dcsn_to_cntn, line
-    21, and no other line (Task 1)."""
-
     def spans(box: dict, left: float, width: float) -> bool:
         # the box's left edge and width, each within 0.5 px
         return abs(box["left"] - left) < 0.5 and abs(box["width"] - width) < 0.5
@@ -4856,17 +4358,6 @@ ERROR_ACTION = ".bl-error-list .bl-error-line .bl-error-action"
 def test_task_28_a_models_declaration_opened_by_itself_opens_the_model_folder(
     browser, server_on, tmp_path
 ):
-    """Task 28 (AAS, L-D23), as M-D14 changes it by design: a server started
-    on the `declaration/` of a copy of the portfolio model, as the desktop
-    application starts the Workbench on the folder chosen in its dialog,
-    opens the page on the model folder above it, where the recipe
-    `declaration/spec.yml` is read, without the note and the button `open
-    portfolio-choice` that unit L's page offered: the folder's name heads
-    the tree, its root row (design pass 8 §6; unit M, Task 6), the tree
-    shows `declaration` open with the recipe, which the editor opens, the
-    recipe's trellis is read and constructs, and the list under the error
-    mark holds no note of the declaration/ (AAS, M-D14: "somehow the
-    trellis view does not work")."""
     copy = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
     url = server_on(copy / "declaration")
     context, tab = new_tab(browser)
@@ -5085,44 +4576,6 @@ VALUE_HEADS = {
 def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_6(
     page, server_on, durables_folder
 ):
-    """Task 29 (AAS, L-D24 and L-D28; design pass 6 §§3 to 5). With the
-    durables model's keeper_cons.bl open at 1600 × 1000, as the page opens
-    (K-D22), each table's title reads `≺ Arrival`, `∼ Decision` or
-    `≻ Continuation`, its sign in ice-3 at weight 400 and its word in
-    Archivo at 13 px, weight 600, in ice, 14 px from the table's left edge,
-    its hover the sentence of §3.7; its heads read `Field`, `Set` and
-    `Role`, in Archivo at 11 px, weight 500, in ice-3, neither letter-spaced
-    nor transformed, each with its hover. Every name, set and role reads
-    as `model.classification` gives it, in IBM Plex Mono at 11 px, weight
-    400, names in ice and sets and roles in ice-2, a role's hover the role
-    in words. The title line, the head row, every field row and the add
-    row are each 24 px high; one hairline stands under the head row and one
-    above the add row, and no field cell draws a border. The add row is the
-    table's last row, its entries and `+` at one top; `+` is a 24 × 24 px
-    target whose cell ends at the table's right edge, the icon button of
-    VSCode Elements drawing the Codicon `add` at 16 px in ice-2 (design pass
-    8 §3; unit M, Task 6), with no text, its hover `Add field` and its
-    accessible name `Add field at arrival`, `at decision` or `at
-    continuation`; the entries read `New field` and `Set`, in
-    Archivo at 11 px in the panel's placeholder color. The three tables
-    stand at one top, each 189 px wide, a third of the 39 px the text
-    column gained when the window's left padding left with the rail (unit
-    N, Task 1) over the 176 px before; every set and role holds its text
-    whole, and every name prints whole. At rest no set or role draws a
-    border or a ground. Under the pointer a set draws a 1-px border in the
-    control border on ice at 7 percent, with the radius of 4 px, as every
-    cell of the Types tables does (design pass 8 §5.3; the delegated
-    acceptance of unit M, D5), 3 px beyond its text on each side, its text
-    where it stood, and a role's box runs to the table's right edge with its
-    chevron; focused, a set's border is ultramarine-light. The main bar's
-    toggles are named `Files`, `Inspector`, `Details` and `Matsya` (unit N,
-    Task 1; N-D4), the one panel's head `Details` with the stage file open,
-    the panel under the editor having its strip in place of a head (unit
-    N, Task 2; design pass 10 §4), and the tabs Parameters, Settings
-    and Methods head their columns with a capital. Escape in the decision
-    group's add row empties its entries and returns its role to `state`;
-    Enter in its field entry adds the field as `+` does, writing lines 15
-    and 21, and the file on disk is unchanged."""
     url = server_on(durables_folder)
     original = (durables_folder / KEEPER_CONS).read_text(encoding="utf-8")
     stage = bound_as_the_recipe_binds(durables_folder, original, KEEPER_CONS)
@@ -5205,6 +4658,8 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
         assert end["left"] - 0.5 <= button["left"] and button["right"] <= end["right"] + 0.5
         assert abs(end["right"] - group["table"]["right"]) <= 0.5, add
         # 5, nothing cut at the opening size
+        # each table was 176 px wide until the window lost its left padding,
+        # and then took a third of the 39 px that the text column gained
         assert abs(group["table"]["width"] - 189) <= 1, group["table"]
         for row in rows:
             assert row["fieldWhole"] and row["setWhole"] and row["roleWhole"], row
@@ -5378,50 +4833,6 @@ def unjoined_names(graph: dict, occurrence: str) -> list[str]:
 def test_task_30_a_card_prints_its_name_alone_and_one_bundle_joins_each_pair_within_a_period(
     browser, server_on, durables_folder, tmp_path
 ):
-    """Task 30 (AAS, L-D25; design pass 7 §§3 to 5, measures 1 to 4 and
-    6). On the durables model's backward and forward trellis graphs,
-    periods 0 to 2, at the opening: every card, its fields all joined, is
-    32 ± 1 px high at scale 1 and 80 px or wider (design pass 13 §2), its
-    element holding one text node, its name (measure 1); its strip holds
-    one segment per builder of the drawn direction, the stage's builders
-    graph's, each in its pair's color, mint for the builder that joins the
-    arrival perch, orange for the one that joins the continuation perch
-    and ice at 34 percent over the lit navy for the policy builder (design
-    pass 14 §9; S-D14), and no text (measure 2); no card prints a field's
-    name, at the reading scale, at 0.9 and at 1, and no change of the scale
-    lays the graph out again (measure 3); each ordered pair of stage
-    occurrences of one period that the graph JSON joins has one wire, a
-    cable counting its wires at its plug where they come from two or more
-    outputs and printing no label but its branch's name (measure 4; design
-    pass 13 §1, rules 5 and 7). The forward graph opens on its terminal
-    period at the largest scale, at most 1 and at least 0.6, at which that
-    period fills the region, each card 32 px high at scale 1 on the screen
-    there (measure 6, as M-D15 amends it).
-    Selected, `keeper_cons` of periods[0] unfolds: its band holds each
-    builder's signs and id; in the forward graph its pairs' bundles stand
-    split, one wire for each output, every other pair keeping one label
-    (measures 2 and 4), and in the backward graph every pair keeps its one
-    cable, the cable of its route's values, which nothing splits (design
-    pass 12 §2). In the backward graph a click on the cable from `bequest`
-    to `adjuster_cons`, whose hover lists its wires' labels and its route's
-    pairs, selects it as one cable, which Details names by its route, and
-    every pair keeps one label; a click on the graph's ground ends the
-    selection and the drawing stands as it stood (design pass 12 §2, where
-    the click split the bundle into its wires, drawn lit). In the forward
-    graph, `keeper_cons` selected, a click on
-    its join wire to `bequest` selects it, and its reading end dropped on
-    `adjuster_cons`'s arrival port opens the cable's list, one row for each
-    of the two arrival fields of `adjuster_cons`, which cancel closes,
-    sending nothing (unit J's gestures on the split wires, through the
-    cable's ports since unit N's Task 7; design pass 10 §§6–7). On the
-    portfolio model, its connector and its inter-period mapping emptied,
-    the forward graph opens on its terminal period by the same rule; each
-    card prints the names of its unjoined fields alone; with `cons` of
-    periods[0] selected, the drag from `port`'s branch port, whose `m_next`
-    no join reads, to `cons`'s arrival port, the one port the drag admits,
-    opens the cable's list, in which `m_next` chosen for `m` and `join`
-    send the event `connected` with that one pair, marked as the whole
-    cable's (unit J's drag)."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -5696,27 +5107,6 @@ CABLE_PORT_HOVERS_JS = r"""
 def test_task_31_the_backward_trellis_labels_its_wires_with_the_values_in_italic(
     browser, server_on, durables_folder
 ):
-    """Task 31 (AAS, L-D26; design pass 7 §3, measure 5), as unit N's Task
-    7, design pass 13 §1, rules 5 and 7, and the fix wave Q3a of unit Q,
-    item 4, amend it: a cable draws no label, its branch's name standing
-    first in its title, its count stands at its plug, and the names of the
-    functions the joins carry, the value and the marginal values, which
-    the canvas printed before, stand in the hovers of the cable's ports. On
-    the durables model's backward trellis graph, periods 0 to 2, at the
-    opening, the region draws no wire's label, no state field a join names
-    nor a function's name, and each cable of a branch begins its title
-    with the branch's name; the hovers of the
-    cables' ports the region shows name every function a join carries, as
-    the reading stage names it and as the package prints a function, its
-    letters in mathematical italic, and no other name in italic. The cable
-    from `bequest` to `keeper_cons` counts its three wires at its plug,
-    `3`, prints no label, its route having no branch, and its own hover,
-    its wires' labels as the writing stage prints them (L-D25), names `𝑉,
-    𝑑𝑉_h, 𝑑𝑉_a`; with `keeper_cons` selected, the cable from `bequest`
-    stands whole, one cable counting the three functions it carries
-    (design pass 12 §§2 and 3, where the selection split it into three wires
-    that each printed that count). The forward graph draws no wire's label
-    either, its cables of a branch beginning their titles with it."""
     bequest, keeper = (f"periods[0]/{key}{LAYER_ID_ENDING}" for key in ("bequest", "keeper_cons"))
 
     def from_bequest() -> list[tuple]:
@@ -5810,12 +5200,6 @@ def test_task_31_the_backward_trellis_labels_its_wires_with_the_values_in_italic
 
 
 def test_fix_item_11_a_panel_folded_while_it_stands_wide_leaves_no_ground(page, server):
-    """The final judgment of unit L, §6 item 11 (AAS, L-D12): with cons.bl
-    open and the BellmanType panel shown in its wide panel over its ground,
-    the main bar's toggle `Inspector` (unit N, Task 1; N-D4), pressed by the
-    keyboard, folds the panel, and neither the wide panel nor its ground
-    then stands over the window; pressed again, it opens the panel in its
-    column."""
     open_cons(page, server)
     page.click('.bl-classification[data-panel="types"] .bl-region-wide')
     page.wait_for_selector(".bl-classification.bl-wide", timeout=10_000)
@@ -5854,15 +5238,12 @@ HEAD_RULE_JS = """
 
 
 def test_fix_item_12_the_head_row_s_hairline_runs_across_the_column_of_plus(page, server):
-    """The final judgment of unit L, §6 item 12 (Task 27's review, Minor 2):
-    in each table of the Fields tab of cons.bl that holds the box `add
-    field`, the head row's ground and hairline reach the table's right
-    edge across `+`'s column, which no head names."""
     open_cons(page, server)
     page.wait_for_selector(".bl-class-tables tfoot", timeout=30_000)
     heads = page.evaluate(HEAD_RULE_JS)
     assert len(heads) == 3, heads
     for head in heads:
+        # the column of `+`, which no head names, follows the last head
         assert head["table"] - head["head"] > 20, head
         assert head["rule"] is not None and abs(head["rule"] - head["table"]) < 0.5, head
         assert head["shadow"] != "none", head
@@ -5871,14 +5252,6 @@ def test_fix_item_12_the_head_row_s_hairline_runs_across_the_column_of_plus(page
 def test_fix_item_12_the_list_of_a_move_takes_the_page_s_primary_modifier_alone(
     browser, server_on, scratch_durables
 ):
-    """The final judgment of unit L, §6 item 12 (Task 23's review, Minor 1;
-    design pass 4 §2a): in the cable's list that the move of a cable's
-    reading end opens, its end dropped on another occurrence's arrival port
-    (design pass 10 §7; unit N, Task 7), on a copy of the durables model
-    under `periods 0–2`, Enter with the modifier that is not the page's
-    primary one, Control on macOS and Command elsewhere, presses nothing,
-    as in window.vue's forms, and the list stands; Enter with the primary
-    modifier presses `join`, which closes the list and sends the move."""
     copy = scratch_durables
     writer, reader = "periods[1]/keeper_cons", "periods[0]/tenure"
     pair_list = ".bl-view-host .bf-pair-list"

@@ -23,6 +23,7 @@ from workbench_support import (
     client_path,
     git,
     returned_job,
+    with_periods,
 )
 
 from bellman.trellis import entry_value
@@ -73,15 +74,6 @@ def downloaded(folder, number: int, cycles: int, edits=None, removed=(), files=N
 def test_item_1_a_returned_model_opens_under_its_own_root_and_no_discovery_lists_its_files(
     tmp_path, scratch_durables, open_in_app
 ):
-    """cons-port, whose declaration/ holds two recipes, opens on them: a
-    saved copy of its declaration under bellman-matsya-output/ adds no
-    source, and a
-    folder of stage files alone opens on its own stage, not the copy's. A
-    durables copy whose calibration lowers τ to 0.08 opens under its own
-    root: its recipe, its files and the τ its calibration binds are its own,
-    and the service's comparison stands apart; a copy without its
-    calibration file reports a missing dependency, and one whose stage does
-    not parse a construction error, each apart from that comparison."""
     consport = model.open_folder(applications_copy(tmp_path / "corpus"))
     before = recipe.model_sources(consport)
     assert before and all(source.kind == "recipe" for source in before)
@@ -130,12 +122,6 @@ def test_item_1_a_returned_model_opens_under_its_own_root_and_no_discovery_lists
 def test_item_2_a_save_or_an_edit_gesture_on_a_returned_model_is_refused_with_the_reason(
     scratch_durables, open_in_app
 ):
-    """The copy opened from the model folder as the tab's model folder, on
-    its own recipe: Mod-s on an edited buffer writes nothing and the list
-    under the error mark gives the reason, with no choice to overwrite; a
-    drop on the trellis graph begins no gesture and gives the reason; the
-    guarded save itself refuses a file of the copy; and neither a view's
-    export nor a paper draft is written into it."""
     folder = model.open_folder(scratch_durables)
     copy = downloaded(folder, 3, 2, {CALIBRATION: (HIGH, LOW)})
     root = folder.root / copy
@@ -197,13 +183,6 @@ def test_item_2_a_save_or_an_edit_gesture_on_a_returned_model_is_refused_with_th
 def test_item_3_an_adoption_shows_versions_destinations_and_differences_and_refuses_unsaved_text(
     matsya_durables,
 ):
-    """The plan of the copy's calibration names the copy's version, its
-    destination and the line differences, and retains each dependency the
-    copy reads that stands identical in the folder. A buffer of the
-    destination with unsaved text is shown and refused, at the plan and
-    again immediately before writing, with nothing written. A selection that
-    omits a dependency that differs is refused until the dependency is
-    explicitly retained."""
     folder = model.open_folder(matsya_durables)
     changed = {CALIBRATION: (HIGH, LOW), SETTINGS: ("n_a:", "n_a: 301 #")}
     copy = downloaded(folder, submitted(folder), 2, changed)
@@ -243,15 +222,6 @@ def test_item_3_an_adoption_shows_versions_destinations_and_differences_and_refu
 def test_item_4_a_late_write_failure_is_recorded_and_the_originals_are_restored(
     matsya_durables,
 ):
-    """A destination without write permission is refused before any file
-    changes. A plan of two files whose second write fails, deliberately,
-    with the error of a full disk: the adoption stops, its record names the
-    file changed and the one that failed, the original of the first stands
-    in the adoption's recovery area, and the restore writes it back and is
-    recorded. The same failure followed by a hand edit of the file written
-    leaves that edit, and the restore is recorded as failed. The same
-    failure once more, then the completion of the reviewed plan, writes
-    both files."""
     folder = model.open_folder(matsya_durables)
     number = submitted(folder)
     changed = {CALIBRATION: (HIGH, LOW), SETTINGS: ("n_a:", "n_a: 301 #")}
@@ -321,12 +291,6 @@ def test_item_4_a_late_write_failure_is_recorded_and_the_originals_are_restored(
 def test_item_5_a_newer_job_finishing_during_the_review_does_not_replace_the_reviewed_files(
     matsya_durables, open_in_app
 ):
-    """The review of iteration 2 of job 3; iteration 3 ends and is
-    downloaded beside it while the review stands; the adoption writes
-    iteration 2's text and its record names that copy. The commit offered
-    after the recorded result opens the commit form with the adopted file
-    alone, and nothing is committed. A copy whose file no longer holds the
-    reviewed text is refused."""
     folder = model.open_folder(matsya_durables)
     number = submitted(folder)
     reviewed = downloaded(folder, number, 2, {CALIBRATION: (HIGH, LOW)})
@@ -361,14 +325,7 @@ def test_item_5_a_newer_job_finishing_during_the_review_does_not_replace_the_rev
 def test_item_6_the_variant_import_of_the_lower_housing_cost_leaves_the_baseline_byte_identical(
     scratch_durables,
 ):
-    """The 0.12 to 0.08 housing-cost case, the job's note on the tenure
-    stage beside it: the import copies the changed calibration under the
-    variant's name and no note, shares every other file, rewrites
-    the variant recipe's entries that named the baseline's calibration, and
-    leaves every file of the baseline byte-identical; the variant constructs
-    with τ 0.08 and the baseline with τ 0.12. A copy that changes a stage
-    file is refused, with nothing written."""
-    folder = model.open_folder(scratch_durables)
+    folder = model.open_folder(with_periods(scratch_durables, 3))
     note = "declaration/stages/tenure/tenure.md"
     title = 'title: "The tenure stage (tenure.bl)"'
     copy = downloaded(folder, 3, 2, {CALIBRATION: (HIGH, LOW), note: (title, "title: a note")})
@@ -411,15 +368,6 @@ def test_item_6_the_variant_import_of_the_lower_housing_cost_leaves_the_baseline
 def test_a_job_prepared_from_a_named_recipe_is_adopted_at_that_recipe_s_own_files(
     matsya_durables,
 ):
-    """A job prepared from `declaration/spec.two-stages.yml` returns its
-    recipe as `spec.yml` and its trellis file as `trellis.yml`, each changed:
-    the plan maps them through the job's prepared record to the recipe's own
-    files, the adoption writes `declaration/spec.two-stages.yml` with its
-    `trellis:` entry written back to `trellis.two-stages.yml`, and
-    `declaration/trellis.two-stages.yml`, and the main recipe and its trellis
-    file stand byte-identical. The copy of a job no prepared record of the
-    folder names, and a returned file the record does not name, are each
-    refused with the reason (decision SG3-19)."""
     folder = model.open_folder(matsya_durables)
     number = submitted(folder, "declaration/spec.two-stages.yml")
     [held] = (folder.root / matsya_work.PREPARED_FOLDER).glob("*.inputs.json")
@@ -486,7 +434,7 @@ def test_first_adoption_uses_returned_paths_and_serializes_competing_plans(
     economics = root / "economics.md"
     economics.write_text("The original model description.\n", encoding="utf-8")
     folder = model.open_folder(root)
-    sample = model.open_folder(scratch_durables)
+    sample = model.open_folder(with_periods(scratch_durables, 3))
     _, dependencies = matsya_work.required_files(
         sample, recipe.Source("recipe", "declaration/spec.yml"), {}
     )

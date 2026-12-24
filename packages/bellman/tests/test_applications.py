@@ -33,7 +33,6 @@ from snapshot.record import (
     printed_digest_message,
     recorded_table,
     recording_path,
-    stage_printed_text,
     term_digest_message,
     term_text,
     text_difference,
@@ -50,6 +49,7 @@ from snapshot.validate_encodings import (
     recorded_digests,
     schema_bytes,
 )
+from stage_builders import read_only_printed_text
 from two_sets import one_row_by_default
 
 from bellman.refusals import ConstructionError
@@ -65,10 +65,14 @@ SMALL_STAGE_FILE = APPLICATIONS / "durables/declaration/stages/disc/disc.bl"
 # stage file that elaborates and is no corpus stage file, and the adjuster
 # stage
 KEYS_OF_THE_TABLES = {
-    TERM_DIGESTS_FILE: sorted(digest_key(src) for src in STAGE_FILES),
+    TERM_DIGESTS_FILE: sorted(digest_key(stage_file) for stage_file in STAGE_FILES),
     PRINTED_DIGESTS_FILE: sorted(
         [
-            *(digest_key(src) for src in ELABORATED_FILES if src not in CORPUS_STAGE_FILES),
+            *(
+                digest_key(stage_file)
+                for stage_file in ELABORATED_FILES
+                if stage_file not in CORPUS_STAGE_FILES
+            ),
             "fixtures/adjuster_cons_with_egm_lines.bl",
         ]
     ),
@@ -76,8 +80,8 @@ KEYS_OF_THE_TABLES = {
 
 
 def encoding_text_of_version(version):
-    """The stored text of a small encoding that records `version` where the
-    encoding of a stage records it."""
+    """The JSON text of a small encoding, with its keys sorted, that records
+    `version` in the two sections where the encoding of a stage records it."""
     encoding = {
         "package_version": version,
         "name": "cons",
@@ -116,8 +120,8 @@ SHORT_PRINTED_TEXT_WITH_ITS_CARDS_SWAPPED = (
 )
 
 
-# a short text in the form of a text of the graphs, whose last section is
-# written as the same as the section before it
+# a short text in the form of a text of the graphs, whose last section holds
+# the one line "the same as" followed by the title of the section before it
 SHORT_GRAPHS_TEXT = (
     "==== wires ====\n"
     "cons:function:cntn:V\n"
@@ -132,7 +136,7 @@ SHORT_GRAPHS_TEXT = (
 
 
 # the line that ends every message of `text_difference`
-RECORD_AGAIN = (
+RECORD_AGAIN_INSTRUCTION = (
     "After reading the difference, run from packages/bellman the command that writes the "
     "recordings again: python tests/snapshot/record.py --corpus"
 )
@@ -140,7 +144,7 @@ RECORD_AGAIN = (
 
 # the line that ends the message of a changed digest of a parsed term or of a
 # printed text
-WRITE_AGAIN_AFTER_THE_CHANGE = (
+WRITE_AGAIN_AFTER_THE_CHANGE_INSTRUCTION = (
     "After reading the change, run from packages/bellman the command that writes the "
     "recordings and the tables again: python tests/snapshot/record.py --corpus"
 )
@@ -169,23 +173,23 @@ def table_of_printed_digests():
 
 # every row runs in the default set too: the comparison parses the stage file
 # and elaborates nothing
-@pytest.mark.parametrize("src", STAGE_FILES, ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", STAGE_FILES, ids=stage_file_id)
 def test_the_text_of_the_parsed_term_of_a_stage_file_has_its_recorded_digest(
-    parsed_source, table_of_term_digests, src
+    parsed_source, table_of_term_digests, stage_file
 ):
-    relative = digest_key(src)
+    relative = digest_key(stage_file)
     recorded = table_of_term_digests.get(relative)
-    live = digest(term_text(parsed_source(src).term).encode("utf-8"))
+    live = digest(term_text(parsed_source(stage_file).term).encode("utf-8"))
     assert live == recorded, term_digest_message(relative, recorded)
 
 
 # every row runs in the default set too: the reading back parses the stage
 # file and elaborates nothing
-@pytest.mark.parametrize("src", STAGE_FILES, ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", STAGE_FILES, ids=stage_file_id)
 def test_from_json_reads_the_text_of_the_parsed_term_of_a_stage_file_back_to_the_term(
-    parsed_source, src
+    parsed_source, stage_file
 ):
-    term = parsed_source(src).term
+    term = parsed_source(stage_file).term
     assert from_json(json.loads(term_text(term))) == term
 
 
@@ -208,25 +212,27 @@ DEFAULT_REFUSED_FILES = (
     ],
     ids=str,
 )
-def test_a_refused_stage_file_is_refused_by_its_recorded_rule(read_only_stage_from_file, relative):
-    rule, reason = REFUSED_STAGE_FILES[relative]
+def test_a_refused_stage_file_is_refused_under_the_rule_and_with_the_phrase_that_its_table_records(
+    read_only_stage_from_file, relative
+):
+    rule, phrase = REFUSED_STAGE_FILES[relative]
     # when the package starts to elaborate the stage file, this test fails;
     # then remove the file from `REFUSED_STAGE_FILES` of
     # `snapshot/corpus_cases.py` and run record.py --corpus
     with pytest.raises(ConstructionError) as refused:
         read_only_stage_from_file(APPLICATIONS / relative)
     assert refused.value.rule == rule
-    assert reason in refused.value.message
+    assert phrase in refused.value.message
 
 
 def test_every_stage_file_has_each_of_its_recordings():
     pairs = [
-        (src, recording_path(src, suffix))
-        for src in STAGE_FILES
-        for suffix in compared_suffixes(src)
+        (stage_file, recording_path(stage_file, suffix))
+        for stage_file in STAGE_FILES
+        for suffix in compared_suffixes(stage_file)
     ]
     assert len({path for _, path in pairs}) == len(pairs)
-    missing = [(src, path) for src, path in pairs if not path.is_file()]
+    missing = [(stage_file, path) for stage_file, path in pairs if not path.is_file()]
     assert missing == [], missing_recordings_message(missing)
 
 
@@ -272,7 +278,7 @@ def test_the_table_of_digests_holds_the_stage_files_that_elaborate_and_no_others
     table_of_digests,
 ):
     assert sorted(table_of_digests["encodings"]) == sorted(
-        digest_key(src) for src in ELABORATED_FILES
+        digest_key(stage_file) for stage_file in ELABORATED_FILES
     )
 
 
@@ -298,17 +304,20 @@ def test_the_recordings_writer_writes_the_stored_recordings_of_a_corpus_stage_fi
 ):
     # one corpus stage file suffices, since the tables of this file compare
     # every recording of every stage file
-    src = ROOT / CORPUS["cons"]
-    written = write_corpus_recordings(src, tmp_path)
+    stage_file = ROOT / CORPUS["cons"]
+    written = write_corpus_recordings(stage_file, tmp_path)
     assert set(written) == {".ast.json", ".printed.txt", ".graphs.txt"}
     assert all(path.parent == tmp_path / "portfolio-choice" for path in written.values())
     # in a folder other than the folder of the recordings the parsed term is
     # written too; the tests store its digest and no recording of it
-    assert digest(written.pop(".ast.json").read_bytes()) == table_of_term_digests[digest_key(src)]
+    assert (
+        digest(written.pop(".ast.json").read_bytes())
+        == table_of_term_digests[digest_key(stage_file)]
+    )
     assert [
         suffix
         for suffix, path in written.items()
-        if path.read_bytes() != recording_path(src, suffix).read_bytes()
+        if path.read_bytes() != recording_path(stage_file, suffix).read_bytes()
     ] == []
 
 
@@ -348,29 +357,33 @@ def test_the_encodings_writer_refuses_a_folder_inside_the_repository():
     assert not (CORPUS_RECORDINGS / "durables" / "disc.bl.stage.json").exists()
 
 
-def test_a_folder_inside_the_repository_written_in_other_case_is_refused():
+def test_a_folder_inside_the_repository_written_with_the_case_of_its_letters_changed_is_refused():
     changed = Path(str(CORPUS_RECORDINGS).swapcase())
     if not changed.exists():
         pytest.skip(
             "The file system distinguishes the case of letters, so the path "
-            "written in other case names no folder of the repository."
+            "written with the case of its letters changed names no folder of the "
+            "repository."
         )
     with pytest.raises(ValueError, match="lies inside the repository"):
         folder_outside_the_repository(changed / "encodings")
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_a_stage_file_has_its_recorded_encoding_digests(read_only_stage_from_file, src):
-    relative = digest_key(src)
-    recorded, live = recorded_digests(relative), encoding_digests(read_only_stage_from_file(src))
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_a_stage_file_has_its_recorded_encoding_digests(read_only_stage_from_file, stage_file):
+    relative = digest_key(stage_file)
+    recorded, live = (
+        recorded_digests(relative),
+        encoding_digests(read_only_stage_from_file(stage_file)),
+    )
     assert live == recorded, digest_message(relative, recorded, live)
 
 
-@pytest.mark.parametrize("src", one_row_by_default(CORPUS_STAGE_FILES), ids=stage_file_id)
-def test_a_corpus_stage_file_prints_its_recorded_text(read_only_stage_from_file, src):
-    live = stage_printed_text(read_only_stage_from_file(src))
-    path = recording_path(src, ".printed.txt")
-    assert path.is_file(), missing_recordings_message([(src, path)])
+@pytest.mark.parametrize("stage_file", one_row_by_default(CORPUS_STAGE_FILES), ids=stage_file_id)
+def test_a_corpus_stage_file_prints_its_recorded_text(stage_file):
+    live = read_only_printed_text(stage_file)
+    path = recording_path(stage_file, ".printed.txt")
+    assert path.is_file(), missing_recordings_message([(stage_file, path)])
     recorded = path.read_bytes().decode("utf-8")
     assert live == recorded, text_difference(recorded, live)
 
@@ -381,21 +394,20 @@ def test_a_corpus_stage_file_prints_its_recorded_text(read_only_stage_from_file,
     ids=str,
 )
 def test_a_stage_file_outside_the_corpus_stages_prints_a_text_with_its_recorded_digests(
-    read_only_stage_from_file, table_of_printed_digests, relative
+    table_of_printed_digests, relative
 ):
     recorded = table_of_printed_digests.get(relative)
-    stage = read_only_stage_from_file(PRINTED_DIGEST_FILES[relative])
-    live = digests_of_printed_text(stage_printed_text(stage))
+    live = digests_of_printed_text(read_only_printed_text(PRINTED_DIGEST_FILES[relative]))
     assert live == recorded, printed_digest_message(relative, recorded, live)
 
 
-@pytest.mark.parametrize("src", one_row_by_default(CORPUS_STAGE_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(CORPUS_STAGE_FILES), ids=stage_file_id)
 def test_a_stage_file_listed_by_name_gives_the_recorded_text_of_its_graphs(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
-    live = graphs_text(read_only_stage_from_file(src))
-    path = recording_path(src, GRAPHS_SUFFIX)
-    assert path.is_file(), missing_recordings_message([(src, path)])
+    live = graphs_text(read_only_stage_from_file(stage_file))
+    path = recording_path(stage_file, GRAPHS_SUFFIX)
+    assert path.is_file(), missing_recordings_message([(stage_file, path)])
     recorded = path.read_bytes().decode("utf-8")
     assert live == recorded, text_difference(recorded, live)
 
@@ -412,7 +424,7 @@ def test_an_encoding_records_the_package_version_in_two_sections(cons):
     assert encoding["provenance"]["versions"]["package"] == encoding["package_version"]
 
 
-def test_a_new_package_version_is_named_with_its_sections_and_the_command_that_records_again():
+def test_the_message_for_a_new_package_version_names_its_two_sections_and_ends_with_the_command():
     recorded = digests_of_text(encoding_text_of_version("0.1.7"))
     live = digests_of_text(encoding_text_of_version("0.1.8"))
     assert digest_message("portfolio-choice/cons.bl", recorded, live).splitlines() == [
@@ -437,7 +449,7 @@ def test_a_changed_parsed_term_is_named_with_the_commands_that_show_the_change_a
         "python tests/snapshot/record.py --corpus FOLDER at the commit before the change and at "
         "the commit after it, with a new FOLDER each time, and by comparing the files "
         "<application>/<file>.bl.ast.json of the two folders.",
-        WRITE_AGAIN_AFTER_THE_CHANGE,
+        WRITE_AGAIN_AFTER_THE_CHANGE_INSTRUCTION,
     ]
 
 
@@ -494,7 +506,7 @@ def test_a_changed_printed_text_is_named_with_its_changed_parts_and_the_commands
         "--corpus FOLDER at the commit before the change and at the commit after it, with a new "
         "FOLDER each time, and by comparing the files durables/disc.bl.printed.txt of the two "
         "folders.",
-        WRITE_AGAIN_AFTER_THE_CHANGE,
+        WRITE_AGAIN_AFTER_THE_CHANGE_INSTRUCTION,
     ]
 
 
@@ -530,10 +542,10 @@ def test_the_digests_of_a_printed_text_refuse_two_cards_of_one_title():
         digests_of_printed_text(twice)
 
 
-def test_a_missing_recording_is_named_with_the_command_that_writes_the_recordings():
-    src = ROOT / CORPUS["cons"]
-    path = recording_path(src, ".printed.txt")
-    assert missing_recordings_message([(src, path)]).splitlines() == [
+def test_the_message_for_a_missing_recording_names_the_stage_file_the_recording_and_the_command():
+    stage_file = ROOT / CORPUS["cons"]
+    path = recording_path(stage_file, ".printed.txt")
+    assert missing_recordings_message([(stage_file, path)]).splitlines() == [
         "The stage file applications/portfolio-choice/declaration/stages/cons/cons.bl has no "
         "recording packages/bellman/tests/snapshot/corpus/portfolio-choice/cons.bl.printed.txt.",
         "Run from packages/bellman the command that writes the recordings: "
@@ -551,7 +563,7 @@ def test_a_missing_recording_is_named_with_the_command_that_writes_the_recording
                 'The texts differ at line 9, in the section "backward cntn_to_dcsn".',
                 "recorded: 'm = a + c'",
                 "live:     'm = a + 2*c'",
-                RECORD_AGAIN,
+                RECORD_AGAIN_INSTRUCTION,
             ],
             id="a-line-changed-inside-a-section",
         ),
@@ -562,13 +574,15 @@ def test_a_missing_recording_is_named_with_the_command_that_writes_the_recording
                 "The texts differ at line 2, in the stage's own text.",
                 "recorded: 'origin: cons.bl'",
                 "live:     'origin: port.bl'",
-                RECORD_AGAIN,
+                RECORD_AGAIN_INSTRUCTION,
             ],
             id="a-line-changed-before-the-first-section",
         ),
-        # the section that the recorded text writes as the same as the section
-        # before it differs from that section, in the live text, in its second
-        # line, which takes the number of the line `the same as`
+        # the recorded text writes its last section as "the same as" the
+        # section before it; the live text writes that section out, and its
+        # second line differs from the second line of the section before it,
+        # so the message names line 9, the line "the same as" of the recorded
+        # text
         pytest.param(
             SHORT_GRAPHS_TEXT,
             SHORT_GRAPHS_TEXT.replace(
@@ -580,7 +594,7 @@ def test_a_missing_recording_is_named_with_the_command_that_writes_the_recording
                 'wiring".',
                 "recorded: 'outputs: cons:function:arvl:V'",
                 "live:     'outputs: cons:function:dcsn:V'",
-                RECORD_AGAIN,
+                RECORD_AGAIN_INSTRUCTION,
             ],
             id="a-section-once-the-same-as-another-and-now-changed",
         ),
@@ -598,7 +612,7 @@ def test_the_text_difference_says_which_text_has_more_lines():
         "The live text has 1 more line than the recorded text, from line 10, "
         'in the section "backward cntn_to_dcsn".',
         "live:     'a = m - c'",
-        RECORD_AGAIN,
+        RECORD_AGAIN_INSTRUCTION,
     ]
 
 
@@ -607,5 +621,5 @@ def test_the_text_difference_says_which_text_ends_with_a_newline():
     assert text_difference(SHORT_PRINTED_TEXT, shorter).splitlines() == [
         "The texts differ only at their end: the recorded text ends "
         "with a newline and the other does not.",
-        RECORD_AGAIN,
+        RECORD_AGAIN_INSTRUCTION,
     ]

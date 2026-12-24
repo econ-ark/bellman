@@ -1,5 +1,5 @@
 """The paths of the folders and the pages of the documentation that the tests
-of this folder read, the places that their searches of the repository read,
+of this folder read, the paths that their searches of the repository read,
 and the pattern of the front matter of a page."""
 
 import re
@@ -26,7 +26,7 @@ METHODS_PAGE = "docs/Bellman-Sym/reference/methods.md"
 # read: the pages, the lessons with their recorded outputs, the applications,
 # and `AGENTS.md`, the instructions for agents, to which `CLAUDE.md` is a
 # symbolic link
-SEARCHED_PLACES = ("docs", "tutorials", "applications", "AGENTS.md")
+SEARCHED_PATHS = ("docs", "tutorials", "applications", "AGENTS.md")
 
 
 # the changelog, which the searches pass over, since each dated entry keeps

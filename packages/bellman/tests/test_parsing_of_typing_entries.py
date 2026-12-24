@@ -1,6 +1,7 @@
 """The parsing of typing entries: what the parser reads of the typing entries
 of a methods file and of a block header, what the lowering makes of them,
-and where each refusal of the two is placed."""
+and the line and the column at which the parser or the lowering refuses an
+entry."""
 
 import pytest
 from application_files import COPIED_FILES_FOLDER, ROOT, STAGE_FILES
@@ -13,10 +14,10 @@ from bellman.syntax.decode import from_json
 from bellman.syntax.lower import parse_with_spans, to_json
 from bellman.syntax.walk import nodes
 
-# the constructors that the typing entries alone add to the parsed term;
-# `Term`, which a typing entry also makes, is not among them, since a stage
-# file makes it for the key of a table read at a marked field,
-# `wage_fn[age[>]][tau]`
+# the constructors, the classes of the term module, that only the typing
+# entries add to a parsed term; `Term`, which a typing entry also makes, is
+# not among them, since a stage file makes it for the key of a table read at
+# a marked variable, `wage_fn[age[>]][tau]`
 TYPING_ENTRY_CONSTRUCTORS = (
     terms.Path,
     terms.Handler,
@@ -27,7 +28,8 @@ TYPING_ENTRY_CONSTRUCTORS = (
 
 
 def bare_path(*segments):
-    """A `Path` of bare segments, `bare_path("policy", "method")`."""
+    """A `Path` whose segments carry no selector in brackets, such as
+    `bare_path("policy", "method")` for `policy.method`."""
     return terms.Path(tuple(terms.Segment(name, ()) for name in segments))
 
 
@@ -81,7 +83,8 @@ HEADERS = [
         ),
     ),
     (
-        "a relative subject beside the signature, the handler and a spacing word in groups",
+        "a path read relative to the block beside the signature, the handler and a spacing word"
+        " in groups",
         "[id=policy, method : !egm,\n    (V[>] : ℝ @ !vlu) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn\n"
         '    | handler : "cons-port:egm"\n'
         "    | grid : !Cartesian(a=(a_min, a_max, n_a, !expmult))] {\n    c = c[>]\n}\n",
@@ -127,7 +130,7 @@ HEADERS = [
         ),
     ),
     (
-        "keyword arguments, and the Evaluation refined by the object it stores",
+        "keyword arguments, and an entry for each object that the Evaluation stores",
         "[id=dcsn_to_arvl\n    | E_ψ_ξ.method : !gauss_hermite(n_ψ=n_ψ_nodes, n_ξ=n_ξ_nodes)\n"
         "    | evaluate[D_{a_ret}V[<]].method : !Linear"
         " | evaluate[D_{a_ret}V[<]].grid : !Cartesian(a_ret=(a_ret_min, a_ret_max, n_a_ret))\n"
@@ -240,7 +243,7 @@ HEADERS = [
 # a line at file level, and the item it lowers to
 LINES = [
     (
-        "a method with a keyword argument, routed by its path",
+        "a method with a keyword argument, on the component that its path names",
         "cntn_to_dcsn.method : !valuemax(tol=tol_v)\n",
         terms.Declare(
             terms.Declaration(
@@ -259,7 +262,8 @@ LINES = [
         ),
     ),
     (
-        "a grid on the Evaluation of a node whose second factor lists the nodes of an expectation",
+        "a grid on the Evaluation of risk_ce, whose second factor lists the nodes of an"
+        " expectation",
         "cntn_to_dcsn.risk_ce.evaluate.grid : !Cartesian(m_d=(m_min, m_max, n_m), ν=E_ν)\n",
         terms.Declare(
             terms.Declaration(
@@ -419,7 +423,9 @@ n_ξ_nodes : ℕ        :: ["quadrature nodes of the transitory shock"]
 
 
 # a form the parser refuses: the text after the metadata line, and the line
-# and column of the token the parser stops at
+# and column of the token the parser stops at; line 2 is the first line after
+# `@methods: t`, which each test writes before the text, and a column counts
+# the characters of that line from 1
 PARSER_REFUSALS = [
     ("a positional argument", "cntn_to_dcsn.method : !valuemax(tol_v)\n", (2, 38)),
     ("an empty argument list", "cntn_to_dcsn.method : !valuemax()\n", (2, 33)),
@@ -442,7 +448,9 @@ PARSER_REFUSALS = [
 
 
 # a form the grammar admits and the lowering reads no term from: the text,
-# the line and column the refusal names, and the phrases of its message
+# the line and column the refusal names, and the phrases of its message;
+# line 2 is the first line after `@methods: t`, which each test writes before
+# the text, and a column counts the characters of that line from 1
 LOWERING_REFUSALS = [
     (
         "a path whose last segment names no component",
@@ -506,7 +514,7 @@ LOWERING_REFUSALS = [
         ("typed by `ℝ`", "one !-word"),
     ),
     (
-        "two components on a method component",
+        "a type !egm @ !Linear on a method component",
         "policy.method : !egm @ !Linear\n",
         (2, 1),
         ("typed by `!egm @ !Linear`", "one !-word"),
@@ -603,6 +611,10 @@ def test_the_span_table_of_the_buffer_stock_methods_file_places_each_typing_entr
     buffer_stock_methods,
 ):
     _, spans = buffer_stock_methods
+    # the lines of BUFFER_STOCK_METHODS: 12 and 13 hold the header of the
+    # block `policy`, and 24 to 26 the typing entries of the header of the
+    # block `dcsn_to_arvl`; each column is that of the first character of the
+    # entry's path, counted from 1
     entries = {
         address: (span.line, span.column)
         for address, span in spans.items()
@@ -619,15 +631,19 @@ def test_the_span_table_of_the_buffer_stock_methods_file_places_each_typing_entr
 
 
 def test_no_stage_file_lowers_to_a_term_that_holds_a_constructor_of_the_typing_entries():
-    # every stage file of the applications stands in the one layout that
-    # STAGE_FILES reads; the test corpus holds .bl files at any depth
-    corpus = sorted((ROOT / COPIED_FILES_FOLDER).rglob("*.bl"))
-    texts = {src: src.read_text(encoding="utf-8") for src in [*STAGE_FILES, *corpus]}
-    stage_files = [src for src, text in texts.items() if text.startswith("@stage:")]
+    # every stage file of the applications stands in a folder
+    # applications/<model>/declaration/stages/<key>/, where STAGE_FILES reads
+    # it; the copies of stage files kept with the tests stand at any depth of
+    # their folder
+    copies = sorted((ROOT / COPIED_FILES_FOLDER).rglob("*.bl"))
+    texts = {path: path.read_text(encoding="utf-8") for path in [*STAGE_FILES, *copies]}
+    stage_files = [path for path, text in texts.items() if text.startswith("@stage:")]
+    # a check that both folders were read: they hold 101 stage files today,
+    # 65 of the applications and 36 copies kept with the tests
     assert len(stage_files) > 80
-    for src in stage_files:
-        term, _ = parse_with_spans(texts[src], str(src))
-        assert not any(isinstance(node, TYPING_ENTRY_CONSTRUCTORS) for node in nodes(term)), src
+    for path in stage_files:
+        term, _ = parse_with_spans(texts[path], str(path))
+        assert not any(isinstance(node, TYPING_ENTRY_CONSTRUCTORS) for node in nodes(term)), path
 
 
 @pytest.mark.parametrize(
@@ -640,10 +656,16 @@ def test_no_stage_file_lowers_to_a_term_that_holds_a_constructor_of_the_typing_e
             id="a method word on a side",
         ),
         pytest.param(
-            "evaluate[value] : !Linear @ K_grid\n", 19, "!Linear", id="an iterated key with a set"
+            "evaluate[value] : !Linear @ K_grid\n",
+            19,
+            "!Linear",
+            id="a subject selected by one key, typed with a set",
         ),
         pytest.param(
-            "policy[evaluate][method] : !Linear\n", 28, "!Linear", id="an iterated key subject"
+            "policy[evaluate][method] : !Linear\n",
+            28,
+            "!Linear",
+            id="a subject selected by two keys",
         ),
     ],
 )

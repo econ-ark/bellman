@@ -61,7 +61,8 @@ def operator_boxes(stage, direction):
 
 
 def aggregation_box(version, builder="cntn_to_dcsn"):
-    """The aggregation box of a backward builder, holding the value line."""
+    """The aggregation box of a backward builder, which holds the value
+    statement."""
     primitives = version.builder.bwd[builder].primitives
     (name,) = [key for key in primitives.list() if key.split(":")[-1] == "Aggregation"]
     return primitives[name]

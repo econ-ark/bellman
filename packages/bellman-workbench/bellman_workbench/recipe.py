@@ -1218,14 +1218,17 @@ class ValueRow(NamedTuple):
     declared; `value`, its value at the shown occurrence as the file that
     writes it writes it (`_written_value`), a value no file of the list
     writes as YAML's writer writes it (`_yaml_text`), `unvalued` where no
-    source values it, None where the stage is shown without a recipe; and
+    source values it, None where the stage is shown without a recipe;
     `place`, where a file writes the value (`value_place`), None where none
-    does."""
+    does; and `describes`, the entries of the note that the declaration
+    line of a parameter writes, in their order (`model.declared_notes`),
+    none for a setting and for a parameter without a note."""
 
     name: str
     domain: str
     value: str | None
     place: Place | None
+    describes: tuple = ()
 
 
 class MethodRow(NamedTuple):
@@ -1447,9 +1450,10 @@ def _set_text(domain) -> str:
 
 def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, kind: str, declared_of) -> Tab:
     """A tab of names a text declares, valued by the sources of one kind,
-    which the Parameters tab and the Settings tab are: one `ValueRow` per pair
-    that `declared_of`
-    answers, a name with the set it is declared in, in declaration order,
+    which the Parameters tab and the Settings tab are: one `ValueRow` per
+    triple that `declared_of`
+    answers, a name with the set it is declared in and the entries of its
+    note, in declaration order,
     with its value at the occurrence as the file that writes it writes it,
     the value of the record's mapping of `kind` as YAML's writer writes it
     where no file of the list writes it, or `unvalued` where the sources the
@@ -1475,7 +1479,7 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
     except _REFUSALS + (NotImplementedError,) as error:
         return Tab((), file, _reason(error))
     rows = []
-    for name, domain in declared:
+    for name, domain, describes in declared:
         found = _value_at(folder, sources, name)
         if record is None:
             value = None
@@ -1485,7 +1489,7 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
             value = _yaml_text(record[kind][name])
         else:
             value = UNVALUED
-        rows.append(ValueRow(name, domain, value, None if found is None else found[0]))
+        rows.append(ValueRow(name, domain, value, None if found is None else found[0], describes))
     return Tab(tuple(rows), file, sentence)
 
 
@@ -1494,14 +1498,16 @@ def parameters_tab(folder: model.Folder, stage, record: dict | None, key: str | 
     occurrence `key` that `record` binds: one row per
     parameter the stage declares, in declaration order
     (`stage.par.list()`), with the set it is declared in as the stage's
-    text writes it, valued by the calibration sources the recipe lists for
-    the occurrence (`_declared_tab`); a derived parameter, which no
-    calibration gives, has no row (`model.calibration_parameters`)."""
+    text writes it and the note its declaration line writes there
+    (`model.declared_notes`), valued by the calibration sources the recipe
+    lists for the occurrence (`_declared_tab`); a derived parameter, which
+    no calibration gives, has no row (`model.calibration_parameters`)."""
 
     def rows():
         given = model.calibration_parameters(stage)
+        notes = model.declared_notes(stage)
         return [
-            (row["name"], _set_text(row["domain"]))
+            (row["name"], _set_text(row["domain"]), notes.get(row["name"], ()))
             for row in stage.par.list()
             if row["name"] in given
         ]
@@ -1530,7 +1536,7 @@ def settings_tab(folder: model.Folder, stage, record: dict | None, key: str | No
         record,
         key,
         "settings",
-        lambda: [(name, _set_text(held.domain)) for name, held in stage.settings.items()],
+        lambda: [(name, _set_text(held.domain), ()) for name, held in stage.settings.items()],
     )
 
 

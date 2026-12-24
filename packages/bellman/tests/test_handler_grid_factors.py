@@ -99,7 +99,7 @@ def test_spaced_handler_factor_requires_a_supplied_bound_and_orders_it():
     assert (factor.lower, factor.upper, factor.count) == (0, 1, 3)
 
 
-def test_feasible_factor_uses_detached_calibration_and_continuation_data():
+def test_feasible_factor_uses_the_detached_calibration_and_continuation_data():
     text = (
         KEPT_BOUND.replace("@stage: consumption", "@stage: consumption\nR : ℝ₊₊")
         .replace("Γ_c(x : ℝ) := [0, x]", "Γ_c(x : ℝ) := [0, R*x - L]")

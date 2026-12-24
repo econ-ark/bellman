@@ -1,5 +1,5 @@
 <template>
-  <div class="bl-class-tables" :class="{ 'bl-stale': disabled }">
+  <div class="bl-class-tables" :class="{ 'bl-stale': disabled, 'bl-notes-shown': show_notes }">
     <datalist id="bl-class-sets">
       <option v-for="name in completions" :key="name" :value="name"></option>
     </datalist>
@@ -14,7 +14,12 @@
           <table class="bl-class-table">
             <thead>
               <tr>
-                <th v-for="head in heads" :key="head.word" :title="head.hover">{{ head.word }}</th>
+                <th v-for="(head, index) in heads" :key="head.word" :title="head.hover"
+                    :data-names="show_notes && index === 0 ? names : null">{{ head.word }}</th>
+                <template v-if="show_notes">
+                  <th></th>
+                  <th class="bl-note-column" title="The note the stage file writes for the field.">Note</th>
+                </template>
               </tr>
             </thead>
             <tbody class="bl-code-small">
@@ -26,13 +31,17 @@
                   :data-identity="row.identity" :title="refusalOf(row)">
                 <td>
                   <button v-if="row.linked" class="bl-class-field" :data-line="row.line || null"
-                          :aria-description="row.line ? 'line ' + row.line : null"
-                          :title="hoverOf(row, row.field)" :disabled="disabled"
+                          :aria-description="describedAs(row)"
+                          :title="noted(row) ? null : hoverOf(row, row.field)" :disabled="disabled"
+                          @mouseenter="restOn(row, $event)" @mouseleave="leave"
+                          @focus="focusOn(row, $event)" @blur="leave"
                           @click="select_field({ identity: row.identity, line: row.line })">{{
                     row.field
                   }}</button>
                   <span v-else class="bl-class-field" :data-line="row.line || null"
-                        :title="hoverOf(row, row.field)">{{
+                        :aria-description="noted(row) ? describedAs(row) : null"
+                        :title="noted(row) ? null : hoverOf(row, row.field)"
+                        @mouseenter="restOn(row, $event)" @mouseleave="leave">{{
                     row.field
                   }}</span>
                 </td>
@@ -54,6 +63,11 @@
                             :selected="word === row.role">{{ word }}</option>
                   </select>
                 </td>
+                <template v-if="show_notes">
+                  <td></td>
+                  <td class="bl-note-column" v-html="noted(row) ? rendered(row.describes) : ''"
+                      @mouseenter="restOn(row, $event)" @mouseleave="leave"></td>
+                </template>
               </tr>
             </tbody>
             <tfoot v-if="group.roles.length" class="bl-code-small">
@@ -80,6 +94,7 @@
                                          @click="disabled || addField(group, $event)"
                   ></vscode-toolbar-button>
                 </td>
+                <td v-if="show_notes" class="bl-note-column"></td>
               </tr>
             </tfoot>
           </table>
@@ -87,6 +102,10 @@
         <p v-if="note && note.group === group.key" class="bl-class-note">{{ note.sentence }}</p>
       </div>
     </section>
+    <div v-if="band" ref="band" role="tooltip"
+         :class="['bl-row-note', { 'bl-row-note-long': band.long, 'bl-selected': band.identity === selected }]"
+         :style="bandStyle"><span class="bl-row-note-name">{{ band.name }}</span><span
+         class="bl-row-note-text" v-html="band.html"></span></div>
   </div>
 </template>
 
@@ -123,12 +142,36 @@
 // `data-role` (design pass 6 §3.5), and a name or a set wider than its
 // column is cut, its hover the whole text (unit L, L-D4 and L-D21).
 //
+// The notes of the fields (model interface dev-spec 0.15, rules B and C).
+// While `Notes` is pressed, each table holds after the column of `+` the
+// column `Note`, whose cell prints the entries of the row's note joined by
+// ` · ` on one line, rendered by the editor's renderer of a note's preview,
+// `notePreview`, a displayed formula typeset inline, and cut with an
+// ellipsis where it is wider than the column; the head of each table's name
+// column carries every name of the tab as `data-names`, for brand.css to
+// make the name column as wide in every table. While `Notes` is released,
+// the pointer resting `rest` ms on a name whose row has a note opens the
+// band, one element of the component outside the tables' scroll boxes,
+// which prints the name whole where it stood and the note from the left
+// edge of the second column; the band opens `moment` ms after the pointer
+// reaches another such name within `crossing` ms of leaving a name whose
+// band stood, and with no rest on a name whose focus shows its ring. While
+// `Notes` is pressed, a band opens only on a row whose note the column
+// cuts, from the name or from the note. No band opens on a row a refusal
+// names, while the tables are dimmed, on a row whose set or role holds the
+// focus, or on a name without a note, which keeps its hover. The band
+// closes when the pointer leaves, on a press, on Escape, on a scroll, on a
+// resize and when Python sends new groups; after a scroll the rest starts
+// again for the name under the pointer. A name with a note carries no
+// hover, and its accessible description is its line, then the note.
+//
 // Properties, each set from Python:
 //   groups        the groups of model.classification, each {perch, branch,
 //                 key, heading, roles, rows}, the heading null for a table
 //                 of one group, a row {identity, field, set, role, line,
-//                 editable, linked}, `linked` true where the last
-//                 construction holds the field's box
+//                 editable, linked, describes}, `linked` true where the last
+//                 construction holds the field's box, `describes` the
+//                 entries of the field's note, none where it has none
 //   perch_texts   the texts of each perch's section, by its perch word:
 //                 {sign, word, hover, add}, the sign and the word of its
 //                 title, `≺` and `Arrival` for `arvl`, the title's hover
@@ -155,6 +198,7 @@
 //   named         {identity: sentence}: the fields a refusal of the open
 //                 file names, each with the refusal's sentence, whose rows
 //                 the tables mark while the refusal stands
+//   show_notes    true while the toggle `Notes` is pressed
 // Events, each a call of a Python function:
 //   select_field({identity, line})                           a field's button
 //   change({kind: "set" | "role", group, identity, value})   a cell, on Enter
@@ -162,10 +206,41 @@
 //   change({kind: "add", group, perch, branch, field, set, role})
 //                                                            the box's button
 module.exports = {
+  // The milliseconds the pointer rests on a name before its band opens, the
+  // rest of the editor's note glyph; those within which the pointer that
+  // leaves a name whose band stood reaches another name; and those after
+  // which the band of that name then opens, long enough for the browser to
+  // report a scroll that brought the name under the pointer (model
+  // interface dev-spec 0.15, rule C1).
+  rest: 300,
+  crossing: 100,
+  moment: 32,
+  data() {
+    return { band: null };
+  },
   computed: {
     // the perches of the groups, in the order of the groups
     perches() {
       return [...new Set((this.groups || []).map((group) => group.perch))];
+    },
+    // every name of the tab's tables, one to a line, which the head of each
+    // name column carries for brand.css to measure (rule B4)
+    names() {
+      const fields = (this.groups || []).flatMap((group) => group.rows.map((row) => row.field));
+      return [...new Set(fields)].join("\n");
+    },
+    // the band's place and its measures (rules C4 to C6)
+    bandStyle() {
+      const band = this.band;
+      return {
+        left: `${band.left}px`,
+        top: `${band.top}px`,
+        width: `${band.width}px`,
+        height: band.height === null ? null : `${band.height}px`,
+        "--bl-row-note-name": `${band.track}px`,
+        "--bl-row-note-lines": band.lines,
+        "--bl-row-note-rest": `${band.rest}px`,
+      };
     },
     // the heads of a table's columns, each with its hover (design pass 6
     // §§3.1 and 3.7)
@@ -177,7 +252,197 @@ module.exports = {
       ];
     },
   },
+  watch: {
+    // new groups from Python close the band (rule C3) and end the rest of
+    // the pointer on a row they replace; the toggle `Notes` and the tables
+    // dimmed close the band
+    groups() {
+      this.over = null;
+      this.close();
+    },
+    show_notes() {
+      this.close();
+    },
+    disabled() {
+      this.close();
+    },
+  },
+  mounted() {
+    // a press, Escape, a scroll anywhere and a resize close the band, each
+    // read in the capture phase of the browser's window (rule C3); after a
+    // scroll the rest starts again for the name under the pointer, which
+    // the scroll may have brought there
+    this.closing = () => this.close();
+    this.escaped = (event) => {
+      if (event.key === "Escape") this.close();
+    };
+    this.scrolled = () => {
+      this.band = null;
+      this.wait(this.$options.rest);
+    };
+    window.addEventListener("pointerdown", this.closing, true);
+    window.addEventListener("keydown", this.escaped, true);
+    window.addEventListener("scroll", this.scrolled, true);
+    window.addEventListener("resize", this.closing);
+    this.waiting = null;
+    this.leftAt = -Infinity;
+    this.over = null;
+  },
+  unmounted() {
+    window.removeEventListener("pointerdown", this.closing, true);
+    window.removeEventListener("keydown", this.escaped, true);
+    window.removeEventListener("scroll", this.scrolled, true);
+    window.removeEventListener("resize", this.closing);
+    clearTimeout(this.waiting);
+  },
   methods: {
+    // Whether the row's field has a note.
+    noted(row) {
+      return Boolean(row.describes && row.describes.length);
+    },
+    // The accessible description of a row's name: its line, then the
+    // entries of its note joined by ` · ` (rule C7); null for neither.
+    describedAs(row) {
+      const parts = [row.line ? `line ${row.line}` : null, this.noted(row) ? row.describes.join(" · ") : null];
+      return parts.filter(Boolean).join(", ") || null;
+    },
+    // The HTML of a note's entries joined by ` · `, as inline text: the
+    // editor's renderer of a note's preview, markdown-it with no HTML of the
+    // text's own, each displayed formula typeset inline, so that a row keeps
+    // its 24 px (rule B2); where the editor's bundle is absent, and where
+    // Markdown reads the note as a block that is no paragraph, the text as
+    // written, escaped.
+    rendered(entries) {
+      const written = entries.join(" · ");
+      const escaped = (text) => {
+        const held = document.createElement("div");
+        held.textContent = text;
+        return held.innerHTML;
+      };
+      const editor = window.bellmanEditor;
+      if (!editor || !editor.notePreview) return escaped(written);
+      const held = document.createElement("div");
+      held.innerHTML = editor.notePreview(written.replace(/\\\[/g, "\\(").replace(/\\\]/g, "\\)"));
+      const lines = Array.from(held.querySelectorAll("p"), (paragraph) => paragraph.innerHTML);
+      return lines.length ? lines.join(" ") : escaped(written);
+    },
+    // Whether the band of the row of the cell `cell` may open: the field
+    // has a note, the tables are not dimmed, no refusal names the row, its
+    // set or its role does not hold the focus (rule C2), and, while `Notes`
+    // is pressed, the column cuts the note (rule C1).
+    opens(row, cell) {
+      const line = cell.closest("tr");
+      if (!this.noted(row) || this.disabled || this.refusalOf(row) !== null || !line) return false;
+      const focused = document.activeElement;
+      if (focused && line.contains(focused) && focused.matches("input, select")) return false;
+      if (!this.show_notes) return true;
+      const note = line.querySelector(".bl-note-column");
+      return Boolean(note) && note.scrollWidth > note.clientWidth;
+    },
+    // The pointer on a row's name or note: its band opens after the rest,
+    // or after `moment` ms while the pointer crosses from a name whose band
+    // stood.
+    restOn(row, event) {
+      this.over = { row, cell: event.currentTarget };
+      const crossed = this.band || performance.now() - this.leftAt < this.$options.crossing;
+      this.wait(crossed ? this.$options.moment : this.$options.rest);
+    },
+    // After `delay` ms the band of the name or the note under the pointer
+    // opens, where the pointer is still on it and its band may open
+    // (`opens`); a wait under way ends.
+    wait(delay) {
+      clearTimeout(this.waiting);
+      this.waiting = null;
+      const over = this.over;
+      if (!over || !this.opens(over.row, over.cell)) return;
+      this.waiting = setTimeout(() => {
+        this.waiting = null;
+        const still = this.over === over && over.cell.matches(":hover");
+        if (still && this.opens(over.row, over.cell)) this.open(over.row, over.cell);
+      }, delay);
+    },
+    // A name given the focus that shows its ring opens its band with no
+    // rest, in the browser's next frame: the scroll that brings the focused
+    // name into view is reported before that frame, and would close a band
+    // opened with the focus.
+    focusOn(row, event) {
+      const name = event.target;
+      if (!name.matches(":focus-visible")) return;
+      requestAnimationFrame(() => {
+        if (document.activeElement === name && this.opens(row, name)) this.open(row, name);
+      });
+    },
+    // The pointer or the focus leaving a name or a note closes the band.
+    leave(event) {
+      if (this.band) this.leftAt = performance.now();
+      if (event.type === "mouseleave") this.over = null;
+      this.close();
+    },
+    close() {
+      clearTimeout(this.waiting);
+      this.waiting = null;
+      this.band = null;
+    },
+    // The band of the row of the cell `cell`, over the row's table and
+    // --bl-class-reach beyond it on each side, from the row's top; its
+    // first track runs to the left edge of the second column's text, where
+    // the note starts (rule C4). Its measures are taken once it is drawn
+    // (`fit`).
+    open(row, cell) {
+      const line = cell.closest("tr");
+      if (!line || !line.isConnected) return;
+      const table = line.closest("table").getBoundingClientRect();
+      const [first, second] = line.children;
+      const at = first.getBoundingClientRect();
+      const box = line.getBoundingClientRect();
+      const gap = parseFloat(getComputedStyle(second).paddingLeft);
+      const edge = second.getBoundingClientRect().left + gap;
+      const reach = parseFloat(getComputedStyle(this.$el).getPropertyValue("--bl-class-reach")) || 0;
+      const panel = (this.$el.closest(".bl-classification") || this.$el).getBoundingClientRect();
+      this.band = {
+        name: row.field,
+        html: this.rendered(row.describes),
+        identity: row.identity,
+        left: table.left - reach,
+        top: box.top,
+        width: table.width + 2 * reach,
+        track: edge - at.left,
+        gap,
+        row: box.height,
+        bottom: panel.bottom,
+        long: false,
+        lines: 4,
+        height: null,
+        rest: 0,
+      };
+      this.$nextTick(() => this.fit());
+    },
+    // The band's measures once drawn: a whole name wider than its column
+    // takes the first line alone; the note runs on lines of 16 px, at most
+    // four, and at most as many as stand above the panel's lower edge, no
+    // band standing where not one does; the ground stands 4 px around the
+    // lines, and the rest of the last row it covers takes the panel's ground
+    // (rules C4 to C6).
+    fit() {
+      const band = this.band;
+      const element = this.$refs.band;
+      if (!band || !element) return;
+      const name = element.querySelector(".bl-row-note-name").getBoundingClientRect();
+      const note = element.querySelector(".bl-row-note-text").getBoundingClientRect();
+      const long = name.width > band.track - band.gap + 0.5;
+      const room = Math.floor((band.bottom - band.top - 8) / 16) - (long ? 1 : 0);
+      // where not one line of the note stands above the panel's lower edge,
+      // no band stands (rule C5)
+      if (room < 1) {
+        this.band = null;
+        return;
+      }
+      const lines = Math.min(Math.round(note.height / 16) || 1, room);
+      const height = 8 + 16 * (lines + (long ? 1 : 0));
+      const covered = Math.ceil(height / band.row) * band.row - height;
+      const rest = Math.max(0, Math.min(covered, band.bottom - band.top - height));
+      this.band = { ...band, long, lines, height, rest };
+    },
     groupsAt(perch) {
       return (this.groups || []).filter((group) => group.perch === perch);
     },

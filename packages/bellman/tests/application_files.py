@@ -1,8 +1,9 @@
-"""The paths of the application files that the tests read, the list of every
-stage file of the applications, the calibrations, settings and methods of the
-corpus stages, the market resources at which the tests evaluate the explicit
-policy of the perfect-foresight stage and its consumption, and the
-environment of an interpreter that a test starts."""
+"""The paths of the application files that the tests read; the list of every
+stage file of the applications; the calibrations, settings and methods of the
+corpus stages; the market resources at which the tests evaluate the explicit
+policy of the perfect-foresight stage of `bellman.refusal_examples`, and the
+consumption of that policy there; and the environment of an interpreter that
+a test starts."""
 
 import os
 from pathlib import Path
@@ -40,7 +41,7 @@ BUFFER_STOCK_FILE = f"{BUFFER_STOCK_DECLARATION}/stages/buffer_stock/buffer_stoc
 BUFFER_STOCK_CALIBRATION_FILE = f"{BUFFER_STOCK_DECLARATION}/calibration/buffer_stock.yml"
 
 
-# the draw stage of the life-cycle application: the current age selects the
+# the stage `draw` of the life-cycle application: the current age selects the
 # transition matrix of productivity, and its continuation perch has the two
 # states z_3 and a_3
 LIFE_CYCLE_DRAW_FILE = "applications/life-cycle/declaration/stages/draw/draw.bl"
@@ -58,7 +59,7 @@ LIFE_CYCLE_CONSUMPTION_FILE = (
 
 def checkout_environment():
     """The environment of this process with the folders of the packages bellman
-    and asva of this checkout first on PYTHONPATH, for a new interpreter."""
+    and asva of this repository first on PYTHONPATH, for a new interpreter."""
     folders = [str(ROOT / "packages" / "bellman"), str(ROOT / "packages" / "asva")]
     if os.environ.get("PYTHONPATH"):
         folders.append(os.environ["PYTHONPATH"])
@@ -70,8 +71,8 @@ def checkout_environment():
 # holds stage files of several models that `applications/` does not hold, the
 # registry of the childbearing model of de la Croix and Pommeret (2021), and
 # three stage files of Dobrescu et al. (2018) that the package refuses. Its
-# subfolder branching/ holds the drawings and a registry that the tests of
-# branching compare.
+# subfolder branching/ holds the copied example pages of the branching models
+# and a registry, which the tests of branching compare.
 COPIED_FILES_FOLDER = "packages/bellman/tests/copied_files"
 
 
@@ -156,25 +157,27 @@ SA_SAVINGS_CALIBRATIONS = (
 )
 
 
-# the methods file of the consumption stage, the application's addition
+# the methods file of the consumption stage `cons` of the portfolio
+# application, `applications/portfolio-choice`, an addition of that
+# application
 CONS_METHODS = ROOT / "applications/portfolio-choice/declaration/stages/cons/methods.bl"
 
 
-# a methods file of the portfolio stage that types value function iteration
-# on the backward decision builder, quadrature on its expectation and on the
-# expectation of the policy's first-order condition, and a linear
+# a methods file of the portfolio stage `port` that types value function
+# iteration on the backward decision builder, quadrature on its expectation
+# and on the expectation of the policy's first-order condition, and a linear
 # representation on the builder's Evaluation, with no solution method of the
 # policy
 PORT_METHODS = ROOT / FIXTURES_FOLDER / "port.methods.bl"
 
 
 # the calibration file of `cons` and `port`, among the reference files of the
-# portfolio-consumption application
+# cons-port application
 CONS_CALIBRATION = ROOT / "applications/cons-port/reference/legacy/syntax/calibration.yaml"
 
 
 # the settings file of `cons` and `port`, among the reference files of the
-# portfolio-consumption application
+# cons-port application
 CONS_SETTINGS = ROOT / "applications/cons-port/reference/legacy/syntax/settings.yaml"
 
 
@@ -234,17 +237,17 @@ SHOCK_BRANCHING_STAGE_FILES = {
 }
 
 
-# the declaration folder of the portfolio-consumption application
+# the declaration folder of the cons-port application
 CONS_PORT = ROOT / "applications/cons-port/declaration"
 
 
-# the declaration folder of the portfolio-choice application
+# the declaration folder of the portfolio application
 PORTFOLIO = ROOT / "applications/portfolio-choice/declaration"
 
 
 # a complete calibration of each of the four corpus stages of
-# `STAGES_WITH_BINDINGS`, for the tests of the layering steps: cons and port
-# take values of the file
+# `STAGES_WITH_BINDINGS`, for the tests of the layering steps: `cons` and
+# `port` take values of the file
 # applications/cons-port/reference/legacy/syntax/calibration.yaml, and the two
 # stages whose folders hold no calibration file take values inside their
 # declared sets
@@ -295,8 +298,8 @@ HOUSING = ROOT / "applications/housing-frictions/declaration"
 
 
 # a methods file and a settings source for each of the four corpus stages of
-# `STAGES_WITH_BINDINGS`, for the tests of the layering steps: cons and port
-# take their methods files and the settings of the portfolio-consumption
+# `STAGES_WITH_BINDINGS`, for the tests of the layering steps: `cons` and
+# `port` take their methods files and the settings of the cons-port
 # application, and the two stages whose folders hold no methods file take the
 # text of an addition that represents the decision value, and one setting
 METHODS_SOURCES_BY_STAGE = {
@@ -417,10 +420,9 @@ PERFECT_FORESIGHT_NEAR_LIMIT_GRID = (1e-4, 2.0, 50)
 
 # the methods file of the endogenous grid method of the tests' buffer-stock
 # stage, beside the stage file `BUFFER_STOCK_FILE`; two files that the tests
-# keep among their additions, a file of numerical
-# techniques for that stage, an addition bound together with the methods
-# file, and the settings file that gives its settings their values; and the
-# example page of the buffer-stock application
+# keep among their additions, a file of numerical techniques for that stage,
+# an addition read together with the methods file, and the settings file that
+# gives its settings their values
 BUFFER_STOCK_METHODS = f"{BUFFER_STOCK_DECLARATION}/stages/buffer_stock/methods.bl"
 BUFFER_STOCK_TECHNIQUES = "packages/bellman/tests/additions/buffer-stock/methods.techniques.bl"
 
@@ -428,12 +430,9 @@ BUFFER_STOCK_TECHNIQUES = "packages/bellman/tests/additions/buffer-stock/methods
 BUFFER_STOCK_SETTINGS = "packages/bellman/tests/additions/buffer-stock/settings.yml"
 
 
-BUFFER_STOCK_PAGE = "docs/examples/buffer-stock/buffer_stock.md"
-
-
-# the stage file of the application benhabib-2019, whose wage is a table on
-# its ages and the ten labels of Tau, read at the incoming age and the
-# label tau
+# the stage file of the model of Benhabib, Bisin and Luo (2019), whose wage
+# is a table on its ages and the ten labels of Tau, read at the incoming age
+# and the label tau
 BENHABIB_STAGE_FILE = (
     "applications/benhabib-2019/declaration/stages/benhabib_bellman/benhabib_bellman.bl"
 )

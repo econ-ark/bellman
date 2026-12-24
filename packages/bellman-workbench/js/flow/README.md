@@ -32,14 +32,14 @@ Rollup reports three known upstream warnings: React Flow's `use client` directiv
 
 ## The record of the build
 
-The table records the build of 10 December 2026, made with Node v22.17.1 and npm 10.9.2 on macOS (darwin-arm64) from the lockfile of the build of 16 October 2026. That earlier build ran with npm 10.9.2 on macOS (darwin-arm64). Lockfile version 3, 90 packages under `node_modules/`; lockfile SHA-256 `adcfca2830b8cb9e525ea0a0646ce57e2eb7d3d0ee454bb338d9c302f541c0d0`.
+The table records the build of 24 December 2026, made with Node v22.17.1 and npm 10.9.2 on macOS (darwin-arm64) from the lockfile of the build of 16 October 2026. That earlier build ran with npm 10.9.2 on macOS (darwin-arm64). Lockfile version 3, 90 packages under `node_modules/`; lockfile SHA-256 `adcfca2830b8cb9e525ea0a0646ce57e2eb7d3d0ee454bb338d9c302f541c0d0`.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
 | `bellman_workbench/public/flow/LICENSES.txt` | 130,842 | `61ec40ef99088da2d647e6342af5003dc64f9d4009937c681461ac30230a9332` |
 | `bellman_workbench/public/flow/STIX-Two-Math-OFL.txt` | 4,391 | `0c8b99c034064cbb3c8ad9ba4531b89e179645b93d612da3e8be1cc52b393e58` |
 | `bellman_workbench/public/flow/base.css` | 13,585 | `4171d20d683eae89681eb1fe7c3bf52d8d326103b28078484d26e2f370d81778` |
-| `bellman_workbench/public/flow/bellman-flow.js` | 466,391 | `24078582707d6afce5b1ad76d09a9d484f468ef336e62504d86f94c6eb8273ca` |
+| `bellman_workbench/public/flow/bellman-flow.js` | 467,454 | `7160ea025e9fb0ff934c9667ce1de0b3432b8ece44aa353cfc00a723c9b34d38` |
 | `bellman_workbench/public/flow/elk.bundled.js` | 1,609,707 | `1222e44f953ce7746af23801e723708f8e6f436b8b377a6a5fc7552f34a307b3` |
 | `bellman_workbench/public/flow/elkjs-LICENSE.md` | 14,443 | `637e81f4a1b6b4079535c499fca05e238cf7605c1ff5b76d60d7da7ce96700c9` |
 | `bellman_workbench/public/flow/stix-two-math-latin-400-normal.woff2` | 403,344 | `8b2a6834cfe1f4e0f3724ffa59fe92000013fc5a4c41e6a3f438006c26c60f0d` |

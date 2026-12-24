@@ -281,19 +281,6 @@ COUNTED = ("blocks", "blocks_backward", "blocks_forward", "builders", "wires")
 
 
 def test_item_1_labels_drawn(page, server, original, model_folder):
-    """The twelve node labels of the backward graph of cons.bl, bound as the
-    page binds it, as the occurrence the folder's recipe names where one
-    does (`recipe.find_occurrence`, `recipe.bind_occurrence`), so that a
-    method the recipe binds ends its box's label, and
-    read from `model.collection`, are drawn in the view as SVG text
-    character for character, each line of a label one `tspan` of its text,
-    and each as many times as it labels a node; the
-    only other texts drawn are the names of the three layers the view
-    opens. After the `forward` button is clicked, the four labels of the
-    forward graph are drawn, and the names of its two layers, which the
-    view keeps and opens though each holds one child (the configuration
-    keepLayersWithASingleChild, since a perch of a field diagram may hold
-    one field), and nothing else."""
     stage = bound_as_the_recipe_binds(model_folder, original, CONS)
     collection = model.collection(stage)
     labels = [node["label"] for node in graph_named(collection, "backward")["nodes"]]
@@ -323,6 +310,8 @@ def test_item_1_labels_drawn(page, server, original, model_folder):
     remaining = list(drawn)
     for label in forward_labels:
         remaining.remove(label)
+    # the view keeps and opens a layer of one child, since a perch of the
+    # forward graph may hold one variable
     assert sorted(remaining) == sorted(layers_to_open(collection, "forward", 1))
 
 
@@ -330,13 +319,6 @@ def test_item_1_labels_drawn(page, server, original, model_folder):
 
 
 def test_item_2_edit_redraws_within_two_seconds(page, server, original, model_folder):
-    """Typing `*1` at the end of line 18 (`a = m_d - c*1`) redraws the view
-    within two seconds of the pause, measured in the page from the last
-    keydown to the element's modelGraphProcessed event; the element then
-    holds the graphs of the edited text, bound as the folder's recipe binds
-    the file, as the page binds it (`bound_as_the_recipe_binds`; R-D44),
-    and the status line prints the edited text's digest and the counts
-    `model.counts` answers for that stage."""
     edited_text = edited(original, 18, "    a = m_d - c*1")
     stage = bound_as_the_recipe_binds(model_folder, edited_text, CONS)
     expected_collection = model.collection(stage)
@@ -378,11 +360,6 @@ def test_item_2_edit_redraws_within_two_seconds(page, server, original, model_fo
 def test_item_2_save_during_the_pause_sends_the_current_document(
     page, server, cons_file, original
 ):
-    """A save clicked within the pause after a keystroke writes the
-    document as it stands, keystroke included: the click follows the last
-    keydown by less than the pause, and the file on disk equals the
-    original plus the typed line; the loop then prints that text's
-    digest."""
     open_cons(page, server)
     page.locator(".cm-content").click()
     page.keyboard.press("ControlOrMeta+End")
@@ -403,17 +380,6 @@ def test_item_2_save_during_the_pause_sends_the_current_document(
 
 
 def test_item_2_older_revisions_result_is_discarded(page, server, cons_file, original):
-    """A valid edit that holds the delay marker (`c*1  # a1-delay`) is
-    typed, so that the server holds its result back 1.5 s; once the status
-    line shows its loop running, the marker is deleted and a keystroke
-    (`*`) that the parser refuses is typed, followed at once by a save: the
-    loop takes the saved text, without the marker, as a new buffer
-    revision without waiting for the pause, and its result is written
-    before the first revision's finishes. The first revision's result,
-    which finishes after a newer one's, is discarded: its digest stands in
-    no text the status line held. The final status is the second
-    revision's, the refusal's marks stand, and the file on disk holds the
-    saved second text."""
     first = edited(original, 18, f"    a = m_d - c*1  {DELAY_MARKER}")
     second = edited(original, 18, "    a = m_d - c*1*")
     assert model.elaborate_buffer(second, CONS).stage is None
@@ -452,12 +418,6 @@ def test_item_2_older_revisions_result_is_discarded(page, server, cons_file, ori
 
 
 def test_item_3_refusal_placed_and_file_unchanged(page, server, cons_file, original):
-    """Typing `- ` before `c` on line 18 (`a = m_d - - c`) underlines the
-    refusal at line 18, column 15, marks the gutter on line 18 and shows the
-    package's sentence in the tooltip and in the list under the error mark,
-    with the file and line 18 as its link, the panel's refusal naming its
-    place and its rule alone; the view keeps its
-    graph, dimmed, while the refusal stands; the file on disk is unchanged."""
     refused_text = edited(original, 18, "    a = m_d - - c")
     (diagnostic,) = model.elaborate_buffer(refused_text, CONS).diagnostics
     assert (diagnostic.line, diagnostic.column, diagnostic.rule) == (18, 15, "syntax")
@@ -503,12 +463,6 @@ def test_item_3_refusal_placed_and_file_unchanged(page, server, cons_file, origi
 
 
 def test_item_3_second_tabs_save_meets_the_choice(page, browser, server, cons_file, original):
-    """Two tabs hold cons.bl; B types on line 1; A adds a line and saves;
-    B's save meets the compare, overwrite or reload choice, whose sentence
-    stands in the list under the error mark with the file; the disk keeps
-    A's text and B's editor keeps its typing; compare prints the unified
-    diff of the two texts; reload puts A's text into B's editor and closes
-    the choice, which leaves the list, the disk still A's."""
     context_b, page_b = new_tab(browser)
     try:
         open_cons(page, server)
@@ -557,11 +511,6 @@ def test_item_3_second_tabs_save_meets_the_choice(page, browser, server, cons_fi
 
 
 def test_item_3_save_after_utime_meets_the_choice(page, server, cons_file, original):
-    """The editor holds unsaved typing; another tool rewrites the file and
-    puts its modification time back with os.utime; the save meets the
-    choice and writes nothing, the disk keeping the outside text; the
-    overwrite choice then writes the editor's text and the choice
-    closes."""
     open_cons(page, server)
     page.locator(".cm-content").click()
     page.keyboard.press("ControlOrMeta+End")
@@ -591,13 +540,6 @@ def test_item_3_save_after_utime_meets_the_choice(page, server, cons_file, origi
 
 
 def test_item_4_box_shows_kernel_and_moves_editor(page, server, original):
-    """A click on the box `cntn_to_dcsn:Pullback` shows `kernel.math` of
-    the piece in the panel character for character (its card is copied by
-    the button `card`, `test_card_button_copies_the_card`) and moves the
-    editor's cursor to the header line of the block `cntn_to_dcsn`; the
-    cursor put on the line of `policy.InvEuler` selects the policy block's
-    first box in the view, the panel lists the block's boxes, and the cursor
-    stays on its line."""
     stage = stage_of(original)
     piece = model.piece(stage, "backward", "cntn_to_dcsn:Pullback")
     spans = source_spans(original, CONS)
@@ -639,12 +581,6 @@ def test_item_4_box_shows_kernel_and_moves_editor(page, server, original):
 
 
 def test_a1_item_1_opening_another_file_keeps_unsaved_text(page, server, model_folder, original):
-    """`  # kept` typed at the end of line 1 of cons.bl, with no wait for the
-    pause, then a click on `port.bl` in the tree: the editor shows port.bl's
-    own text and the tree marks cons.bl `unsaved`; a click on cons.bl shows
-    line 1 with the typed text, the status line reads the buffer as
-    unsaved with the typed text's digest, and the file on disk is
-    unchanged (specification §2.2 rule 3)."""
     kept_text = edited(original, 1, "@stage: cons  # kept")
     port_text = (model_folder / PORT).read_text(encoding="utf-8")
 
@@ -678,21 +614,15 @@ def test_a1_item_1_opening_another_file_keeps_unsaved_text(page, server, model_f
 def test_a1_item_1_the_refusal_after_an_astral_character_is_underlined_at_the_refused_text(
     page, server, original
 ):
-    """Line 8 of cons.bl begins with 𝑢, a character outside the Basic
-    Multilingual Plane, which the editor's document counts as two code
-    units and the package as one code point. `  - - 1` typed after
-    `c^(1-ρ)/(1-ρ)` is refused at line 8, column 32 in code points; the
-    record ends at column 35, where the refused text `- 1` ends, though the
-    parser's token runs on over the spaces and the annotation that follow
-    it (Model Interface 0.9 §3); the editor underlines `- 1` on line 8 at
-    that column, the panel's refusal names `cons.bl:8:32` and the status
-    line reads one refusal and the state `not parsed` (implementation
-    review of stage A, correction 2)."""
     lines = original.split("\n")
     refused_line = lines[7].replace("c^(1-ρ)/(1-ρ)", "c^(1-ρ)/(1-ρ)  - - 1", 1)
     refused_text = edited(original, 8, refused_line)
     (diagnostic,) = model.elaborate_buffer(refused_text, CONS).diagnostics
+    # 𝑢, which begins line 8, is one code point and two code units of the
+    # editor's document, and the columns count code points
     assert (diagnostic.line, diagnostic.column, diagnostic.rule) == (8, 32, "syntax")
+    # the record ends where `- 1` ends, though the parser's token runs on
+    # over the spaces and the annotation that follow it
     assert (diagnostic.end_line, diagnostic.end_column) == (8, 35)
     tail = "         :: [id=util]"
     assert lines[7].endswith(tail)
@@ -727,20 +657,6 @@ def test_a1_item_1_the_refusal_after_an_astral_character_is_underlined_at_the_re
 def test_a1_item_2_refused_direction_shows_the_other_graph_and_the_counts(
     page, browser, server, server_on, cagetti_folder, original
 ):
-    """On the Cagetti–De Nardi copy, `entrepreneur_death.bl`, whose forward
-    builders graph the construction refuses at line 17, shows its backward
-    graph with every label of that graph drawn, the status line's state
-    `constructed, forward refused` with the counts `model.counts` answers,
-    and the panel's refusal at `entrepreneur_death.bl:17:1` under the rule
-    word `not constructed by this version`, its sentence standing in the
-    list under the error mark with the file and line 17; the `forward`
-    button shows the one refusing node, whose panel names line 17 and whose
-    `item` button moves the editor to line 17. On cons.bl the status line
-    prints
-    `5 blocks (3 backward, 2 forward), 5 builders, 20 wires`, the counts of
-    the object: the specification's `3 builders` are the backward graph's,
-    and the line prints the builders of both graphs, as
-    `test_a1_item_2_counts_of_cons_are_the_objects` asserts."""
     text = (cagetti_folder / ENTREPRENEUR_DEATH).read_text(encoding="utf-8")
     elaboration = model.elaborate_buffer(text, ENTREPRENEUR_DEATH)
     stage = elaboration.stage
@@ -800,6 +716,8 @@ def test_a1_item_2_refused_direction_shows_the_other_graph_and_the_counts(
     open_cons(page, server)
     status = settled_status(page, digest7(original))
     print(f"status line: {status.string!r}")
+    # the status line counts the builders of both graphs, where the
+    # backward graph alone holds three
     assert "5 blocks (3 backward, 2 forward), 5 builders, 20 wires" in status.string
     assert (int(status["blocks"]), int(status["builders"]), int(status["wires"])) == (
         cons_counts["blocks"],
@@ -818,16 +736,6 @@ def test_a1_item_2_refused_direction_shows_the_other_graph_and_the_counts(
 def test_a1_item_3_the_occurrence_is_named_and_the_perch_is_defined(
     browser, server_on, pension_folder
 ):
-    """On the pension copy, `worker_saving.bl` opened from the tree is
-    bound as the occurrence `periods[0] / worker_saving`, which the head
-    under the tree prints; the box `cntn_to_dcsn:Pullback` selected, the
-    ports of the panel's rows `reads` and `writes` equal the piece's ports,
-    each type in its label's hover (unit K, Task 5), each perch carrying in
-    its title the definition the specification gives
-    (§2.4): the perch of the field whose function the wire carries, the
-    function's domain being in `type`, so that the pulled-back value
-    function, a function on the decision state, printing `cntn` is read
-    correctly."""
     text = (pension_folder / WORKER_SAVING).read_text(encoding="utf-8")
     stage = elaborate_text(text, WORKER_SAVING)
     piece = model.piece(stage, "backward", "cntn_to_dcsn:Pullback")
@@ -868,21 +776,9 @@ def test_a1_item_3_the_occurrence_is_named_and_the_perch_is_defined(
 def test_a1_item_4_the_panel_of_a_layer_the_inputs_node_and_the_links(
     page, server, original, model_folder
 ):
-    """The layer `policy` selected, the panel's head reads `builder policy`,
-    its rows are the layer's attributes from the exporter for cons.bl bound
-    as the folder's recipe binds it, as the page binds it
-    (`bound_as_the_recipe_binds`; R-D44): `inputs`, `outputs`, `feasible
-    set`, `parameter` and `setting 1` to `setting 6`, the six settings the
-    recipe binds; its signature block is the builder's signature and its
-    `card` button copies the builder's card;
-    the node `Inputs`
-    selected, the panel's head reads `Inputs` and its signature block is
-    `str(stage.builder.bwd.signature())`, the word "boundary" written
-    nowhere; the box `cntn_to_dcsn:Aggregation` selected and the cursor on
-    line 1, the `block` button moves the editor to the block's header line
-    21 and the `Source` line 23 moves it to line 23; no word of the
-    viewer's (op name, layer, namespace, node data) and no banner is on
-    the page."""
+    # the panel of the layer `policy` lists its attributes and signature,
+    # the panel of `Inputs` lists the graph's signature, and the buttons
+    # of a box's panel move the editor to the block's lines
     stage = bound_as_the_recipe_binds(model_folder, original, CONS)
     collection = model.collection(stage)
     layer = model.piece(stage, "backward", "policy___group___", collection)
@@ -962,12 +858,6 @@ def types_button(page) -> str:
 
 
 def test_hide_types_draws_names_alone(page, server, original):
-    """The toggle `Types` (unit N, Task 1; design pass 10 §4), pressed while
-    the types are shown, draws every block header and annotation of cons.bl
-    as its name alone, line 13 as `[arvl_to_dcsn] {` and line 8 ending `::
-    [util]`, and then stands unpressed; the cursor put on line 13 draws that
-    line in full while line 21 stays a name; a second click draws every
-    line in full. The editor's document is the file's text throughout."""
     lines = original.split("\n")
     open_cons(page, server)
     assert types_button(page) == "true"
@@ -997,11 +887,6 @@ def layout_button(page) -> str:
 
 
 def test_horizontal_lays_the_view_out_left_to_right(page, server, original):
-    """The icon button `Lay out from left to right` at the canvas's foot
-    lays the view out left to right and then turns to `vertical`; the view
-    laid out again still answers a selection with the piece's kernel in the
-    panel, and the editor's document is the file's text; a second click
-    turns it to `horizontal` again."""
     stage = stage_of(original)
     piece = model.piece(stage, "backward", "cntn_to_dcsn:Pullback")
     open_cons(page, server)
@@ -1025,7 +910,6 @@ def test_horizontal_lays_the_view_out_left_to_right(page, server, original):
 
 
 def test_zoom_buttons_scale_the_view_within_scale_one_and_fit_shows_the_whole_graph(page, server, original):
-    """Spec 0.4 §2.2: zoom is at most one; fit shows every box and keeps the text."""
     open_cons(page, server)
     wait_until(lambda: viewport(page) is not None, 10.0, "the view's zoom state")
     opened = viewport(page)["zoom"]
@@ -1044,19 +928,6 @@ def test_zoom_buttons_scale_the_view_within_scale_one_and_fit_shows_the_whole_gr
 
 
 def test_the_status_line_is_visible_and_more_shows_its_details(page, server, original):
-    """The status line is visible (spec 0.4 §5.7; Design brief 7 §13; unit
-    R, brief rule 8; R-D9, R-D39): a line 24 px high whose words are set in
-    Small, Archivo at 11 px, in ink-3 (design pass 8 §6; unit M, Task 4).
-    With the cursor put before `:=` on line 8 it prints the place `8:12`,
-    `cons.bl`, the occurrence the occurrence line names, the square, the
-    Codicon `pass-filled`, in mint, `constructed` with the first seven
-    characters of the file's digest, `0 refused` in ink-2, `indent 4` and
-    `BellmanSym`; the word `constructed` takes the keyboard's focus and
-    carries its sentence as its title and its accessible description. The
-    details, the line of the inputs' digests, counts and seconds and git's
-    line, are hidden behind the icon button `More` and keep their text
-    while hidden; `More` shows them, its `aria-expanded` then true and its
-    name `Less`, which hides them."""
     open_cons(page, server)
     line = page.locator(".bl-status-summary")
     toggle = page.locator(".bl-status-toggle")
@@ -1116,11 +987,6 @@ def test_the_status_line_is_visible_and_more_shows_its_details(page, server, ori
 
 
 def test_hide_types_draws_a_refused_line_in_full(page, server, original):
-    """With the types hidden, `!arvl` typed as `!arvx` on line 13, inside the
-    header's hidden tail, is refused at line 13, column 30; with the cursor
-    moved to line 1, line 13 is still drawn in full, the refused word
-    underlined at its position, while line 17 is drawn as its name: a line
-    holding a refusal is drawn in full, as the cursor's line is."""
     refused_line = "[id=arvl_to_dcsn, (m : Xm) : !arvx -> (m_d : Xm) : !dcsn] {"
     (diagnostic,) = model.elaborate_buffer(edited(original, 13, refused_line), CONS).diagnostics
     assert (diagnostic.line, diagnostic.column) == (13, 30)
@@ -1146,15 +1012,6 @@ def test_hide_types_draws_a_refused_line_in_full(page, server, original):
 
 
 def test_lines_wrap_at_column_78(browser, server, original):
-    """In a window wide enough for 78 columns, line 21 of cons.bl, of 120
-    characters, is drawn on two visual lines of at most 78 characters each,
-    and line 13, of 59, on one. A wrapped line hangs by four characters
-    (spec 0.4 §5.4): the text's box is 74 characters of the monospaced face
-    wide, so that the first visual line, which the text indent widens by
-    the four, holds at most 78 (R-D5), and the second visual line of line
-    21 starts four characters to the right of its first. No guide is drawn
-    after the column (§5.4). The editor's document is the file's text, so
-    the wrap inserted no newline."""
     context = browser.new_context(viewport={"width": 2200, "height": 1000})
     try:
         page = context.new_page()
@@ -1165,6 +1022,9 @@ def test_lines_wrap_at_column_78(browser, server, original):
         assert len(counts) == 2 and max(counts) <= 78
         assert sum(counts) == len(original.split("\n")[20]) == 120
         assert [row["count"] for row in page.evaluate(VISUAL_LINES_JS, 13)] == [59]
+        # a wrapped line hangs by four characters: the text's box is 74
+        # characters wide, and the text indent widens the first visual line
+        # by the four, to 78
         width, column = page.evaluate(TEXT_WIDTH_JS)
         assert abs(width + 4 * column - 78 * column) < 1, (width, column)
         lefts = [row["left"] for row in visual_lines]
@@ -1175,13 +1035,9 @@ def test_lines_wrap_at_column_78(browser, server, original):
         context.close()
 
 
-def test_card_button_copies_the_card(page, server, original):
-    """A click on the box `cntn_to_dcsn:Pullback` shows its kernel in the
-    panel and not its card; the button `card` writes the card,
-    `str(math)`, to the clipboard, and where the browser refuses the
-    clipboard, shows it in the panel in a collapsed block. The clipboard is
-    a stand-in installed in the page, which records the text or refuses it,
-    so that the machine's clipboard is not touched."""
+def test_the_card_button_copies_the_card_or_shows_it_collapsed_where_the_clipboard_refuses(
+    page, server, original
+):
     piece = model.piece(stage_of(original), "backward", "cntn_to_dcsn:Pullback")
     open_cons(page, server)
     select_node(page, "cntn_to_dcsn:Pullback", "backward")
@@ -1209,15 +1065,8 @@ def test_card_button_copies_the_card(page, server, original):
 
 
 def test_brand_mark_title_and_favicon(page, server, model_folder):
-    """The brand's mark, the silhouette
-    `bellman_workbench/public/brand/favicon.svg`, stands at the left of the
-    main bar, 20 pixels high, and no wordmark is drawn (design pass 10 §3;
-    unit N, Task 1); the folder's column is headed `Files`, and the folder's
-    name stands in the tree's root row (design pass 8 §6; unit M, Task 6).
-    The Files head, the tabs' row and the graph bar begin on one line, under
-    the main bar; the tab's title is `<folder> · Bellman Workbench`; the
-    favicon Solara's page links is the brand's; the brand's two files equal
-    the site's."""
+    # the brand's mark stands at the left of the main bar, the tab's title
+    # is `<folder> · Bellman Workbench`, and the favicon is the brand's
     for name in ("logo.svg", "favicon.svg"):
         assert (BRAND / name).read_bytes() == (SITE_BRAND / name).read_bytes()
     page.goto(server)
@@ -1244,15 +1093,6 @@ def test_brand_mark_title_and_favicon(page, server, model_folder):
 def test_b_the_folder_opens_on_its_trellis_and_a_trellis_file_shows_its_own(
     browser, server_on, consport_folder
 ):
-    """The copy of cons-port, which holds no recipe and eight trellis files
-    in its `declaration/`, opens on the trellis of the first in name order,
-    `declaration/trellis.cons-port.yml`, the file open as text, the
-    restriction's select standing, the button `trellis` marked and the select
-    `graph` omitted (specification 0.4 §2.1; R-D56); a click on
-    `declaration/trellis.port-cons.yml` shows its trellis, the collection
-    the element holds equal, character for character, to the view
-    `show_trellis` answers, and the status line names the file, the verbs
-    and the counts (specification §3.1)."""
     expected = trellis.show_trellis(
         model.open_folder(consport_folder), recipe.Source("recipe", PORT_CONS_RECIPE)
     ).shown
@@ -1260,6 +1100,8 @@ def test_b_the_folder_opens_on_its_trellis_and_a_trellis_file_shows_its_own(
     try:
         url = server_on(consport_folder)
         tab.goto(url)
+        # the folder holds no recipe, and of its eight trellis files the
+        # first in name order opens
         first, seconds = wait_until(
             lambda: trellis_settled(tab, CONS_PORT_TRELLIS), 120.0, "the first trellis"
         )
@@ -1293,15 +1135,6 @@ def test_b_the_folder_opens_on_its_trellis_and_a_trellis_file_shows_its_own(
 def test_b_a_folder_whose_trellis_the_factory_refuses_opens_on_the_refusal(
     browser, server_on, cagetti_folder
 ):
-    """The Cagetti–De Nardi copy's trellis file, `declaration/trellis.yml`,
-    names its stages by key and the folder holds no recipe: the window opens
-    on the trellis view with the mark of the factory's refusal in the
-    panel, its rule and its address, the sentence standing in the list
-    under the error mark with the file and line 12,
-    the status line `declaration/trellis.yml · refused`, and the button
-    `open at the address` moves the editor to line 12 of that file; the
-    stage files still open from the tree with their views (Review Focus
-    1)."""
     context, tab = new_tab(browser)
     try:
         tab.goto(server_on(cagetti_folder))
@@ -1336,16 +1169,6 @@ def test_b_a_folder_whose_trellis_the_factory_refuses_opens_on_the_refusal(
 def test_b_the_restriction_input_restricts_the_view_and_shows_a_refusal_in_one_sentence(
     browser, server_on, consport_folder
 ):
-    """`periods 0–1, stages cons` typed at the foot of the menu of the
-    view's bar's restriction shows the two consumption occurrences, the
-    element holding the restricted view `show_trellis` answers, and the
-    status line names the restriction; `periods 7` marks the select as
-    refused, the package's sentence standing in the list under the error
-    mark, and keeps the view; `periods two` puts the
-    parser's sentence in its place, the select printing the text as
-    written; `all` in the menu shows every occurrence again and clears the
-    mark and the sentence (specification §3.1; Review Focus 2; amendment 02
-    ruling 6; unit K, K-D17)."""
     folder = model.open_folder(consport_folder)
     lesson = recipe.Source("recipe", PORT_CONS_RECIPE)
     restricted = trellis.show_trellis(
@@ -1420,18 +1243,6 @@ def test_b_the_restriction_input_restricts_the_view_and_shows_a_refusal_in_one_s
 def test_b_the_panel_of_the_trellis_lists_the_joins_and_opens_an_occurrences_stage_at_its_block(
     browser, server_on, scratch_consport
 ):
-    """In the trellis of lesson 05 restricted to `periods 0–1, stages cons`,
-    the `outside` node at which the continuation value and marginal value of
-    `periods[1]/cons` enter the backward graph from `periods[1]/disc`, which
-    replaces the trellis's `Inputs` (design pass 10 §6; unit N, Task 6) and
-    is one node for that pair of occurrences (design pass 12 §2), lists
-    first the value's port with the join `a` and the occurrence outside the
-    view; the builder `cntn_to_dcsn` of
-    `periods[1]/cons` selected, the button `open at the block` opens the
-    occurrence's stage file,
-    `../portfolio-choice/declaration/stages/cons/cons.bl`, outside the
-    folder, at the block's header, line 21, bound as `periods[1] / cons`,
-    which the head names (specification §3.1; Review Focus 4)."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(scratch_consport), PORT_CONS)
@@ -1473,23 +1284,6 @@ def test_b_the_panel_of_the_trellis_lists_the_joins_and_opens_an_occurrences_sta
 def test_b_item_1_a_methods_file_chosen_for_an_occurrence_binds_it_and_keeps_the_recipe(
     browser, server_on, scratch_lifecycle
 ):
-    """B item 1 (§3.2): in the lifecycle registry,
-    `declaration/stages/cons/cons.bl` opened as the occurrence
-    `periods[1] / cons` from the trellis; the recipe's document tab opens
-    the recipe with the stage's view kept, the panel under the editor on
-    its Recipe tab (unit M, Task 10; design pass 9 §§2 to 4; the rail's
-    `Recipe` having left with the rail, unit N, Task 1), where the
-    methods select of `cons`, its row opened by a click (design pass 11
-    §2), holds the addition `methods.bl`; choosing the replacing selection
-    `methods.vfi.bl` rewrites that entry of the recipe's text alone, as
-    `stages/cons/methods.vfi.bl`, its path from the recipe's folder, its
-    comments and the other entries kept, the stage files untouched, and the
-    recipe saved writes it; with `cons.bl` open again, the stage's view
-    then shows `!valuemax` on the decision value builder and `!Linear` on its
-    Evaluation, and the trellis holds the same `method` row at every
-    consumption occurrence; `declaration/stages/disc/disc.bl` opened as
-    `periods[1] / disc` and as `periods[0] / disc` shows the discount
-    factor of each, 0.96 and 0.9."""
     stage_files = {key: f"declaration/stages/{key}/{key}.bl" for key in ("port", "cons", "disc")}
     recipe_text = (scratch_lifecycle / RECIPE_FILE).read_text(encoding="utf-8")
     stage_texts = {
@@ -1614,17 +1408,6 @@ def test_b_item_1_a_methods_file_chosen_for_an_occurrence_binds_it_and_keeps_the
 def test_b_item_2_the_trellis_of_port_cons_is_drawn_read_again_once_and_restricted(
     browser, server_on, scratch_consport
 ):
-    """B item 2 (§3.1): the trellis of `declaration/trellis.port-cons.yml` is
-    drawn as `show_trellis` draws it, each period open to its stages; the
-    shared consumption file, outside the folder, opened from an occurrence
-    and saved, is read again once, its six occurrences constructed again and
-    the twelve others copied; the calibration, opened from the tree and
-    saved, binds its new discount factor at the discount occurrences; the
-    restriction `periods 0–1, stages cons` shows the two consumption
-    occurrences with the joins that leave them at the view's inputs and
-    outputs. The equality of the stage view of the head's occurrence and the
-    trellis's occurrence is
-    `test_b_item_2_the_stage_view_of_the_heads_occurrence_equals_the_trellis_view_up_to_the_joins`."""
     folder = model.open_folder(scratch_consport)
     lesson = recipe.Source("recipe", PORT_CONS_RECIPE)
     expected = trellis.show_trellis(folder, lesson).shown
@@ -1735,17 +1518,9 @@ def test_b_item_2_the_trellis_of_port_cons_is_drawn_read_again_once_and_restrict
 def test_b_item_3_the_marked_entries_no_slot_and_a_connector_that_names_no_field(
     browser, server_on, lifecycle_folder, refused_pension
 ):
-    """B item 3 (§4; §2.2 rule 2), with unit K's decisions K-D28 and K-D29:
-    the lifecycle registry's empty connector, which its answers mark
-    required, is the one entry to check of the checklist, apart from the
-    refusals; its slot `$disc_settings`, which its answers also list, is no
-    entry: the status line and the tree count nothing, the slot stands in
-    its select in the Recipe tab (unit M, Task 10), disc's row opened by a
-    click (design pass 11 §2), with no refusal's mark, and the slots'
-    keywords are `disc_settings`. A copy of the pension model
-    whose terminal period's connector names a field no stage declares opens on
-    the factory's refusal, and `open at the address` opens
-    `declaration/trellis.yml` at line 17, that connector."""
+    # the registry's empty connector is the one entry to check, its slot
+    # `$disc_settings` is no entry, and a connector naming a variable that no
+    # stage declares opens on the factory's refusal
     context, tab = new_tab(browser)
     try:
         line = open_trellis(tab, server_on(lifecycle_folder), RECIPE_FILE, minimum=10)
@@ -1788,14 +1563,6 @@ def test_b_item_3_the_marked_entries_no_slot_and_a_connector_that_names_no_field
 def test_b_item_4_the_name_under_the_cursor_lists_its_occurrences_calibration_line_and_boxes(
     browser, server_on, lifecycle_folder
 ):
-    """B item 4 (§3.2): `declaration/stages/cons/cons.bl` of the lifecycle
-    registry, bound as `periods[0] / cons`; the cursor on `ρ` at line 6
-    lists its five occurrences, `6:1  declaration` first, the line of the
-    calibration that sets it, line 5 of
-    `declaration/calibration/portfolio.yml`, which opens that file there,
-    and the six boxes that depend on it: the two whose kernels'
-    `parameters` hold it and the four whose records reach it through the
-    definitions of the values their wires carry."""
     context, tab = new_tab(browser)
     try:
         open_file(tab, server_on(lifecycle_folder), CONS, minimum=4)
@@ -1809,6 +1576,8 @@ def test_b_item_4_the_name_under_the_cursor_lists_its_occurrences_calibration_li
         )
         occurrences = tab.locator(".bl-name-occurrences li").all_text_contents()
         assert occurrences[0] == "6:1  declaration" and len(occurrences) == 5
+        # two of the six boxes hold ρ in their kernels' parameters, and four
+        # reach it through the definitions of the values their wires carry
         assert tab.locator(".bl-name-boxes li").all_text_contents() == [
             "cntn_to_dcsn:Aggregation",
             "cntn_to_dcsn:Evaluation",
@@ -1831,17 +1600,6 @@ def test_b_item_4_the_name_under_the_cursor_lists_its_occurrences_calibration_li
 def test_b_item_5_the_pension_trellis_draws_its_forward_graph_and_links_its_refusing_node(
     browser, server_on, pension_folder
 ):
-    """B item 5 (§3.1): the pension trellis, of fifteen periods, opens on
-    `periods 0–2`, and `all` in the restriction's menu shows it whole; its
-    forward graph is drawn; its backward graph is the one refusing node,
-    whose panel lists sixty joins,
-    the first linked to line 22 of
-    `declaration/stages/retire_choice/retire_choice.bl`, the header that
-    declares its two unpaired marginal values, and to line 27 of
-    `declaration/trellis.yml`, the connector; restricted to `periods 1–1`,
-    the backward graph is drawn as the package draws it, every drawn join's
-    port naming its pairing rule
-    (`test_b_item_5_every_drawn_backward_join_names_the_rule_that_paired_it`)."""
     folder = model.open_folder(pension_folder)
     restricted = trellis.show_trellis(
         folder, recipe.Source("recipe", RECIPE_FILE), trellis.parse_restriction("periods 1–1")
@@ -1870,6 +1628,8 @@ def test_b_item_5_the_pension_trellis_draws_its_forward_graph_and_links_its_refu
         )
         assert tab.locator(".bl-unpaired").count() == 60
         links = tab.locator(".bl-unpaired").first.locator(".bl-link")
+        # line 22 of the stage file is the header declaring the two unpaired
+        # marginal values, and line 27 of the trellis file is the connector
         assert [links.nth(n).get_attribute("data-line") for n in range(links.count())] == [
             "22",
             "22",
@@ -1911,17 +1671,6 @@ def test_b_item_5_the_pension_trellis_draws_its_forward_graph_and_links_its_refu
 def test_m_item_3_the_column_stands_open_at_the_right_and_folds_by_its_button(
     page, server, original
 ):
-    """The window is Matsya's column (spec 0.4 §§5.1 and 5.6; unit R, brief
-    rules 2, 3 and 8): it stands right of the graph's column, from the
-    window's first row to its foot, open when the page opens. Its head
-    holds the heading `Matsya`, Υ and the icon button `Fold Matsya`, its
-    `aria-expanded` true (design pass 8 §6); its body holds the text area
-    and the icon button `Ask`.
-    The fold button folds the column, which is then not drawn and takes no
-    width, and the main bar's toggle `Matsya` opens it again (unit K's
-    decision K-D19; unit N, Task 1; design pass 10 §3). No word of the
-    viewer's and
-    no banner stands on the page with the column in it."""
     open_cons(page, server)
     view = page.locator(".bl-view").bounding_box()
     column = page.locator(".bl-matsya").bounding_box()
@@ -1960,20 +1709,7 @@ def test_m_item_3_the_column_stands_open_at_the_right_and_folds_by_its_button(
 def test_m_item_1_a_question_is_answered_with_its_passages_and_the_page_stays_live(
     page, server, model_folder, original
 ):
-    """A question typed in the column and sent with the Enter key is listed
-    with the line `Answering`, the field emptied and the button
-    `Ask` waiting, `aria-disabled`. While the stand-in waits five seconds,
-    a click on `port.bl` opens that file, and the column is folded by its
-    button; the answer is written under its question while the column is
-    folded, and
-    the column opened again by the main bar's toggle `Matsya` (unit K's
-    decision K-D19; unit N, Task 1) shows it: the stand-in's text, which
-    names the
-    question, the conversation and the client's default model, and its two
-    passages, one line each; `Ask` acts again. The conversation is
-    named by the first twelve characters of the SHA-256 digest of the
-    folder's path, and the folder's name stands nowhere in what the client
-    read (spec 0.4 §6, decision 32; R-D21)."""
+    # the word `wait` holds the stand-in's answer back five seconds
     question = "What does a stage file denote? wait"
     session = hashlib.sha256(str(model_folder.resolve()).encode("utf-8")).hexdigest()[:12]
     open_cons(page, server)
@@ -2016,13 +1752,9 @@ def test_m_item_1_a_question_is_answered_with_its_passages_and_the_page_stays_li
 
 
 def test_m_item_2_a_silent_service_is_told_in_one_sentence(page, server, original):
-    """The stand-in answers as the client answers for a service that does
-    not answer, the exit status 1 and its own sentence on standard error,
-    which names the service's address. The column shows under the question
-    the one sentence NO_ANSWER and no passage, and no word of the client's
-    sentence stands on the page; the Workbench works as before: a click on
-    `port.bl` opens it and its reading ends `constructed`."""
     open_cons(page, server)
+    # the word `silent` makes the stand-in answer as the client answers for
+    # a service that does not answer, with the exit status 1
     page.locator(".bl-matsya-field textarea").fill("Is the service silent?")
     page.click(".bl-matsya-ask")
     wait_until(lambda: page.locator(".bl-matsya-answer").count() == 1, 10.0, "the sentence")
@@ -2039,14 +1771,6 @@ def test_m_item_2_a_silent_service_is_told_in_one_sentence(page, server, origina
 def test_m_item_5_upsilon_is_periwinkle_and_nothing_is_orange_without_a_refusal(
     page, server, original
 ):
-    """With the column open and no refusal standing, Matsya's Υ is text
-    drawn in periwinkle, and the column draws no image (spec 0.4 §§5.1 and
-    5.7; unit R, brief rule 8); no element of the page is drawn in the
-    brand's orange, #ED762D, in its color, its ground, a border or an
-    outline (spec 0.4 §5.7: orange is the color of a refusal alone), but
-    the problems count, orange while errors or checks stand (design pass
-    13 §5; Q-D8), the legend's swatches among them, one for each of the
-    three levels the backward graph draws, in sentence case (§3; C12)."""
     open_cons(page, server)
     assert page.locator(".bl-matsya-upsilon").text_content() == "Υ"
     upsilon = page.evaluate(COLOR_OF_JS, ".bl-matsya-upsilon")
@@ -2085,8 +1809,6 @@ LEGEND_GROUPS_JS = """
 def test_g_the_mathematical_font_is_requested_while_elk_is_loading(
     browser, server_on, scratch_durables
 ):
-    """STIX is requested before ELK is available, then the durables stage
-    draws mathematical labels with the bundled font."""
     from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
     url = server_on(scratch_durables)
@@ -2226,14 +1948,12 @@ def test_g_the_mathematical_font_is_requested_while_elk_is_loading(
 
 
 def test_g_a_label_in_mathematical_italic_is_drawn_whole_in_its_box(page, server, original):
-    """Review Focus 2 of unit G's plan: every box of cons.bl's backward
-    graph draws its label whole inside the box, `𝑉≻ ∘ 𝑔≻` among them, whose
-    mathematical italic letters IBM Plex Mono lacks and STIX Two Math holds,
-    the face loaded before the layout measured the label."""
     open_cons(page, server)
     drawn = page.evaluate(BOX_DRAWN_JS)
     assert drawn["cntn_to_dcsn:Pullback"]["text"] == "𝑉≻ ∘ 𝑔≻"
     assert all(box["whole"] for box in drawn.values() if box["text"] is not None)
+    # IBM Plex Mono lacks the mathematical italic letters, and STIX Two Math
+    # holds them
     assert page.evaluate("""() => document.fonts.check('12.5px "STIX Two Math"', '𝑉≻')""")
     assert page.evaluate("""() => [...document.fonts].some(face =>
       face.family.replaceAll('"', '') === 'STIX Two Math' && face.status === 'loaded')""")
@@ -2242,12 +1962,6 @@ def test_g_a_label_in_mathematical_italic_is_drawn_whole_in_its_box(page, server
 def test_g_a_refused_graph_draws_its_one_node_in_the_refusal_orange(
     browser, server_on, cagetti_folder
 ):
-    """Review Focus 3 of unit G's plan: the forward graph of
-    entrepreneur_death.bl, which the construction refuses, is drawn as its
-    one node `forward:refused`, lined in the refusal orange
-    (`--bl-graph-refusal`) with its label whole; no other element of the
-    region is orange; and the refusal's sentence stands in the list under
-    the error mark."""
     text = (cagetti_folder / ENTREPRENEUR_DEATH).read_text(encoding="utf-8")
     refusal = model.refused_directions(
         model.elaborate_buffer(text, ENTREPRENEUR_DEATH).stage
@@ -2278,24 +1992,6 @@ def test_g_a_refused_graph_draws_its_one_node_in_the_refusal_orange(
 def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selection_ring_is_ultramarine_light(
     browser, server
 ):
-    """In the Workbench on `cons.bl` with its addition,
-    bound as `periods[0] / cons` by the model folder's recipe,
-    `declaration/spec.yml`, with its calibration, settings and methods, the
-    legend of `backward` is titled `cons calibrated` while the declared
-    builders are shown and `cons calibrated methodized configured` with the
-    operative builders, and then holds the three levels the
-    graph draws, each with its swatch, the two methods the addition types
-    at their places, `!Linear  cntn_to_dcsn:Evaluation` and `!egm  policy`,
-    the block whose builder the solution method opens (specification 0.7
-    §4, D8; S7-W8), and the three marks, and no other tag; the declared
-    builders, the stage with its parameter values alone, list no method
-    (S7-U7). The perches appear with `perch overlays`, each by its name and
-    colored by its custom property; the levels and the perches in sentence case
-    (design pass 13 §3; C12); the legend of `backward initial diagram`
-    lists `value  V≻, V∼, V≺`; and a selected box has the ring of
-    `--bl-graph-ring`, as specification §§2.1 and 5.3 prescribe. A
-    transparent period swatch in the trellis shows its navy background at
-    the center."""
     context, tab = new_tab(browser)
     try:
         open_file(tab, server, CONS)
@@ -2420,16 +2116,10 @@ def test_amd_mi_001_item_5_the_legend_lists_what_the_graph_holds_and_the_selecti
 
 
 def test_t_the_editor_replaces_spans_given_in_code_points(page, server, cons_file, original):
-    """The editor's write-back (unit T, rule 3; Review Focus 1 and 2): the
-    two replacements of the set of V[>], on lines 21 and 31, and a space
-    inserted at column 28 of line 8, counted in code points after 𝑢, which
-    the document counts as two units, are applied as one transaction when
-    the document is the text they were read from: the three lines change
-    and no other, the loop reads the new text, one undo restores the
-    file's text, and the file on disk is unchanged. With another expected
-    text nothing is applied."""
     groups = model.classification(stage_of(original), source_spans(original, CONS))
     change = {"kind": "set", "identity": "cons:cntn:V", "value": "ℝ"}
+    # column 28 of line 8 counts code points after 𝑢, which the editor's
+    # document counts as two code units
     edits = [*model.classification_edits(groups, change), model.Replacement(8, 28, 8, 28, " ")]
     expected = applied(original, edits)
     lines = original.split("\n")
@@ -2451,11 +2141,6 @@ def test_t_the_editor_replaces_spans_given_in_code_points(page, server, cons_fil
 
 
 def test_t_item_5_the_code_editor_expands_the_extensions_shortcuts(page, server, original):
-    """Line 3 of cons.bl, `Xm := ℝ₊₊`, with its set deleted and
-    `\\StrictlyPositiveReals` typed in its place, reads `Xm := ℝ₊₊` again
-    when Tab is pressed (unit T, item 5; rule 6), and the document is the
-    file's text; Tab on the empty line 2, where no shortcut ends, indents
-    it (Review Focus 4) by the four spaces of one indent (unit R, R-D33)."""
     assert original.split("\n")[2] == "Xm := ℝ₊₊"
     open_cons(page, server)
     click_line(page, 3)
@@ -2473,24 +2158,14 @@ def test_t_item_5_the_code_editor_expands_the_extensions_shortcuts(page, server,
 
 
 def test_t_item_1_the_three_tables_list_the_fields_and_follow_the_text(page, server, original):
-    """The three tables of cons.bl list the fields with the sets and roles
-    the fields table prints, in its order, the row of c naming line 17
-    (unit T, item 1); the panel's strip names the file `cons.bl` (unit N,
-    Task 2; design pass 10 §4); `hide types` leaves the tables unchanged;
-    line 13 typed with m in Xa changes the row of m once the loop has read
-    it; the main bar's toggle `Inspector` folds the region, which is then
-    not drawn, and opens it again (unit L, Task 12; AAS, L-D12; unit N,
-    Task 1, N-D4). The window
-    is 2200 px wide, so that line 13 stands on one
-    visual line and Home and Shift+End select the whole of it; at 1600 px
-    the text's column is frame 7b's 568 px, in which line 13 wraps (spec
-    0.4 §5.1; unit R, Task 12)."""
     expected = [
         {"perch": group.perch, "group": f"{group.perch}/", "field": row.field, "set": row.set,
          "role": row.role, "line": str(row.line)}
         for group in model.classification(stage_of(original), source_spans(original, CONS))
         for row in group.rows
     ]
+    # at 2200 px line 13 stands on one visual line, so that Home and
+    # Shift+End select the whole of it
     page.set_viewport_size({"width": 2200, "height": 1000})
     open_cons(page, server)
     page.wait_for_selector(".bl-class-row", timeout=10_000)
@@ -2530,12 +2205,6 @@ def test_t_item_1_the_three_tables_list_the_fields_and_follow_the_text(page, ser
 
 
 def test_t_a_role_cell_shows_the_role_the_text_writes(page, server, cons_file, original):
-    """The role `!ctrl` chosen in the cell of m_d (unit T, rule 3) writes
-    ` @ !ctrl` into the declaration of m_d on line 13, which the
-    construction refuses; while the refusal stands, the tables stay
-    editable, read from the text, and the cell shows `!ctrl`, the role the
-    text writes (unit R, R-D57); after one undo, once the loop has read the
-    file's text again, it shows `state`. The file on disk is unchanged."""
     groups = model.classification(stage_of(original), source_spans(original, CONS))
     change = {"kind": "role", "group": "dcsn/", "identity": "cons:dcsn:m_d", "value": "!ctrl"}
     expected = applied(original, model.classification_edits(groups, change))
@@ -2570,11 +2239,6 @@ def test_t_a_role_cell_shows_the_role_the_text_writes(page, server, cons_file, o
 def test_t_item_2_a_set_cell_rewrites_every_declaration_in_one_transaction(
     page, server, cons_file, original
 ):
-    """The set of V[>] entered as ℝ in its cell, with Enter, rewrites
-    `[-inf, inf)` on lines 21 and 31 and nothing else (unit T, item 2); the
-    loop reads the new text and the row prints ℝ; one undo restores both
-    lines, the edit being one transaction; the file on disk is unchanged,
-    since the file changes by `save` alone."""
     groups = model.classification(stage_of(original), source_spans(original, CONS))
     change = {"kind": "set", "identity": "cons:cntn:V", "value": "ℝ"}
     expected = applied(original, model.classification_edits(groups, change))
@@ -2594,18 +2258,6 @@ def test_t_item_2_a_set_cell_rewrites_every_declaration_in_one_transaction(
 
 
 def test_t_item_3_add_field_writes_the_header_the_rule_names(page, server, cons_file, original):
-    """`h`, `ℝ₊`, `state` in the box of the decision table is appended to
-    the outputs of arvl_to_dcsn on line 13 (unit T, item 3; rule 4) and
-    listed by its name on the inputs of dcsn_to_cntn on line 17 (AAS,
-    L-D1); the loop refuses the output no equation defines, and while the
-    refusal stands the tables stay editable, read from the text (unit R,
-    R-D57): the row of h stands in the decision table, its field text with
-    no link to a box, since the last construction holds none, and a click
-    on it selects nothing; one undo returns the file's text, the status
-    line reading `constructed`. `c`, declared on line 17, is written
-    nowhere: the box is marked as refused and the list under the error mark
-    says where `c` is declared, with the file, a
-    refusal that still stands after the loop's pause."""
     line_13 = "[id=arvl_to_dcsn, (m : Xm) : !arvl -> (m_d : Xm, h : ℝ₊) : !dcsn] {"
     line_17 = "[id=dcsn_to_cntn, (m_d, c : !ctrl @ ℝ₊₊, h) : !dcsn -> (a : Xa) : !cntn] {"
     written = edited(edited(original, 13, line_13), 17, line_17)
@@ -2635,6 +2287,8 @@ def test_t_item_3_add_field_writes_the_header_the_rule_names(page, server, cons_
     assert page.locator(".bl-class-tables.bl-stale").count() == 0
     assert page.locator('.bl-class-row[data-identity="cons:dcsn:c"] .bl-class-set').is_enabled()
     assert page.locator('.bl-class-row[data-identity="cons:dcsn:c"] .bl-class-field').is_enabled()
+    # the field text of h links no box, since the last construction holds
+    # none
     assert row_h.locator("button.bl-class-field").count() == 0
     selection = "() => document.querySelector('.bl-view-host').bellmanFlow.selection()"
     selected_before = page.evaluate(selection)
@@ -2673,10 +2327,6 @@ def test_t_item_3_add_field_writes_the_header_the_rule_names(page, server, cons_
 
 
 def test_t_item_5_the_set_cell_expands_the_extensions_shortcuts(page, server, original):
-    """`\\StrictlyPositiveReals` typed in the set cell of V[>], whose
-    printed set is `[-inf, inf)`, then Tab, reads `ℝ₊₊` (unit T, item 5;
-    rule 6), as the code editor expands it; Escape restores the printed
-    set and writes nothing."""
     open_cons(page, server)
     cell = page.locator('.bl-class-row[data-identity="cons:cntn:V"] .bl-class-set')
     cell.fill("")
@@ -2692,12 +2342,6 @@ def test_t_item_5_the_set_cell_expands_the_extensions_shortcuts(page, server, or
 def test_t_item_4_the_continuation_table_of_ret_choice_has_one_group_per_branch(
     page, server_on, retirement_folder
 ):
-    """`declaration/stages/ret_choice/ret_choice.bl` of the retirement copy:
-    the continuation table holds `work` with a_w and the two values the
-    builder joining `cntn` and `dcsn` types on its states, `retire` with
-    a_r and its two values, and the group `all branches` with no row,
-    each group with its box; `h`, `ℝ₊`, `state` under `work` writes into
-    line 10 alone."""
     url = server_on(retirement_folder)
     text = (retirement_folder / RET_CHOICE).read_text(encoding="utf-8")
     open_file(page, url, RET_CHOICE)
@@ -2738,16 +2382,6 @@ INPUT_EDITED_JS = "() => window.inputEdited"
 def test_j_the_editor_reports_the_first_typing_after_each_change_event(
     browser, server_on, scratch_consport
 ):
-    """Brief rule 6, its last sentence, and J-D12: the editor dispatches the
-    DOM event `input-edited`, with the open file's path, at the first change
-    of its document after the last change event it sent, and at no document
-    Python gives it. Over the copy of cons-port, with the recorder installed
-    before the page's scripts: the page opened on the trellis file of
-    lesson 05 records no event; `#a` typed at the file's end records one
-    event with the file's path; once the change event has been read, the
-    title marking the file `unsaved`, one more character records a second.
-    The calibration file opened, a document Python gives the editor, records
-    nothing, and a character typed there records that file's path."""
     trellis_text = (scratch_consport / PORT_CONS).read_text(encoding="utf-8")
     calibration_text = (scratch_consport / PORTFOLIO_CALIBRATION).read_text(encoding="utf-8")
     context, tab = new_tab(browser)
@@ -2779,6 +2413,7 @@ def test_j_the_editor_reports_the_first_typing_after_each_change_event(
             30.0,
             "the calibration file's text",
         )
+        # a document that Python gives the editor records no event
         assert tab.evaluate(INPUT_EDITED_JS) == [PORT_CONS, PORT_CONS]
         click_line(tab, 1)
         tab.keyboard.press("ControlOrMeta+End")
@@ -2795,15 +2430,6 @@ def test_j_the_editor_reports_the_first_typing_after_each_change_event(
 def test_j_a_closed_period_carries_the_unjoined_port_of_each_occurrence_alone(
     browser, server_on, tmp_path
 ):
-    """Ruling J-P25 (spec 0.4 §3.4; unit J's plan, Task 9): in the copy
-    `two_cons_one_joined`, whose periods each hold two occurrences of
-    `cons.bl`, `cons_one`, whose `m` the keyed connector joins to `port`,
-    and `cons_two`, whose `m` no join reaches, the forward graph draws as
-    ports a drag can take those `trellis.unjoined_ports` answers. With
-    `periods[2]` closed, its box carries, under their own ids, the unjoined
-    ports of `periods[2]` alone: `cons_two`'s `m`, and not `cons_one`'s,
-    since each port of the box that a drag can take stands for one port of
-    the graph JSON, marked by its own attribute."""
     copy = two_cons_one_joined(tmp_path)
     folder = model.open_folder(copy)
     shown = trellis.show_trellis(folder, recipe.Source("recipe", PORT_CONS_RECIPE)).shown
@@ -2832,25 +2458,6 @@ def test_j_a_closed_period_carries_the_unjoined_port_of_each_occurrence_alone(
 def test_trellis_load_item_6_durables_opens_on_periods_0_2_twice_and_the_seconds_are_recorded(
     browser, tmp_path
 ):
-    """Item 6 of the brief on the trellis view's load time: a copy of the
-    durables folder, of 51 periods, opened in the page by two servers in
-    turn, each a new process started by `start_server` on a free port, with
-    `XDG_CACHE_HOME` naming one folder of the test's own, empty for the
-    first server and holding, for the second, the stage views the first
-    wrote. Each time the view's element lays out the trellis, whose backward
-    graph holds the ten occurrences of periods 0 to 2, the bar reads
-    `periods 0–2`, and the status line settles on `shown periods 0–2 of 51
-    (10 occurrences)`. The seconds of an opening are counted from the call
-    that navigates the page to the server's address, made once the server
-    answers that address, to the moment the view shows the trellis drawn:
-    the element has reported the layout of a collection, the collection it
-    holds is the trellis, and no processing panel stands (`view_laid_out`).
-    They are printed with the prefix `item 6 first opening:` or `item 6
-    second opening:`, beside the seconds to the settled status line, and
-    are written, with the status line at both moments, to the JSON file the
-    environment variable BELLMAN_TRELLIS_LOAD_TIMES names, where it is set.
-    The bounds of item 6, under seven seconds the first time and under five
-    the second, are AAS's own reading and are not asserted."""
     durables = repository_copy(ROOT / "applications/durables", tmp_path / "durables")
     syntactic = load_recipe(durables / "declaration", "spec.yml")
     # the occurrences of periods 0 to 2, the terminal period and the two
@@ -2916,6 +2523,8 @@ def test_trellis_load_item_6_durables_opens_on_periods_0_2_twice_and_the_seconds
     # the first server wrote the stage views into the cache folder
     assert any((cache / "bellman-workbench/views").rglob("*.json"))
     second = opened("second")
+    # the seconds are recorded and not asserted: the bounds of under seven
+    # seconds the first time and under five the second are read by a person
     times = os.environ.get("BELLMAN_TRELLIS_LOAD_TIMES")
     if times:
         Path(times).write_text(
@@ -2928,9 +2537,6 @@ def test_trellis_load_item_6_durables_opens_on_periods_0_2_twice_and_the_seconds
 
 
 def test_g_an_edit_keeps_the_view_the_open_layers_and_the_selection(page, server, original):
-    """Spec 0.4 §2.3: a comment leaves the graph unchanged, and a valid
-    arrival-domain edit redraws it; both keep the viewport, open layers
-    and selected Pullback while policy is closed (Review Focus 1)."""
     open_cons(page, server)
     record_view_state(page)
     page.click('.bl-view-host .react-flow__node[data-id="policy___group___"] .bf-toggle')
@@ -3005,19 +2611,6 @@ MARKERS_DRAWN_JS = """
 def test_g_a_restricted_trellis_keeps_its_drawing_and_names_each_port_outside(
     browser, server_on, consport_folder
 ):
-    """Review Focus 5 of unit G's plan: on trellis.port-cons.yml, with the
-    occurrence periods[1]/cons selected and periods[0]/cons closed, the
-    restriction `periods 0–1` draws the two periods with the selection and
-    the closed layer kept (spec 0.4 §2.6), and every port that a join
-    leaves the restricted view by names, in its accessible description,
-    `outside` and the occurrences outside; every port's description begins
-    with its title. Since unit N's Task 6 (design pass 10 §6) boundary
-    markers stand in place of the root's `Inputs` and `Outputs`, whose
-    ports the description rule covered: a marker's port carries its wire's
-    title and is named by its marker, the label of a `start` or an `end`
-    marker ending with the port's title, and a join that leaves the view
-    ends at an `outside` marker labeled by the occurrence it reaches, whose
-    hover names the periods drawn."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(consport_folder), PORT_CONS)
@@ -3076,13 +2669,6 @@ def test_g_a_restricted_trellis_keeps_its_drawing_and_names_each_port_outside(
 
 
 def test_g_a_layout_refused_and_a_file_not_loaded_stand_in_the_error_list(page, browser, server):
-    """Review Focus 4: an ELK refusal and a bundle that did not load each
-    have their exact sentence with no file or line under the error mark.
-    A refusal after a graph-direction or file change ends drawing
-    (A2-D13, G-D9), removes the old geometry and permits no action on its
-    former nodes. A later
-    successful layout draws the current collection and clears the refusal
-    (spec 0.4 §§2.1 and 2.5; G-R72)."""
     open_cons(page, server)
     old_drawing = page.evaluate("""() => {
       window.savedELK = window.ELK;
@@ -3196,11 +2782,6 @@ def test_g_a_layout_refused_and_a_file_not_loaded_stand_in_the_error_list(page, 
 
 
 def test_r_a_record_under_the_earlier_key_is_not_read(page, server, model_folder):
-    """Review Focus 1 of unit R's plan (R-D16): the browser's storage holds,
-    before the page loads, a record of the sizes under the earlier key,
-    `bellman-workbench sizes <folder>`, with a folder of 400 px and
-    the height of the Matsya window, 250 px; the page does not read it, and
-    the folder's column is 170 px wide, frame 7b's width."""
     page.goto(server)
     earlier = f"bellman-workbench sizes {model_folder.resolve()}"
     page.evaluate(STORE_JS, [earlier, json.dumps({"folder": 400, "matsya": 250})])
@@ -3209,13 +2790,9 @@ def test_r_a_record_under_the_earlier_key_is_not_read(page, server, model_folder
 
 
 def test_r_a_kept_width_below_its_columns_least_is_not_read(page, server, model_folder):
-    """Review Focus 1 of unit R's plan under the record's own key (spec 0.4
-    §5.1; R-D14, R-D16): the browser's storage holds, before the page loads,
-    a record under `bellman-workbench layout <folder>` whose size `matsya`
-    is 250 px, the height an earlier build kept for Matsya's window under
-    the panel; the page reads no width below its column's least width,
-    300 px, and the four columns have frame 7b's widths."""
     page.goto(server)
+    # 250 px, the height an earlier build kept for Matsya's window, is below
+    # the least width of Matsya's column, 300 px
     kept = f"bellman-workbench layout {model_folder.resolve()}"
     page.evaluate(STORE_JS, [kept, json.dumps({"sizes": {"matsya": 250}, "folds": {}})])
     open_cons(page, server)
@@ -3223,21 +2800,6 @@ def test_r_a_kept_width_below_its_columns_least_is_not_read(page, server, model_
 
 
 def test_r_an_annotation_wraps_below_its_statement_in_a_narrow_text(page, server, original):
-    """Review Focus 2 of unit R's plan (spec 0.4 §5.4; R-D26): at
-    1600 × 1000 the annotation of line 8 of cons.bl, `:: [id=util]`, ends at
-    the right edge of the line's content and stands at its statement's top.
-    At 1416 × 1000, where the width function folds the folder since design
-    pass 13 §4 took the window's right margin of 60 px away (Q-D6), with the
-    folder opened so that the text gives up width, to 538 px, the statement
-    of line 32 fits the text's column and its annotation, `::
-    [id=optimality, !doc]`, does not: the annotation stands below its
-    statement, its right edge still the content's right edge, while line 8
-    keeps its annotation at its statement's top. On line 32 so drawn, a
-    click before `argmax` of the statement, before the annotation's `::` and
-    before its `!doc`, then the key X, puts X at that token's offset in the
-    file's text, and one undo restores the bytes. The editor's document is
-    the file's text. (With Matsya's column, the text at 1200 px is 300 px
-    wide, too narrow for line 8; Task 12.)"""
     lines = original.split("\n")
     assert lines[7].endswith(":: [id=util]") and lines[31].endswith(":: [id=optimality, !doc]")
     open_cons(page, server)
@@ -3284,11 +2846,6 @@ def test_r_an_annotation_wraps_below_its_statement_in_a_narrow_text(page, server
 def test_r_a_yaml_file_draws_no_stage_name_and_an_ordinary_minimap(
     page, server_on, scratch_folder
 ):
-    """Review Focus 3 of unit R's plan (spec 0.4 §5.4; brief rule 5): with
-    the recipe `declaration/spec.yml` of a scratch copy of the portfolio
-    model open in the editor, a file with no `@stage` line and no block
-    header, no stage name is drawn, and the text minimap holds one mark per
-    line of the file, each the mark of an ordinary line."""
     text = (scratch_folder / RECIPE_FILE).read_text(encoding="utf-8")
     open_trellis(page, server_on(scratch_folder), RECIPE_FILE, minimum=1)
     wait_until(lambda: open_path_shown(page) == RECIPE_FILE, 10.0, "the recipe open")
@@ -3300,24 +2857,6 @@ def test_r_a_yaml_file_draws_no_stage_name_and_an_ordinary_minimap(
 
 
 def test_r_a_preview_moves_neither_the_cursor_nor_the_focus(page, server, original):
-    """Unit R, brief rule 9 with review 1 (spec 0.4 §5.8; R-D29; ruling
-    R-P7): the functions of the graph's handle, `bellmanFlow` of
-    `.bl-view-host`, and of the editor's, `bellmanEditor` of `.bl-editor`.
-    On the backward graph, the record that `view()` takes with the box
-    `cntn_to_dcsn:Pullback` selected, given to `setView` after a click on
-    `zoom out` and a click on another box, gives back the viewport read
-    before and the Pullback selected, and a record whose selection is None
-    clears the selection, with no `selected` event and no layout. With the
-    cursor on line 8 and the focus in the set cell of V[>] in the Fields
-    tab, `previewLine(20)` marks line 20 alone with `bl-preview-line` and
-    leaves the focused element, the selection of `view()` and the status
-    line's place as they were, at 1600 × 1000 and at 1600 × 700, where line
-    20 lies below the visible lines of the editor scrolled 40 px from its
-    top and the preview changes `view().top`; `setView` of the record taken
-    before restores the scroll position of 40 px and removes the mark, the
-    focus and the selection unchanged. `findText` answers, the case
-    ignored, the lines of the editor's document that Python finds holding
-    the text, with the column counted in code points."""
     open_cons(page, server)
     select_node(page, "cntn_to_dcsn:Pullback", "backward")
     wait_until(
@@ -3416,15 +2955,6 @@ def test_r_a_preview_moves_neither_the_cursor_nor_the_focus(page, server, origin
 
 
 def test_r_goto_offers_no_box_of_a_previous_construction(page, server, original):
-    """Unit R, brief rule 9 with review 1 (spec 0.4 §5.8, last sentence:
-    refused or unavailable graph addresses are not guessed from old line
-    numbers): with cons.bl constructed, `@` lists the blocks of the text
-    and the boxes of the graph shown. After an edit that renames the block
-    `dcsn_to_arvl` to `back_to_arvl` and that the package refuses after it
-    parses, the graph shown is the previous construction, and `@` lists the
-    blocks of the text as it now stands, each at its header's line, the new
-    name among them and the old one not, and no result of kind `box`. The
-    palette changes no text."""
     open_cons(page, server)
     open_goto(page)
     page.keyboard.type("@")
@@ -3648,7 +3178,6 @@ def test_comp_problems_are_one_keyboard_control_with_source_navigation(browser, 
 def test_status_categorizes_a_connector_error_with_successful_bindings(
     browser, server_on, scratch_lifecycle
 ):
-    """An invalid connection must be visible even when the recipe binds."""
     from workbench_support import open_tree_file, replace_in_editor
 
     period = scratch_lifecycle / PERIOD_FILE
@@ -3686,8 +3215,6 @@ def test_status_categorizes_a_connector_error_with_successful_bindings(
 
 
 def test_status_reads_bindings_refused_for_a_refused_calibration(browser, server_on, tmp_path):
-    """A refused calibration ends the steps: the status line reads
-    `bindings refused`, and the error mark links the calibration source."""
     from workbench_support import PORTFOLIO_CHOICE, open_tree_file
 
     folder = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
@@ -3716,7 +3243,6 @@ def test_status_reads_bindings_refused_for_a_refused_calibration(browser, server
 
 
 def test_status_links_to_the_unjoined_retirement_branch(browser, server_on, tmp_path):
-    """An early branch with no successor is a source-linked review item."""
     from workbench_support import RETIREMENT_CHOICE, open_tree_file, replace_in_editor
 
     folder = repository_copy(RETIREMENT_CHOICE, tmp_path / "retirement-choice")

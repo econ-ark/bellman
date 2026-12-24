@@ -14,10 +14,10 @@ from bellman.semantic_rules import SEMANTIC_RULES, example_texts, resolve
 from bellman.stage import elaborate_text
 
 # the options with which pytest lists the tests of files and runs none
-COLLECT = ("--collect-only", "-q", "-p", "no:cacheprovider")
+COLLECT_ONLY_OPTIONS = ("--collect-only", "-q", "-p", "no:cacheprovider")
 
 
-def refusal_of(text):
+def refusing_rule(text):
     """The rule under which the package refuses one text of an example, or
     None where it reads the text."""
     try:
@@ -30,14 +30,16 @@ def refusal_of(text):
     return None
 
 
-def test_every_function_that_a_row_names_resolves_to_a_function_a_method_or_a_property():
+def test_every_function_that_a_row_names_is_found_as_a_function_a_method_or_a_property():
     problems = []
     for row in SEMANTIC_RULES:
         for name in row.implements + row.checks:
             try:
                 held = resolve(name)
             except (ImportError, AttributeError) as error:
-                problems.append(f"{row.section}, {row.item!r}: {name} does not resolve ({error})")
+                problems.append(
+                    f"{row.section}, {row.item!r}: {name} cannot be imported or found ({error})"
+                )
                 continue
             if not (inspect.isroutine(held) or isinstance(held, property)):
                 problems.append(
@@ -55,9 +57,9 @@ def test_every_test_that_a_row_names_is_one_that_pytest_collects():
     assert files, "no row of the table of rules names a test"
     # the tests pytest collects in the files the rows name, each by its
     # path from the repository's root, its function and its case
-    root = ("--rootdir", str(ROOT), "-c", str(ROOT / "pytest.ini"))
+    root_options = ("--rootdir", str(ROOT), "-c", str(ROOT / "pytest.ini"))
     run = subprocess.run(
-        [sys.executable, "-m", "pytest", *COLLECT, *root, *files],
+        [sys.executable, "-m", "pytest", *COLLECT_ONLY_OPTIONS, *root_options, *files],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
@@ -69,12 +71,12 @@ def test_every_test_that_a_row_names_is_one_that_pytest_collects():
     problems = [
         f"{test} is no test that pytest collects"
         for test in sorted(named)
-        if test not in collected and not any(held.startswith(test + "[") for held in collected)
+        if test not in collected and not any(case.startswith(test + "[") for case in collected)
     ]
     assert not problems, problem_lines(problems)
 
 
-def test_every_refusal_that_a_row_names_is_a_rule_of_the_refusal_catalogue():
+def test_every_refusal_rule_that_a_row_names_is_a_rule_of_the_refusal_catalogue():
     rules = every_rule()
     problems = [
         f"{row.section}, {row.item!r}: {rule!r} is no rule of the three vocabularies"
@@ -97,7 +99,7 @@ def test_a_row_of_a_checked_rule_holds_none_of_the_fields_of_a_rule_not_yet_chec
     assert not problems, problem_lines(problems)
 
 
-def test_the_refusal_that_a_rule_not_yet_checked_names_is_a_rule_of_the_refusal_catalogue():
+def test_the_refusal_rule_named_by_the_row_of_a_rule_not_yet_checked_is_in_the_refusal_catalogue():
     rules = every_rule()
     problems = [
         f"{where}: {row.refused_under!r} is no rule of the three vocabularies"
@@ -108,17 +110,17 @@ def test_the_refusal_that_a_rule_not_yet_checked_names_is_a_rule_of_the_refusal_
 
 
 def test_the_example_of_each_rule_not_yet_checked_is_read_or_refused_as_its_row_says():
-    # a row whose example no longer behaves as it says is out of date: where
-    # the package now checks the rule, a row of SEMANTIC_RULES is given
-    # checked=True with its functions, its refusals and a test, and a row of
-    # UNCHECKED_ELSEWHERE is removed
+    # a row whose example the package no longer treats as the row says is out
+    # of date: where the package now checks the rule, a row of SEMANTIC_RULES
+    # is given checked=True with its functions, its refusals and a test, and a
+    # row of UNCHECKED_ELSEWHERE is removed
     problems = []
     for where, row in unchecked_rows():
         if not row.package_today or not row.example:
             problems.append(f"{where}: a rule not yet checked holds `package_today` and `example`")
             continue
         for text in example_texts(row.example):
-            refused = refusal_of(text)
+            refused = refusing_rule(text)
             if refused == row.refused_under:
                 continue
             if row.refused_under is None:

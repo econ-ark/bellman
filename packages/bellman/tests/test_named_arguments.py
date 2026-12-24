@@ -61,7 +61,7 @@ def test_an_argument_by_position_after_one_by_name_is_refused_by_the_parser():
         lowered("y ~ LogNormal(μ=0, 0.1)")
 
 
-def test_a_stage_whose_shock_is_written_by_name_elaborates_and_calibrates():
+def test_a_stage_whose_shock_is_written_by_name_is_elaborated_and_parameterized():
     text = TWO_NODES.replace("y ~ N(0,1)\n", "y ~ LogNormal(σ=0.1, μ=0)\n", 1)
     assert text != TWO_NODES
     supplied = {"calibration": {}, "settings": {}, "methods": {}}

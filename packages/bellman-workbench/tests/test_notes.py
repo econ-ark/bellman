@@ -15,8 +15,8 @@ a note holding `!` that begins no tag, `"x != y"`, is tokenized. Its
 function `notePreview` answers the preview's HTML: Markdown with the
 mathematics between `\\(` and `\\)` or `\\[` and `\\]` typeset by KaTeX, and
 no image or link; a formula KaTeX cannot typeset is drawn as written, with
-no hover and no color of its own. The tests are skipped when `node` is not
-on the PATH.
+no hover and no color of its own. The tests under Node are skipped when
+`node` is not on the PATH.
 """
 
 from __future__ import annotations
@@ -26,7 +26,19 @@ import re
 from pathlib import Path
 
 import pytest
-from workbench_support import node_output
+from workbench_support import (
+    BUFFER_STOCK_APPLICATION,
+    choose_view,
+    new_tab,
+    node_output,
+    open_workbench,
+    shown_of,
+    status_settled_on,
+    wait_until,
+)
+
+from bellman.stage import INITIAL_IDS, elaborate_text
+from bellman_workbench import app, model
 
 ROOT = Path(__file__).resolve().parents[3]
 BUNDLE = (
@@ -104,6 +116,31 @@ NOTES = [
     "\\(\\href{https://example.org}{x}\\)",
 ]
 
+# the stage of the buffer-stock application with the natural borrowing
+# constraint, whose file writes the note of each parameter and, on the line
+# of its law, the note of the shock ψ; and the lines that the tests add to
+# it, which write a note in each of the four spellings and none for m
+NATURAL = "declaration/stages/natural/natural.bl"
+NOTED_LINES = (
+    'c : ℝ₊₊ :: ["consumption"]',
+    'V : !vlu :: ["value of the household", ""]',
+    '(h_min) :: ["minimum human wealth"]',
+    '(k, a) :: ["assets", "normalized"]',
+)
+# a row of the tab Fields, by the identity of its field
+FIELD_ROW = '.bl-class-row[data-identity="{}"]'
+
+
+def noted(text: str) -> str:
+    """The stage text `text` with the lines NOTED_LINES added at its end."""
+    return text + "\n" + "\n".join(NOTED_LINES) + "\n"
+
+
+def notes_by_field(groups) -> dict:
+    """The entries of each row's note, by the field, of the groups that the
+    component of the tab Fields takes."""
+    return {row["field"]: row["describes"] for group in groups for row in group["rows"]}
+
 
 @pytest.fixture(scope="module")
 def notes(node) -> dict:
@@ -122,13 +159,6 @@ def notes(node) -> dict:
 
 
 def test_the_glyph_replaces_exactly_the_quoted_explanation_of_retiree_cons(notes):
-    """On `retiree_cons.bl` the decoration set replaces the quoted
-    explanation of lines 5, 6 and 11, and on its methods file `methods.bl`
-    those of its three declarations, lines 19 to 21, and of the inverse Euler
-    line, line 24, each span from its opening to its closing quote: line 5 is
-    drawn `:: []`, and line 11 keeps its entry `id=feasible`,
-    `:: [id=feasible, ]`; the quoted handler names in the block headers of
-    the methods file and every line holding no note are drawn as written."""
     lines = RETIREE_CONS.read_text(encoding="utf-8").split("\n")
     found = notes["markers"]["retiree_cons"]["found"]
     assert [(span["line"], span["text"]) for span in found] == [
@@ -149,6 +179,8 @@ def test_the_glyph_replaces_exactly_the_quoted_explanation_of_retiree_cons(notes
         (number, lines[number - 1][lines[number - 1].index('"') :].rstrip("]"))
         for number in RETIREE_METHODS_NOTES
     ]
+    # the quoted handler name in a block header of the methods file is no
+    # note, so its line is drawn as written
     drawn = notes["markers"]["retiree_methods"]["drawn"]
     noted = set(RETIREE_METHODS_NOTES)
     assert [line for number, line in enumerate(drawn, 1) if number not in noted] == [
@@ -157,10 +189,6 @@ def test_the_glyph_replaces_exactly_the_quoted_explanation_of_retiree_cons(notes
 
 
 def test_the_edge_lines_draw_their_notes_alone_and_tokenize(notes):
-    """On the edge lines, each glyph replaces the quoted entries the
-    package reads as tags and nothing else: a note holding `!` before `=`
-    is tokenized, and a comment, an unquoted entry, a marked tag, a header's
-    quoted string and an unterminated quote are drawn as written."""
     found = notes["markers"]["edge lines"]["found"]
     for number, (line, texts) in enumerate(EDGE_LINES.items(), 2):
         spans = [span for span in found if span["line"] == number]
@@ -173,26 +201,17 @@ def test_the_edge_lines_draw_their_notes_alone_and_tokenize(notes):
 
 
 def test_the_preview_renders_markdown_and_typesets_mathematics(notes):
-    """The preview's HTML: `\\(x^2\\)` holds a KaTeX span, `**k**` a
-    `<strong>`, `\\[…\\]` KaTeX's display, an image or a link written in
-    Markdown neither an `<img>` nor an `<a>`, so that the preview fetches
-    nothing and leaves the page in place, and `x != y` the text as
-    written."""
     inline, strong, display, picture, plain = notes["previews"][:5]
     assert '<span class="katex">' in inline and "x^2" in inline
     assert "<strong>k</strong>" in strong
     assert '<span class="katex-display">' in display
+    # with no image and no link, the preview fetches nothing and leaves the
+    # page in place
     assert "<img" not in picture and "<a " not in picture
     assert "x != y" in plain
 
 
 def test_a_formula_that_cannot_be_typeset_has_no_hover_and_no_color_of_its_own(notes):
-    """The texts' rule of the plan: the preview adds no hover and no color
-    that design pass 10 §9 does not give. A formula KaTeX cannot typeset,
-    a parse error or a command KaTeX does not define, is drawn as written,
-    its delimiters included, in the preview's own ink, with no `title`; a
-    command KaTeX does not trust, `\\href`, is drawn as its name in the
-    preview's own ink and is no link."""
     unreadable, untrusted = notes["previews"][5:]
     assert "title=" not in unreadable and "katex-error" not in unreadable
     assert "color" not in unreadable
@@ -200,3 +219,88 @@ def test_a_formula_that_cannot_be_typeset_has_no_hover_and_no_color_of_its_own(n
     assert "<a " not in untrusted and "title=" not in untrusted
     colors = re.findall(r'color(?::|=")\s*([^;"]+)', untrusted)
     assert colors and set(colors) == {"currentColor"}, colors
+
+
+def test_the_rows_of_fields_and_parameters_and_the_boxes_of_the_initial_diagrams_carry_the_notes():
+    origin = str(BUFFER_STOCK_APPLICATION / NATURAL)
+    text = noted((BUFFER_STOCK_APPLICATION / NATURAL).read_text(encoding="utf-8"))
+    stage = elaborate_text(text, origin)
+    current = shown_of(stage, text, origin)
+    fields = notes_by_field(app._table_groups(app._classification_of(current)))
+    assert fields["c"] == ["consumption"]
+    # one note at every perch, the entry that holds no text left out
+    assert [fields[name] for name in ("V[<]", "V", "V[>]", "h_min[<]")] == [
+        ["value of the household"]
+    ] * 3 + [["minimum human wealth"]]
+    assert (fields["k"], fields["a"], fields["m"]) == (["assets", "normalized"],) * 2 + ([],)
+    # the tab Fields reads the editor's text, as it reads its rows
+    edited = app.parse_text(origin, text.replace('"consumption"', '"consumption per period"'))
+    later = notes_by_field(app._table_groups(app._classification_of(current, edited)))
+    assert later["c"] == ["consumption per period"]
+    # the tab Parameters reads the stage as last built
+    tab = app.value_tab(current, "Parameters", model.open_folder(BUFFER_STOCK_APPLICATION))
+    parameters = {row["name"]: row["describes"] for row in app._tab_rows(tab, "Parameters")}
+    assert parameters["β"] == ["discount factor of the type"]
+    built = model.collection(stage)
+    shown = model.described_collection(built, model.declared_notes(stage))
+    boxes = {
+        node["id"]: node.get("description")
+        for graph in shown["graphs"]
+        if graph["id"] in INITIAL_IDS.values()
+        for node in graph["nodes"]
+    }
+    # the box's label, a line break, the entries joined by ` · `, in the
+    # forward diagram and in the backward one, which alone holds the box of
+    # V; a shock takes the note of the line of its law
+    described = [boxes[key] for key in ("natural:arvl:k", "natural:shck:ψ", "natural:dcsn:V")]
+    assert described + [boxes["natural:dcsn:m"]] == [
+        "k≺\nassets · normalized",
+        "ψ\npermanent shock, E[ψ] = 1",
+        "V∼\nvalue of the household",
+        None,
+    ]
+    # the builders graphs draw no note
+    assert [graph for graph in shown["graphs"] if graph["id"] not in INITIAL_IDS.values()] == [
+        graph for graph in built["graphs"] if graph["id"] not in INITIAL_IDS.values()
+    ]
+
+
+def test_the_column_the_band_and_the_hover_of_a_box_print_the_notes_on_the_page(
+    browser, server_on, buffer_stock_application
+):
+    written = buffer_stock_application / NATURAL
+    written.write_text(noted(written.read_text(encoding="utf-8")), encoding="utf-8")
+    name = FIELD_ROW.format("natural:dcsn:c") + " .bl-class-field"
+    context, tab = new_tab(browser)
+    try:
+        open_workbench(tab, f"{server_on(buffer_stock_application)}?file={NATURAL}")
+        wait_until(lambda: status_settled_on(tab, NATURAL), 90.0, f"{NATURAL} shown")
+        # Notes pressed: the column Note of the tabs Fields and Parameters
+        tab.click(".bl-notes-button")
+        tab.wait_for_selector(".bl-class-tables.bl-notes-shown")
+        cell = FIELD_ROW.format("natural:dcsn:c") + " td.bl-note-column"
+        assert tab.text_content(cell) == "consumption"
+        tab.locator(".bl-classification vscode-tab-header").nth(1).click()
+        tab.wait_for_selector(".bl-values.bl-notes-shown")
+        cell = ".bl-values-row[data-name='β'] td.bl-note-column"
+        assert tab.text_content(cell) == "discount factor of the type"
+        tab.locator(".bl-classification vscode-tab-header").nth(0).click()
+        # Notes released: the band of a name under the pointer, which Escape
+        # closes; the name carries no hover and describes its note
+        tab.click(".bl-notes-button")
+        tab.wait_for_selector(".bl-class-tables:not(.bl-notes-shown)")
+        held = (tab.get_attribute(name, "title"), tab.get_attribute(name, "aria-description"))
+        assert held[0] is None and held[1].endswith(", consumption"), held
+        tab.hover(name)
+        tab.wait_for_selector(".bl-row-note", timeout=5_000)
+        band = [tab.text_content(f".bl-row-note-{part}") for part in ("name", "text")]
+        assert band == ["c", "consumption"]
+        tab.keyboard.press("Escape")
+        tab.wait_for_selector(".bl-row-note", state="detached", timeout=5_000)
+        # the hover of a variable's box in the graph Initial
+        choose_view(tab, "initial", "forward")
+        box = '.bl-view-host .react-flow__node[data-id="natural:arvl:k"] > div'
+        tab.wait_for_selector(box, timeout=20_000)
+        assert tab.get_attribute(box, "title") == "k≺\nassets · normalized"
+    finally:
+        context.close()

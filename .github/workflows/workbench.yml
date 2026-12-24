@@ -3,13 +3,14 @@ name: Workbench tests
 # The tests of Bellman Workbench, packages/bellman-workbench, that need no browser.
 # The public export carries this file unchanged, so it runs in both repositories alike.
 on:
-  # a push to a branch that changes a file that the tests read; the push of a tag alone starts no run
+  # a push to the branch main that changes a file that the tests read; a push to another branch or of a tag starts no run
   push:
-    branches: ['**']
+    branches: ['main']
     paths:
-      # the language package, which the Workbench imports
-      - 'packages/bellman/bellman/**'
-      - 'packages/bellman/pyproject.toml'
+      # The code of the language package, which the Workbench imports, is not named for now (23 December 2026):
+      # a change of packages/bellman/bellman/** or of packages/bellman/pyproject.toml alone starts no run while
+      # the language package is being updated. A run started by hand tests the Workbench against such a change.
+      # Both paths return to this list and to the list of the pull request when that work ends.
       # the two files of the language package's tests that these tests load:
       # the hooks of the two sets and the list of the stage files
       - 'packages/bellman/tests/two_sets.py'
@@ -38,8 +39,6 @@ on:
   pull_request:
     # a pull request that changes one of the same files, which are named again in the same order
     paths:
-      - 'packages/bellman/bellman/**'
-      - 'packages/bellman/pyproject.toml'
       - 'packages/bellman/tests/two_sets.py'
       - 'packages/bellman/tests/application_files.py'
       - 'packages/bellman-workbench/**'

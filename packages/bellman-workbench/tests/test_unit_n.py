@@ -509,28 +509,6 @@ def occurrence_of(node: dict) -> str:
 def test_task_1_the_main_bar_holds_the_mark_the_history_the_path_and_the_four_toggles(
     browser, server_on, durables_folder, pension_folder
 ):
-    """Task 1 (the brief's top bar; design pass 10 §§2 to 4; N-D4, N-D10):
-    on the durables model at 1600 × 1000, with its recipe's trellis shown,
-    the page's chrome is the main bar, 36 px at the window's top, and under
-    it, all at 36 px, the Files head, the tabs' row and the graph bar. The
-    bar holds, in three groups, the brand's mark, the silhouette at 20 px,
-    the two history buttons `Back` and `Forward`, both drawn and both
-    disabled while the tab has no history; the path; and `Go to` with the
-    four toggles, `folder`, `inspector`, `details` and `matsya`. A double
-    click on the card `periods[1]/keeper_cons` makes the path end in that
-    occurrence, its last two parts `periods[1]` and `keeper_cons`, and
-    enables `Back`. A click on the toggle Inspector folds the panel under
-    the editor and a second click unfolds it, its aria-expanded following.
-    No element of the window outside the editor's text and the status line
-    reads `BellmanSym`. With `tenure.bl` opened from the tree the path names
-    its occurrence once, `durables › spec.yml › tenure › periods[0]` (the
-    fix wave Q3b of unit Q, item 19; C19), a path that stands whole beside
-    its select of positions at the main bar's least width; with the pension
-    model's `worker_saving.bl` open, whose folder's and stage's names are
-    longer, at 1024 × 800 the path is wider than its box and is cut at its
-    left: its last part ends within the box, its first starts before it,
-    its parts stand on one line and its hover is the whole path; the toggles
-    and `Go to` stand in one row in the main bar."""
     card = f"periods[1]/keeper_cons{LAYER_ID_ENDING}"
     context, tab = new_tab(browser)
     try:
@@ -631,24 +609,6 @@ def test_task_1_the_main_bar_holds_the_mark_the_history_the_path_and_the_four_to
 def test_task_2_the_inspector_has_one_strip_and_a_stage_s_bindings_stand_on_one_line(
     browser, server_on, scratch_durables, lifecycle_folder
 ):
-    """Task 2 (the brief, § Recipe and the shared panel; design pass 10 §4;
-    N-D4, N-D5), at 1600 × 1000. With the durables recipe open, the panel
-    under the editor has no head: its strip is 28 px and reads the one tab
-    `Recipe`, underlined 2 px in the accent, and the file's name
-    `spec.yml`, its path the name's hover, and the text `Recipe` stands
-    once in the page. A choice of `wage_schedule`
-    in tenure's first calibration select, tenure's row opened by a click
-    (design pass 11 §2), writes that one replacement into
-    the recipe's text, the file on disk unchanged, and one Command+Z
-    restores the text (unit M, Task 10). On the lifecycle registry, whose
-    stage `port` binds one entry of each kind, port's row is at most 40 px
-    high at rest and open, the other rows then at rest, and the glyph of
-    `New file` in cons's row opened is a row's act, ink-3 while the pointer
-    is off the row and ink-2 while it is over it (design pass 13 §5; E13),
-    and drawn in the refusal's color while refused in both. With
-    `keeper_cons.bl` open the strip reads the four tabs and the
-    file's name; a click on `Methods` shows that tab, and the choice stands
-    with `tenure.bl` open and again with `keeper_cons.bl` open."""
     recipe_file = scratch_durables / RECIPE_FILE
     recipe_text = recipe_file.read_text(encoding="utf-8")
     chosen_text = recipe_text.replace(
@@ -748,20 +708,6 @@ def test_task_2_the_inspector_has_one_strip_and_a_stage_s_bindings_stand_on_one_
 def test_task_3_a_period_s_head_and_a_stage_s_name_have_their_own_type(
     browser, server_on, durables_folder
 ):
-    """Task 3 (design pass 10 §5; the brief's "Period and stage label
-    typography"). On the durables model's backward trellis graph of
-    `declaration/spec.yml`, periods 0 to 2, at the opening: the head of
-    periods[0] is `periods[0]` in IBM Plex Mono at 11 px, weight 400, in
-    ink-3, upright, within the period's head, G.periodHeader high; the name
-    of the card `keeper_cons` of periods[0] is exactly `keeper_cons`, with
-    its underscore, in IBM Plex Mono at 12.5 px, weight 500, in ink-1,
-    upright and not cut; no cable draws a label, its branch standing first
-    in its title (the fix wave Q3a of unit Q, item 4, which amends Q-D17
-    and design pass 13 §1, rule 7), and every count at a plug is in IBM
-    Plex Mono at 9.5 px in ink-3 (design pass 13 §1, rule 5); and every
-    font stack of the graph's
-    drawing ends in a generic family, so that a face that does not load
-    falls to a face of its kind."""
     period = f"periods[0]{LAYER_ID_ENDING}"
     card = f"periods[0]/keeper_cons{LAYER_ID_ENDING}"
     context, tab = new_tab(browser)
@@ -807,6 +753,8 @@ def test_task_3_a_period_s_head_and_a_stage_s_name_have_their_own_type(
             assert (count["family"], count["size"]) == ("IBM Plex Mono", 9.5), count
             assert count["color"] == ink[3], count
 
+        # every font stack ends in a generic family, so that a face that does
+        # not load falls to a face of its kind
         stacks = found["stacks"]
         assert stacks and [s for s in stacks if s[1] not in GENERIC_FAMILIES] == [], stacks
         print(
@@ -821,21 +769,6 @@ def test_task_3_a_period_s_head_and_a_stage_s_name_have_their_own_type(
 def test_task_4_a_note_is_a_glyph_whose_preview_hover_and_focus_open_and_enter_reveals(
     browser, server_on, retirement_folder
 ):
-    """Task 4 (AAS's brief, § Rendered annotation comments; design pass 10
-    §9): with the retirement model's `retiree_cons.bl` open, line 5 draws
-    its note as one glyph named `note`, in the Tab order, and not the words
-    `discount factor`. The pointer resting on the glyph opens a
-    `.cm-tooltip.bl-note` holding `discount factor`, which stays while the
-    pointer is over it and closes when the pointer leaves both; the
-    editor's `setShowNotes` draws the note as written and then as its glyph
-    again; Escape and then Tab from the text bring the focus to the
-    glyph, which opens the preview too, and Escape closes it; Enter on the
-    glyph draws line 5 as written, with the focus in the text, until the
-    cursor leaves the line. The editor's document, the tabs' marks `unsaved`
-    and `window.__bellmanDirty` are unchanged throughout. `\\(β\\)` typed
-    into the note of line 5, and the cursor moved off the line, the glyph's
-    preview typesets one KaTeX formula; one undo restores the file's
-    text."""
     text = (retirement_folder / RETIREE_CONS).read_text(encoding="utf-8")
     lines = text.split("\n")
     assert lines[4] == 'β : (0,1)        :: ["discount factor"]'
@@ -927,30 +860,6 @@ def test_task_4_a_note_is_a_glyph_whose_preview_hover_and_focus_open_and_enter_r
 def test_task_5_removal_names_its_scope_and_undoes_once_and_the_chooser_opens_beside_its_button(
     browser, server_on, scratch_durables
 ):
-    """Task 5 (the brief's § Removing and adding stages; design pass 10 §7;
-    N-D8, N-D12). On a copy of the durables model with its recipe open and
-    the forward trellis graph shown: `periods[0]/bequest` selected, Details
-    draws as its last row, after its rows under a hairline, `Remove from
-    periods 0` and `Remove stage`, text buttons with the Codicon `trash`
-    (design pass 13 §5; Q-D15), in view once the row is scrolled to, each
-    with the pass's hover naming its scope.
-    Backspace on the selected card removes the occurrence; since trellis.yml's
-    list was bequest's only one, the recipe's row leaves in the same gesture:
-    trellis.yml, opened at the line, holds the list without bequest and the
-    connector emptied, the graph draws no bequest, the recipe's text holds
-    no row of bequest and the Recipe tab no row, and the status line names
-    the list and the row; one Mod-z restores the recipe, trellis.yml, the
-    Recipe tab and the graph, no file left unsaved. In the backward graph,
-    Backspace on the selected card removes nothing and the list under the
-    error mark says `Backspace acts in the forward trellis view`. A click on
-    periods[1]'s `+ stage` opens the stage list with its top edge within 4
-    px of the button's bottom edge, within the region, the button pressed;
-    the item
-    under the pointer takes the hover wash, and Escape closes the list. The
-    Recipe tab's `Stage` opens the same list beside the button, within the
-    panel, and Escape closes it. The portfolio model's `port`, whose fields
-    match nothing in durables, added to periods[1] from the list, is drawn
-    with no wire, and the note says `port unconnected`."""
     root = scratch_durables
     names = (RECIPE_FILE, TRELLIS_FILE)
     texts = {name: (root / name).read_text(encoding="utf-8") for name in names}
@@ -1002,6 +911,8 @@ def test_task_5_removal_names_its_scope_and_undoes_once_and_the_chooser_opens_be
         tab.click(f"{card} .bf-layer-name")
         wait_until(lambda: flow_handle(tab, "selection") == occurrence, 10.0, "bequest selected")
         tab.keyboard.press("Backspace")
+        # the list of trellis.yml was bequest's only one, so the recipe's row
+        # leaves in the same gesture
         note, _ = wait_until(lambda: gesture_note(tab), 30.0, "the removal's note")
         assert note.startswith(
             "trellis.yml, periods[0].stages: bequest removed, periods 0; "
@@ -1135,22 +1046,6 @@ MARKER_LABELS_JS = r"""
 def test_task_6_the_trellis_graph_marks_the_joins_to_periods_3_and_holds_no_root_container(
     browser, server_on, durables_folder
 ):
-    """Task 6 (design pass 10 §6; N-D7, N-D13): the durables model's
-    `declaration/spec.yml` open at periods 0 to 2, the graph JSON the region
-    holds, read through its component's `collection()`, has no `Inputs` or
-    `Outputs` of the trellis at its root in either direction; the wires the
-    joins to `periods[3]` carry enter or leave at one `outside` node for
-    each occurrence they reach, two in each graph, labeled with that
-    occurrence, `periods[3]/keeper_cons` or `periods[3]/adjuster_cons`, the
-    backward graph's each holding the value and the two marginal values of
-    `tenure` (design pass 12 §2, where the backward graph held six); every
-    node at the root is a boundary node, and every edge between two
-    occurrences carries its route's record. The trellis still draws: the
-    layout of each graph reports no problem, and places every boundary node
-    as a box of its own, the region drawing two `outside` markers. At the
-    opening, at 1600 × 1000, the label of the `start` or `end` marker
-    beside the terminal period stands whole within the region, and no
-    marker's label is cut by the region's edge (N-I277)."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -1271,34 +1166,6 @@ CABLES_JS = r"""
 def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_its_list(
     browser, server_on, scratch_durables
 ):
-    """Task 7. On a copy of the durables model at
-    periods 0 to 2, the forward trellis graph: (a) each card shows one port
-    per continuation branch, two for `tenure` and one for every other
-    stage, and one arrival port, each a press target of 10 px with a 6-px
-    mark, and no per-field mark (design pass 13 §1, rules 1 and 3); (b) a cable's path
-    is one stroke of 1.3 px, a wire's weight (design pass 12 §1), with no
-    arrowhead, and a stub to an `outside` marker is dashed; (c) selecting the cable from `tenure` to
-    `keeper_cons` in periods[1] lists in Details, first, the route with its
-    branch, its status and its three wires in order with their sets and
-    their origin; (d) dragging that cable's reading end onto
-    `adjuster_cons`'s arrival port opens the cable's list beside that port,
-    within the region, with one row per
-    arrival field of `adjuster_cons` and the count line `0 of 2 fields
-    paired`; the author's two choices make it `2 of 2 fields paired`, and
-    `join` sends one event `moved` marked as the whole cable's, which is
-    refused in one sentence under Problems, since the package would pair
-    the unpaired `h_kp` with `keeper_cons` again and the branch would stand
-    on two destinations, nothing written; the cable of the branch `adjust`
-    dragged onto `keeper_cons` opens the list of its three arrival fields,
-    `2 of 3 fields paired` after two choices, and `join` writes the one
-    entry naming both pairs, the note names the draft, the editor shows the
-    entry, the graph draws the cable from `tenure`'s branch `adjust` on
-    `keeper_cons` and none on `adjuster_cons`, its route uncertified and
-    reported under Problems, and one Mod-z restores both the text and the
-    drawing; (e) at periods 0 to 2 an `outside` marker
-    names `periods[3]/keeper_cons` with the hover `Outside periods 0–2`, and
-    at periods 49 to 50 a boundary marker reads `starting data μ≺` at the
-    first occurrence."""
     writer, reader, other = "periods[1]/tenure", "periods[1]/keeper_cons", "periods[1]/adjuster_cons"
     period_file = "declaration/period.yml"
     context, tab = new_tab(browser)
@@ -1532,18 +1399,6 @@ def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_i
 def test_task_7_backspace_on_a_cable_of_the_backward_graph_says_it_acts_in_the_forward_view(
     browser, server_on, scratch_durables
 ):
-    """Task 7, fix round 3 (the re-review of round 1, Minor 5; N-D12,
-    N-I192). On a copy of the durables model at periods 0 to 2, the
-    backward trellis graph: with `keeper_cons`'s card in periods[0]
-    selected, beside which the cable of the route from `tenure`'s branch
-    `keep` stands whole (design pass 12 §2, where the selection drew it as
-    its three wires), that cable, selected by a click, is named in Details
-    by its route, and the focus the click gave it stands on it once its
-    element is drawn after the others (N-I274);
-    Backspace then removes nothing, and the list under the error mark says
-    `Backspace acts in the forward trellis view`, as it says for an
-    occurrence selected there (Task 5); no file changes on disk and none is
-    left unsaved."""
     writer, reader = "periods[0]/tenure", "periods[0]/keeper_cons"
     card = f'.bl-view-host .react-flow__node[data-id="{reader}{LAYER_ID_ENDING}"]'
     before = file_bytes(scratch_durables)
@@ -1644,23 +1499,6 @@ def retirement_with_note_forms(target: Path) -> tuple[Path, str]:
 def test_task_8_both_note_forms_typeset_their_formulas_and_an_edited_note_is_saved_and_undone(
     browser, server_on, tmp_path
 ):
-    """Task 8 (AAS's brief, § Verification and handoff: "inline and display
-    mathematics in both annotation forms, hover/focus, and reveal/edit/hide
-    with save and undo"; design pass 10 §9), which no page test covered
-    before the acceptance record. In a copy of the retirement model whose
-    `retiree_cons.bl` writes line 5 as the bare note `"discount factor
-    \\(β\\)"`, line 7 as a comment holding an annotation and line 11 as the
-    bracketed note `[id=feasible, "empty at zero resources: \\[Γ(0) =
-    ∅\\]"]`: lines 5 and 11 each draw one glyph `note`, line 11 keeping its
-    entry `[id=feasible, ]`, and line 7 is drawn as written. The focus on
-    line 5's glyph opens a preview with one formula, not displayed; the
-    pointer on line 11's glyph opens a preview with one displayed formula,
-    and so does the focus; none of this changes the document or the
-    unsaved marks. A click on line 11's glyph draws the line as written;
-    text typed there and the cursor moved off the line, the glyph is drawn
-    again and the file is unsaved; Save writes the typed note to the file;
-    one undo restores the text before the typing in the editor, which the
-    tree then marks unsaved."""
     folder, text = retirement_with_note_forms(tmp_path / "retirement-choice")
     lines = text.split("\n")
     context, tab = new_tab(browser)
@@ -1734,16 +1572,6 @@ def test_task_8_both_note_forms_typeset_their_formulas_and_an_edited_note_is_sav
 def test_task_8_a_bare_note_s_glyph_has_the_glyph_s_box_and_the_pointer_on_it_opens_the_preview(
     browser, server_on, tmp_path
 ):
-    """Task 8, the defect the acceptance record found (design pass 10 §9:
-    the quoted explanation of a `:: "…"` entry is drawn as a 16-px glyph,
-    and the pointer resting on it opens the preview). In the copy of the
-    retirement model of the test above, the glyph of line 5, the bare note
-    `"discount factor \\(β\\)"` at the end of its line, has the box of the
-    bracketed glyph of line 6, 16 × 16 px, and the pointer at its center
-    opens the preview `discount factor` with one formula. At the record's
-    revision the glyph stands outside the annotation's mark as an item of the
-    line's flex row (theme.js, `.cm-line.bl-annotated`), with a box of zero
-    width, and the pointer there reaches the line."""
     folder, _ = retirement_with_note_forms(tmp_path / "retirement-choice")
     context, tab = new_tab(browser)
     try:
@@ -1768,21 +1596,14 @@ def test_task_8_a_bare_note_s_glyph_has_the_glyph_s_box_and_the_pointer_on_it_op
 def test_task_7_backspace_in_a_forward_graph_no_gesture_can_extend_sends_nothing(
     browser, server_on, scratch_durables
 ):
-    """N-I273 (the fix wave). On a copy of the durables model whose recipe
-    names its trellis file by the path `./trellis.yml`, which `add stage`
-    and `add period` cannot extend (`creation.can_add`), the forward
-    trellis graph lays out no `+ period` and takes no drop. Backspace on
-    the selected card of `keeper_cons` in periods[0], and on the selected
-    cable from `tenure`'s branch `keep` to it, a join by equal names that no
-    entry writes, sends no event `removed`, as before unit N, where it sent
-    each with no reading and the page answered in the forward view with a
-    sentence that names the backward one or the reading; no file changes."""
     writer, reader = "periods[0]/tenure", "periods[0]/keeper_cons"
     occurrence = f"{reader}{LAYER_ID_ENDING}"
     card = f'.bl-view-host .react-flow__node[data-id="{occurrence}"]'
     recipe = scratch_durables / RECIPE_FILE
     text = recipe.read_text(encoding="utf-8")
     assert text.count("\ntrellis: trellis.yml\n") == 1
+    # a trellis file named by the path ./trellis.yml, which `add stage` and
+    # `add period` cannot extend
     recipe.write_text(
         text.replace("\ntrellis: trellis.yml\n", "\ntrellis: ./trellis.yml\n"), encoding="utf-8"
     )

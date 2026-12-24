@@ -1,4 +1,4 @@
-"""Field equations: the law of motion g and the value aggregator G of a stage,
+"""Stage equations: the law of motion g and the value aggregator G of a stage,
 function aliases and named functions, and the law that each pullback refers
 to."""
 
@@ -26,10 +26,10 @@ NODE_CHAIN = (
 )
 
 
-# the two stage files of the deaths of cagetti-denardi-2006, whose forward
-# builders graph the construction refuses: the law of a shock is written
-# with the family `Invariant`, whose set of results is not declared, so that
-# neither stage holds a push-forward
+# the two stage files of the model of Cagetti and De Nardi (2006) in which a
+# household dies, whose forward builders graph the construction refuses: the
+# distribution of a shock is written with the family `Invariant`, whose set
+# of results is not declared, so that neither stage holds a push-forward
 NO_FORWARD_GRAPH = (
     "cagetti-denardi-2006/declaration/stages/entrepreneur_death/entrepreneur_death.bl",
     "cagetti-denardi-2006/declaration/stages/retiree_death/retiree_death.bl",
@@ -38,7 +38,9 @@ NO_FORWARD_GRAPH = (
 
 # the stage files that elaborate with both builders graphs
 FILES_WITH_BOTH_GRAPHS = [
-    src for src in ELABORATED_FILES if stage_file_id(src) not in NO_FORWARD_GRAPH
+    stage_file
+    for stage_file in ELABORATED_FILES
+    if stage_file_id(stage_file) not in NO_FORWARD_GRAPH
 ]
 
 
@@ -51,9 +53,9 @@ def push_forward_laws(forward):
     """For each perch, the laws of motion of the push-forwards of the forward
     builders graph `forward` that write their measure at that perch."""
     laws = defaultdict(set)
-    for _, held in graphs_inside(forward, "forward"):
-        sorts = wire_sorts(held)
-        for box, _, written in boxes_with_wires(held):
+    for _, graph_or_interior in graphs_inside(forward, "forward"):
+        sorts = wire_sorts(graph_or_interior)
+        for box, _, written in boxes_with_wires(graph_or_interior):
             if kind_of(box) == "Pushforward":
                 for wire in written:
                     laws[sorts[wire].perch] |= laws_of_motion(box)
@@ -61,11 +63,11 @@ def push_forward_laws(forward):
 
 
 def pullback_laws(backward, name):
-    """`(where, box, perches, law)` for each law of motion that a pullback of
-    the backward builders graph `backward`, named `name`, refers to."""
-    for where, held in graphs_inside(backward, name):
-        sorts = wire_sorts(held)
-        for box, read, _ in boxes_with_wires(held):
+    """`(where, box, perches, law)`: the name of a graph in `backward`, bubbles
+    included, a pullback in it, the perches it reads and a law it refers to."""
+    for where, graph_or_interior in graphs_inside(backward, name):
+        sorts = wire_sorts(graph_or_interior)
+        for box, read, _ in boxes_with_wires(graph_or_interior):
             if kind_of(box) == "Pullback":
                 # a constant is the same at every state of its perch
                 perches = sorted({sorts[wire].perch for wire in read if not sorts[wire].constant})
@@ -76,8 +78,9 @@ def pullback_laws(backward, name):
 def laws_without_a_push_forward(backward, forward, name):
     """Each law of motion that a pullback of `backward` refers to and to which
     no push-forward of `forward` into the perch the pullback reads refers."""
-    # the two graphs are of one grain; `backward_block` folds each pullback
-    # along the law to which its forward builder's push-forward refers
+    # the two graphs are of one grain; `backward_block` gives each pullback
+    # the law of motion of the forward builder that writes the perch of its
+    # value inputs, the law to which the push-forward of that builder refers
     laws_into = push_forward_laws(forward)
     return [
         f"{where}: {box.name} reads a function at {perch} and refers to {law}, "
@@ -105,10 +108,13 @@ def laws_without_a_record(backward, definitions, name):
     return violations
 
 
+# a documentation line, a line marked `!doc`, states the rule that the lines
+# of a solution method compute; in `cons` it is the maximization, whose
+# binder declares the feasible set Γ(m_d) of the control c
 @pytest.fixture(scope="module")
-def stage_without_documentary_line(cons_with_egm_lines_text):
-    """The explicit consumption stage without its documentary maximization,
-    so that the file declares no correspondence of its control."""
+def stage_without_documentation_line(cons_with_egm_lines_text):
+    """The stage `cons` with the lines of the endogenous grid method less its
+    documentation line, whose file declares no correspondence of c."""
     return stage_from_text(
         cons_with_egm_lines_text.replace(ARGMAX_DOC_LINE, ""), "cons_without_documentation.bl"
     )
@@ -116,33 +122,33 @@ def stage_without_documentary_line(cons_with_egm_lines_text):
 
 @pytest.fixture(scope="module")
 def stage_with_a_node_chain():
-    """The stage text of `two_nodes_text_with_changes` with the backward lines
-    `NODE_CHAIN`, whose value the policy maximizes."""
+    """The stage of the text of `two_nodes_text_with_changes` with the backward
+    lines `NODE_CHAIN`, whose value the policy maximizes."""
     return stage_from_text(
         two_nodes_text_with_changes(backward=NODE_CHAIN, objective="E_{y,z}(V[>])")
     )
 
 
-def test_without_a_documentary_line_the_domain_of_the_law_of_motion_is_its_image_in_its_target(
-    cons_with_egm_lines_text, stage_without_documentary_line
+def test_without_a_documentation_line_the_domain_of_the_law_is_the_preimage_of_its_target(
+    cons_with_egm_lines_text, stage_without_documentation_line
 ):
-    # the documentary line stands once in the stage text, so that its removal
-    # takes effect
+    # the documentation line stands once in the stage text, so that its
+    # removal takes effect
     assert cons_with_egm_lines_text.count(ARGMAX_DOC_LINE) == 1
-    stage = stage_without_documentary_line
+    stage = stage_without_documentation_line
     [law] = stage.definitions["cons:g:dcsn_to_cntn"].math.denoted
     domain = str(law.mathematical_type)
     assert "𝑔(m_d, c) ∈ Xa" in domain
     assert "(m_d − c)" not in domain and "Γ" not in domain
 
 
-def test_without_a_documentary_line_the_range_of_the_law_is_established_by_its_output_set(
-    cons_with_egm_lines_text, stage_without_documentary_line
+def test_without_a_documentation_line_the_range_of_the_law_is_established_by_its_output_set(
+    cons_with_egm_lines_text, stage_without_documentation_line
 ):
-    # the documentary line stands once in the stage text, so that its removal
-    # takes effect
+    # the documentation line stands once in the stage text, so that its
+    # removal takes effect
     assert cons_with_egm_lines_text.count(ARGMAX_DOC_LINE) == 1
-    stage = stage_without_documentary_line
+    stage = stage_without_documentation_line
     [condition] = [
         item
         for item in stage.obligations()
@@ -154,14 +160,12 @@ def test_without_a_documentary_line_the_range_of_the_law_is_established_by_its_o
     )
 
 
-def test_without_a_documentary_line_the_compiled_push_forward_computes_the_law_of_motion(
+def test_without_a_documentation_line_the_compiled_push_forward_computes_the_law_of_motion(
     cons_with_egm_lines_text,
 ):
-    # the documentary line stands once in the stage text, so that its removal
-    # takes effect
+    # the documentation line stands once in the stage text, so that its
+    # removal takes effect
     assert cons_with_egm_lines_text.count(ARGMAX_DOC_LINE) == 1
-    # the stage is built here, since a calibration binds the stage that it is
-    # called on
     stage = stage_from_text(
         cons_with_egm_lines_text.replace(ARGMAX_DOC_LINE, ""), "cons_without_documentation.bl"
     )
@@ -182,19 +186,19 @@ def test_the_conditions_of_a_function_body_stand_once_on_the_definition_that_car
         "𝑢(c : ℝ₊₊) := c^(1-ρ)/(1-ρ)", "base(x : ℝ₊₊) := x^(1-ρ)/(1-ρ)\n𝑢 := base"
     )
     stage = stage_from_text(source)
-    # an entry of a condition holds its place, the condition and then the
-    # node; the first two identify the condition here
-    said = [
-        tuple(obligation_entry(entry) for entry in o.entries[:2])
-        for o in stage.obligations()
-        if o.condition == "arithmetic-definedness"
+    # the entries of a condition are the identity at which it stands, the
+    # condition and then the node; the first two identify the condition here
+    conditions = [
+        tuple(obligation_entry(entry) for entry in obligation.entries[:2])
+        for obligation in stage.obligations()
+        if obligation.condition == "arithmetic-definedness"
     ]
-    assert ("cons:function:base", "¬(1 - ρ = 0)") in said
-    assert all(entries[0] == "cons:function:base" for entries in said)
+    assert ("cons:function:base", "¬(1 - ρ = 0)") in conditions
+    assert all(entries[0] == "cons:function:base" for entries in conditions)
     # the card of the aggregation that applies the function repeats none of
     # the conditions of its body
-    face = str(stage.builder.bwd["cntn_to_dcsn"]["aggregation"].math)
-    assert "1 - ρ = 0" not in face and "x^(1 - ρ)" not in face
+    card = str(stage.builder.bwd["cntn_to_dcsn"]["aggregation"].math)
+    assert "1 - ρ = 0" not in card and "x^(1 - ρ)" not in card
 
 
 @pytest.mark.parametrize(
@@ -216,7 +220,7 @@ def test_the_kernel_of_the_aggregation_after_a_chain_of_nodes_reads_the_last_nod
     assert aggregation.kernel.math.splitlines()[1] == "V∼ = 𝐺≻(N2∼, k_d, c) = N2∼"
 
 
-def test_an_alias_of_a_function_to_the_inverse_of_another_is_denoted_by_its_wording(
+def test_an_alias_of_a_function_to_the_inverse_of_another_is_denoted_by_its_rule_as_written(
     cons_with_egm_lines_text,
 ):
     source = cons_with_egm_lines_text
@@ -230,14 +234,14 @@ def test_an_alias_of_a_function_to_the_inverse_of_another_is_denoted_by_its_word
     assert denoted.rule == "Inv(𝑑𝑢) [textual]"
 
 
-def test_a_joint_solve_is_one_aggregation_headed_by_its_unknowns_after_its_residual_lines(
+def test_the_line_solve_of_the_durables_adjuster_is_one_aggregation_whose_outputs_are_its_unknowns(
     adjuster_cons_with_egm_lines,
 ):
-    solve = adjuster_cons_with_egm_lines.builder.bwd["policy"]["choice:Aggregation"].math
-    *residuals, head = solve.outputs[0].rules
-    assert rule_text(head) == "(c, h_choice) = solve_{c, h_choice}(r₁, r₂)"
-    assert solve.outputs[1].rules == solve.outputs[0].rules
-    assert not [wire for wire in solve.inputs if wire.residuals]
+    aggregation = adjuster_cons_with_egm_lines.builder.bwd["policy"]["choice:Aggregation"].math
+    *residuals, solve_line = aggregation.outputs[0].rules
+    assert rule_text(solve_line) == "(c, h_choice) = solve_{c, h_choice}(r₁, r₂)"
+    assert aggregation.outputs[1].rules == aggregation.outputs[0].rules
+    assert not [wire for wire in aggregation.inputs if wire.residuals]
     assert [rule_text(line) for line in residuals] == [
         "r₁ = c − c≻(a_nxt_adj, h_nxt_adj, z_nxt_adj)",
         "r₂ = (1 + τ) · 𝑢_c(c) − 𝑢_h(h_choice) − β · D_{h_nxt_adj}V≻(a_nxt_adj, h_nxt_adj, "
@@ -245,18 +249,20 @@ def test_a_joint_solve_is_one_aggregation_headed_by_its_unknowns_after_its_resid
     ]
 
 
-def test_the_definition_of_the_worker_policy_stays_unresolved(worker_saving):
-    worker = worker_saving.builder.bwd["policy"].math
+def test_the_definition_of_the_policy_of_the_pension_worker_is_unresolved(worker_saving):
+    policy_record = worker_saving.builder.bwd["policy"].math
     # the two complementarity lines of the worker form one system, whose
     # primitive definition the package does not resolve
-    assert isinstance(worker.outputs[0].definition, Unresolved)
+    assert isinstance(policy_record.outputs[0].definition, Unresolved)
 
 
-@pytest.mark.parametrize("src", one_row_by_default(FILES_WITH_BOTH_GRAPHS), ids=stage_file_id)
+@pytest.mark.parametrize(
+    "stage_file", one_row_by_default(FILES_WITH_BOTH_GRAPHS), ids=stage_file_id
+)
 def test_a_pullback_refers_to_the_law_of_motion_of_the_push_forward_into_its_perch(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     graphs = {
         (level, direction, grain): graph for level, direction, grain, graph in graphs_of(stage)
     }
@@ -278,7 +284,7 @@ def test_a_pullback_refers_to_the_law_of_motion_of_the_push_forward_into_its_per
     assert violations == []
 
 
-def test_the_law_of_motion_check_reports_a_pullback_along_another_law():
+def test_laws_without_a_push_forward_reports_a_pullback_along_another_law():
     stage = stage_from_file(CORPUS["cons"])
     backward = stage.builder.bwd.primitives.graph
     boxes = {box.name: box for box in backward.boxes}
@@ -300,11 +306,11 @@ def test_the_law_of_motion_check_reports_a_pullback_along_another_law():
     ]
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_the_definitions_hold_a_record_of_kind_g_for_each_law_of_a_pullback(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
-    stage = read_only_stage_from_file(src)
+    stage = read_only_stage_from_file(stage_file)
     compared = []
     violations = []
     for level, direction, grain, graph in graphs_of(stage):
@@ -318,7 +324,7 @@ def test_the_definitions_hold_a_record_of_kind_g_for_each_law_of_a_pullback(
     assert violations == []
 
 
-def test_the_record_check_reports_a_law_of_motion_missing_from_the_definitions():
+def test_laws_without_a_record_reports_a_law_of_motion_missing_from_the_definitions():
     stage = stage_from_file(CORPUS["cons"])
     backward = stage.builder.bwd.primitives.graph
     definitions = {
@@ -333,8 +339,9 @@ def test_the_record_check_reports_a_law_of_motion_missing_from_the_definitions()
 
 
 def test_a_written_zero_divisor_in_a_function_body_is_refused_at_the_definition():
-    # the example of `divisor-nonzero` divides in a line of a block; a
-    # function body is refused at the file position of its definition record
+    # the example of `divisor-nonzero` in the catalogue of refusals divides in
+    # a line of a block; a function body is refused at the file position of
+    # its definition record
     with pytest.raises(ConstructionError) as refused:
         stage_from_text(
             "@stage: t\n𝑓(x : ℝ₊) := x/0\n"

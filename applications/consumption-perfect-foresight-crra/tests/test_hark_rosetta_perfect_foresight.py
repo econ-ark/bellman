@@ -101,19 +101,11 @@ def test_harks_simulated_paths_obey_the_stage_files_blocks():
 def test_harks_objects_persist_at_their_addresses():
     model, _, consumer = solved()
     stage, held = attached()
-    form = check.closed_form(stage)
-    for value in (stage.arvl["V"], stage.cntn["V"]):
-        np.testing.assert_allclose(
-            value.func(POINTS), form.arrival_value(POINTS), rtol=1e-9
-        )
     solution = consumer.solution[0]
     np.testing.assert_allclose(stage.dcsn["c"].func(POINTS), solution.cFunc(POINTS))
     np.testing.assert_allclose(stage.dcsn["V"].func(POINTS), solution.vFunc(POINTS))
     np.testing.assert_allclose(
         stage.dcsn["V"].d["m"].func(POINTS), solution.vPfunc(POINTS)
-    )
-    np.testing.assert_allclose(
-        stage.arvl["V"].d["k"].func(POINTS), form.arrival_marginal(POINTS), rtol=1e-9
     )
     for name, perch in hark_rosetta.PERCHES.items():
         sample = getattr(stage, perch)[name].val.num

@@ -48,15 +48,8 @@ ANSWER = (
 
 
 def test_m_item_1_ask_answers_with_the_passages_the_service_names(monkeypatch):
-    """A question asked in the conversation `portfolio-choice` is answered
-    with the stand-in's text, character for character, its Greek and
-    mathematical letters included: the text names the question, the
-    session and the client's default model, since the Workbench names no
-    model (D-M3); the two passages are the cited paths in the client's JSON
-    answer. The answer unpacks as the pair `answer, passages`. The test's
-    environment asks for Latin-1 (`PYTHONIOENCODING=latin-1`), so that
-    the answer arrives whole only because `ask` asks the client for
-    UTF-8."""
+    # with Latin-1 asked of the environment, the answer arrives whole only
+    # because `ask` asks the client for UTF-8
     monkeypatch.setenv("PYTHONIOENCODING", "latin-1")
     answer, passages = matsya_client.ask(QUESTION, "portfolio-choice")
     assert answer == ANSWER
@@ -64,23 +57,14 @@ def test_m_item_1_ask_answers_with_the_passages_the_service_names(monkeypatch):
 
 
 def test_m_item_2_a_silent_service_is_one_sentence_without_the_clients_words():
-    """The client exits with status 1 and its own sentence on standard
-    error, which names the service's address: the answer is the sentence
-    NO_ANSWER with no passage, and nothing of the client's sentence is in
-    it."""
+    # the stand-in answers a question holding `silent` with status 1 and its
+    # own sentence on standard error, which names the Bellman service
     found = matsya_client.ask("Is the service silent?", "portfolio-choice")
     assert found == (matsya_client.NO_ANSWER, ())
     assert "Bellman service" not in found.answer
 
 
 def test_m_item_2_an_absent_client_is_one_sentence(monkeypatch, tmp_path):
-    """With the variable unset and a search path without `bellman-matsya`,
-    `command()` finds no client and the answer is the sentence NO_CLIENT.
-    A variable naming a program that
-    does not exist is answered by the sentence naming the variable and
-    not its text, which may hold a token; where the variable's first word
-    assigns a token, `TOKEN=msy-secret`, that word is taken as the
-    program, which is not found, and the token is not in the answer."""
     monkeypatch.delenv(matsya_client.COMMAND_VARIABLE)
     monkeypatch.setenv("PATH", str(tmp_path))
     _no_client_beside_the_interpreter(monkeypatch, tmp_path)
@@ -109,13 +93,6 @@ def _no_client_beside_the_interpreter(monkeypatch, tmp_path):
 
 
 def test_command_prefers_the_client_beside_the_interpreter(monkeypatch, tmp_path):
-    """With the variable unset, `command()` is the Bellman client beside
-    the interpreter that runs the Workbench, its own Python environment,
-    before the one on the search path, so that a desktop launch, whose
-    search path lacks that environment, and a search path holding an older
-    client both run the client installed with the Workbench; without one
-    beside the interpreter, the one on the search path; without either,
-    None."""
     monkeypatch.delenv(matsya_client.COMMAND_VARIABLE)
     on_path = tmp_path / "path"
     beside = tmp_path / "venv" / "bin"
@@ -126,6 +103,9 @@ def test_command_prefers_the_client_beside_the_interpreter(monkeypatch, tmp_path
         client.chmod(client.stat().st_mode | stat.S_IXUSR)
     monkeypatch.setenv("PATH", str(on_path))
     monkeypatch.setattr(sys, "executable", str(beside / "python"))
+    # the client beside the interpreter comes first, so that a desktop launch,
+    # whose search path lacks that environment, and a search path holding an
+    # older client both run the client installed with the Workbench
     assert matsya_client.command() == [str(beside / "bellman-matsya")]
     (beside / "bellman-matsya").unlink()
     assert matsya_client.command() == [str(on_path / "bellman-matsya")]
@@ -134,12 +114,12 @@ def test_command_prefers_the_client_beside_the_interpreter(monkeypatch, tmp_path
 
 
 def test_command_uses_only_the_bellman_client_on_the_path(monkeypatch, tmp_path):
-    """The default search ignores the commands of the earlier HARK client."""
     monkeypatch.setenv(matsya_client.COMMAND_VARIABLE, "'a client/run' --group DP")
     assert matsya_client.command() == ["a client/run", "--group", "DP"]
     monkeypatch.delenv(matsya_client.COMMAND_VARIABLE)
     monkeypatch.setenv("PATH", str(tmp_path))
     _no_client_beside_the_interpreter(monkeypatch, tmp_path)
+    # matsya and econ-ark-matsya are the commands of the earlier HARK client
     for name in ("matsya", "econ-ark-matsya"):
         client = tmp_path / name
         client.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -152,42 +132,25 @@ def test_command_uses_only_the_bellman_client_on_the_path(monkeypatch, tmp_path)
 
 
 def test_ask_sends_a_question_that_begins_with_a_dash_as_the_question():
-    """A question that begins with a dash is read by the client as the
-    question and not as an option, since the Workbench writes `--` before
-    it. Without `--`, the client's parser would read the one-word question
-    `--help` as its own help option and print its usage, so the answer
-    would be UNREAD, and it would refuse an unknown option such as `-x`,
-    so the answer would be NO_ANSWER. The parser reads an argument that
-    begins with a dash and holds a space as the question even without
-    `--`; the first question here is such an argument, and the second,
-    `--help`, is the one that needs `--`."""
     answer, passages = matsya_client.ask("--help, or -1 times 𝑉?", "portfolio-choice")
     assert "question: --help, or -1 times 𝑉?" in answer
     assert passages == STUB_PASSAGES
+    # the client reads the first question, which holds a space, as the
+    # question even without `--`; the one-word question `--help` needs `--`
     answer, passages = matsya_client.ask("--help", "portfolio-choice")
     assert "question: --help" in answer.splitlines()
     assert passages == STUB_PASSAGES
 
 
 def test_ask_answers_one_sentence_for_a_text_not_in_the_clients_form():
-    """The client exits with status 0 and a text in no form it prints: the
-    answer is the sentence UNREAD with no passage."""
     found = matsya_client.ask("A garbled answer, please", "portfolio-choice")
     assert found == (matsya_client.UNREAD, ())
 
 
 def test_ask_raises_nothing_for_a_malformed_command_line_or_question(monkeypatch, tmp_path):
-    """Three inputs on which no client can be run are each answered by one
-    sentence and no passage, and nothing is raised: a question holding a
-    NUL character, which the operating system cannot pass as an argument,
-    by NO_ANSWER; a variable whose quotation does not close by NO_CLIENT
-    naming the variable and not its text, which may hold a token; and a
-    variable of blanks alone, which counts as unset, by NO_CLIENT naming
-    `bellman-matsya`. The search path is an empty folder from
-    the test's first line, so that no client installed on this machine
-    runs."""
     monkeypatch.setenv("PATH", str(tmp_path))
     _no_client_beside_the_interpreter(monkeypatch, tmp_path)
+    # the operating system cannot pass a NUL character as an argument
     found = matsya_client.ask("a\x00question", "portfolio-choice")
     assert found == (matsya_client.NO_ANSWER, ())
     unclosed = " 'a client/run --group DP "
@@ -204,7 +167,6 @@ def test_ask_raises_nothing_for_a_malformed_command_line_or_question(monkeypatch
 
 
 def test_a_folder_reuses_its_bellman_session_after_restart(monkeypatch, tmp_path):
-    """Later questions use the service's session ID, including after a restart."""
     calls = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(calls))
     first = matsya_client.ask("First question?", "folder-digest")
@@ -224,7 +186,6 @@ def test_a_folder_reuses_its_bellman_session_after_restart(monkeypatch, tmp_path
 
 
 def test_changed_bellman_service_settings_create_a_new_session(monkeypatch, tmp_path):
-    """Changing the service address prevents reuse of its session ID."""
     calls = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(calls))
     monkeypatch.setenv("BELLMAN_MATSYA_SERVER", "http://127.0.0.1:8710")
@@ -242,20 +203,6 @@ def test_changed_bellman_service_settings_create_a_new_session(monkeypatch, tmp_
 
 
 def test_the_window_renders_its_head_and_sends_a_question_by_enter_or_ask():
-    """The window renders open, as Matsya's column (spec 0.4 §§5.1 and 5.6;
-    brief rules 3 and 8; design pass 8 §6): its head, the system's head,
-    holds the heading `Matsya`, Υ as text and the icon button `Fold
-    Matsya`, the Codicon `close`, a fold button `.bl-fold` for `matsya`,
-    which window.vue reads; it draws no image, and the list of exchanges
-    takes the keyboard's focus (R-D13). The body holds that list and the
-    composer, and no sentence about Matsya's index (L-D2). The composer is
-    a text area that grows with its text, one line when empty (amendment 07
-    of spec 0.4, §2 items 1 and 2), its placeholder `Matsya query?` and its
-    spoken name `Matsya query` (S-D10), which sends its text on Enter: text
-    of white space sends nothing; a question sent is listed, the field
-    emptied, and the task answers it in a thread off the renderer's, the
-    answer under the speaker `Matsya`; a second question sent by the icon
-    button `Ask`, the Codicon `send`, is listed and answered in turn."""
     _, rendered = solara.render(
         matsya_window.MatsyaWindow("portfolio-choice", app.Field, app.ToolbarButton),
         handle_error=False,
@@ -315,10 +262,6 @@ def test_the_window_renders_its_head_and_sends_a_question_by_enter_or_ask():
 
 
 def test_a_question_while_matsya_answers_sends_nothing_and_keeps_the_text():
-    """While the last question waits for its answer, a second question is
-    not sent: the window lists the first alone, the field keeps the
-    second, and the count of questions sent, on which the task depends,
-    stays at one."""
     matsya_window.send("What is a perch?")
     matsya_window.set_draft("And a stage?")
     matsya_window.send(matsya_window.draft.value)
@@ -331,9 +274,6 @@ def test_a_question_while_matsya_answers_sends_nothing_and_keeps_the_text():
 
 
 def test_answer_last_writes_the_answer_into_its_question():
-    """The task's body asks the last question sent and writes the answer
-    and its passages into that question's exchange; run again, it asks
-    nothing, since the question is answered."""
     matsya_window.send(QUESTION)
     assert matsya_window.answering()
     matsya_window.answer_last("portfolio-choice")
@@ -347,10 +287,7 @@ def test_answer_last_writes_the_answer_into_its_question():
 def test_m_item_4_the_tests_run_the_stand_in_and_need_no_token(
     monkeypatch, tmp_path, model_folder
 ):
-    """With the home folder empty, so that no configuration of the client
-    exists, a question is answered by the stand-in, which the fixture
-    `matsya_stub` names for every test of this folder; the environment of
-    the tests' page servers names the same stand-in."""
+    # an empty home folder holds no configuration of the client
     monkeypatch.setenv("HOME", str(tmp_path))
     assert matsya_client.ask(QUESTION, "portfolio-choice") == (ANSWER, STUB_PASSAGES)
     environment = command.server_environment(model_folder, None, MATSYA_STUB)
@@ -361,13 +298,6 @@ def test_m_item_4_the_tests_run_the_stand_in_and_need_no_token(
 
 
 def test_r_off_names_no_client_and_is_read_once(monkeypatch):
-    """Spec 0.4 §6 and review 10 (R-D8): the value `off` of
-    BELLMAN_WORKBENCH_MATSYA, white space around it included, names no
-    client: `command()` answers None, and `ask` runs no process.
-    `switched_off()` reads the variable at its first call and keeps the
-    answer: the variable set to `off` after a first call that read the
-    stand-in leaves the answer False, and the stand-in set after a first
-    call that read `off` leaves it True."""
     runs = []
     monkeypatch.setattr(matsya_client.subprocess, "run", lambda *args, **_: runs.append(args))
     matsya_client.switched_off.cache_clear()
@@ -388,12 +318,6 @@ def test_r_off_names_no_client_and_is_read_once(monkeypatch):
 
 
 def test_r_the_session_is_a_digest_of_the_folders_path(open_in_app, model_folder):
-    """Spec 0.4 §6, decision 32, and review 10 (R-D21): the conversation's
-    name the page passes to the window, `app._session()`, is the first
-    twelve characters of the SHA-256 digest of the tab's folder's path, and
-    holds no part of the folder's name; a question asked in that
-    conversation reaches the client with the digest as the session, and the
-    folder's name stands nowhere in what the client read."""
     app = open_in_app(model_folder)
     session = app._session()
     path = str(model_folder.resolve())

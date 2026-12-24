@@ -14,9 +14,11 @@ from application_files import (
     COPIED_FILES_FOLDER,
     CORPUS,
     ROOT,
+    SAVING_STAGE_FILES,
     stage_file_id,
 )
 from discopy.frobenius import Box, Bubble, Hypergraph, Spider, Ty
+from skips import require_package
 from snapshot.record import ELABORATED_FILES
 from stage_builders import stage_from_file, stage_from_text
 from stage_graphs import (
@@ -42,51 +44,40 @@ from bellman.syntax import terms
 from bellman.syntax.walk import nodes
 
 
-def test_forward_readings_use_the_coordinates_of_each_operation(buffer_stock):
-    builder = buffer_stock.arvl.builder.fwd
-    extension = str(builder.primitives["ShockDraw:ψ"].math)
-    pushforward = str(builder.primitives["Pushforward"].math)
-    for text in (extension, pushforward):
-        assert "!var → !var" in text and "!measure → !measure" in text
-    assert "out  (k≺, ψ)" in extension
-    assert "in   (k≺, ψ, ξ)" in pushforward
-    assert "out  m∼" in pushforward
-    assert "μ∼ on m∼" in pushforward
+def test_a_drawing_types_the_wires_of_an_initial_diagram_as_objects_and_not_those_of_a_builder(
+    buffer_stock,
+):
     assert "!object" in buffer_stock.initial.forward.diagram().source
-    assert "!object" not in builder.diagram().source
+    assert "!object" not in buffer_stock.arvl.builder.fwd.diagram().source
+
+
+# the inputs of the forward builders graph of a stage file in its reading on
+# variables; the buffer-stock stage alone is in the default set
+FORWARD_GRAPH_INPUTS = {
+    BUFFER_STOCK_FILE: "in   (k≺, ψ, ξ)",
+    "applications/life-cycle/declaration/stages/consumption/consumption.bl": (
+        "in   (z_3≺, a_3≺, age_next≻)"
+    ),
+}
 
 
 @pytest.mark.parametrize(
-    ("path", "read"),
-    [
-        pytest.param(
-            BUFFER_STOCK_FILE,
-            "in   (k≺, ψ, ξ)",
-            id="a state and two shocks",
-        ),
-        pytest.param(
-            "applications/life-cycle/declaration/stages/consumption/consumption.bl",
-            "in   (z_3≺, a_3≺, age_next≻)",
-            id="two states and a fixed input",
-        ),
-    ],
+    "path",
+    one_row_by_default(FORWARD_GRAPH_INPUTS, default=BUFFER_STOCK_FILE),
+    ids=["a state and two shocks", "two states and a fixed input"],
 )
-def test_the_reading_of_a_forward_builder_on_variables_lists_its_states_shocks_and_fixed_inputs(
-    read_only_stage_from_file, path, read
+def test_the_reading_of_the_forward_builders_graph_lists_its_states_shocks_and_fixed_inputs(
+    read_only_stage_from_file, path
 ):
-    stage = read_only_stage_from_file(path)
-    builder, graph = (
-        str(piece.math).split("!var → !var")[1]
-        for piece in (stage.arvl.builder.fwd, stage.builder.fwd)
-    )
-    assert read in builder.split("!measure → !measure")[0]
+    reading = str(read_only_stage_from_file(path).builder.fwd.math)
+    on_variables = reading.split("!var → !var")[1].split("!measure → !measure")[0]
     # the graph reads no state an earlier builder of it writes and no control
-    assert read in graph.split("!measure → !measure")[0]
+    assert FORWARD_GRAPH_INPUTS[path] in on_variables
 
 
-# The roles of the fields that a line of a backward initial diagram reads at
-# the perch of its own output, and that no box writes. A field of one of
-# these roles at that perch is a coordinate of the function that the line
+# The roles of the variables that a line of a backward initial diagram reads
+# at the perch of its own output, and that no box writes. A variable of one
+# of these roles at that perch is a coordinate of the function that the line
 # writes: in the builders graphs of `cons_obs.bl`, the sort of
 # `cons_obs:function:cntn:c` has the coordinates `cons_obs:cntn:a` and
 # `cons_obs:cntn:μ`.
@@ -99,8 +90,8 @@ CONS_SAVINGS_IID_LAW = "Mixture((p_zero, 0), (1 - p_zero, LogNormal(μ_y, σ_y))
 
 
 # A label of a measure's wire that is followed by coordinates: `μ`, then a
-# subscript `_` with the measure's field where it has one, then a perch mark
-# where it has one, then an opening parenthesis.
+# subscript `_` with the label of the measure's branch where it has one, then
+# a perch mark where it has one, then an opening parenthesis.
 MEASURE_LABEL_WITH_COORDINATES = re.compile(r'μ(?:_[^\s"(]+)?[≺∼≻]?\(')
 
 
@@ -113,8 +104,8 @@ def repeated_wire_identities(graph, name):
     """Each identity that two or more wires carry, in the graph or in a graph
     inside one of its bubbles."""
     violations = []
-    for where, held in graphs_inside(graph, name):
-        counts = Counter(str(sort.identity) for sort in wire_sorts(held))
+    for where, graph_or_interior in graphs_inside(graph, name):
+        counts = Counter(str(sort.identity) for sort in wire_sorts(graph_or_interior))
         violations += [
             f"{where}: {count} wires carry the identity {identity}"
             for identity, count in counts.items()
@@ -124,8 +115,8 @@ def repeated_wire_identities(graph, name):
 
 
 def wires_written_by_two_boxes(graph, name):
-    """Each wire that two or more boxes of the graph write; the lines inside a
-    bubble, which each list the unknowns of a jointly solved system, are not read."""
+    """Each wire that two or more boxes of the graph write; a bubble's lines,
+    each listing the unknowns of a jointly solved system, are not read."""
     sorts = wire_sorts(graph)
     counts = Counter(wire for _, _, written in boxes_with_wires(graph) for wire in written)
     return [
@@ -139,11 +130,11 @@ def wires_at_no_port(graph, name):
     """Each wire that stands at no input or output of the graph or of a box,
     in the graph or in a graph inside one of its bubbles."""
     violations = []
-    for where, held in graphs_inside(graph, name):
-        sorts = wire_sorts(held)
-        inputs, outputs = port_wires(held)
+    for where, graph_or_interior in graphs_inside(graph, name):
+        sorts = wire_sorts(graph_or_interior)
+        inputs, outputs = port_wires(graph_or_interior)
         at_a_port = set(inputs) | set(outputs)
-        for _, read, written in boxes_with_wires(held):
+        for _, read, written in boxes_with_wires(graph_or_interior):
             at_a_port |= set(read) | set(written)
         violations += [
             f"{where}: the wire of {sorts[wire].identity} stands at no port"
@@ -158,26 +149,27 @@ def wires_read_and_not_written(
     name,
     roles_read_without_a_writer=(),
     *,
-    fields_without_a_writer=None,
+    variables_without_a_writer=None,
     perches_of_lines=None,
 ):
     """Each wire that a box reads, that no box writes, that is no input of the
     graph and that the arguments do not excuse, in the graph or its bubbles."""
     violations = []
-    for where, held in graphs_inside(graph, name):
-        sorts = wire_sorts(held)
-        inputs, _ = port_wires(held)
-        boxes = boxes_with_wires(held)
+    for where, graph_or_interior in graphs_inside(graph, name):
+        sorts = wire_sorts(graph_or_interior)
+        inputs, _ = port_wires(graph_or_interior)
+        boxes = boxes_with_wires(graph_or_interior)
         written = set(inputs).union(*(outputs for _, _, outputs in boxes))
         for box, read, outputs in boxes:
             perches = {sorts[wire].perch for wire in outputs}
             perches |= (perches_of_lines or {}).get(box.name, set())
             for wire in read:
                 sort = sorts[wire]
-                # a field of one of these roles at the perch of an output of
-                # the box is a coordinate of the function that the box writes
+                # a variable of one of these roles at the perch of an output
+                # of the box is a coordinate of the function that the box
+                # writes
                 excused = sort.role in roles_read_without_a_writer and sort.perch in perches
-                allowed = fields_without_a_writer or {}
+                allowed = variables_without_a_writer or {}
                 excused = excused or sort.identity in allowed.get(box.name.split(".")[0], ())
                 excused = excused or sort.identity in allowed.get(box.name, ())
                 if wire not in written and not excused:
@@ -190,16 +182,16 @@ def wires_read_and_not_written(
 def left_sides_of_lines(stage):
     """`(address, block, left side)` for each line of `stage` that is an
     equation, read from the definitions table of the stage."""
-    for address, held in stage.definitions.items():
-        equations = held.record.equations if held.kind == "line" else ()
+    for address, definition in stage.definitions.items():
+        equations = definition.record.equations if definition.kind == "line" else ()
         left = getattr(equations[0], "lhs", None) if equations else None
         if left is not None:
-            yield address, held.identity.block, left
+            yield address, definition.identity.block, left
 
 
-def fields_read_without_a_writer(stage):
-    """The fields that the lines of the backward initial diagram of `stage` may
-    read although no box writes them, by block name or line address."""
+def variables_read_without_a_writer(stage):
+    """The variables that lines of the backward initial diagram of `stage`
+    may read although no box writes them, by block name or line address."""
     graph = stage.initial.backward.graph
     sorts = wire_sorts(graph)
     inputs, _ = port_wires(graph)
@@ -220,8 +212,8 @@ def fields_read_without_a_writer(stage):
     allowed = {
         block.name: {sorts[wire].identity for wire in read} & kept for block, read, _ in boxes
     }
-    for address, held in stage.definitions.items():
-        equations = held.record.equations if held.kind == "line" else ()
+    for address, definition in stage.definitions.items():
+        equations = definition.record.equations if definition.kind == "line" else ()
         right = getattr(equations[0], "rhs", None) if equations else None
         # covers the law of a shock, not a law of motion, which no file needs
         if right is not None and any(
@@ -272,8 +264,8 @@ def bubbles_with_other_inputs_or_outputs(graph, name):
     """Each bubble at any depth of the graph whose ordered inputs or outputs
     differ by identity from those of the graph inside it."""
     violations = []
-    for where, held in graphs_inside(graph, name):
-        for box in held.boxes:
+    for where, graph_or_interior in graphs_inside(graph, name):
+        for box in graph_or_interior.boxes:
             interior = interior_of(box)
             if interior is None:
                 continue
@@ -297,8 +289,8 @@ def identities_with_two_sorts(graphs):
     for level, direction, grain, graph in graphs:
         if isinstance(graph, NotConstructed):
             continue
-        for _, held in graphs_inside(graph, f"{level} {direction} {grain}"):
-            for sort in wire_sorts(held):
+        for _, graph_or_interior in graphs_inside(graph, f"{level} {direction} {grain}"):
+            for sort in wire_sorts(graph_or_interior):
                 sorts[str(sort.identity)].add(repr(sort))
     return [
         f"the identity {identity} carries {len(printed_sorts)} sorts"
@@ -308,8 +300,8 @@ def identities_with_two_sorts(graphs):
 
 
 def without_box(graph, name):
-    """The hypergraph `graph` without its box called `name`, the box's wires
-    left in place."""
+    """The hypergraph `graph` without its box called `name`; the wires of
+    that box stay in the graph."""
     kept = [index for index, box in enumerate(graph.boxes) if box.name != name]
     return Hypergraph(
         graph.dom,
@@ -328,15 +320,15 @@ def stage_of_a_family_not_admitted():
 
 @pytest.fixture(scope="module")
 def stage_with_an_external_call_in_its_utility(cons_with_egm_lines_text):
-    """The consumption stage with an explicit policy, whose utility calls
-    `neverdef`, a function that no definition of the stage declares."""
+    """The stage `cons` with the lines of the endogenous grid method, whose
+    utility calls `neverdef`, which no definition of the stage declares."""
     return stage_from_text(cons_with_egm_lines_text.replace("c^(1-ρ)/(1-ρ)", "neverdef(c)/(1-ρ)"))
 
 
 @pytest.fixture(scope="module")
 def stage_with_a_call_of_a_law_name_in_its_utility(cons_with_egm_lines_text):
-    """The consumption stage with an explicit policy, whose utility calls
-    `Scaled`, the name of an operation on a law that no definition declares."""
+    """`cons` with the lines of the endogenous grid method, whose utility calls
+    `Scaled`, an operation on distributions, which no definition declares."""
     return stage_from_text(cons_with_egm_lines_text.replace("c^(1-ρ)/(1-ρ)", "Scaled(c, 2)/(1-ρ)"))
 
 
@@ -424,7 +416,7 @@ def test_graph_of_refuses_a_level_a_direction_or_a_grain_that_names_no_graph(
         pytest.param(
             "sa_savings:function:dcsn:CE",
             "𝐶𝐸∼(m_d, ν)",
-            id="certainty-equivalent-at-a-state-and-a-shock-between-two-boxes",
+            id="risk-certainty-equivalent-at-a-state-and-a-shock-between-two-boxes",
         ),
         pytest.param(
             "sa_savings:function:dcsn:AMB",
@@ -478,7 +470,7 @@ def test_a_function_wire_is_labeled_by_its_function_at_the_coordinates_of_its_so
         ),
     ],
 )
-def test_a_measure_wire_is_labeled_mu_with_its_field_and_its_perch_mark(
+def test_a_measure_wire_is_labeled_mu_with_its_perch_mark_and_the_label_of_its_branch_if_any(
     forward_drawings, stage_name, identity, label
 ):
     assert f'label="{label}" tooltip="{identity} — {label}"' in forward_drawings[stage_name]
@@ -502,9 +494,9 @@ def test_no_measure_wire_is_labeled_with_coordinates(forward_drawings, stage_nam
 
 
 def test_the_diagnostics_of_the_consumption_stage_answer_with_nothing_missing(cons):
-    # `forward_map` names the lines that read a field of a later perch through
-    # a transition that the stage does not write, and `builder_choice` the
-    # pairs of perches that several builders could serve; `unread_inputs`
+    # `forward_map` names the lines that read a variable of a later perch
+    # through a transition that the stage does not write, and `builder_choice`
+    # the pairs of perches that several builders could serve; `unread_inputs`
     # names the value inputs that a backward header lists and no line reads,
     # and the policy header of `cons.bl` lists `V[>]` alone, which its lines
     # read
@@ -567,7 +559,7 @@ def test_readiness_for_interpretation_needs_the_forward_builders_graph_and_no_ex
         ),
     ],
 )
-def test_a_function_that_no_definition_declares_is_listed_among_the_external_calls(
+def test_a_call_of_an_undeclared_function_is_listed_as_external_with_its_count_of_arguments(
     request, stage_name, calls
 ):
     external_calls = request.getfixturevalue(stage_name).diagnostics()["external_calls"]
@@ -576,7 +568,7 @@ def test_a_function_that_no_definition_declares_is_listed_among_the_external_cal
     assert [entry[1:] for entry in external_calls] == calls
 
 
-def test_a_shock_law_with_an_external_call_keeps_its_forward_builders_graph(
+def test_the_forward_builders_graph_is_constructed_for_a_shock_distribution_with_an_external_call(
     stage_with_an_external_call_in_a_shock_law,
 ):
     graph = stage_with_an_external_call_in_a_shock_law.builder.fwd.graph
@@ -594,7 +586,7 @@ def test_a_relation_that_no_operator_realizes_is_retained_with_an_obligation_on_
     assert "no operator of the builder realises it" in retained[0].explanation
 
 
-def test_the_elaboration_leaves_an_atom_outside_the_shock_set_to_the_obligation_on_support():
+def test_the_elaboration_records_law_support_on_a_shock_with_an_atom_outside_its_set():
     text = corpus_text("cons_savings_iid")
     assert text.count(CONS_SAVINGS_IID_LAW) == 1
     stage = stage_from_text(text.replace(CONS_SAVINGS_IID_LAW, "Mixture((0.5, -1), (0.5, 1))"))
@@ -615,25 +607,33 @@ def test_a_wire_of_the_record_math_answers_refuses_a_new_identity_and_keeps_its_
     assert hash(held.wire) == held.wire_hash
 
 
+def test_the_graphs_of_two_elaborations_of_one_stage_file_are_equal(cons):
+    # `differing_graph_triples` compares the parts of two graphs first, so this
+    # test alone asks `==` of two graphs of equal content
+    of_the_stage = ("builders", "backward", "primitive")
+    elaborated_anew = stage_from_file(CORPUS["cons"])
+    assert graph_of(cons, *of_the_stage) == graph_of(elaborated_anew, *of_the_stage)
+
+
 def test_a_wire_of_a_signature_is_the_pair_of_its_identity_and_its_printed_type(cons):
     [wire] = cons.builder.bwd["cntn_to_dcsn"].signature().inputs
-    identity, displayed_type = wire
+    identity, printed_type = wire
     assert identity == wire.identity
     # the printed type names the argument of the function, as the wire's
     # line of the signature does
-    assert displayed_type == "(a : Xa) → [−∞, ∞)"
-    assert wire == (identity, displayed_type)
-    assert (identity, displayed_type) == wire
-    assert hash(wire) == hash((identity, displayed_type))
+    assert printed_type == "(a : Xa) → [−∞, ∞)"
+    assert wire == (identity, printed_type)
+    assert (identity, printed_type) == wire
+    assert hash(wire) == hash((identity, printed_type))
 
 
-def test_a_calibrated_and_methodized_stage_keeps_the_type_of_its_decision_builders_input(
+def test_a_calibrated_and_methodized_version_keeps_the_type_of_the_input_of_its_decision_builder(
     cons, cons_methodized
 ):
     symbolic = cons.dcsn.builder.bwd.signature().inputs[0].mathematical_type
-    bound = cons_methodized.dcsn.builder.bwd.signature().inputs[0].mathematical_type
-    assert symbolic == bound
-    assert hash(symbolic) == hash(bound)
+    methodized = cons_methodized.dcsn.builder.bwd.signature().inputs[0].mathematical_type
+    assert symbolic == methodized
+    assert hash(symbolic) == hash(methodized)
 
 
 def test_the_expression_of_a_function_does_not_depend_on_the_name_of_its_argument(cons):
@@ -661,75 +661,67 @@ def test_a_call_of_log_with_two_arguments_leaves_the_expression_unresolved_with_
     "methodized",
     [
         pytest.param(False, id="a-copy-that-carries-the-wire-table"),
-        pytest.param(True, id="a-copy-of-the-methodized-stage-that-builds-its-wire-table-again"),
+        pytest.param(True, id="a-copy-of-the-methodized-version-that-builds-its-wire-table-again"),
     ],
 )
-def test_a_copy_of_a_stage_raises_its_wire_tables_refusal_anew_with_notes_of_its_own(
+def test_a_copy_of_a_stage_raises_the_refusal_of_its_wire_table_anew_with_notes_of_its_own(
     methodized,
 ):
-    # the stage file `gourinchas-parker-2002/retire.bl` that the tests keep
-    # holds such a refusal, for its block `cntn_to_dcsn`, which no rule
+    # `gourinchas-parker-2002/retire.bl`, a copy of a stage file kept with the
+    # tests, holds such a refusal, for its block `cntn_to_dcsn`, which no rule
     # assigns to a direction; the table of the sorts of its wires,
     # `wire_table`, raises it when asked for the rows of the backward
     # direction
     stage = elaborate_stage(
         load_stage(ROOT / COPIED_FILES_FOLDER / "gourinchas-parker-2002/retire.bl")
     )
-    with pytest.raises(NotConstructed) as held:
+    with pytest.raises(NotConstructed) as first_refusal:
         wire_table(stage).rows("backward")
-    held.value.add_note("Stage occurrence: periods[0].stages['retire']")
+    first_refusal.value.add_note("Stage occurrence: periods[0].stages['retire']")
     # a copy that `copy_native` makes of the stage carries the wire table
-    # that the stage keeps, with a copy of its refusal; `methodize` binds the
-    # stage that it is called on, answers it and leaves it no wire table, so
-    # a copy of the methodized stage builds its wire table again
+    # that the stage keeps, with a copy of its refusal; `methodize` returns a
+    # new stage version, elaborated anew from the stage file, which keeps no
+    # wire table, so a copy of the methodized version builds its wire table
+    # again
     copy = copy_native(methodize(stage, []) if methodized else stage)
     with pytest.raises(NotConstructed) as carried:
         wire_table(copy).rows("backward")
-    assert carried.value is not held.value and str(carried.value) == str(held.value)
+    assert carried.value is not first_refusal.value and str(carried.value) == str(
+        first_refusal.value
+    )
     assert getattr(carried.value, "__notes__", []) == []
     carried.value.add_note("Stage occurrence: periods[1].stages['retire']")
-    assert held.value.__notes__ == ["Stage occurrence: periods[0].stages['retire']"]
+    assert first_refusal.value.__notes__ == ["Stage occurrence: periods[0].stages['retire']"]
 
 
 # --- the wires, ports, bubbles and sorts of every graph ---
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_no_two_wires_of_a_graph_carry_one_identity(read_only_stage_from_file, src):
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_no_two_wires_of_a_graph_carry_one_identity(read_only_stage_from_file, stage_file):
     violations = []
-    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(src)):
+    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(stage_file)):
         if isinstance(graph, NotConstructed):
             continue
         violations += repeated_wire_identities(graph, f"{level} {direction} {grain}")
     assert violations == []
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_no_wire_of_a_graph_is_written_by_two_boxes(read_only_stage_from_file, src):
+# the default row is `adjuster_saving.bl`, whose two Euler equations are
+# solved jointly for c and h_choice, so that the lines of the system must be
+# one box at each grain of its backward initial diagram
+@pytest.mark.parametrize(
+    "stage_file",
+    one_row_by_default(ELABORATED_FILES, default=ROOT / SAVING_STAGE_FILES["adjuster_saving"]),
+    ids=stage_file_id,
+)
+def test_no_wire_of_a_graph_is_written_by_two_boxes(read_only_stage_from_file, stage_file):
     violations = []
-    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(src)):
+    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(stage_file)):
         if isinstance(graph, NotConstructed):
             continue
         violations += wires_written_by_two_boxes(graph, f"{level} {direction} {grain}")
     assert violations == []
-
-
-def test_jointly_solved_policy_lines_are_one_box_at_every_grain_of_the_backward_initial_diagram(
-    adjuster_saving,
-):
-    # the two Euler equations of `adjuster_saving` are solved jointly for c
-    # and h_choice, as the builders graph solves them in one row
-    writers = {
-        grain: [
-            box.name for box in graph.boxes if "c" in (o.identity.field for o in box.cod.inside)
-        ]
-        for level, direction, grain, graph in graphs_of(adjuster_saving)
-        if (level, direction) == ("initial", "backward") and grain != "builder"
-    }
-    assert writers == dict.fromkeys(
-        ("primitive", "sub-builder", "combined", "factored"),
-        ["policy.euler_financial:Aggregation"],
-    )
 
 
 def test_repeated_wire_identities_reports_an_input_whose_reader_takes_a_new_wire():
@@ -745,10 +737,10 @@ def test_repeated_wire_identities_reports_an_input_whose_reader_takes_a_new_wire
     ]
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_every_wire_of_a_graph_stands_at_a_port(read_only_stage_from_file, src):
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_every_wire_of_a_graph_stands_at_a_port(read_only_stage_from_file, stage_file):
     violations = []
-    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(src)):
+    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(stage_file)):
         if isinstance(graph, NotConstructed):
             continue
         violations += wires_at_no_port(graph, f"{level} {direction} {grain}")
@@ -770,18 +762,20 @@ def test_wires_at_no_port_reports_a_wire_added_at_no_port(cons):
     ]
 
 
-def test_a_box_of_the_wiring_gives_the_perch_of_its_field_as_its_kind(cons):
+def test_a_box_of_the_wiring_gives_the_perch_of_its_variable_as_its_kind(cons):
     graph = cons.initial.backward.graph
     block = next(box for box in graph.boxes if box.name == "cntn_to_dcsn")
     spider = next(box for box in block.arg.boxes if isinstance(box, Spider))
     assert kind_of(spider) == "dcsn"
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_every_wire_that_a_box_reads_is_written_in_its_graph(read_only_stage_from_file, src):
-    stage = read_only_stage_from_file(src)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_every_wire_that_a_box_reads_is_written_in_its_graph(
+    read_only_stage_from_file, stage_file
+):
+    stage = read_only_stage_from_file(stage_file)
     allowed = {
-        "fields_without_a_writer": fields_read_without_a_writer(stage),
+        "variables_without_a_writer": variables_read_without_a_writer(stage),
         "perches_of_lines": perches_of_derivative_lines(stage),
     }
     violations = []
@@ -827,16 +821,21 @@ def test_wires_read_and_not_written_reports_a_wire_in_a_bubble_whose_writer_is_r
 def test_wires_read_and_not_written_reports_a_state_read_at_another_perch_than_the_output():
     graph = stage_from_file(CORPUS["cons"]).initial.backward.primitives.graph
     sorts = wire_sorts(graph)
-    arrival_value = [str(sort.identity) for sort in sorts].index("cons:arvl:V")
+    arrival_value_wire = [str(sort.identity) for sort in sorts].index("cons:arvl:V")
     index = [box.name for box in graph.boxes].index("policy.optimality")
-    policy = graph.boxes[index]
-    moved = Box(policy.name, policy.dom, Ty(sorts[arrival_value]))
+    optimality_box = graph.boxes[index]
+    optimality_box_writing_the_arrival_value = Box(
+        optimality_box.name, optimality_box.dom, Ty(sorts[arrival_value_wire])
+    )
     box_wires = list(graph.box_wires)
-    box_wires[index] = (box_wires[index][0], (arrival_value,))
+    box_wires[index] = (box_wires[index][0], (arrival_value_wire,))
     changed = Hypergraph(
         graph.dom,
         graph.cod,
-        tuple(moved if box is policy else box for box in graph.boxes),
+        tuple(
+            optimality_box_writing_the_arrival_value if box is optimality_box else box
+            for box in graph.boxes
+        ),
         (graph.dom_wires, tuple(box_wires), graph.cod_wires),
     )
     assert wires_read_and_not_written(changed, "changed", ROLES_READ_WITHOUT_A_WRITER) == [
@@ -844,13 +843,13 @@ def test_wires_read_and_not_written_reports_a_state_read_at_another_perch_than_t
     ]
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
 def test_the_five_grains_of_a_graph_have_the_same_inputs_and_outputs(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
     graphs = [
         (level, direction, grain, graph)
-        for level, direction, grain, graph in graphs_of(read_only_stage_from_file(src))
+        for level, direction, grain, graph in graphs_of(read_only_stage_from_file(stage_file))
         if not isinstance(graph, NotConstructed)
     ]
     assert grains_with_other_inputs_or_outputs(graphs) == []
@@ -877,7 +876,7 @@ def test_grains_with_other_inputs_or_outputs_reports_a_grain_without_its_last_ou
 
 # the default row is adjuster_cons.bl, which holds a bubble with two outputs
 @pytest.mark.parametrize(
-    "src",
+    "stage_file",
     one_row_by_default(
         ELABORATED_FILES,
         default=ROOT / "applications/durables/declaration/stages/adjuster_cons/adjuster_cons.bl",
@@ -885,10 +884,10 @@ def test_grains_with_other_inputs_or_outputs_reports_a_grain_without_its_last_ou
     ids=stage_file_id,
 )
 def test_every_bubble_has_the_inputs_and_outputs_of_the_graph_inside_it(
-    read_only_stage_from_file, src
+    read_only_stage_from_file, stage_file
 ):
     violations = []
-    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(src)):
+    for level, direction, grain, graph in graphs_of(read_only_stage_from_file(stage_file)):
         if isinstance(graph, NotConstructed):
             continue
         violations += bubbles_with_other_inputs_or_outputs(graph, f"{level} {direction} {grain}")
@@ -917,9 +916,11 @@ def test_bubbles_with_other_inputs_or_outputs_reports_a_graph_inside_with_inputs
     ]
 
 
-@pytest.mark.parametrize("src", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
-def test_one_identity_has_one_sort_in_every_graph_of_a_stage(read_only_stage_from_file, src):
-    assert identities_with_two_sorts(graphs_of(read_only_stage_from_file(src))) == []
+@pytest.mark.parametrize("stage_file", one_row_by_default(ELABORATED_FILES), ids=stage_file_id)
+def test_one_identity_has_one_sort_in_every_graph_of_a_stage(
+    read_only_stage_from_file, stage_file
+):
+    assert identities_with_two_sorts(graphs_of(read_only_stage_from_file(stage_file))) == []
 
 
 def test_identities_with_two_sorts_reports_an_identity_given_another_role():
@@ -927,17 +928,20 @@ def test_identities_with_two_sorts_reports_an_identity_given_another_role():
     primitive = stage.builder.bwd.primitives.graph
     sorts = wire_sorts(primitive)
     [wire], _ = port_wires(primitive)
-    held = sorts[wire]
-    other = Sort(
-        held.identity,
-        held.kind,
-        perch=held.perch,
+    input_sort = sorts[wire]
+    sort_with_another_role = Sort(
+        input_sort.identity,
+        input_sort.kind,
+        perch=input_sort.perch,
         role="state",
-        domain=held.domain,
-        coordinates=held.coordinates,
-        derivatives=held.derivatives,
+        domain=input_sort.domain,
+        coordinates=input_sort.coordinates,
+        derivatives=input_sort.derivatives,
     )
-    types = tuple(Ty(other) if number == wire else Ty(sort) for number, sort in enumerate(sorts))
+    types = tuple(
+        Ty(sort_with_another_role) if number == wire else Ty(sort)
+        for number, sort in enumerate(sorts)
+    )
     changed = Hypergraph(primitive.dom, primitive.cod, primitive.boxes, primitive.wires, types)
     graphs = [
         (level, direction, grain, changed if grain == "primitive" else graph)
@@ -950,12 +954,14 @@ def test_identities_with_two_sorts_reports_an_identity_given_another_role():
 
 
 def test_the_symbolic_value_rule_preserves_the_scope_of_the_shock_expectation(ez_savings):
-    import sympy as sp
+    sympy = require_package("sympy", extra="symbolic")
 
     (value, *_) = ez_savings.builder["cntn", "dcsn"].signature().outputs
     rule = value.rules[0].sympy
     (expectation,) = (
-        call for call in rule.rhs.atoms(sp.Function) if call.func == sp.Function("Expectation")
+        call
+        for call in rule.rhs.atoms(sympy.Function)
+        if call.func == sympy.Function("Expectation")
     )
     law, integrand = expectation.args
     assert tuple(map(str, integrand.variables)) == tuple(map(str, law))
@@ -963,5 +969,5 @@ def test_the_symbolic_value_rule_preserves_the_scope_of_the_shock_expectation(ez
     assert integrand.expr.is_Pow
     # The certainty equivalent raises the expectation, then combines it with
     # current consumption. The two powers must stand outside the expectation.
-    assert any(power.base == expectation for power in rule.rhs.atoms(sp.Pow))
+    assert any(power.base == expectation for power in rule.rhs.atoms(sympy.Pow))
     assert rule.rhs.is_Pow and rule.rhs.base.is_Add

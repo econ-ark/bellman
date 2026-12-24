@@ -10,10 +10,6 @@ import pytest
 from application_files import (
     BUFFER_STOCK_BASELINE_CALIBRATION,
     BUFFER_STOCK_FILE,
-    BUFFER_STOCK_METHODS,
-    BUFFER_STOCK_PAGE,
-    BUFFER_STOCK_SETTINGS,
-    BUFFER_STOCK_TECHNIQUES,
     CONS_CALIBRATION,
     CONS_METHODS,
     CONS_PORT,
@@ -40,7 +36,7 @@ MATPLOTLIB_FOLDER.mkdir(exist_ok=True)
 os.environ.setdefault("MPLCONFIGDIR", str(MATPLOTLIB_FOLDER))
 
 
-from stage_builders import corpus_stage, origin_of, read_only_stage, stage_from_text  # noqa: E402
+from stage_builders import origin_of, read_only_stage, stage_from_text  # noqa: E402
 from stage_texts import (  # noqa: E402
     ARGMAX_DOC_LINE,
     ARGMAX_LINE,
@@ -84,21 +80,21 @@ def model_explorer_package():
 @pytest.fixture(scope="session")
 def cons():
     """The symbolic stage of the consumption stage file `cons.bl` of the
-    portfolio-choice application."""
+    portfolio application, `applications/portfolio-choice`."""
     return read_only_stage(CORPUS["cons"])
 
 
 @pytest.fixture(scope="session")
 def port():
-    """The symbolic stage of the portfolio stage file `port.bl` of the
-    portfolio-choice application."""
+    """The symbolic portfolio stage `port`, of the stage file `port.bl` of the
+    portfolio application."""
     return read_only_stage(CORPUS["port"])
 
 
 @pytest.fixture(scope="session")
 def ez_savings():
     """The symbolic stage of the savings stage file `ez_savings.bl` of the
-    application with Epstein-Zin preferences."""
+    application with Epstein–Zin preferences."""
     return read_only_stage(CORPUS["ez_savings"])
 
 
@@ -193,30 +189,30 @@ def retiree_death():
 
 
 @pytest.fixture(scope="session")
-def cons_methodized():
-    """A stage of `cons.bl` of its own, calibrated by `CONS_CALIBRATION` and
+def cons_methodized(cons):
+    """The stage of the fixture `cons`, calibrated by `CONS_CALIBRATION` and
     methodized by `CONS_METHODS`."""
     from bellman.stage.binding_verbs import calibrate, methodize
 
-    return methodize(calibrate(corpus_stage("cons"), CONS_CALIBRATION), CONS_METHODS)
+    return methodize(calibrate(cons, CONS_CALIBRATION), CONS_METHODS)
 
 
 @pytest.fixture(scope="session")
 def cons_sources():
-    """The methods file, the calibration and the settings with which the
-    fixtures bind `cons`, by the name of each binding."""
+    """The methods file, the calibration and the settings that the fixtures
+    bind to `cons`, by the name of each binding."""
     return {"methods": CONS_METHODS, "calibration": CONS_CALIBRATION, "settings": CONS_SETTINGS}
 
 
 @pytest.fixture(scope="session")
-def cons_methodized_without_calibration(cons_sources):
-    """A stage of `cons.bl` of its own with its methods file bound and no
+def cons_methodized_without_calibration(cons, cons_sources):
+    """The stage of the fixture `cons` with its methods file bound and no
     calibration or settings, whose encoding carries the word `methods`."""
     from bellman.stage.binding_verbs import methodize
 
-    # a stage of its own, so that the stage of the fixture `cons` stays
-    # symbolic
-    return methodize(corpus_stage("cons"), cons_sources["methods"])
+    # a layering step returns a new stage version, so that the stage of the
+    # fixture `cons` stays symbolic
+    return methodize(cons, cons_sources["methods"])
 
 
 @pytest.fixture(scope="session")
@@ -243,11 +239,11 @@ def two_nodes_registry(tmp_path_factory):
 @pytest.fixture(scope="session")
 def bound_port_cons_trellis():
     """The six-period trellis of the recipe `spec.port-cons.yml`, its stages
-    calibrated, methodized and configured by the files named in the recipe."""
+    calibrated, methodized and specified by the files that the recipe names."""
     # The trellis is bound from its recipe. The consumption stage of the folder
     # states no derivative until its methods file adds the envelope condition.
-    # Once the trellis is bound, the view of Model Explorer draws both backward
-    # graphs.
+    # Once the trellis is bound, the view in Model Explorer made from it holds
+    # both backward graphs.
     from bellman.trellis import (
         calibrate_trellis,
         configure_trellis,
@@ -267,8 +263,8 @@ def grid_stage_with_one_addition():
     `GRID_SETTINGS`, then `declarations`, then the typing entries `entries`."""
     from bellman.stage import elaborate_stage
 
-    # the stage is elaborated anew at each call, since `configure` and
-    # `methodize` change the stage they are called on
+    # each call elaborates its stage anew, since the text and the addition
+    # differ from one call to another
     def make(entries, declarations="", text=GRID_STAGE):
         methods = "@methods: grids\n" + GRID_SETTINGS + declarations + entries
         return elaborate_stage(
@@ -300,76 +296,52 @@ def perfect_foresight_explicit(perfect_foresight):
 
 
 @pytest.fixture(scope="session")
-def derived_parameter_stages():
+def derived_parameter_stages(perfect_foresight):
     """The stage texts, the stages and the calibrations of the tests of
     derived parameters, as a record whose fields the comments below name."""
-    # Each stage is made anew at each call.
     return types.SimpleNamespace(
         # the text of the perfect-foresight stage
         text=perfect_foresight_text(),
         # `stage(*changes)`: a symbolic stage of that text, with each pair of
-        # `changes` replaced as `perfect_foresight_text` replaces it
-        stage=lambda *changes: stage_from_text(
-            perfect_foresight_text(*changes), PERFECT_FORESIGHT_ORIGIN
+        # `changes` replaced as `perfect_foresight_text` replaces it; with no
+        # change, the stage of the fixture `perfect_foresight`
+        stage=lambda *changes: (
+            stage_from_text(perfect_foresight_text(*changes), PERFECT_FORESIGHT_ORIGIN)
+            if changes
+            else perfect_foresight
         ),
         # the name of the file that the stage carries
         origin=PERFECT_FORESIGHT_ORIGIN,
         # the addition that defines the marginal propensity to consume κ
         addition=MPC_ADDITION,
-        # the baseline calibration of the perfect-foresight stage
+        # the baseline calibration of the perfect-foresight stage, β = 1/1.04,
+        # ρ = 2, R = 1.04 and Γ = 1.02
         calibration=PERFECT_FORESIGHT_CALIBRATION,
         # `buffer_stock(scale)`: the symbolic stage of the text that
-        # `buffer_stock_text(scale)` gives
-        buffer_stock=lambda scale="σ_ξ": stage_from_text(
-            buffer_stock_text(scale), BUFFER_STOCK_FILE
+        # `buffer_stock_text(scale)` gives; with the default scale, the stage
+        # of the fixture `buffer_stock`, which read_only_stage gives
+        buffer_stock=lambda scale="σ_ξ": (
+            stage_from_text(buffer_stock_text(scale), BUFFER_STOCK_FILE)
+            if scale != "σ_ξ"
+            else read_only_stage(BUFFER_STOCK_FILE)
         ),
-        # the baseline calibration of the buffer-stock stage
+        # the baseline calibration of the buffer-stock stage, R = 1.03,
+        # β = 0.96, Γ = 1.03, ρ = 2, σ_ψ = σ_ξ = 0.1 and p_zero = 0.005
         buffer_stock_calibration=BUFFER_STOCK_BASELINE_CALIBRATION,
     )
 
 
 @pytest.fixture(scope="session")
-def buffer_stock_application(derived_parameter_stages):
-    """The buffer-stock application, as a record whose fields the comments
-    below name."""
-
-    from bellman.stage.binding_verbs import calibrate, configure, methodize
-
-    def stage(calibration):
-        declared = derived_parameter_stages.buffer_stock()
-        methodized = methodize(
-            declared, [ROOT / BUFFER_STOCK_METHODS, ROOT / BUFFER_STOCK_TECHNIQUES]
-        )
-        calibrated = calibrate(methodized, {"calibration": calibration})
-        return configure(calibrated, ROOT / BUFFER_STOCK_SETTINGS)
-
-    return types.SimpleNamespace(
-        # `stage(calibration)`: the buffer-stock stage with its two additions
-        # read into it, calibrated by `calibration` and configured by its
-        # settings file
-        stage=stage,
-        # the baseline calibration of the stage
-        calibration=derived_parameter_stages.buffer_stock_calibration,
-        # the methods file, the file of techniques, the settings file and the
-        # example page, as paths in the repository
-        methods=BUFFER_STOCK_METHODS,
-        techniques=BUFFER_STOCK_TECHNIQUES,
-        settings=BUFFER_STOCK_SETTINGS,
-        page=BUFFER_STOCK_PAGE,
-    )
-
-
-@pytest.fixture(scope="session")
 def example_shocks():
-    """The symbolic stage of `EXAMPLE_SHOCKS_TEXT`, whose arrival value
-    integrates a Markov shock and a shock with a finite law of two points."""
+    """The stage of `EXAMPLE_SHOCKS_TEXT`, whose arrival value integrates a
+    Markov shock and a shock with a finite distribution of two points."""
     return stage_from_text(EXAMPLE_SHOCKS_TEXT, "example_shocks.bl")
 
 
 @pytest.fixture(scope="session")
 def worker_cons():
-    """The symbolic stage of the worker's consumption stage file
-    `WORKER_CONS_FILE` of the retirement-choice model."""
+    """The symbolic stage of `WORKER_CONS_FILE`, the worker's consumption stage
+    of the model of Iskhakov, Jørgensen, Rust and Schjerning (2017)."""
     return read_only_stage(WORKER_CONS_FILE)
 
 
@@ -377,14 +349,14 @@ def worker_cons():
 def example_additions():
     """The additions read in one call of `methodize` with a declaration example
     of the methods reference, by the name of the fixture of its stage."""
-    # The keys are fixture names; tests/test_documentation_structure.py reads
-    # them by the names of its list EXAMPLE_STAGES.
-    # A call of `methodize` replaces the additions read before, so an example
-    # whose place an addition writes is read in the same call as that
+    # The keys are names of fixtures; tests/test_method_types_page.py requests
+    # the fixture of a stage by its name and reads the additions under that
+    # name. A call of `methodize` replaces the additions read before, so an
+    # example whose task an addition writes is read in the same call as that
     # addition: on `perfect_foresight_explicit`, the explicit solution of the
-    # policy builder, whose closing Evaluation the example of !closed_form
+    # policy builder, whose closing Evaluation the example of `!closed_form`
     # types; on `worker_cons`, the methods file beside the stage file without
-    # the typing of its upper envelope, whose operator the example of !FUES
+    # the typing of its upper envelope, whose operator the example of `!FUES`
     # types.
     from bellman.refusal_examples import EXPLICIT_POLICY
 

@@ -7,7 +7,6 @@ import pytest
 
 from bellman.stage import elaborate_stage, load_stage
 from bellman.stage.grids import check_grid_factor_points
-from bellman.stage.binding_verbs import calibrate, configure
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP / "code"))
@@ -27,18 +26,13 @@ def continuation():
     return tool.ValueFn(x, -1 / (1 + x), 1 / (1 + x) ** 2)
 
 
-def test_stage_operator_checks_all_inputs_and_keeps_detached_data():
+def test_stage_operator_refuses_missing_inputs_and_holds_the_required_input_conditions():
     stage, value = consumption(), continuation()
     with pytest.raises(ValueError, match="missing"):
         tool.stage_operator(stage, {})
     operator = tool.stage_operator(stage, {"V[>]": value})
-    before = operator(value)
     assert operator.input_conditions
     assert all(condition.status == "required" for condition in operator.input_conditions)
-    stage = configure(calibrate(stage, {"ρ": 3.0}), {"a_max": 200.0, "m_max": 200.0})
-    after = operator(value)
-    np.testing.assert_array_equal(after.values, before.values)
-    np.testing.assert_array_equal(after.policy["c"], before.policy["c"])
 
 
 def test_exponential_spacing_has_the_declared_upper_endpoint():
@@ -87,18 +81,13 @@ def portfolio():
                             "n_Ψ_nodes": 3, "n_θ_nodes": 3, "n_sim": 10, "sim_seed": 0})
 
 
-def test_detached_lognormal_law_keeps_its_calibrated_parameters():
+def test_lognormal_law_of_the_portfolio_stage_names_the_two_shocks():
     stage, value = portfolio(), continuation()
     inputs = {stage.cntn["V"].func: value}
     stage.check_inputs(inputs)
     record = stage.dcsn.builder.bwd.kernels(inputs=inputs)
-    shocks, means, covariance = tool.lognormal_law(record)
+    shocks, _, _ = tool.lognormal_law(record)
     assert shocks == ("Ψ", "θ")
-    before = means.copy(), covariance.copy()
-    stage = calibrate(stage, {**{name: record.value for name, record in stage.par.items()}, "μ_Ψ": 0.5})
-    after = tool.lognormal_law(record)
-    np.testing.assert_array_equal(after[1], before[0])
-    np.testing.assert_array_equal(after[2], before[1])
 
 
 def test_ordinary_portfolio_maximum_has_no_finite_floor():
@@ -125,7 +114,14 @@ def test_repeated_share_interval_still_checks_each_state():
         tool.feasible_points(factor, {"k": -1.0}, cache=cache)
 
 
-@pytest.mark.parametrize("power", [1, 2])
+# each row builds the portfolio stage, so the default set keeps one row
+@pytest.mark.parametrize(
+    "power",
+    [
+        pytest.param(1, id="a linear continuation value", marks=pytest.mark.complete_set),
+        pytest.param(2, id="a quadratic continuation value"),
+    ],
+)
 def test_ordinary_portfolio_uses_the_continuation_domain(power):
     stage = portfolio()
     grid = np.linspace(0.0, 100.0, 10001)

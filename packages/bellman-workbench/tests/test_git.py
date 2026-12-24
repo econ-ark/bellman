@@ -40,10 +40,6 @@ from bellman_workbench import app, creation, model
 
 
 def test_item_3_the_tree_letters_equal_git_status(repository):
-    """The letters the tree carries for each file of the folder equal the
-    two letters `git status --porcelain --untracked-files=all` writes for
-    it: a modified file, a deleted one, a staged new one and an untracked
-    one (spec 0.3 §2.1 and §5)."""
     work, _ = repository
     folder_path = work / "model"
     folder_path.mkdir()
@@ -67,11 +63,67 @@ def test_item_3_the_tree_letters_equal_git_status(repository):
     }
 
 
+def test_each_git_mark_is_printed_with_the_words_of_its_state():
+    marks = ("??", " M", "M ", "MM", "A ", "AM", " D", "D ", "R ", "UU", "AU", " X")
+    assert {mark: model.git_mark_shown(mark) for mark in marks} == {
+        "??": (" U", "not tracked by git"),
+        " M": (" M", "modified"),
+        "M ": ("M ", "modified, staged"),
+        "MM": ("MM", "modified, staged, then modified"),
+        "A ": ("A ", "new file, staged"),
+        "AM": ("AM", "new file, staged, then modified"),
+        " D": (" D", "deleted"),
+        "D ": ("D ", "deleted, staged"),
+        "R ": ("R ", "renamed, staged"),
+        "UU": ("UU", "unresolved merge conflict"),
+        "AU": ("AU", "unresolved merge conflict"),
+        " X": (" X", ""),
+    }
+
+
+def test_the_tree_and_the_commit_form_print_u_for_an_untracked_file_and_each_state_on_hover(
+    repository, open_in_app
+):
+    work, _ = repository
+    folder_path = work / "model"
+    folder_path.mkdir()
+    for name in ("a.yml", "b.yml"):
+        (folder_path / name).write_text(f"{name[0]}: 1\n", encoding="utf-8")
+    git(work, "add", "model")
+    git(work, "commit", "-q", "-m", "the model")
+    (folder_path / "a.yml").write_text("a: 2\n", encoding="utf-8")
+    (folder_path / "d.yml").write_text("d: 1\n", encoding="utf-8")
+    open_in_app(folder_path)
+
+    def marks(component, kind):
+        _, rendered = solara.render(component, handle_error=False)
+        try:
+            spans = rendered.find(v.Html, tag="span").widgets
+            return [
+                ("".join(span.children), span.attributes.get("title"))
+                for span in spans
+                if kind in span.class_.split()
+            ]
+        finally:
+            rendered.close()
+
+    tree = {"a.yml": ("M", "modified"), "b.yml": ("", None), "d.yml": ("U", "not tracked by git")}
+    entries = {entry["path"]: entry for entry in model.folder_tree(app.tab_folder.value)}
+    for path, entry in entries.items():
+        assert marks(app.FileRow(entry, False, False, 1), "bl-tree-mark") == [tree[path]]
+    unsaved = app.FileRow(entries["d.yml"], False, True, 1)
+    assert marks(unsaved, "bl-tree-mark") == [("U unsaved", "not tracked by git, unsaved")]
+    deleted = app.FileRow(entries["a.yml"], False, False, 1, True)
+    assert marks(deleted, "bl-tree-mark") == [(creation.DELETED_ON_SAVE, None)]
+    app.open_commit("the model changed")
+    assert [change.path for change in app.commit_changes.value] == ["a.yml", "d.yml"]
+    assert marks(app.CommitForm(), "bl-commit-mark") == [
+        (" M", "modified"),
+        (" U", "not tracked by git"),
+    ]
+
+
 def test_item_3_a_commit_of_named_files_leaves_unrelated_staged_work(repository):
-    """With unrelated work staged in the repository, the commit of the
-    changes git reports under the folder, a modified file, a deleted file,
-    a staged rename named by both its paths and an untracked file, records
-    those alone; the unrelated work stays staged (spec 0.3 §5, C-R5)."""
     work, _ = repository
     folder_path = work / "model"
     folder_path.mkdir()
@@ -108,10 +160,6 @@ def test_item_3_a_commit_of_named_files_leaves_unrelated_staged_work(repository)
 
 
 def test_item_3_a_named_path_is_that_file_and_no_pattern(repository):
-    """With `b.yml` modified and `a.yml` untracked, the commit of the
-    untracked `[ab].yml`, a name git reads by default as a pattern that
-    matches both, records `[ab].yml` alone; `b.yml` stays modified and
-    `a.yml` untracked (spec 0.3 §5)."""
     work, _ = repository
     folder_path = work / "model"
     folder_path.mkdir()
@@ -119,6 +167,8 @@ def test_item_3_a_named_path_is_that_file_and_no_pattern(repository):
     git(work, "add", "model")
     git(work, "commit", "-q", "-m", "the model")
     (folder_path / "b.yml").write_text("b: 2\n", encoding="utf-8")
+    # git reads the name `[ab].yml` by default as a pattern that matches both
+    # `a.yml` and `b.yml`
     (folder_path / "[ab].yml").write_text("ab: 1\n", encoding="utf-8")
     (folder_path / "a.yml").write_text("a: 1\n", encoding="utf-8")
     folder = model.open_folder(folder_path)
@@ -130,15 +180,13 @@ def test_item_3_a_named_path_is_that_file_and_no_pattern(repository):
 
 
 def test_item_3_a_push_reaches_the_destination_with_the_machines_credentials(repository):
-    """A push of the current branch reaches the test repository's
-    destination with what git holds and nothing the Workbench supplies,
-    and answers git's own report, which git writes to its standard error
-    (C-R6)."""
     work, bare = repository
     folder = model.open_folder(work)
     (work / "notes.md").write_text("notes\n", encoding="utf-8")
     assert model.git_commit(folder, "notes", ["notes.md"]).ok
     pushed = model.git_push(folder)
+    # the sentence is git's own report of the push, which git writes to its
+    # standard error
     assert pushed.ok and pushed.sentence.startswith(f"To {bare}") and "->" in pushed.sentence
     branch = git(work, "symbolic-ref", "--short", "HEAD").strip()
     assert git(bare, "rev-parse", branch) == git(work, "rev-parse", "HEAD")
@@ -147,10 +195,6 @@ def test_item_3_a_push_reaches_the_destination_with_the_machines_credentials(rep
 def test_item_3_a_push_that_would_prompt_fails_with_gits_sentence(
     repository, tmp_path, monkeypatch
 ):
-    """A push to a destination that asks for a user name fails at once with
-    git's own sentence and asks nothing (spec 0.3 §5; C-R10). The askpass
-    program the environment names, as the terminals of VS Code and Cursor
-    name one, is not run."""
     work, _ = repository
     # an askpass program that writes the file `asked` beside itself and
     # prints a user name
@@ -161,6 +205,8 @@ def test_item_3_a_push_that_would_prompt_fails_with_gits_sentence(
         encoding="utf-8",
     )
     askpass.chmod(0o755)
+    # the environment names the program, as the terminals of VS Code and
+    # Cursor name one
     monkeypatch.setenv("GIT_ASKPASS", str(askpass))
     with refusing_server() as url:
         git(work, "remote", "set-url", "origin", url)
@@ -172,9 +218,6 @@ def test_item_3_a_push_that_would_prompt_fails_with_gits_sentence(
 
 
 def test_git_place_names_the_root_the_branch_and_the_destination(repository, tmp_path):
-    """The place of a folder inside the test repository is the repository's
-    root, its current branch and that branch's push destination; a folder
-    no repository holds has none of the three (spec 0.3 §4, D10)."""
     work, bare = repository
     (work / "model").mkdir()
     branch = git(work, "symbolic-ref", "--short", "HEAD").strip()
@@ -186,15 +229,6 @@ def test_git_place_names_the_root_the_branch_and_the_destination(repository, tmp
 
 
 def test_init_repository_names_the_destination_and_refuses_a_password(tmp_path, git_identity):
-    """A folder no repository holds is made a repository whose current
-    branch pushes to the destination given, so that its first commit and
-    push run as in any checkout; a destination whose URL carries a password,
-    an https URL with user information, the form a token is often written
-    in, or git's remote-helper form, `https::https://…`, which the check of
-    user information does not refuse, is refused before git runs, while the
-    login name of an ssh destination is accepted, and so is an IPv6 host in
-    brackets, whose "::" is not that form (spec 0.3 §5: no credential
-    held)."""
     bare = tmp_path / "remote.git"
     git(tmp_path, "init", "-q", "--bare", str(bare))
     fresh = tmp_path / "fresh"
@@ -211,9 +245,11 @@ def test_init_repository_names_the_destination_and_refuses_a_password(tmp_path, 
     result = model.init_repository(refused, "https://user:password@example.org/model.git")
     assert not result.ok and "password" in result.sentence
     assert not (refused / ".git").exists()
+    # a token is often written as the user information of an https URL
     result = model.init_repository(refused, "https://ghp_abc@github.com/me/model.git")
     assert not result.ok and "user information before '@'" in result.sentence
     assert not (refused / ".git").exists()
+    # the check of user information does not refuse git's remote-helper form
     result = model.init_repository(refused, "https::https://ghp_abc@github.com/me/model.git")
     assert not result.ok and "remote-helper form" in result.sentence
     assert not (refused / ".git").exists()
@@ -221,6 +257,7 @@ def test_init_repository_names_the_destination_and_refuses_a_password(tmp_path, 
     assert refusal is not None and "remote-helper form" in refusal
     assert model.destination_refusal("git@github.com:econ-ark/model.git") is None
     assert model.destination_refusal("ssh://git@github.com/econ-ark/model.git") is None
+    # the "::" of an IPv6 host in brackets is not the remote-helper form
     assert model.destination_refusal("git@[::1]:me/model.git") is None
     assert model.destination_refusal("ssh://git@[::1]/me/model.git") is None
     assert not model.holds_password("git@github.com:econ-ark/model.git")
@@ -228,12 +265,6 @@ def test_init_repository_names_the_destination_and_refuses_a_password(tmp_path, 
 
 
 def test_every_reader_of_the_model_folder_reads_the_tabs_folder():
-    """app.py reads the process's folder, FOLDER, in one place alone: the
-    default of the tab's folder `tab_folder`; every other reader of the
-    model folder reads `tab_folder.value`, the form "new trellis" among
-    them, whose parent folder is by default the folder that holds the tab's
-    (C-R7, amended by unit L, Task 13), so that a tab that opened a new
-    folder reads that folder everywhere."""
     tree = ast.parse(Path(app.__file__).read_text(encoding="utf-8"))
     readers = set()
     for statement in tree.body:
@@ -250,16 +281,14 @@ def test_every_reader_of_the_model_folder_reads_the_tabs_folder():
                 and isinstance(node.ctx, ast.Load)
             ):
                 readers.add(scope)
+    # app.py reads the folder of the process, FOLDER, only as the default of
+    # the tab's folder
     assert readers == {"tab_folder"}
 
 
 def test_git_line_shows_commit_and_push_inside_a_repository_alone(
     repository, tmp_path, open_in_app
 ):
-    """Git's line holds `commit` and `push`, text buttons (design pass 8
-    §§5.3 and 6; unit M, Task 7), where a repository holds the tab's
-    folder, and neither where none does, since neither would act (spec 0.3
-    §10)."""
     work, _ = repository
     open_in_app(work)
     _, rendered = solara.render(app.GitLine(), handle_error=False)
@@ -279,9 +308,6 @@ def test_git_line_shows_commit_and_push_inside_a_repository_alone(
 
 
 def test_the_commit_form_names_each_change_and_a_rename_by_both_paths(repository, open_in_app):
-    """The commit form lists the changes git reports under the tab's
-    folder, each named; a rename is named by its new path and then its
-    original, and a change left out is no longer named (spec 0.3 §5)."""
     work, _ = repository
     folder_path = work / "model"
     folder_path.mkdir()
@@ -314,15 +340,6 @@ def test_the_commit_form_names_each_change_and_a_rename_by_both_paths(repository
 
 
 def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, open_in_app):
-    """A commit that git refuses, here through a pre-commit hook that exits
-    with 1, leaves the commit form open with git's sentence as its refusal,
-    its message and its names kept, and the repository holds no new commit;
-    where the hook prints nothing, git's sentence is empty and the form
-    says that git wrote no reason, as the list under the error mark does
-    after the name of the operation that failed, with the action to take;
-    and where the form is closed when that hook refuses the commit, the
-    form stays closed, the list under the error mark says that git wrote
-    no reason and the repository holds no new commit."""
     work, _ = repository
     hook = work / ".git" / "hooks" / "pre-commit"
     hook.parent.mkdir(exist_ok=True)
@@ -374,11 +391,6 @@ def test_a_refused_commit_keeps_the_form_with_gits_sentence(repository, open_in_
 
 
 def test_new_trellis_waits_while_git_runs_and_its_hover_names_the_wait(repository, open_in_app):
-    """While a git command runs, the folder's icon button `New trellis`
-    does not act, `aria-disabled`, and its hover names what it waits for,
-    `git is running`; once the command has ended, it acts again with the
-    hover that says what it writes (design pass 8 §5.5: a disabled
-    control's hover names what it waits for; unit M, Task 6)."""
     work, _ = repository
     hook = work / ".git" / "hooks" / "pre-commit"
     hook.parent.mkdir(exist_ok=True)
@@ -407,14 +419,6 @@ def test_new_trellis_waits_while_git_runs_and_its_hover_names_the_wait(repositor
 
 
 def test_item_4_each_export_is_ignored_and_has_its_record(repository):
-    """Two exports of `declaration/stages/cons/cons.bl` under one path and
-    one commit, the file and then an unsaved buffer one comment longer,
-    each bound with the calibration, methods and settings the
-    demonstration fills its slots with, write the view's two files and
-    the record beside them; the records name the same commit, the status
-    line's digests and the source files with their digests, and differ in
-    the digest of the text and in the marks `unsaved` and `uncommitted`;
-    git ignores the folder of the views (spec 0.3 §5; C item 4)."""
     work, _ = repository
     created = creation.create_trellis(work, "lifecycle-demo", list(DEMO_STAGES), "demo_period", 6)
     recipe = created.folder / "declaration/spec.yml"
@@ -474,9 +478,6 @@ def test_item_4_each_export_is_ignored_and_has_its_record(repository):
 
 
 def test_an_export_outside_a_repository_is_marked_uncommitted(tmp_path):
-    """An export in a folder no repository holds names no commit and marks
-    the text, the source file and the record uncommitted, since no commit
-    holds any of its inputs (spec 0.3 §5)."""
     folder_path = written_from_the_forms(tmp_path / "plain")
     folder = model.open_folder(folder_path)
     assert folder.git_root is None

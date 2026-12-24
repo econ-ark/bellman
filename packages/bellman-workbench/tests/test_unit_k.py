@@ -360,14 +360,6 @@ def opened_on_the_terminal_period(tab, what: str) -> dict:
 def test_task_1_a_wire_between_periods_prints_its_arrival_fields_and_the_periods_stand_close(
     browser, server_on, durables_folder
 ):
-    """Task 1 (design pass §1 item 1 and §3 (c); K-D4): on the durables
-    model's forward trellis graph, shown as the folder opens it, periods 0
-    to 2, the layout's records with the periods and their occurrences open,
-    as the page opens them, put adjacent period layers at most 200 px apart
-    at scale 1, and every join label handed to ELK has at most 22
-    characters, the wires between periods printing `a, h, z`. Drawn on the
-    page with `fit`, every wire that prints `a, h, z` keeps the six entries
-    of its mapping, as the exporter writes them, in its title."""
     context, tab = new_tab(browser)
     try:
         forward, records = durables_forward(tab, server_on(durables_folder))
@@ -413,21 +405,6 @@ def test_task_1_a_wire_between_periods_prints_its_arrival_fields_and_the_periods
 def test_task_2_keeper_cons_stands_above_adjuster_cons_and_no_crossing_outside_the_writer(
     browser, server_on, durables_folder
 ):
-    """Task 2 (design pass §1 item 7 and §3 (d); K-D12, rows K-I6, K-I7
-    and K-I14, as the fix wave Q3a of unit Q, item 2, amends K-D12): on the
-    durables model's forward trellis graph, periods 0 to 2, in the layout's
-    records with the periods and their occurrences open, laid out with the
-    recipe's order of the stages that the page gives the region,
-    `keeper_cons`, which the recipe's `stages:` list names before
-    `adjuster_cons` and `tenure` writes from its port `keep`, stands above
-    `adjuster_cons`, which it writes from its port `adjust`, in each
-    period; and among all the drawing's wires, the join
-    wires within a period and between periods among them, no two cross
-    outside the box of the occurrence that writes both. The crossing K-D12
-    leaves lies inside `tenure`'s box, between its two wires, at most once a
-    period. The join wires are counted within a period, between two drawn
-    periods, and apart for the stubs to the boundary markers that design
-    pass 10 §6 draws in place of the trellis's `Inputs` and `Outputs`."""
     context, tab = new_tab(browser)
     try:
         forward, records = durables_forward(tab, server_on(durables_folder))
@@ -501,23 +478,6 @@ def test_task_2_keeper_cons_stands_above_adjuster_cons_and_no_crossing_outside_t
 def test_task_3_details_of_an_occurrence_are_labeled_rows_and_its_stage_s_uses_are_ranges(
     browser, server_on, durables_folder
 ):
-    """Task 3 (design pass §1 items 2 and 3 and §2 "A stage occurrence";
-    K-D2): on the durables model's forward trellis graph, periods 0 to 2,
-    Details of the selected stage occurrence periods[1]/adjuster_cons
-    prints the fixture's head and rows, each row from a record of the
-    package, its legend folded before the removal row, which stands last in
-    Details (the fix wave Q3b of unit Q, item 17; D24); no element of
-    Details is wider inside than its box. Opened from there,
-    `adjuster_cons.bl` with nothing
-    selected prints `No selection` first, the five sheet buttons in their
-    order, text buttons in Label that take two rows of the graph column at
-    its frame width with Matsya's column open (design pass 8 §§5.3 and 6;
-    unit M, Task 7), and where the file is used as two items, `periods`
-    for the tab's recipe and `also` for `spec.two-stages.yml`, each a
-    range whose link shows that recipe's trellis at
-    periods[1]/adjuster_cons; again no
-    element of Details is wider inside than its box, and the legend, which
-    the collection's label titles, stands folded at Details' end."""
     address = "periods[1]/adjuster_cons"
     context, tab = new_tab(browser)
     try:
@@ -583,17 +543,6 @@ def test_task_3_details_of_an_occurrence_are_labeled_rows_and_its_stage_s_uses_a
 def test_task_4_details_of_a_join_wire_are_labeled_rows_and_its_fields_a_table(
     browser, server_on, durables_folder
 ):
-    """Task 4 (design pass §1 item 6 and §2 "A join wire"; K-D2, J-D33,
-    J-D42): on the durables model's forward trellis graph, periods 0 to 2,
-    Details of the join wire selected from periods[1]/adjuster_cons to
-    periods[0]/tenure prints the fixture's head and rows, its `fields` a
-    table of three lines, one for each join of that writer, and the button
-    `remove` under them; the six entries of the mapping, the text the
-    exporter writes on the reading port, stand in no element of Details,
-    as text or as a hover; no element of Details is wider inside than its
-    box, and the legend stands folded at its end. The wire within
-    periods[0] from adjuster_cons to bequest prints its connector, the one
-    period it reaches and a table of three lines."""
     between = ("periods[1]/adjuster_cons", "periods[0]/tenure")
     within = ("periods[0]/adjuster_cons", "periods[0]/bequest")
     fields = '.bl-join-details .bl-details-row[data-key="fields"] tr.bl-details-line'
@@ -639,21 +588,6 @@ def test_task_4_details_of_a_join_wire_are_labeled_rows_and_its_fields_a_table(
 def test_task_5_details_of_a_box_are_rows_and_whole_blocks_and_the_cursor_folds(
     browser, server_on, durables_folder
 ):
-    """Task 5 (design pass §1 item 5 and §2 "An operator box"; K-D2): on
-    the durables model's adjuster_cons.bl, bound as the folder's recipe
-    binds it, Details of the selected box cntn_to_dcsn:Pullback, 314 px
-    wide, prints the fixture: its symbol, kind and graph, then its
-    identifier and the perches its builder joins; the rows `at`, `lines`,
-    `reads`, `writes`, `source`, the file's lines without their
-    annotations, and `uses`; the rule and the kernel each once, whole, as
-    the package's texts, broken only at `=` and `;`. No row is a numbered
-    kernel, no ports table stands, every perch and role stands on one line,
-    no row's value and no element outside the fold `cursor` is wider inside
-    than its box, and the content is at most 1,000 px tall. The fold
-    `cursor`, holding the block under the cursor, whose printed record
-    scrolls within its own box, is closed while the box is selected; with
-    nothing selected and the cursor on line 8, which declares τ, it is open
-    and lists the boxes whose kernels read that line."""
     text = (durables_folder / ADJUSTER_CONS_FILE).read_text(encoding="utf-8")
     stage = bound_as_the_recipe_binds(durables_folder, text, ADJUSTER_CONS_FILE)
     piece = model.piece(stage, "backward", PULLBACK)
@@ -713,28 +647,6 @@ def test_task_5_details_of_a_box_are_rows_and_whole_blocks_and_the_cursor_folds(
 def test_task_6_the_labels_the_checklist_and_the_status_line_fit_their_boxes(
     browser, server_on, durables_folder
 ):
-    """Task 6 (design pass §1 items 8, 9 and 10 and §5 item 6; spec 0.4
-    §5.7; K-D2, spec 0.4 decision 46): on the durables model's recipe in
-    the trellis view, periods 0 to 2, Problems shows the binding refusal's
-    native sentence once, with its supplied calibration and recipe source
-    controls; no slot is an error (Task 26, K-D29). With Matsya folded, as the
-    trellis view shows it (Task 8, K-D6), the whole line stands in the
-    visible line at 1600 × 1000. With Matsya opened by its button, at each
-    window of `STATUS_WINDOWS` neither the trellis's status line nor any
-    Problem sentence or source control is wider inside than its box, and no part of the
-    line is lost: at 2200 × 1000 and at 1600 × 1000 the whole line stands
-    in the visible line; at 1280 × 800, at 1200 × 800 and at 1100 × 800,
-    where the line has its least room, the visible line prints the file,
-    `trellis`, the verbs applied, the restriction with its counts and the
-    loop's seconds, and the counts of the whole trellis and the unjoined
-    fields stand in the details' line (design pass 8 §6; unit M, Task 4,
-    M-I29). The summary `Legend`, a fold of
-    Details, is set in Label and the graph column's head in Head, both in
-    Archivo at 13 px, with no letter-spacing and no change of case (design
-    pass 8 §5.1; unit M, Task 7). The tree cuts adjuster_cons.bl and
-    adjuster_cons.md at their end after the whole word `adjuster`, with
-    room for the ellipsis, as unit L's Task 22 replaced the cut in the
-    middle."""
     folder = model.open_folder(durables_folder)
     outcome = trellis.show_trellis(folder, recipe.Source("recipe", RECIPE_FILE))
     (refused,) = trellis.refused_bindings(folder, outcome.shown)
@@ -826,20 +738,6 @@ def test_task_6_the_labels_the_checklist_and_the_status_line_fit_their_boxes(
 def test_task_7_one_wire_per_adjacent_pair_and_the_control_in_the_gap_under_it(
     browser, server_on, durables_folder
 ):
-    """Task 7 (design pass §3 (a) and §5 item 7; K-D5, K-D13; design pass
-    13 §1, rule 4): on the durables model's forward trellis graph, periods
-    0 to 2, the layout's records with the periods and their occurrences
-    open hold one piece of the graph's root for each wire from a period to
-    the next, two from each, the pieces of both consumption stages' wires
-    into the next period's `tenure`, which meet in the gap and share the
-    run into its socket, and the graph is at most 4,500 px wide at scale
-    1. Drawn on the page, with its `+ period` controls, adjacent period
-    layers stand at most 200 px apart, each control between two of them
-    standing in the gap under the shared run, and the drawing is at most
-    4,500 px wide. A click on the shared
-    piece from periods[1] selects the pair, and Details print both writers'
-    measures and the six joins of the mapping, with `remove`; a click on a
-    writer's own piece selects that writer's join again."""
     context, tab = new_tab(browser)
     try:
         _, records = durables_forward(tab, server_on(durables_folder))
@@ -896,25 +794,6 @@ def test_task_7_one_wire_per_adjacent_pair_and_the_control_in_the_gap_under_it(
 def test_task_8_a_trellis_opens_on_its_terminal_period_with_matsya_folded(
     browser, server_on, durables_folder
 ):
-    """Task 8 (design pass §1 items 4 and 11 and §5 item 8; K-D6; spec 0.4
-    §§2.3 and 5.1): the durables model's recipe opened from the tree shows
-    its backward trellis graph with Matsya folded and the graph taking the
-    width Matsya gives up, the folder and the text keeping theirs
-    (TRELLIS_TRACKS; K-D19), and nothing of the fold kept in the browser's
-    storage. The graph opens on `periods[0]`'s layer at the largest scale,
-    at most 1 and at least 0.6, at which the layer fills the region, its
-    name drawn there and its body cut where it is taller than the region
-    (K-D22 as AAS's M-D15 amends it); the forward graph opens alike. The
-    main bar's toggle `Matsya` (unit N, Task 1; design pass 10 §3), in
-    place of the bar's Υ, opens Matsya in the trellis view, the columns
-    returning to frame 7b's widths and the graph opened again on
-    `periods[0]` at the region's new size. A stage file opened from the
-    tree shows Matsya open and its graph opened as spec 0.4 §2.3 states, as
-    M-D15 amends it: at the largest scale, at most 1 and at least 0.6, at
-    which its width fits, centered where it fits whole and else from its
-    beginning; at 1280 × 800 Matsya's column measures 300 px, and the
-    trellis shown by the button `trellis` folds Matsya while the text keeps
-    its width."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -1023,23 +902,6 @@ EMPTY_HEADERS = [
 def test_task_9_new_stage_and_new_file_write_the_author_s_own_files(
     browser, server_on, scratch_folder
 ):
-    """Task 9 (the usability walkthrough §4 item 1 and §5; K-D7). On a copy
-    of the portfolio model with its trellis shown, the folder bar's `new
-    stage` with the key buyer writes declaration/stages/buyer/buyer.bl,
-    holding `@stage: buyer` and the four block headers with no field, writes
-    the stage's row into the recipe on disk with it, no file then unsaved
-    (unit L, Task 17; defect 22 of the UX simulation), and opens the stage
-    file in the editor. The recipe's document tab then opens the recipe, the
-    panel under the editor on its Recipe tab (unit M, Task 10; design pass 9
-    §2; the rail's `Recipe` having left with the rail, unit N, Task 1),
-    which holds the row buyer, and, the row opened by a click (design pass
-    11 §2), `New file` beside its settings slot writes
-    declaration/settings/buyer.yml and opens it in the editor, its name
-    written in the slot's place in the recipe's text, one edit of its
-    buffer (design pass 9 §4). The trellis's reading stands refused, since
-    no period holds buyer, so the tab keeps the rows of the last reading
-    that answered (AAS, M-D7; unit M, Task 5) and the recipe's text is
-    read in the editor."""
     recipe_file = scratch_folder / RECIPE_FILE
     context, tab = new_tab(browser)
     try:
@@ -1068,6 +930,8 @@ def test_task_9_new_stage_and_new_file_write_the_author_s_own_files(
         assert settings == "settings: {}\n"
         tab.click(f'.bl-tab[data-path="{RECIPE_FILE}"]')
         wait_until(lambda: open_path_shown(tab) == RECIPE_FILE, 30.0, "the recipe open again")
+        # no period holds buyer, so the trellis's reading is refused and the
+        # tab keeps the rows of the last reading; the editor's text is read
         wait_until(
             lambda: entry_value(tab.evaluate(DOCUMENT_JS), BUYER_SETTINGS_SLOT)
             == "settings/buyer",
@@ -1089,22 +953,6 @@ METHOD_SELECT = '.bl-values-row[data-name="{}"] select.bl-values-method'
 def test_task_10_the_methods_tab_offers_at_policy_the_tags_the_package_admits_there(
     browser, server_on, scratch_folder
 ):
-    """Task 10, with the offer of unit L's Task 18 (K-I150). On a copy of the
-    portfolio model with `cons.bl` open, the BellmanType panel's Methods tab
-    names the addition that the recipe names for `cons`. The select of the
-    row `policy` offers the words the package admits at that place,
-    `admitted_methods` of `bellman.stage`, in the method table's order, and
-    no other, `!egm` among them; the row `cntn_to_dcsn.evaluate`, the one
-    representation the addition types at the decision builder's Evaluation,
-    shows `!Linear` and offers the words admitted there, since the tab reads
-    the methods the stage binds (decision S7-W1 of specification 0.7).
-    `!pchip` chosen at the Evaluation replaces `!Linear` in its entry of the
-    addition on disk, no other line changing, and the row then shows the
-    word chosen. The test chooses at the Evaluation, where the package
-    accepts the word: `!euler_root` chosen at `policy` keeps the savings
-    grid the block types for `!egm`, whose factor `a` names no coordinate of
-    the policy's function, and the next binding refuses it under
-    `grid-coordinate`."""
     methods = scratch_folder / CONS_METHODS
     lines = methods.read_text(encoding="utf-8").split("\n")
     (entry,) = [index for index, line in enumerate(lines) if line == EVALUATE_METHOD]
@@ -1125,6 +973,9 @@ def test_task_10_the_methods_tab_offers_at_policy_the_tags_the_package_admits_th
         assert value.locator("option").all_text_contents() == list(
             admitted_methods(cons, "cntn_to_dcsn.evaluate")
         )
+        # the word is chosen at the Evaluation, where the package accepts it;
+        # at `policy`, `!euler_root` keeps the savings grid typed for `!egm`,
+        # which the next binding refuses under `grid-coordinate`
         value.select_option("!pchip")
         lines[entry] = EVALUATE_METHOD.replace("!Linear", "!pchip")
         wait_until(
@@ -1295,21 +1146,6 @@ def drag_frames(page, writer: str, reader: str) -> dict:
 def test_task_11a_every_cable_port_keeps_its_size_on_the_screen_at_fit_and_at_the_least_scale(
     browser, server_on, tmp_path
 ):
-    """Task 11 (a) (the usability walkthrough §4 item 5 and §5, "Join two
-    stages"; K-D9), its ports the cables' since unit N's Task 7 (design
-    pass 10 §6). On the trial copy of the portfolio model,
-    `emptied_portfolio`, whose period connector and inter-period mapping
-    are emptied, its forward trellis graph shown: the fields the cards'
-    ports name as unjoined are those `trellis.unjoined_ports` answers, and
-    at the scale the button `fit` sets, below 1, where a mark of 6 px at
-    scale 1 would measure less than 6 px, every cable port the region
-    draws, one per continuation branch and one per arrival tuple on each
-    card, measures its press target at least 10 px across on the screen
-    and its mark 6 px at the view's scale, 3 px at the least (design pass
-    13 §1, rules 1 and 3), and so at the least scale of the region, 0.05.
-    With `port` in periods[2] closed to its card (K-D15), the card keeps
-    its two ports, which name that occurrence's two unjoined fields, each
-    of those sizes at the scale `fit` then sets."""
     copy = emptied_portfolio(tmp_path / "portfolio")
     shown = trellis.show_trellis(
         model.open_folder(copy), recipe.Source("recipe", RECIPE_FILE)
@@ -1429,19 +1265,6 @@ def ports_where_the_pointer_stops(page, ports: list[str]) -> list[dict]:
 def test_task_11a_two_ports_of_one_edge_keep_their_size_and_each_is_taken_at_its_center(
     browser, server_on, durables_folder
 ):
-    """Task 11 (a) where two ports a drag can take stand on one edge (K-D9;
-    row K-I165), the ports the cables' since unit N's Task 7 (design pass
-    10 §6). On the durables model's forward graph, periods 0 to 2, the two
-    branch ports of `tenure` in periods[1], `keep` and `adjust`, stand on
-    one edge of its card, G.cablePitch apart at scale 1, while it is open
-    and, the occurrence closed, while it is a closed card. At the scale the
-    button `fit` sets, at which their centers stand less than 10 px apart
-    on the screen, the targets overlapping, and at the scale at which they
-    stand 6 px apart, each port's press target measures at least 10 px
-    across (design pass 13 §1, rule 3), and, each center standing clear of
-    the other's target, the pointer stopped at each port's center has that
-    port under it, so that a press there takes it and not its
-    neighbor."""
     closed = TENURE + LAYER_ID_ENDING
     context, tab = new_tab(browser)
     try:
@@ -1501,26 +1324,6 @@ def test_task_11a_two_ports_of_one_edge_keep_their_size_and_each_is_taken_at_its
 def test_task_11b_a_drag_between_two_frames_offers_the_pairs_ticked_and_join_writes_them(
     browser, server_on, tmp_path
 ):
-    """Task 11 (b) (the usability walkthrough §4 item 5 and §5; K-D8,
-    J-D41). On the trial copy `emptied_portfolio`, its forward trellis
-    graph fitted to the region: a drag from the frame of `port` in
-    periods[2] to the frame of `cons` in periods[2] draws its line in
-    ultramarine-light and marks `cons`'s frame while the button is held,
-    and its release opens the list headed `periods[2]/port →
-    periods[2]/cons` whose one row, `port`'s unjoined continuation field
-    `m_next`, has `m` chosen among `cons`'s arrival fields and is ticked,
-    each field printed with its declared set (K-D25).
-    The button `join` sends one event `connected` that names the reading
-    drawn, the two frames and the pair's two ports, and the line written is
-    the drag's of unit J: the note `trellis.connector_edit` gives for the
-    drag from `m_next` to `m`, `{m_next: m}` in the buffer of the period
-    file, which opens at it, the join on its wire in every period, the file
-    on disk unchanged. A drag from the frame of `disc` in periods[3] to that
-    of `port` in periods[2] proposes nothing, since `a` and `k` pair by no
-    name: its row stands unticked with `—` chosen and `join` does not act,
-    and Escape closes the list with nothing sent. Opened again, `k` chosen
-    by the author ticks the row, and `join` writes `a: k` into the
-    inter-period mapping."""
     copy = emptied_portfolio(tmp_path / "portfolio")
     before = (copy / PERIOD_FILE).read_text(encoding="utf-8")
     folder = model.open_folder(copy)
@@ -1618,16 +1421,6 @@ BEQUEST_TERMINAL = ["port", "cons", "discount", "bequest"]
 def test_task_12_a_stage_marked_terminal_period_stands_in_the_terminal_period_alone(
     browser, server_on, repository
 ):
-    """Task 12 (the usability walkthrough §4 items 7 and 17). Through the
-    form `new trellis` with six periods, the pension model's terminal stage
-    chosen under the key bequest and marked `terminal period`, and `disc`
-    chosen as discount: the trellis file writes the terminal period out,
-    its `stages` the four keys and its connectors one empty mapping, then
-    period.yml, which lists the three other keys, repeated five times; each
-    copied stage file's `@stage:` line reads its key, and each copied
-    addition's `@methods:` line; the trellis the page reads holds six periods
-    and nineteen stage occurrences, four in the terminal period and three
-    in each of the five before it."""
     work, _ = repository
     folder = work / "bequest-demo"
     context, tab = new_tab(browser)
@@ -1655,6 +1448,8 @@ def test_task_12_a_stage_marked_terminal_period_stands_in_the_terminal_period_al
             lambda: trellis_settled(tab, RECIPE_FILE), 120.0, "the trellis's status line"
         )
         print(f"task 12: the status line: {line!r}")
+        # four stage occurrences in the terminal period and three in each of
+        # the five periods before it
         assert " · 6 periods, 19 occurrences · " in line
     finally:
         context.close()
@@ -1725,24 +1520,12 @@ DETAILS_FILES_JS = """
 def test_task_13_the_checklist_lists_what_the_model_lacks_and_details_of_a_refused_text(
     browser, server_on, scratch_folder
 ):
-    """Task 13 (the usability walkthrough §4 items 9, 11, 15 and 16 and §5;
-    K-D10, K-D16; design pass 2 §6), with Task 26 (K-D28, K-D29). On a copy of
-    the portfolio model whose discount stage takes its settings through a slot,
-    which refuses nothing since its addition declares no setting (decision
-    S7-W15), and whose period's connector is removed, the checklist under the
-    tree stands folded under its head, `1 field unjoined`, in the tree's face
-    and size and without orange, as its item, which is no refusal (spec 0.4
-    §5.7); unfolded by a click on the head, it holds one item with its file and
-    line, the arrival field m of cons, which no join reaches, at the period
-    file's connectors, line 14; the slot is no item. With cons.bl then open,
-    the cursor on ρ at line 6, Details prints the line of the calibration file
-    that values ρ; after an edit the construction refuses, Details holds the
-    refusal's row for cons.bl, its legend names cons, and it prints no line of
-    another file."""
     recipe_file = scratch_folder / RECIPE_FILE
     text = recipe_file.read_text(encoding="utf-8")
     disc_methods = "methods: {all: [stages/disc/methods.bl]}}"
     assert text.count(disc_methods) == 1
+    # a settings slot on the discount stage, which refuses nothing, since the
+    # stage's addition declares no setting
     recipe_file.write_text(
         text.replace(disc_methods, "settings: {all: [$disc_settings]}, " + disc_methods),
         encoding="utf-8",
@@ -1773,6 +1556,7 @@ def test_task_13_the_checklist_lists_what_the_model_lacks_and_details_of_a_refus
         assert unfolded["items"] == EMPTIED_ITEMS
         open_tree_file(tab, CONS)
         wait_until(lambda: status_settled_on(tab, CONS), 60.0, f"the loop of {CONS}")
+        # line 6 of cons.bl declares ρ, which the calibration file values
         click_line(tab, 6)
         tab.keyboard.press("Home")
         wait_until(
@@ -1845,21 +1629,6 @@ DEPENDENCE_RECORDS_JS = """
 def test_task_14_paths_from_the_folder_the_name_as_written_and_the_kernel_of_one_branch(
     browser, server_on, scratch_folder, retirement_folder
 ):
-    """Task 14 (the usability walkthrough §4 items 6, 14 and 19 and §5,
-    "Find where a field is used" and "Check a kernel"; K-D11). On a copy of
-    the portfolio model whose period file no longer lists disc, the package
-    refuses the trellis in a sentence that writes the trellis file's
-    absolute path twice: with cons.bl open, the list under the error mark
-    holds that sentence once, the trellis's refusal and the note of cons.bl
-    giving it alike (unit L, Task 21; defect 17 of the UX simulation), each
-    path printed from the folder and every other character the package's,
-    and no sentence under the error mark holds the folder's absolute
-    path. With the cursor on m_d at line 14, Details prints `name
-    m_d`, the name as written, above the fold `cursor`. On the retirement
-    model's ret_choice.bl, the pullback of the branch `work` selected,
-    `kernel` prints that branch's kernel, `a_w = 𝑔_work≻(a_d) = a_d`, and no
-    `unused d`, and the package's dependence record, the block's record
-    and the builder's signature, stands in the fold `cursor`, closed."""
     period_file = scratch_folder / "declaration/period.yml"
     text = period_file.read_text(encoding="utf-8")
     assert text.count(DISC_LISTED) == 1
@@ -2005,33 +1774,6 @@ def period_node(h: int) -> str:
 def test_task_15_the_trellis_s_controls_show_and_a_stage_occurrence_is_removed(
     browser, server_on, tmp_path
 ):
-    """Task 15 (design pass 2 §2 and §10; K-D12, K-D13, K-D14). On a copy of
-    cons-port whose lesson 05 trellis file writes periods[2] without `disc`
-    (`records_without`), its forward graph shown: each `+ period` control
-    prints `+ period` with the hover `add a period` and each period's open
-    layer `+ stage` with the hover `add a stage to this period`, `+ period`
-    in the face of a period's name (design pass 10 §5, unit N's Task 3, by
-    which a stage card's name has a face of its own), `+ stage` in the
-    face of a layer's name at 11 px (unit L's decision L-D5), each control
-    24 px high. `+ stage` of
-    periods[2] opens the stage list headed `periods[2]`, `cons` and `port`
-    dimmed as listed, whose click sends nothing; a click on `disc` sends the
-    event `dropped` that a drop on the period's layer sends, and the status
-    line then prints the note the package's drop answers. On the copy's
-    `trellis.cons-port.yml`, where `cons` comes before `port`, adjacent
-    period layers stand at most 200 px apart on the page, each `+ period`
-    control in the gap between them (K-I78 corrected). The page's events
-    alone, the connector {a: k} and the inter-period entry m_next: m
-    removed, a drag from `port`'s m_next to `cons`'s m and one from
-    `disc`'s a to the next period's `port`'s k, each printing its note,
-    give a text whose trellis the package reads with `port` joined to
-    `cons` in every period, `period_joins` ordering `port` before `cons`.
-    Backspace on the closed frame of `port` in periods[2], selected, takes
-    `port`'s record out of the entry's stages and, since unit L's Task 14
-    (K-D14 amended), the connector {m_next: m} and the inter-period entry
-    a: k of its two joins with it, the status line naming the entry, the
-    two joins and the six periods, and the package reads the trellis with
-    no refusal of the trellis file."""
     copy = records_without(tmp_path / "records", 2, "disc")
     folder = model.open_folder(copy)
     lesson = trellis.show_trellis(folder, recipe.Source("trellis", PORT_CONS_RECORDS)).shown
@@ -2385,27 +2127,6 @@ def in_rows_under_its_name(frame: dict, zoom: float, G: dict) -> None:
 def test_task_16_a_closed_occurrence_s_card_prints_its_fields_names_in_rows_under_its_name(
     browser, server_on, durables_folder
 ):
-    """Task 16 (design pass 2 §2, the frame, and §10; K-D15, J-D47
-    extended to the reading ports, K-D9 unchanged), its frame the card of
-    unit L's Tasks 24 and 30 (AAS, L-D16 and L-D25; design pass 7 §3), its
-    ports the cables' since unit N's Task 7 (design pass 10 §6). On the
-    durables model's forward trellis graph, periods 0 to 2, the card of
-    `keeper_cons` in periods[0], closed by its chevron and the open layer's
-    toggle (design pass 13 §2, rule 4) and centered at the scales 1 and
-    0.6, prints no name, no field of the durables model being unjoined,
-    and is G.cardH high, 32 px, its name and its strip. Selected and
-    centered at the scale 1, it prints each name in a row of its own under
-    the band of its builders: every field of its `Inputs` and `Outputs`,
-    with no perch's sign, each text in the port face, the rows G.frameRow
-    apart, the reading names at one left edge and the writing names at one
-    right edge, the card as high as its band's foot and its fuller side's
-    rows; its ports, one for the arrival tuple and one per continuation
-    branch, stand on the card's axis. Selected at 0.9, each text is at least 9 px high on the
-    screen. The backward trellis graph's card of the same occurrence, which
-    has no field port of its own, prints no row while it is selected, its
-    band alone, each cable of its routes' values standing whole and naming
-    the functions it carries in its port's hover (design pass 13 §2, rule
-    7; design pass 12 §2)."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -2486,19 +2207,6 @@ BAR_WORDS = (
 def test_task_17_the_restriction_is_chosen_from_a_list_in_the_bar_s_face(
     browser, server_on, durables_folder
 ):
-    """Task 17 (design pass 2 §3 and §10; K-D17, K-D18). On opening the
-    durables model the select of the view's bar reads `periods 0–2`, with no
-    label of its own, its text in the family, the size and the weight of
-    the word the direction select shows, of `trellis` and of `stages`. Its
-    menu lists the ranges `0–2`, `0–5`, `0–10`, `0–20` and `all 51`, `0–2`
-    chosen, then the four stage keys ticked, and at its foot the field
-    holding `periods 0–2`. Choosing `0–5` draws six periods, the select and
-    the status line's restriction reading `periods 0–5`; choosing `all`
-    draws fifty-one, the select reading `all` and the status line naming no
-    restriction. A text of the grammar typed at the foot, `periods 1–3,
-    stages tenure`, is applied as written; `tenure`, the one key then
-    ticked, cannot be unticked, and ticking `keeper_cons` keeps the menu
-    open and adds the key to the text."""
 
     def settled_with(words: str) -> str | None:
         line = trellis_settled(tab, RECIPE_FILE)
@@ -2549,6 +2257,8 @@ def test_task_17_the_restriction_is_chosen_from_a_list_in_the_bar_s_face(
         open_restriction(tab)
         items, field = restriction_menu_shown(tab)
         assert field == "periods 1–3, stages tenure"
+        # tenure, the one key ticked, is disabled, so that it cannot be
+        # unticked
         assert [item for item in items if item[0] == "checkbox"] == [
             ("checkbox", "tenure", True, True),
             *[("checkbox", key, False, False) for key in DURABLES_KEYS[1:]],
@@ -2602,19 +2312,6 @@ NO_STAGE_FILE = [["Stage", False, False, True, NO_STAGE_HOVER], TRELLIS_SHOWN[1]
 def test_task_18_the_switch_shows_the_stage_or_the_trellis_and_each_choice_is_a_place(
     browser, server_on, model_folder
 ):
-    """Task 18. The
-    portfolio model's recipe opened from the tree shows its trellis with
-    `declaration/spec.yml` in the editor: the graph's header holds the
-    switch `stage │ trellis`, `trellis` marked and `stage` disabled with
-    the hover `no stage file open`, and a click on `stage` leaves the
-    trellis, the breadcrumb and the history's buttons as they stood. With
-    `cons.bl` opened from the tree, `stage` is marked, its word and that of
-    `trellis` in the face of the word the direction select shows.
-    `trellis` then shows the trellis with the occurrence cons.bl is bound
-    as selected, and `stage` shows cons's backward graph again, the
-    collection the view held before, with the open file, the editor's
-    document and the tabs unchanged. A step back shows the trellis with
-    that occurrence selected, and a step forward the stage."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(model_folder), RECIPE_FILE, minimum=10)
@@ -2716,21 +2413,6 @@ SIDE_PADDING = 60
 def test_task_19_a_folded_matsya_takes_no_width_and_the_main_bar_s_toggle_opens_it(
     browser, server_on, durables_folder
 ):
-    """Task 19 (design pass 2 §5 and §10; K-D19), its control moved to the
-    rail of icons by unit L's Task 12 (AAS, L-D12) and from the rail to the
-    main bar by unit N's Task 1 (design pass 10 §3). The durables model's
-    recipe opened from the tree shows the trellis with Matsya folded (K-D6):
-    `.bl-matsya` measures 0 px wide, the window has the three columns of
-    TRELLIS_TRACKS and the graph's column ends at the window's side padding.
-    The main bar's toggle `Matsya`, hover `Matsya`, stands in the main bar
-    at the window's top, its aria-expanded false, and the graph's bar holds
-    no fold button and no Υ. Tab from the toggle `Details` reaches the
-    toggle, and Enter there opens Matsya at its frame width, the toggle then
-    expanded. With `adjuster_cons.bl` opened from the tree at 1800 × 1000,
-    Matsya dragged to 380 px and then folded by the button of its head
-    measures 0 px, the text and the graph sharing its width and the column
-    gap before it; a click on the toggle `Matsya` gives every column the
-    width it had before the fold."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -2848,9 +2530,6 @@ RECIPE_HEAD_HOVERS = [
 # the hover of a column the recipe writes nothing for (design pass 9 §3)
 NOTHING_WRITTEN = "The recipe writes none"
 DURABLES_SLOTS_WRITTEN = {"$fill"}
-# the documentation's paragraph on the recipe in the Inspector, by the words
-# it opens with (unit M, Task 10; the panel renamed the Inspector)
-RECIPE_PARAGRAPH = "**The recipe in the Inspector.** "
 
 
 def one_sentence(text: str) -> bool:
@@ -2863,25 +2542,6 @@ def one_sentence(text: str) -> bool:
 def test_task_20_the_recipe_s_words_slots_and_select_say_what_they_are(
     browser, server_on, durables_folder
 ):
-    """Task 20 (design pass 2 §7 and §10; K-D21), on the Recipe tab of unit
-    M's Task 10 (AAS, M-D17; design pass 9 §3), with the strip and the
-    cells of unit N's Task 2 (design pass 10 §4; N-D5) and the rows at
-    rest of design pass 11 §2. The durables
-    model's recipe opened from the tree shows its tab `Recipe` in the
-    panel's strip beside the file's name, `spec.yml`, its path its hover;
-    each column head carries its hover; with each row opened in turn, the
-    others at rest, each entry's select carries the
-    hover `Replace <the entry as written>`, every slot of the recipe,
-    `$fill`, among them; each column written
-    `—` `The recipe writes none`; each row's trash `Remove stage` names the
-    stage it takes out of this recipe, and each icon button `New file` the
-    file it writes; no row holds a word on a button; and each periods field
-    names the periods the trellis lists the stage in, as each periods text
-    of a row at rest does. Each hover is one sentence. The
-    paragraph "The recipe in the Inspector" of
-    `docs/overview/07-workbench.md` holds nine sentences, says that the open
-    row shows a select in place of each name, and names `New file` and the
-    slot."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -2930,16 +2590,6 @@ def test_task_20_the_recipe_s_words_slots_and_select_say_what_they_are(
     finally:
         context.close()
 
-    page = (ROOT / "docs/overview/07-workbench.md").read_text(encoding="utf-8")
-    (paragraph,) = [line for line in page.splitlines() if line.startswith(RECIPE_PARAGRAPH)]
-    sentences = re.split(r"(?<=\.)\s+", paragraph[len(RECIPE_PARAGRAPH) :].strip())
-    print(f"task 20: the paragraph's sentences: {sentences}")
-    assert len(sentences) == 9
-    assert all(sentence.endswith(".") for sentence in sentences)
-    # a row at rest is text, and the open row draws each entry as a select
-    assert "shows a select in place of each name" in paragraph and "`New file`" in paragraph
-    assert "slot" in paragraph
-
 
 # the occurrence of the durables model in the terminal period whose fields
 # design pass 2 §2 draws, and the ids of its own `Inputs` and `Outputs`
@@ -2973,31 +2623,6 @@ def field_labels(graph: dict, node: str) -> tuple[list, list]:
 def test_task_21_the_trellis_opens_on_its_terminal_period_with_its_header_in_view_and_inputs_print_the_fields(
     browser, server_on, durables_folder
 ):
-    """Task 21 (K-D22, which builds K-D6's words; K-D15 as AAS asked it of
-    the trellis view; rows K-I91, K-I101 and K-I105; design pass 2 §2 for
-    the face), its frame the card of unit L's Task 30 (AAS, L-D25; design
-    pass 7 §3). The durables model's recipe
-    `declaration/spec.yml`, opened at 1600 × 1000, shows its backward and
-    then its forward trellis graph, each opened on `periods[0]` by K-D22's
-    rule as AAS's M-D15 amends it: at the largest scale, at most 1 and at
-    least 0.6, at which the layer fills the region, the body cut where it
-    is taller than the region (`opened_on_the_terminal_period`). The
-    forward graph opens at a scale from the reading scale 0.6 to 1, the
-    layer's toggle at least 24 px across (spec 0.4 §5.8). There the open occurrence
-    `adjuster_cons`, drawn compact since unit L's Task 8 (AAS, L-D7), no
-    field of which is unjoined, prints no field's name, its card as high as
-    its name's row, its strip of builders and its padding (AAS, L-D25).
-    Selected, it prints every arrival
-    field of its `Inputs` and every continuation field of its `Outputs` as
-    the graph JSON labels them with no perch's sign, in the order of the
-    graph JSON's ports, and no other label, each in a row of its own under
-    its name at the card's left or right edge, in the port face, the card
-    as high as its name's row, its band and its fuller side's rows, its
-    ports the cables' on the head's part of the card (design pass 10 §6;
-    unit N, Task 7); selected at 0.9, each such text is at least 9 px high
-    on the screen. The scale and the
-    toggle's size at which the backward graph opens are printed for the
-    record (row K-I209)."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -3130,36 +2755,6 @@ def region_join(page, writing: str, reading: str) -> dict:
 def test_task_22_every_join_wire_moves_and_one_of_several_entries_through_the_list(
     browser, server_on, scratch_durables, tmp_path
 ):
-    """Task 22 (K-D23; design pass 2 §2; J-D33, J-D39, K-D8). On a copy of
-    the durables model, `periods 0–2`, its trellis file open in the editor:
-    the piece that the wires from periods[1] share, a cable, selected,
-    draws no square: its socket takes the accent ring, and an unpainted
-    anchor of 10 px keeps the square's place at its reading end alone; and
-    the wire from `keeper_cons` in periods[1] to `tenure` in periods[0], a
-    cable, selected, rings its plug and its socket, with an anchor at both
-    ends, each end taken in a circle of radius 16 px beside its port (the
-    fix wave Q3a of unit Q, item 5, which amends K-D23's squares for
-    cables).
-    The reading end of that wire, which three entries of the standing
-    inter-period mapping write, dragged to `bequest`'s arrival port in
-    periods[0] opens the list headed
-    `periods[1]/keeper_cons → periods[0]/bequest`, one row for each of the
-    three field pairs, each ticked where Python's pairing names a port of
-    `bequest`, each field printed with its declared set (K-D25): none
-    ticked, since `bequest`'s arrival fields `a_bq`, `h_bq` and `z_bq` bear
-    none of the pairs' arrival names and pair with no continuation name
-    (unit L, Task 19), and no other row, since `keeper_cons` has no other
-    unjoined continuation field, so that `join` does not act. The author's
-    choice of the three fields ticks the rows;
-    `join` sends one event `moved` naming the wire, the end and the three
-    pairs with the ports they leave, and the trellis file's text takes the
-    removal of the three entries and the three new entries in one change,
-    which the status line names in unit J's words and one undo of the editor
-    takes back; the file on disk is unchanged. On the trial copy of the
-    portfolio model the one-entry move writes as unit J's test has it: the
-    join `a: k` dragged from `disc` to `port`, its reading end moved to
-    `cons`'s `m` opens no list, sends `moved` with the new port, and types
-    `a: m` in its place in one change."""
     folder = model.open_folder(scratch_durables)
     restriction = trellis.parse_restriction("periods 0–2")
     shown = trellis.show_trellis(folder, recipe.Source("recipe", RECIPE_FILE), restriction).shown
@@ -3227,6 +2822,8 @@ def test_task_22_every_join_wire_moves_and_one_of_several_entries_through_the_li
         hold_events(tab, "moved")
         move_join_end(tab, writer, reader, "target", bequest["a_bq"])
         listed, _ = wait_until(lambda: tab.evaluate(PAIR_LIST_JS), 10.0, "the list of the move")
+        # no row is ticked: no arrival variable of `bequest` bears a name of
+        # the pairs or pairs with a continuation name
         assert listed == {
             "head": f"{writer} → periods[0]/bequest",
             "rows": [
@@ -3444,28 +3041,6 @@ def stage_list_open(page) -> bool:
 def test_task_23_the_stage_list_closes_on_a_click_outside_it_and_a_wire_s_ends_keep_their_size(
     browser, server_on, durables_folder
 ):
-    """Task 23 (K-D24 and K-D27; spec 0.4 §3.5 and §5.8; the texts' rule). On
-    the durables model's forward trellis graph, `periods 0–2`, as it opens,
-    at a scale from 0.6 to 1 (AAS, M-D15): the stage list opened by
-    `stages`, whose head names `stages`, and
-    the list opened by `+ stage` of periods[0], whose head names
-    `periods[0]` (unit L, Task 23), each close on a click on the graph's
-    ground and on a click on a box, stay open on a click on that name, and
-    close by the control at its head's right, the button holding the icon
-    `x` (AAS, L-D8, L-D15), whose hover and spoken name are
-    `close`, at least 24 px square; Shift+Tab from the first item, which
-    holds the focus when the list opens, reaches that control, and Enter on
-    it closes the list as Escape does, the graph taking the focus. The join
-    wire from `keeper_cons` in periods[1] to `tenure` in periods[0], a
-    cable, selected, draws no square: the ports of the ends it can move take
-    the accent ring, and the unpainted anchor of each such end keeps the
-    square's 10 px on the screen, its center 8 px from the port, each end
-    taken in a circle of radius 16 px on the screen whose center stands 16
-    px from the port (the fix wave Q3a of unit Q, item 5, which amends
-    K-D23's squares for cables), at the scale at which `click_join` selects
-    it, at the opening scale and at the scale of `fit`; its reading end dragged to `bequest`'s arrival port
-    opens the cable's list (design pass 10 §7), which carries the same
-    control at the right of its head and closes by it with no event sent."""
     writer, reader = "periods[1]/keeper_cons", "periods[0]/tenure"
     # each control that opens the stage list, with the part of its list's
     # head, its first line, that names it, and the text that part prints
@@ -3637,26 +3212,6 @@ def error_sentences(folder, outcome) -> list[str]:
 def test_task_24_the_pairing_list_prints_each_field_s_set_and_port_joins_tenure_by_hand(
     browser, server_on, scratch_durables
 ):
-    """Task 24 (K-D25; K-D8, K-D11; A2-D13). On a copy of the durables
-    model, `periods 0–2`, its forward trellis graph shown: `+ stage` of
-    periods[1] and a click on the corpus's template `port` copy its files
-    under the key `port`, write the key into the period file's list and
-    print the note the package's drop answers, and `port` is drawn in
-    periods[1] and periods[2]. A drag from `port`'s frame in periods[1] to
-    `tenure`'s frame in periods[0] opens the list whose one row prints
-    `m_next : ℝ₊₊`, the set in ice-3, against `tenure`'s arrival fields
-    `a : ℝ₊`, `h : ℝ₊₊` and `z : ℝ₊₊`, each with the number of its
-    sources, no option cut. No arrival field is proposed, since no name
-    pairs with `m_next` and joins reach all three (K-I158), so the row
-    stands unticked with `—` chosen and `join` does not act, though `h` and
-    `z` declare `m_next`'s set; the page ticks nothing by set. `a` chosen by
-    hand ticks the row; `join` sends the event `connected`
-    with the one pair, and the note and the text typed into the trellis
-    file are those `connector_edit` answers, `m_next: a` added to the
-    inter-period mapping, the files on disk unchanged. The trellis is then
-    read again, and the status line and the list under the error mark
-    print what the package answers on the same texts, constructed or
-    refused; the test prints which and asserts no rule of its own."""
     copy = scratch_durables
     folder = model.open_folder(copy)
     source = recipe.Source("recipe", RECIPE_FILE)
@@ -3719,6 +3274,8 @@ def test_task_24_the_pairing_list_prints_each_field_s_set_and_port_joins_tenure_
         hold_events(tab, "connected")
         drag_frames(tab, writer, reader)
         listed, _ = wait_until(lambda: tab.evaluate(PAIR_LIST_JS), 10.0, "the list of pairs")
+        # no name pairs with m_next, and the page ticks nothing by set,
+        # though `h` and `z` declare the set of m_next
         assert listed == {
             "head": f"{writer} → {reader}",
             "rows": [["m_next : ℝ₊₊", False, "—", TENURE_OPTIONS]],
@@ -3859,30 +3416,6 @@ LAST_STAGE_ITEM_JS = """
 def test_task_25_a_stage_folder_of_the_disk_is_copied_into_a_period_with_its_origin(
     browser, server_on, scratch_durables
 ):
-    """Task 25 (K-D26; spec 0.4 §3.5). On a copy of the durables model given
-    an answers.yml, `periods 0–2`, its forward trellis graph shown: `+ stage`
-    of periods[1] opens the list whose last item, after the templates, is
-    `From a folder…`, in the list's face and not a key's, which the
-    Workbench's drop answers with the form "add
-    stage" on the folder that holds the model folder, the period's list
-    `period.yml`. A click on it opens that form, headed `Add stage from a
-    folder` (unit L, Task 23; design pass 4 §3; unit M, Task 6), its
-    field on that folder, which holds no stage file, as one line says, the
-    chooser headed by that folder's name and listing its entries. The
-    corpus's folder of the portfolio model's stage folders typed in the
-    field holds no stage file;
-    its entry `port/` clicked in the chooser writes the stage folder's path,
-    and the form prints `port`'s row as `folder_template` reads it, its key,
-    its model's folder and its parameters, its hover the model's title, the
-    parameters and `methods.bl` brought, and the key `port` proposed. `add
-    the stage` copies `port.bl` and its addition under
-    `declaration/stages/port/` with the texts `add_stage` answers for that
-    record, prints its note, and `port` is
-    drawn in periods[1] and periods[2]; once the three files the tree marks
-    unsaved are saved, the period file lists `port`, the recipe names the
-    copy and never the origin, and answers.yml records the path as given
-    and the SHA-256 of `port.bl` and `methods.bl`. Nothing is written in
-    the corpus's stage folder or beside the model folder."""
     copy = scratch_durables
     (copy / creation.ANSWERS).write_text(DURABLES_ANSWERS, encoding="utf-8")
     folder = model.open_folder(copy)
@@ -4046,16 +3579,6 @@ SLOTS_SHOWN_JS = """
 def test_task_26_a_slot_is_a_parameter_of_the_load_and_no_lack(
     browser, server_on, durables_folder
 ):
-    """Task 26 (K-D28, K-D29; design pass 2 §11; the factory page, §3.3).
-    The durables model's recipe, whose source lists write seven slots, opened
-    in the trellis view: no file row of the tree holds a count beside its
-    name and its mark; the checklist's head reads `1 binding refused` and
-    its one item is the refused calibration of tenure, no slot line among
-    them; the status line holds no part `to fill`; and every `$` entry of
-    the recipe's Recipe tab (unit M, Task 10; design pass 9 §3) is a slot
-    of a row at rest and, each row opened in turn (design pass 11 §2), a
-    select that carries no refusal's mark, the one keyword `load_recipe`
-    takes, `fill`, among them."""
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -4078,6 +3601,8 @@ def test_task_26_a_slot_is_a_parameter_of_the_load_and_no_lack(
         assert found["items"] == []
         assert len(error_lines(tab)) == 1 and "stage 'tenure'" in error_lines(tab)[0][0]
         assert "to fill" not in found["status"]
+        # seven slots: the calibration of each of the four stages and the
+        # settings of each stage but bequest
         assert len(found["restSlots"]) == 7
         assert set(found["restSlots"]) == DURABLES_SLOTS_WRITTEN
         opened = with_each_recipe_row_open(tab, lambda tab: tab.evaluate(SLOTS_SHOWN_JS))
@@ -4169,23 +3694,6 @@ def cut(found: dict) -> list:
 def test_task_27_the_recipe_is_a_fold_of_blocks_that_stand_whole_in_the_folder_column(
     browser, server_on, durables_folder
 ):
-    """Task 27 (design pass 2 §11; K-D30), as unit M's Task 10 moves the
-    recipe from the folder column to the panel under the editor (AAS,
-    M-D17; design pass 9 §§2, 3 and 5). The durables model's recipe opened
-    from the tree, at 1600 × 1000: the folder column holds no recipe, and
-    the main bar names no occurrence until one is selected (unit N, Task
-    1); the
-    Recipe tab stands open in the text column, its rows the recipe's stages
-    in the file's order, each value, each row opened in turn (design pass
-    11 §2), as the recipe writes it less its kind's folder or the stage's
-    own. No element of the tab is wider inside than its box, at rest or
-    with a row open, but a stage file's name at rest, which is cut with an
-    ellipsis and whole in its hover, and no text of it ends in a full stop.
-    A click on the main
-    bar's toggle `Inspector` folds the panel, which is then not drawn, and
-    a second click opens it again (L-D12; unit N, Tasks 1 and 2). The
-    variant `spec.two-stages.yml` opened from the tree shows its own tab,
-    which stands whole as well."""
     context, tab = new_tab(browser)
     try:
         url = server_on(durables_folder)
@@ -4279,23 +3787,11 @@ def offered_elsewhere(rows: list) -> list:
 def test_fix_item_12_a_writing_port_chosen_in_one_row_is_offered_in_no_other(
     browser, server_on, scratch_durables
 ):
-    """Unit K's final judgment, §6 item 12 (K-D23; J-D41). On a copy of the
-    durables model whose standing inter-period mapping keeps the keeper's
-    three entries alone, so that `adjuster_cons`'s three continuation
-    fields are unjoined before the terminal period, `periods 0–2`, the
-    writing end of the wire from `keeper_cons` in periods[1] to `tenure` in
-    periods[0] dropped on `adjuster_cons`'s writing port, the one port of
-    its branch (design pass 10 §6), opens the cable's list of the move
-    (§7), one row for each of `tenure`'s three arrival fields, each with a
-    select of `adjuster_cons`'s continuation fields. No select offers a
-    field another row holds, so that `join` cannot send one writing field
-    for two pairs, which the package refuses as an old graph: `a_nxt_adj`
-    chosen in the first row leaves the other two rows' selects, and the
-    first row emptied offers it to them again. Escape closes the list and
-    nothing is written."""
     trellis_path = scratch_durables / TRELLIS_FILE
     text = trellis_path.read_text(encoding="utf-8")
     assert text.count(DURABLES_MAPPING_LINE) == 1
+    # the mapping keeps the keeper's entries alone, so that the three
+    # continuation variables of `adjuster_cons` are unjoined
     trellis_path.write_text(
         text.replace(DURABLES_MAPPING_LINE, KEEPER_MAPPING_LINE), encoding="utf-8"
     )

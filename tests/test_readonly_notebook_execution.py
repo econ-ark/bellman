@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -35,6 +36,13 @@ def _load_runner():
 
 runner = _load_runner()
 
+# most tests of the file execute a notebook under the program sandbox-exec,
+# which only macOS has; outside macOS the file skips with that reason
+if sys.platform != "darwin":
+    pytest.skip(
+        f"the runner needs {runner.SANDBOX_EXEC}, which only macOS has",
+        allow_module_level=True,
+    )
 if not runner.SANDBOX_EXEC.exists():
     pytest.fail(f"{runner.SANDBOX_EXEC} is absent: N01 has no unsandboxed fallback", pytrace=False)
 

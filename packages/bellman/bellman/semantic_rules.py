@@ -353,7 +353,7 @@ SEMANTIC_RULES = (
         checks=("bellman.distributions.edges:dependency_order",),
         refusals=("distribution-dependency",),
         test=(
-            f"{_SHOCK_EXPECTATIONS}test_a_factorization_states_the_independence_of_separate_laws_and_none_in_a_hierarchy"
+            f"{_SHOCK_EXPECTATIONS}test_a_factorization_states_independence_of_separate_shocks_and_not_of_shocks_with_a_parent"
         ),
     ),
     SemanticRule(
@@ -382,7 +382,7 @@ SEMANTIC_RULES = (
         refusals=("readable-form",),
         test=(
             "packages/bellman/tests/test_declared_sets_at_calibration.py::"
-            "test_the_set_of_a_parameter_is_refused_only_where_it_reads_a_field"
+            "test_the_set_of_a_parameter_is_refused_only_where_it_reads_a_variable"
         ),
     ),
     SemanticRule(
@@ -536,7 +536,7 @@ SEMANTIC_RULES = (
         refusals=("derived-parameter",),
         test=(
             "packages/bellman/tests/test_derived_parameter_values.py::"
-            "test_calibration_computes_human_wealth_from_its_definition_and_keeps_no_value_of_it"
+            "test_parameterization_computes_human_wealth_from_its_definition_and_keeps_no_value_of_it"
         ),
     ),
     SemanticRule(
@@ -595,7 +595,7 @@ SEMANTIC_RULES = (
         checks=("bellman.stage.calibration_requirements:judged",),
         test=(
             "packages/bellman/tests/test_derived_parameter_values.py::"
-            "test_a_bound_that_calls_min_is_decided_at_calibration"
+            "test_a_bound_that_calls_min_is_decided_at_parameterization"
         ),
     ),
     SemanticRule(
@@ -757,7 +757,7 @@ SEMANTIC_RULES = (
         refusals=("syntax", "declared-once"),
         test=(
             "packages/bellman/tests/test_terms.py::"
-            "test_addresses_follow_authored_identifiers_and_item_positions"
+            "test_the_address_of_each_authored_item_ends_with_its_id_its_label_or_its_position"
         ),
     ),
     SemanticRule(
@@ -951,7 +951,7 @@ SEMANTIC_RULES = (
         refusals=("category-codes",),
         test=(
             "packages/bellman/tests/test_category_codes.py::"
-            "test_the_marker_of_categories_is_refused_on_a_field_declaration_a_function_a_line_or_a_header"
+            "test_the_marker_of_categories_is_refused_on_a_declaration_a_function_a_line_or_a_header"
         ),
     ),
     SemanticRule(
@@ -1032,7 +1032,7 @@ SEMANTIC_RULES = (
         ),
         test=(
             "packages/bellman/tests/test_declared_sets.py::"
-            "test_a_field_carries_the_intersection_of_the_sets_of_its_listings"
+            "test_a_variable_carries_the_intersection_of_the_sets_of_its_listings"
         ),
     ),
     SemanticRule(
@@ -1421,7 +1421,7 @@ SEMANTIC_RULES = (
         checks=("bellman.typing.declarations:Declarations.check_forward_reading",),
         refusals=("shock-observed",),
         test=(
-            f"{_SHOCK_EXPECTATIONS}test_an_expectation_in_an_alias_is_a_piece_of_its_own_reading_the_aggregation_of_its_integrand"
+            f"{_SHOCK_EXPECTATIONS}test_an_alias_expectation_is_a_primitive_of_its_own_reading_the_aggregation_of_its_integrand"
         ),
     ),
     SemanticRule(
@@ -1698,7 +1698,7 @@ SEMANTIC_RULES = (
             "bellman.fold.backward:pullback_wire",
         ),
         test=(
-            f"{_SHOCK_EXPECTATIONS}test_a_shock_stays_an_argument_through_a_sibling_input_until_an_expectation_integrates_it"
+            f"{_SHOCK_EXPECTATIONS}test_the_expectation_of_a_sum_integrates_a_shock_that_one_term_integrates_and_another_reads"
         ),
     ),
     SemanticRule(
@@ -1823,7 +1823,7 @@ SEMANTIC_RULES = (
         checks=("bellman.stage.binding_verbs:calibrated_obligations",),
         test=(
             "packages/bellman/tests/test_calibration_judgment_and_conditions.py::"
-            "test_calibration_establishes_the_condition_of_the_utility_with_the_value_as_evidence"
+            "test_parameterization_establishes_the_condition_of_the_utility_with_the_value_as_evidence"
         ),
     ),
     SemanticRule(
@@ -1917,7 +1917,7 @@ SEMANTIC_RULES = (
         refusals=("conditional-not-declared", "distribution-edge"),
         test=(
             "packages/bellman/tests/test_shock_expectations.py::"
-            "test_the_reversed_order_of_the_expectations_is_refused_naming_the_undeclared_conditional"
+            "test_the_reversed_expectations_are_refused_naming_the_undeclared_conditional_distribution"
         ),
     ),
     SemanticRule(
@@ -1992,7 +1992,7 @@ SEMANTIC_RULES = (
         refusals=("not-constructed",),
         test=(
             "packages/bellman/tests/test_field_equations.py::"
-            "test_a_joint_solve_is_one_aggregation_headed_by_its_unknowns_after_its_residual_lines"
+            "test_the_line_solve_of_the_durables_adjuster_is_one_aggregation_whose_outputs_are_its_unknowns"
         ),
     ),
     SemanticRule(
@@ -2010,7 +2010,7 @@ SEMANTIC_RULES = (
         refusals=("representation-source",),
         test=(
             "packages/bellman/tests/test_representations.py::"
-            "test_only_the_places_of_a_node_that_a_table_alone_defines_read_the_table_as_their_data"
+            "test_only_the_tasks_of_a_node_that_a_table_alone_defines_read_the_table_as_their_data"
         ),
     ),
     SemanticRule(
@@ -2027,7 +2027,7 @@ SEMANTIC_RULES = (
         refusals=("method-admission",),
         test=(
             "packages/bellman/tests/test_two_levels_and_several_methods_files.py::"
-            "test_a_method_choice_leaves_the_graphs_of_the_stage_unchanged"
+            "test_a_solution_method_and_a_representation_leave_the_graphs_of_the_stage_unchanged"
         ),
     ),
     SemanticRule(
@@ -2159,7 +2159,7 @@ SEMANTIC_RULES = (
         refusals=("method-admission",),
         test=(
             "packages/bellman/tests/test_representations.py::"
-            "test_a_typing_entry_that_its_place_cannot_read_is_refused_at_its_line_in_the_addition"
+            "test_a_typing_entry_that_its_task_cannot_read_is_refused_at_its_line_in_the_addition"
             "[representation-at-a-line-not-marked-node]"
         ),
     ),
@@ -2245,7 +2245,7 @@ SEMANTIC_RULES = (
         refusals=("explicit-solution",),
         test=(
             "packages/bellman/tests/test_two_levels_and_several_methods_files.py::"
-            "test_egm_on_the_policy_builder_adds_the_condition_egm_eligibility_and_no_other"
+            "test_the_lines_of_egm_are_the_rows_of_the_policy_builder_and_the_maximization_a_doc_line"
         ),
     ),
     SemanticRule(
@@ -2389,7 +2389,7 @@ SEMANTIC_RULES = (
         refusals=("forward-composite", "shock-observed"),
         test=(
             "packages/bellman/tests/test_kernels.py::"
-            "test_the_forward_extension_by_a_law_of_the_control_reads_the_control_through_the_policy"
+            "test_the_shock_draw_of_a_distribution_that_reads_the_control_reads_it_through_the_policy"
         ),
     ),
     SemanticRule(
@@ -2474,7 +2474,7 @@ SEMANTIC_RULES = (
         ),
         test=(
             "packages/bellman/tests/test_constraints.py::"
-            "test_a_first_order_condition_with_its_clause_forms_one_aggregation_read_at_the_point"
+            "test_a_first_order_condition_with_its_clause_forms_one_aggregation_read_at_the_decision_state"
         ),
     ),
     SemanticRule(

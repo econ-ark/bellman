@@ -1,6 +1,6 @@
-"""Constants in the Model Explorer's views: the joins of a trellis carry the
+"""Constants in the views in Model Explorer: the joins of a trellis carry the
 constants that their routes pair, in the full view and in a restricted one,
-and a table that a constant field holds has a view."""
+and a stage that reads a table from a constant has a view."""
 
 import importlib.util
 
@@ -21,7 +21,8 @@ _CONSTANT = "consumption:function:cntn:L"
 
 
 def _trellis(*texts, connectors):
-    """A trellis of one consumption stage per period, the last period first."""
+    """A trellis of one consumption stage per period, the terminal period at
+    `periods[0]`."""
     return elaborate_trellis(
         {
             "periods": [period({"consumption": text}) for text in texts],
@@ -66,11 +67,13 @@ def test_a_restricted_view_shows_a_paired_constant_as_coming_from_outside():
 
 
 def test_a_kept_constant_that_no_rule_pairs_is_reported():
-    earlier = KEPT_BOUND.replace("L[<]", "M[<]")
-    (join,) = me.unpaired_joins(_trellis(earlier, KEPT_BOUND, connectors=[{"a": "k"}]))
+    terminal_period_text = KEPT_BOUND.replace("L[<]", "M[<]")
+    (join,) = me.unpaired_joins(
+        _trellis(terminal_period_text, KEPT_BOUND, connectors=[{"a": "k"}])
+    )
     assert [wire.name for wire in join.wires] == ["L[>]"]
 
 
-def test_a_stage_that_reads_a_table_from_a_constant_field_has_a_view():
+def test_a_stage_that_reads_a_table_from_a_constant_has_a_view():
     collection = me.to_model_explorer(elaborate_text(PENSION_WITH_SUPPLIED_TABLE, "pension.bl"))
     assert {graph.id for graph in collection.graphs} >= {"backward"}

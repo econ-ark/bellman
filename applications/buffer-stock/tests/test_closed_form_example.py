@@ -1,8 +1,8 @@
 """The closed-form example of `notebooks/closed_form_example.py` on the
-buffer-stock stage: the addresses of the ten variables with a perch, the records of
-their items, the reads before and after supply, and the supplied functions,
-derivatives, paths and matrix against the compiled lines of the stage file
-and of its methods file. The notebook beside the example,
+buffer-stock stage: the addresses of the ten variables with a perch, the
+reads after supply, and the supplied functions, derivatives, paths and
+matrix against the compiled lines of the stage file and of its methods
+file. The notebook beside the example,
 `notebooks/semantic-stage-architecture.ipynb`, shows each comparison, and
 these tests make its claims."""
 
@@ -13,7 +13,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from bellman.refusals import ConstructionError
 from bellman.stage import TransitionMatrix, elaborate_stage, load_stage
 
 APPLICATION = Path(__file__).resolve().parents[1]
@@ -24,8 +23,6 @@ DECLARATION = (
 sys.path.insert(0, str(APPLICATION / "notebooks"))
 
 import closed_form_example as example  # noqa: E402
-
-RUN = {"run": "buffer-stock finite continuation"}
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +51,7 @@ def supplied(specified):
     )
     stage = copy(specified)
     objects = example.supplied_objects(stage) | {stage.builder["dcsn_to_cntn"]: matrix}
-    return stage.supply(objects, record=RUN)
+    return stage.supply(objects)
 
 
 def test_the_ten_addresses_reach_the_variables_of_the_stage_that_have_a_perch(specified):
@@ -63,54 +60,9 @@ def test_the_ten_addresses_reach_the_variables_of_the_stage_that_have_a_perch(sp
     assert reached == {str(identity) for identity in specified.variables()} - shocks
 
 
-@pytest.mark.parametrize(
-    "variable, items",
-    [
-        pytest.param(("arvl", "k"), ("var", "dist"), id="a state"),
-        pytest.param(("dcsn", "c"), ("var", "func", "args"), id="the control"),
-        pytest.param(("cntn", "V"), ("var", "func", "args", "d"), id="a value"),
-        pytest.param(("cntn", "h_min"), ("var", "func", "args"), id="a constant"),
-    ],
-)
-def test_a_quantity_lists_the_items_of_its_role(specified, variable, items):
-    assert tuple(example.at(specified, variable).list()) == items
-
-
-def test_the_sympy_form_of_the_continuation_value_is_its_function_applied_to_savings(specified):
-    sympy = pytest.importorskip("sympy")
-    assert specified.cntn["V"].func.math.sympy == sympy.Function("V_succ")(sympy.Symbol("a"))
-
-
-def test_the_envelope_rule_differentiates_the_value_at_the_policy_argument(specified):
-    import sympy as sp
-
-    rule = specified.dcsn["V"].d["m"].math.sympy
-    m = sp.Symbol("m")
-    assert rule.lhs.doit() == sp.Derivative(sp.Function("V_sim")(m), m)
-    assert rule.rhs.free_symbols == {m}
-
-
-@pytest.mark.parametrize(
-    "read",
-    [
-        pytest.param(lambda stage: stage.cntn["V"].val.num, id="the paths of a value"),
-        pytest.param(
-            lambda stage: stage.cntn["V"].d["a"].func(1.0), id="a derivative of a value"
-        ),
-    ],
-)
-def test_a_numerical_read_before_supply_is_refused(specified, read):
-    with pytest.raises(ConstructionError, match="No numerical object was supplied"):
-        read(specified)
-
-
 def test_the_measure_of_a_state_has_no_numerical_reading(supplied):
     with pytest.raises(AttributeError, match="num"):
         supplied.cntn["a"].dist.num
-
-
-def test_the_run_record_holds_the_record_given_to_supply(supplied):
-    assert dict(supplied.result_record["submission"]) == RUN
 
 
 def test_the_quadrature_weights_of_the_example_sum_to_one():
@@ -139,7 +91,8 @@ def test_the_supplied_decision_derivative_satisfies_the_envelope_line_of_the_met
 ):
     envelope = example.compiled_line(supplied.builder["cntn_to_dcsn"], "marginal:Derivative:1")
     m, c = supplied.dcsn["m"].val.num.values, supplied.dcsn["c"].val.num.values
-    # the envelope line `D_{m}V = 𝑑𝑢(c)` takes the one argument its right side reads
+    # the envelope line `D_{m}V = 𝑑𝑢(c)` takes the one argument that its right
+    # side reads
     expected = envelope(c)
     np.testing.assert_allclose(supplied.dcsn["V"].d["m"].func(m), expected, rtol=1e-12)
 

@@ -10,7 +10,7 @@ Share the model files and the recipe your colleague should open. Add the commit 
 
 ## 1 Review and commit changes
 
-In a folder under Git, Workbench shows Git's change marks beside files and offers **commit** and **push** under **More** at the bottom of the window.
+In a folder under Git, Workbench shows Git's change marks beside files and offers **commit** and **push** under **More** at the bottom of the window. The mark `U` stands beside a file that Git does not track yet. Hover a mark to read the file's state.
 
 If you create a Git repository outside Workbench, close the model window and open it again. In the browser version, stop and restart the `bellman-workbench` command for that folder.
 

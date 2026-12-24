@@ -1,6 +1,6 @@
-"""load_stage, elaborate_stage, elaborate_text and make_sem_ontology: what each
-accepts, refuses and returns, with and without binding the sources of a
-record, and how often a stage is copied."""
+"""`load_stage`, `elaborate_stage`, `elaborate_text` and `make_sem_ontology`:
+what each accepts, refuses and returns, with and without binding the sources
+of a record, and how often a stage is copied."""
 
 import functools
 import hashlib
@@ -46,7 +46,7 @@ from bellman.trellis import (
     specify_trellis,
 )
 
-# a calibration of the Epstein-Zin savings stage that leaves out β
+# a calibration of the Epstein–Zin savings stage that leaves out β
 EZ_SAVINGS_WITHOUT_BETA = {
     name: value for name, value in FIRST_CALIBRATIONS["ez_savings"].items() if name != "β"
 }
@@ -61,8 +61,8 @@ UNKNOWN_METHOD = {
 
 
 def recorded_bindings(stage):
-    """The bindings that the provenance of `stage` records, each as its verb
-    and the description of its source, the last binding first."""
+    """The bindings that the provenance of `stage` records, each as its
+    operation and the description of its source, the last binding first."""
     bindings, provenance = [], stage.provenance
     while "operation" in provenance:
         bindings.append((provenance["operation"], dict(provenance["source"])))
@@ -96,8 +96,8 @@ def consumption_settings():
 
 @pytest.fixture(scope="module")
 def consumption_addition():
-    """The file `methods.bl` of the consumption stage of the portfolio-choice
-    application, as a record holds an addition: its text and its origin."""
+    """The text and the origin of the file `methods.bl` of the consumption
+    stage of the portfolio application, `applications/portfolio-choice`."""
     return {"text": CONS_METHODS.read_text(encoding="utf-8"), "origin": str(CONS_METHODS)}
 
 
@@ -149,22 +149,24 @@ def cons_calibrated_by_its_record(portfolio_calibration):
 
 
 @pytest.fixture(scope="module")
-def bound_and_chained(record_with_three_sources, portfolio_calibration, consumption_settings):
+def stages_bound_by_the_record_and_by_the_layering_steps(
+    record_with_three_sources, portfolio_calibration, consumption_settings
+):
     """Two stages of the record with three sources: the one `elaborate_stage`
-    binds, and the one the three operators make of its symbolic stage."""
-    bound = elaborate_stage(record_with_three_sources)
-    chained = (
+    binds, and the one the three layering steps make of its symbolic stage."""
+    stage_of_the_record = elaborate_stage(record_with_three_sources)
+    stage_of_the_layering_steps = (
         elaborate_stage(record_with_three_sources, bind=False)
         .bind(portfolio_calibration)
         .bind(str(CONS_METHODS))
         .bind(consumption_settings)
     )
-    return bound, chained
+    return stage_of_the_record, stage_of_the_layering_steps
 
 
 @pytest.fixture(scope="module")
 def decoded_stage(corpus_path):
-    """`decoded_stage(name)`: the stage without source positions that
+    """`decoded_stage(name)`: the stage without source spans that
     `make_sem_ontology` constructs from the syntax tree of `name` as JSON."""
 
     @functools.cache
@@ -222,7 +224,8 @@ def copies(monkeypatch):
 
 @pytest.fixture
 def level_copies(monkeypatch):
-    """The names of the levels in each occurrence copied by the factory."""
+    """The names of the levels in each stage occurrence that the factory
+    copies."""
     copied = []
     copy_levels = trellis_module.copy_levels
 
@@ -266,8 +269,9 @@ def test_the_provenance_of_the_stage_of_a_stage_file_names_the_file_and_each_emp
         stage.provenance["origin"] == str(corpus_path("cons"))
         and "position" not in stage.provenance
     )
-    # no addition is described as every empty source is, by the digest of the
-    # empty mapping
+    # the provenance describes the methods source, which holds no addition,
+    # as it describes each empty source: by the SHA-256 digest of its tagged
+    # form written as compact JSON, `["mapping",[]]` for the empty mapping
     assert {
         kind: dict(description) for kind, description in stage.provenance["sources"].items()
     } == {
@@ -289,6 +293,7 @@ def test_the_provenance_of_the_stage_of_a_stage_file_names_the_file_and_each_emp
 def test_the_record_of_a_parameter_is_addressed_by_the_file_name_its_caller_gave_and_the_line(
     cons_from_load_stage, cons, corpus_path
 ):
+    # the file cons.bl declares ρ on its line 6
     assert (parameter_address(cons_from_load_stage, "ρ"), parameter_address(cons, "ρ")) == (
         f"{corpus_path('cons')}:6",
         "applications/portfolio-choice/declaration/stages/cons/cons.bl:6",
@@ -353,8 +358,8 @@ def test_elaborate_stage_refuses_a_path_string_and_says_to_write_load_stage_of_t
             "path string",
             id="a-path-string-in-place-of-the-stage-text",
         ),
-        # a record's methods are the additions that load_stage read, their
-        # texts and origins, since a verb of the factory reads no file
+        # a record's methods are the additions that `load_stage` read, their
+        # texts and origins, since `elaborate_stage` reads no file
         pytest.param(
             "a-path-in-place-of-the-additions",
             "reads no file",
@@ -375,10 +380,10 @@ def test_elaborate_stage_refuses_a_record_of_the_wrong_shape_naming_its_fault(
 def test_a_stage_from_a_decoded_term_has_the_graphs_and_definitions_of_the_stage_of_its_text(
     request, decoded_stage, name
 ):
-    stage, fixture = decoded_stage(name), request.getfixturevalue(name)
+    stage, stage_of_the_text = decoded_stage(name), request.getfixturevalue(name)
     assert (
-        differing_graph_triples(stage, fixture),
-        without_addresses(stage.definitions) == without_addresses(fixture.definitions),
+        differing_graph_triples(stage, stage_of_the_text),
+        without_addresses(stage.definitions) == without_addresses(stage_of_the_text.definitions),
     ) == ([], True)
 
 
@@ -386,9 +391,9 @@ def test_a_stage_from_a_decoded_term_has_the_graphs_and_definitions_of_the_stage
 def test_a_stage_from_a_decoded_term_addresses_each_top_level_record_by_its_term_position(
     request, decoded_stage, corpus_path, name
 ):
-    stage, fixture = decoded_stage(name), request.getfixturevalue(name)
+    stage, stage_of_the_text = decoded_stage(name), request.getfixturevalue(name)
     top_level = [
-        (held.record.address, fixture.definitions[identity].record.address)
+        (held.record.address, stage_of_the_text.definitions[identity].record.address)
         for identity, held in stage.definitions.items()
         if held.kind in DEFINITION_KINDS_AT_TOP_LEVEL
     ]
@@ -398,12 +403,14 @@ def test_a_stage_from_a_decoded_term_addresses_each_top_level_record_by_its_term
     )
 
 
-def test_a_stage_from_a_term_without_source_positions_refuses_naming_the_term_position_alone():
-    without_spans = make_sem_ontology(
+def test_a_stage_from_a_term_without_source_spans_refuses_naming_the_term_address_alone():
+    stage_without_source_spans = make_sem_ontology(
         from_json(to_json(parse_with_spans(UNADMITTED_FAMILY_AT_ARRIVAL).term)), None
     )
     with pytest.raises(NotConstructed) as refused:
-        without_spans.builder.fwd.list()
+        stage_without_source_spans.builder.fwd.list()
+    # the term address 3 names the third item of the text, counted from 1:
+    # the distribution `z ~ Weird(0.2, 0.8)` of `UNADMITTED_FAMILY_AT_ARRIVAL`
     assert (refused.value.rule, refused.value.address, refused.value.line, refused.value.file) == (
         "not-constructed",
         "3",
@@ -472,32 +479,48 @@ def test_a_stage_calibrated_by_its_record_records_one_binding_of_the_values_held
     ]
 
 
-def test_a_record_with_three_sources_gives_the_stage_that_the_three_operators_make(
-    bound_and_chained,
+def test_a_record_with_three_sources_gives_the_stage_that_the_three_layering_steps_make(
+    stages_bound_by_the_record_and_by_the_layering_steps,
 ):
-    bound, chained = bound_and_chained
-    assert repr(bound) == repr(chained) == "ElaboratedStage('cons', specified)"
-    assert (
-        differing_graph_triples(bound, chained) == [] and bound.definitions == chained.definitions
+    stage_of_the_record, stage_of_the_layering_steps = (
+        stages_bound_by_the_record_and_by_the_layering_steps
     )
-    assert bound.bindings == chained.bindings
-    assert [str(bound.par), str(bound.settings), str(bound.methods)] == [
-        str(chained.par),
-        str(chained.settings),
-        str(chained.methods),
+    assert (
+        repr(stage_of_the_record)
+        == repr(stage_of_the_layering_steps)
+        == "ElaboratedStage('cons', specified)"
+    )
+    assert (
+        differing_graph_triples(stage_of_the_record, stage_of_the_layering_steps) == []
+        and stage_of_the_record.definitions == stage_of_the_layering_steps.definitions
+    )
+    assert stage_of_the_record.bindings == stage_of_the_layering_steps.bindings
+    assert [
+        str(stage_of_the_record.par),
+        str(stage_of_the_record.settings),
+        str(stage_of_the_record.methods),
+    ] == [
+        str(stage_of_the_layering_steps.par),
+        str(stage_of_the_layering_steps.settings),
+        str(stage_of_the_layering_steps.methods),
     ]
 
 
-def test_a_stage_bound_by_its_record_records_no_methodize_and_the_same_additions_as_the_verbs(
-    bound_and_chained,
+def test_the_stage_of_a_record_records_no_methodize_and_the_same_additions_as_the_layering_steps(
+    stages_bound_by_the_record_and_by_the_layering_steps,
 ):
-    bound, chained = bound_and_chained
+    stage_of_the_record, stage_of_the_layering_steps = (
+        stages_bound_by_the_record_and_by_the_layering_steps
+    )
     # the additions of the record are read with the stage text
     assert (
-        [verb for verb, _ in recorded_bindings(bound)],
-        [verb for verb, _ in recorded_bindings(chained)],
+        [operation for operation, _ in recorded_bindings(stage_of_the_record)],
+        [operation for operation, _ in recorded_bindings(stage_of_the_layering_steps)],
     ) == (["configure", "calibrate"], ["configure", "methodize", "calibrate"])
-    assert bound.provenance["additions"] == chained.provenance["additions"]
+    assert (
+        stage_of_the_record.provenance["additions"]
+        == stage_of_the_layering_steps.provenance["additions"]
+    )
 
 
 SYMBOLIC_STAGES = [
@@ -556,7 +579,7 @@ def test_elaborate_stage_copies_a_stage_once_where_its_record_binds_three_source
     assert copies == ["ElaboratedStage"]
 
 
-def test_elaborate_trellis_given_an_earlier_trellis_copies_each_of_its_occurrences_once(
+def test_elaborate_trellis_given_a_specified_trellis_copies_each_of_its_stage_occurrences_once(
     level_copies,
 ):
     syntactic = load_trellis(CONS_PORT / "trellis.reference-port-cons.yml")
@@ -580,7 +603,7 @@ def test_elaborate_trellis_given_an_earlier_trellis_copies_each_of_its_occurrenc
     ] == [(h, "cons") for h in range(6)]
 
 
-def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables_recipe_once(
+def test_assemble_trellis_copies_each_stage_occurrence_of_durables_trellis_without_tenure_once(
     level_copies,
 ):
     # no recipe assembles the trellis of the cons-port application, so the
@@ -593,7 +616,7 @@ def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables
 
 
 @pytest.mark.parametrize(
-    ("name", "kind", "source", "operator", "words"),
+    ("name", "kind", "source", "layering_step", "words"),
     [
         pytest.param(
             "ez_savings",
@@ -622,8 +645,8 @@ def test_assemble_trellis_copies_each_stage_occurrence_of_the_two_stage_durables
         ),
     ],
 )
-def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_operator_gives(
-    name, kind, source, operator, words
+def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_layering_step_gives(
+    name, kind, source, layering_step, words
 ):
     record = {
         "stage": {"text": corpus_text(name), "origin": CORPUS[name]},
@@ -634,12 +657,18 @@ def test_elaborate_stage_refuses_a_faulty_source_with_the_refusal_that_its_opera
     }
     # the refusal of a calibration or of settings is a ValueError, and that
     # of a method at its target a TargetError, a LookupError
-    with pytest.raises((ValueError, LookupError)) as bound:
+    with pytest.raises((ValueError, LookupError)) as refusal_of_the_record:
         elaborate_stage(record)
-    with pytest.raises((ValueError, LookupError)) as chained:
-        operator(elaborate_stage(record, bind=False), source)
-    assert (type(bound.value), str(bound.value)) == (type(chained.value), str(chained.value))
-    assert words in str(bound.value), (operator.__name__, str(bound.value))
+    with pytest.raises((ValueError, LookupError)) as refusal_of_the_layering_step:
+        layering_step(elaborate_stage(record, bind=False), source)
+    assert (type(refusal_of_the_record.value), str(refusal_of_the_record.value)) == (
+        type(refusal_of_the_layering_step.value),
+        str(refusal_of_the_layering_step.value),
+    )
+    assert words in str(refusal_of_the_record.value), (
+        layering_step.__name__,
+        str(refusal_of_the_record.value),
+    )
 
 
 @pytest.mark.parametrize(

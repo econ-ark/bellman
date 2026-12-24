@@ -79,7 +79,8 @@ from bellman.stage import (
 )
 from bellman.stage.boxes import merged_lines
 from bellman.stage.places import components_by_place, inventory, typings
-from bellman.stage.stage_answers import UNBOUND
+from bellman.stage.stage_answers import UNBOUND, notes_of, notes_of_declarations
+from bellman.syntax import lower
 from bellman.syntax import terms as T
 
 __all__ = [
@@ -101,6 +102,7 @@ __all__ = [
     "GIT_ABSENT",
     "git_absent",
     "git_marks",
+    "git_mark_shown",
     "git_summary",
     "git_commit",
     "git_push",
@@ -164,6 +166,7 @@ __all__ = [
     "Target",
     "Group",
     "role_word",
+    "declared_notes",
     "classification",
     "named_rows",
     "add_roles",
@@ -206,9 +209,9 @@ FACTORY_FOLDER = "declaration"
 RECIPE_STEM = "spec"
 RECIPE = f"{RECIPE_STEM}.yml"
 
-# A trellis of more than this many periods opens the occurrence layers of
-# its last three periods alone, periods 0 to 2, and the other periods as
-# closed layers, so that the page draws a long trellis in seconds; a click
+# A trellis of more than this many periods opens its last three periods
+# alone, periods 0 to 2, with their occurrence layers in a builders graph,
+# and the other periods as closed layers, so that the page draws a long trellis in seconds; a click
 # opens any other period (the trellis's load time
 # first). The two names stand here, and not in `trellis.py`, because
 # `creation.py` reads `OPEN_PERIODS_WHOLE` and `trellis.py` imports
@@ -510,6 +513,43 @@ def git_marks(folder: Folder) -> dict[str, str]:
     return {change.path: change.mark for change in git_changes(folder)}
 
 
+# The word of each letter of git's mark of a file, by which the hover of the
+# mark names the file's state (`git_mark_shown`).
+GIT_MARK_WORDS = {
+    "M": "modified",
+    "T": "file type changed",
+    "A": "new file",
+    "D": "deleted",
+    "R": "renamed",
+    "C": "copied",
+}
+# git's marks of a file whose merge conflict is not resolved
+UNMERGED_MARKS = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
+
+
+def git_mark_shown(mark: str) -> tuple[str, str]:
+    """What the page prints for git's two-letter mark `mark` of a file,
+    and the words of the hover that names the file's state. The page
+    prints the mark itself, but ` U` for `??`, the mark of a file git does
+    not track: `U` is the letter of that state in Visual Studio Code, and
+    git prints no single `U`. The words are `not tracked by git`;
+    `unresolved merge conflict` for a mark of `UNMERGED_MARKS`; the word of
+    a change in the working file alone, `modified`; the word of a staged
+    change with `staged`, `new file, staged`; and both where the mark holds
+    both, `new file, staged, then modified`. They are empty for a letter
+    that `GIT_MARK_WORDS` does not hold."""
+    if mark == "??":
+        return " U", "not tracked by git"
+    if mark in UNMERGED_MARKS:
+        return mark, "unresolved merge conflict"
+    staged, working = (GIT_MARK_WORDS.get(letter) for letter in mark)
+    if any(word is None and letter != " " for word, letter in zip((staged, working), mark)):
+        return mark, ""
+    if staged and working:
+        return mark, f"{staged}, staged, then {working}"
+    return mark, f"{staged}, staged" if staged else working or ""
+
+
 def git_summary(folder: Folder) -> str:
     """One line on git's state of the folder, counting tracked files only,
     hidden or not: `git: <n> modified`, where a
@@ -585,7 +625,8 @@ def _relative(folder: Folder, path: str) -> str | None:
 def git_changes(folder: Folder) -> tuple[GitChange, ...]:
     """Each file `git status --porcelain -z --untracked-files=all` reports
     under `folder.root`, in git's order: what the tree's letters show and
-    what the commit form lists. Empty outside a
+    what the commit form lists, each mark printed as `git_mark_shown`
+    answers it. Empty outside a
     repository or when git fails."""
     if folder.git_root is None:
         return ()
@@ -1628,6 +1669,34 @@ def forward_display_collection(collection: dict | None) -> dict | None:
     return {**collection, "graphs": graphs}
 
 
+def described_collection(collection: dict | None, notes) -> dict | None:
+    """The collection the canvas draws of a stage: in the two initial
+    diagrams, the box of each variable whose name `notes` holds
+    (`declared_notes`) carries as its description, the box's hover, its
+    label as the box prints it, a line break, then the entries of the note
+    joined by ` · ` (model interface dev-spec 0.15, rule D1); every other
+    node and graph is as given. None, a collection that holds no graphs,
+    and empty `notes` answer the collection as it is."""
+    if collection is None or "graphs" not in collection or not notes:
+        return collection
+    graphs = []
+    for graph in collection["graphs"]:
+        if graph["id"] not in INITIAL_IDS.values():
+            graphs.append(graph)
+            continue
+        nodes = []
+        for node in graph["nodes"]:
+            kind = next((a["value"] for a in node.get("attrs") or [] if a["key"] == "kind"), None)
+            entries = notes.get(node["id"].rsplit(":", 1)[-1], ()) if kind == "field" else ()
+            nodes.append(
+                {**node, "description": f"{node['label']}\n{' · '.join(entries)}"}
+                if entries
+                else node
+            )
+        graphs.append({**graph, "nodes": nodes})
+    return {**collection, "graphs": graphs}
+
+
 # the function `collection` under a second name, for the functions whose
 # parameter `collection` is the dictionary it answers
 _collection_of = collection
@@ -2620,7 +2689,10 @@ class Row(NamedTuple):
     `V[>]`; `set`, the declared set as the fields table prints it, the
     empty text where none is declared; `role`, the role word; `line`, the
     line of the header that first lists the field, None where no listing
-    is read; and `listings`, in the order of the file."""
+    is read; `listings`, in the order of the file; and `describes`, the
+    entries of the note that a declaration line writes for the field's
+    name, in their order, none where no line writes one
+    (`declared_notes`)."""
 
     identity: str
     stem: str
@@ -2629,6 +2701,7 @@ class Row(NamedTuple):
     role: str
     line: int | None
     listings: tuple
+    describes: tuple = ()
 
 
 class Target(NamedTuple):
@@ -2961,6 +3034,20 @@ def _stage_reading(stage, spans) -> _Reading:
     return _Reading(rows, tuple(labels), control)
 
 
+def declared_notes(stage, text: str | None = None):
+    """The note of each name that a declaration line writes, a line outside
+    the blocks, by the name without its perch mark: the tuple of the quoted
+    entries of the line, in their order (the package's
+    `notes_of_declarations`). The lines are those of `text`, a stage file's
+    text that parses, where it is given, and otherwise those of the text
+    the provenance of `stage` retains, which the package reads once for the
+    stage and keeps (`notes_of`); a stage that retains no text answers
+    none."""
+    if text is None:
+        return notes_of(stage)
+    return notes_of_declarations(lower.parse_with_spans(text).term)
+
+
 def classification(stage, spans, text: str | None = None, headers: dict | None = None) -> tuple:
     """The three tables of the classification table, in the order
     `arvl`, `dcsn`, `cntn`, each holding its rows, each row with its set and
@@ -2982,20 +3069,25 @@ def classification(stage, spans, text: str | None = None, headers: dict | None =
     new field are read from `spans`, and the block that joins each pair of
     perches from `stage`, or from `headers`, the pairs the block headers of
     the text of `spans` write (`header_pairs`), where the package refused
-    every builder of `stage` (`_targets`)."""
+    every builder of `stage` (`_targets`). Each row carries the note that
+    a declaration line writes for its field's name, read from the text the
+    rows are read from, `text`, or else the text of `stage`
+    (`declared_notes`)."""
     if text is None:
         reading = _stage_reading(stage, spans)
     else:
         reading = _text_reading(stage, spans, text)
+    notes = declared_notes(stage, text)
     groups = []
     for perch in TABLE_PERCHES:
         names = (*reading.labels, ALL_BRANCHES) if reading.labels and perch == cntn else (None,)
         for branch in names:
+            rows = reading.rows.get((perch, branch), ())
             groups.append(
                 Group(
                     perch=perch,
                     branch=branch,
-                    rows=tuple(reading.rows.get((perch, branch), ())),
+                    rows=tuple(row._replace(describes=notes.get(row.stem, ())) for row in rows),
                     targets=_targets(stage, spans, perch, branch, reading.labels, headers),
                     heading=_heading(perch, branch, reading.control),
                 )

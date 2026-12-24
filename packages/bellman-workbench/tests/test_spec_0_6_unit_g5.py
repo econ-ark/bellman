@@ -442,19 +442,6 @@ def session_shown(session_id: str) -> dict:
 def test_case_1_the_bytes_reviewed_are_the_bytes_sent_and_each_missing_input_is_named(
     tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
-    """Amendment 06 §5 case 1 (§2 items 11 and 12). The named pensions
-    recipe `spec.pensions.yml`, whose trellis file names two period
-    templates, with an unsaved edit of the shocks stage in the editor:
-    without a choice nothing is prepared and the difference from disk is
-    shown; sent as the displayed text, the texts the stand-in receives are,
-    byte for byte, those of the prepared-inputs file the record names, under
-    the names and fingerprints the record lists, the recipe's one rewritten
-    entry included, and the disk keeps its text. The durables recipe's
-    record names no missing input: its declaration holds the income
-    functions Y and y_R of tenure in `calibration/wage_schedule.yml`. A
-    PDF given to the
-    client as a paper is refused before any request, with the client's
-    sentence asking for its text."""
     log = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
     pensions = model.open_folder(pensions_two_templates(tmp_path / "pensions"))
@@ -520,10 +507,13 @@ def test_case_1_the_bytes_reviewed_are_the_bytes_sent_and_each_missing_input_is_
     declared = matsya_work.prepare(durables, DURABLES, "recipe", session_of(durables), 1)
     assert declared.refusals == ()
     assert declared.record["missing"] == []
+    # wage_schedule.yml holds the income functions Y and y_R of tenure
     assert "declaration/calibration/wage_schedule.yml" in {
         entry["path"] for entry in declared.record["files"]
     }
 
+    # a PDF given as a paper is refused before any request, and no service
+    # listens at this address
     real_client("http://127.0.0.1:9", "msy_" + "0" * 32)
     paper = tmp_path / "paper.pdf"
     paper.write_bytes(b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\n")
@@ -556,21 +546,6 @@ def test_case_1_the_bytes_reviewed_are_the_bytes_sent_and_each_missing_input_is_
 def test_case_2_the_reviewed_history_is_read_one_reply_continues_once_and_results_stand_apart(
     tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
-    """Amendment 06 §5 case 2 (§2 items 13, 16 and 25), end to end through
-    the Workbench's adapter, the client's command line and the local
-    service. A submission that reviewed entry 1 while entry 2 stands is
-    refused with the service's sentence asking for a refreshed review, and
-    the request's record keeps it; a submission that reviewed entry 2 is
-    accepted, and entry 3, appended while the job waits in the queue, is not
-    read: the job reads entries 1 and 2 and its label marks it overtaken.
-    An overtaken job's question is not entered in the session, so nothing
-    awaits an answer to it. A current job's question is answered by a reply
-    with its delivery identifier, which starts one continuation; the same
-    delivery again, as after a lost acknowledgement, is recognized and
-    starts nothing; a reply to that question once a later job awaits an
-    answer starts nothing either. Then, on the stand-in, a job that did not
-    converge keeps its provisional files in the saved copy, and its result
-    stands in five parts apart."""
     folder = model.open_folder(matsya_durables)
     with local_service(tmp_path / "service") as (address, processor):
         real_client(address, AUTHOR_TOKEN)
@@ -654,6 +629,7 @@ def test_case_2_the_reviewed_history_is_read_one_reply_continues_once_and_result
         once = matsya_client.run(replied)
         assert once.code == 0 and once.answer["repeated"] is False
         continuation = once.answer["scheduled"]["id"]
+        # the reply is delivered again, as after a lost acknowledgement
         again = matsya_client.run(replied)
         assert again.code == 0 and again.answer["repeated"] is True
         assert again.answer["scheduled"] is None
@@ -732,19 +708,6 @@ def test_case_2_the_reviewed_history_is_read_one_reply_continues_once_and_result
 def test_case_3_accepted_work_is_recovered_after_the_page_closes_and_following_changes_nothing(
     tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
-    """Amendment 06 §5 case 3 (§2 items 17 and 18). On the stand-in: a job
-    whose client exits with the warning that the service used its own key
-    keeps its accepted identifier; a turn whose wait ends, as at the
-    adapter's limit, keeps its record; a turn whose answer is lost in
-    transport keeps a record with no identifier. After the module is loaded
-    again, as when the page is opened again, recovery reads the job and the
-    turn by their identifiers before it offers anything, writes nothing,
-    and offers a retry for the lost turn alone, which the service answers
-    with the turn it already holds. Following and the column's recovery of
-    jobs neither cancel nor download. Then, on the local service through
-    the client, a cancellation of a job that had ended is refused with the
-    service's sentence and the job's actual outcome stands, and a queued
-    job's cancellation takes effect."""
     log = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
     folder = model.open_folder(matsya_durables)
@@ -785,6 +748,7 @@ def test_case_3_accepted_work_is_recovered_after_the_page_closes_and_following_c
     before = every_file(folder.root)
     log.unlink()
 
+    # the module is loaded again, as when the page is opened again
     reopened = importlib.reload(matsya_work)
     recovered = reopened.recover(folder, session)
     assert [
@@ -805,6 +769,7 @@ def test_case_3_accepted_work_is_recovered_after_the_page_closes_and_following_c
         ]
     )
     assert every_file(folder.root) == before
+    # the service answers the retry with the turn it already holds
     retried = reopened.retry(folder, recovered[2].record)
     assert (retried.record["delivery"], retried.record["accepted"]) == (
         lost.record["delivery"],
@@ -895,19 +860,6 @@ def test_case_3_accepted_work_is_recovered_after_the_page_closes_and_following_c
 def test_case_4_a_second_account_is_refused_the_author_s_session_and_keeps_local_inspection(
     tmp_path, matsya_durables, real_client, kept
 ):
-    """Amendment 06 §5 case 4 (§2 item 19), on the local service through the
-    client. The author connects the folder, submits a job and asks a
-    question; a colleague receives a copy of the folder with its
-    `.bellman-matsya/` records and opens it under another Matsya token. The
-    folder's project file names the author's session, but the colleague's
-    question is refused with the service's sentence, and the discussion and
-    the download of the author's job with the adapter's sentence, which says
-    that the job belongs to another account's session and names `session
-    new` (decision SG5-18); the author's records
-    are not listed for the colleague's service and stay byte-identical; the
-    folder's model is constructed and its records read without the service;
-    the client refuses to connect the folder again, since it is already a
-    project, and the colleague's own session is made by the client."""
     author = model.open_folder(matsya_durables)
     with local_service(tmp_path / "service") as (address, processor):
         real_client(address, AUTHOR_TOKEN)
@@ -987,18 +939,6 @@ def test_case_4_a_second_account_is_refused_the_author_s_session_and_keeps_local
 def test_case_5_a_saved_copy_is_its_own_model_and_only_the_reviewed_files_are_adopted(
     tmp_path, matsya_durables, kept
 ):
-    """Amendment 06 §5 case 5 (§2 items 20 to 24; §2 item 6, the citations).
-    On the stand-in: a saved copy whose calibration lowers τ to 0.08 is
-    constructed under its own root, with its own files, and the service's
-    comparison stands apart; a citation of an equation of the folder's
-    tenure stage opens that file at its line, a citation of a returned file
-    opens the saved copy and an invented path is unavailable; a replacement
-    over unsaved editor text is refused and writes nothing; the variant
-    import leaves every file of the baseline byte-identical; a deliberate
-    full-disk failure of the second of two writes stops the adoption with
-    its record, and the restore returns the originals; and an adoption of
-    the reviewed iteration writes its text, not that of a newer iteration
-    downloaded during the review."""
     folder = model.open_folder(matsya_durables)
     session = session_of(folder)
     prepared = matsya_work.prepare(folder, DURABLES, "recipe", session, 1)
@@ -1148,21 +1088,6 @@ def _chips(rendered) -> dict:
 def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
     tmp_path, matsya_durables, monkeypatch, real_client, kept
 ):
-    """Amendment 06 §5 case 6 (§2 items 6, 9 and 10). The column drawn in
-    this process with the stand-in. The connection shows the folder's name,
-    its `economics.md` and the service before the click, and `project init`
-    then sends them. A search shows its collection and the service, and the
-    client receives the field's text and that collection alone. A question
-    shows the source, the session and the service with its configuration,
-    and the client receives that session and the question's text alone. A
-    build shows its level, its source with the number of files and the
-    service, `Files` lists each file with the start of its
-    fingerprint, and the submission sends exactly those texts. The chips
-    name the configuration `default` and no key source; the client's
-    `configuration effective`, run against the local service, reports the
-    address, the configuration and the key's source, `service` without a
-    personal key and `client` with one, and prints neither the token nor
-    the key."""
     from bellman_workbench import app
 
     log = tmp_path / "client-calls.jsonl"
@@ -1361,15 +1286,6 @@ def test_case_6_each_request_shows_what_it_sends_and_where_before_it_is_sent(
 def test_the_words_the_no_slop_review_changed_stand_on_the_page(
     scratch_durables, monkeypatch
 ):
-    """The page texts that the no-slop review of unit G5 changed. A client's
-    sentence is shown as its first line without the word `Error:` the
-    client prints before a refusal, at the line's start and after the colon
-    of an adapter's sentence that quotes it, so that a turn whose answer the
-    transport lost answers the client's sentence alone. The list of a
-    build's files is `Files`, before the submission as after it. The job
-    discussed is named `job <n>`, as its message names it, and by its
-    identifier where no number is known. A job that holds no result yet is
-    not downloaded, with that sentence."""
     assert (
         matsya_window.client_sentence(
             "Error: The service refused the request (404): Session not found.\nCancel it with: x"
@@ -1418,12 +1334,6 @@ def test_the_words_the_no_slop_review_changed_stand_on_the_page(
 def test_a_job_whose_answer_was_lost_is_recovered_by_its_delivery_identifier(
     tmp_path, matsya_durables, monkeypatch
 ):
-    """Decision SG5-16. A prepared submission carries its request's
-    delivery identifier, the record standing before the client runs. When
-    the client's answer is lost, recovery offers a retry for the job, and
-    the retry sends the same identifier, which the service answers with the
-    job it already holds: the service holds one job, and the record names
-    it."""
     log = tmp_path / "client-calls.jsonl"
     monkeypatch.setenv("BELLMAN_WORKBENCH_MATSYA_STUB_LOG", str(log))
     folder = model.open_folder(matsya_durables)
@@ -1442,6 +1352,8 @@ def test_a_job_whose_answer_was_lost_is_recovered_by_its_delivery_identifier(
     assert submitted["requests_before"] == [f"{lost.record['delivery']}.json"]
     [recovered] = matsya_work.recover(folder, session)
     assert (recovered.record["kind"], recovered.retry) == ("job", True)
+    # the retry sends the same identifier, which the service answers with the
+    # job it already holds
     again = matsya_work.retry(folder, recovered.record)
     assert (again.record["delivery"], again.record["accepted"]) == (
         lost.record["delivery"],
@@ -1454,10 +1366,7 @@ def test_a_job_whose_answer_was_lost_is_recovered_by_its_delivery_identifier(
 def test_the_client_refuses_a_delivery_identifier_over_64_characters_before_any_request(
     tmp_path, real_client
 ):
-    """Decision SG5-17. The client's `job submit-prepared --delivery-id`
-    with 65 characters is refused before any request, with one sentence and
-    exit status 2 and no traceback; the client's address is one at which no
-    service listens."""
+    # no service listens at this address
     real_client("http://127.0.0.1:9", "msy_" + "0" * 32)
     prepared = tmp_path / "prepared.json"
     prepared.write_text(
@@ -1480,14 +1389,6 @@ def test_the_client_refuses_a_delivery_identifier_over_64_characters_before_any_
 def test_a_reply_to_a_question_a_later_entry_overtook_is_historical_and_is_not_sent(
     tmp_path, matsya_durables, real_client
 ):
-    """Decision SG5-19 (SG5-15; amendment 06 §2 item 16), on the local
-    service through the client. A job reviewed through the session's last
-    entry ends current with its question. Once a later plain entry follows
-    the question, the adapter's reply compares the session's revision with
-    the revision the job read, marks the question historical and sends
-    nothing, and the service starts no continuation. A reply to the
-    question of a job that is current is sent with its delivery identifier,
-    its record written first, and starts one continuation."""
     folder = model.open_folder(matsya_durables)
     with local_service(tmp_path / "service") as (address, processor):
         real_client(address, AUTHOR_TOKEN)

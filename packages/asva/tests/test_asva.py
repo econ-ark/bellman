@@ -1,8 +1,9 @@
 """The acceptance file of lane A of the internal developer release 0.01, the
 rename of the package kikku to asva (the lean implementation rule, layer 2):
-one test for each of the items 1 to 5 of section 7 of the lane's brief,
-`asva.md`, named `test_item_<n>_<claim>`, deleted when the next change to
-asva is accepted.
+one test for each of the items 1, 2, 4 and 5 of section 7 of the lane's
+brief, `asva.md`, named `test_item_<n>_<claim>`, deleted when the next
+change to asva is accepted. Item 3 reads the history of one past commit,
+which no change of the files alters, and has no test.
 
 Item 6 is AAS's reading and no test: he reads the changelog entry with its
 provenance line (asva is the package of the repository bright-forest/kikku at
@@ -25,8 +26,6 @@ import tomllib
 import zipfile
 from pathlib import Path
 
-import pytest
-
 from bellman.stage import elaborate_stage, load_stage
 from bellman.stage.binding_verbs import methodize
 
@@ -37,19 +36,6 @@ MODULES = sorted((ASVA / "asva").rglob("*.py"))
 # the packages no module of asva imports: the archived dolo and dolang, the
 # graph library of the deleted subpackage, the old name, and bellman (AS8)
 FORBIDDEN = {"bellman", "dolang", "dolo", "kikku", "networkx"}
-
-# the rename commit moved each module of the old package that the lane keeps,
-# old path to new path; types.py and make_test.py came in with the live
-# revision a54619c, one commit before it, and were not present at 5413c170d
-OLD = "packages/kikku/kikku"
-NEW = "packages/asva/asva"
-MOVED = {f"{OLD}/asva/{name}": f"{NEW}/{name}"
-         for name in ("__init__.py", "compose_interp.py", "egm_1d.py", "numerics.py", "simulate.py")}
-MOVED |= {f"{OLD}/run/{name}": f"{NEW}/run/{name}"
-          for name in ("__init__.py", "estimate.py", "io.py", "make_test.py", "metrics.py", "moments.py", "mpi.py",
-                       "sweep.py", "types.py")}
-# the commit that added the old package to this repository
-FIRST = "5413c170d"
 
 # item 4: the pattern of the plan's sweep, read case-sensitively, over the
 # lane's scope; the changelog and this file are left out, and the lines the
@@ -65,10 +51,17 @@ LEFT_OUT = {"docs/changelog.md", Path(__file__).resolve().relative_to(ROOT).as_p
 LEAVE = ((AI_README, "Removed 19 Jul 2026: `dynx/`"), (AI_README, "`dyno.py/` and `dynx/` checkouts"),
          ("README.md", "the factory-module restructure (kikku migration)"))
 
-# item 5: the stage folders of the retirement application and the handler of
-# its endogenous grid entries
+# item 5: the page on the retirement application, its stage folders, the
+# handler of its endogenous grid entries, and the tasks at which each
+# consumption stage's methods file names that handler, as the page states:
+# the worker's three candidate lines and the retiree's whole policy builder
+PAGE = ROOT / "docs" / "examples" / "retirement" / "retirement_choice.md"
 STAGE_FOLDERS = ROOT / "applications" / "retirement-choice" / "declaration" / "stages"
 HANDLER = "asva:make_egm_1d"
+TASKS_OF_THE_HANDLER = {
+    "worker_cons": ["policy.InvEuler", "policy.endoggrid", "policy.cand_value"],
+    "retiree_cons": ["policy"],
+}
 
 
 def _git(*args):
@@ -153,32 +146,6 @@ def test_item_2_pytest_from_the_root_collects_the_tests_of_asva_one_for_each_of_
         assert any(f"::test_{prefix}{module.stem}_" in line for line in ours), module
 
 
-def test_item_3_the_rename_commit_lists_every_moved_module_as_a_rename_and_follow_reaches_the_first_commit():
-    """The rename commit is the one that added `packages/asva/asva/egm_1d.py`;
-    its summary with rename detection (`git show -M`, read here by its status
-    letters) lists each kept module as a rename to its new path, and `git log
-    --follow` of each module present at 5413c170d reaches that commit."""
-    if subprocess.run(["git", "cat-file", "-e", f"{FIRST}^{{commit}}"], cwd=Path(__file__).resolve().parents[3],
-                      capture_output=True).returncode != 0:
-        pytest.skip("the first commit and the rename commit are not in this history: the public repository, "
-                    "econ-ark/bellman, starts from a root commit")
-    added = _git("log", "--format=%H", "--diff-filter=A", "--", f"{NEW}/egm_1d.py").split()
-    assert len(added) == 1
-    renames = {}
-    for line in _git("show", "-M", "--name-status", "--format=", added[0]).splitlines():
-        status, *paths = line.split("\t")
-        if status.startswith("R"):
-            renames[paths[0]] = paths[1]
-    assert {old: renames.get(old) for old in MOVED} == MOVED
-
-    first = _git("rev-parse", f"{FIRST}^{{commit}}").strip()
-    at_first = set(_git("ls-tree", "-r", "--name-only", first, "--", OLD).split())
-    present = [new for old, new in MOVED.items() if old in at_first]
-    assert len(present) == 12
-    for new in present:
-        assert first in _git("log", "--follow", "--format=%H", "--", new).split(), new
-
-
 def test_item_4_the_old_names_occur_in_the_lane_scope_only_in_the_lines_left_as_history():
     """Every tracked text file of the scope is read line by line; a line that
     matches the pattern is admitted only where the review of the plan leaves it
@@ -186,7 +153,9 @@ def test_item_4_the_old_names_occur_in_the_lane_scope_only_in_the_lines_left_as_
     the README of the internal folder dev on folders removed in May and July 2026)."""
     hits = []
     for name in _git("ls-files", "-z", "--", *SCOPE).split("\0"):
-        if not name or name in LEFT_OUT:
+        # git lists a symbolic link to a folder as one file; the files of that
+        # folder stand in the scope under their own paths
+        if not name or name in LEFT_OUT or (ROOT / name).is_dir():
             continue
         data = (ROOT / name).read_bytes()
         if b"\0" in data[:8000]:
@@ -198,27 +167,13 @@ def test_item_4_the_old_names_occur_in_the_lane_scope_only_in_the_lines_left_as_
 
 
 def test_item_5_the_retirement_choice_page_quotes_both_methods_files_and_the_application_methodizes_with_them():
-    """The page quotes each methods file byte for byte in a YAML block, and
-    each binds as the page states under "Binding each file to its stage": the
-    retiree's and the worker's with their endogenous grid entry at the
-    Evaluation that closes the policy block, `policy:Evaluation`, and the
-    handler asva:make_egm_1d; the worker's block writes the grid line
-    `w[>] = b + c[>]`, so the entry that was refused before the kinds of the
-    policy block's rows changed (lane K of the internal developer release
-    0.01) now binds."""
-    page = (ROOT / "docs" / "examples" / "retirement_choice.md").read_text()
-    methods = {name: STAGE_FOLDERS / name / "methods.yml" for name in ("worker_cons", "retiree_cons")}
-    for name, path in methods.items():
-        text = path.read_text()
-        assert f"handler: {HANDLER}\n" in text
-        assert f"```yaml\n{text}```" in page, name
-
-    retiree = elaborate_stage(load_stage(STAGE_FOLDERS / "retiree_cons" / "retiree_cons.bl"))
-    bound = methodize(retiree, methods["retiree_cons"])
-    assert [method.handler for method in bound.methods.values() if method.tag == "egm"] == [HANDLER]
-
-    worker = elaborate_stage(load_stage(STAGE_FOLDERS / "worker_cons" / "worker_cons.bl"))
-    bound = methodize(worker, methods["worker_cons"])
-    assert [(str(place), method.handler) for place, method in bound.methods.items()
-            if method.tag == "egm"] == [("policy:Evaluation", HANDLER)]
-    assert "worker_cons   binds" in page and "retiree_cons  binds" in page
+    page = PAGE.read_text()
+    for name, tasks in TASKS_OF_THE_HANDLER.items():
+        methods_file = STAGE_FOLDERS / name / "methods.bl"
+        assert f"```bl\n{methods_file.read_text()}```" in page, name
+        stage = elaborate_stage(load_stage(STAGE_FOLDERS / name / f"{name}.bl"))
+        methods = methodize(stage, methods_file).methods
+        assert [str(task) for task, method in methods.items() if method.handler == HANDLER] == tasks
+        # the page prints the methods of the stage, str(stage.methods), in a
+        # block of text
+        assert f"```text\n{methods}\n```" in page, name

@@ -34,8 +34,19 @@ def evaluate(kernel, values):
     return kernel.func(*(values[name] for name in kernel.arguments))
 
 
+# each row elaborates the stage, so the default set keeps one row of each
+# branch of the line borrowing_bound of buffer_stock.bl
 @pytest.mark.parametrize(
-    "deviation, wealth, expected", [(0.1, 0, 0), (0.1, 2, 0), (0, 2, 2 * 1.02 / 1.03)]
+    "deviation, wealth, expected",
+    [
+        pytest.param(
+            0.1, 0, 0, id="a permanent shock and no wealth", marks=pytest.mark.complete_set
+        ),
+        pytest.param(0.1, 2, 0, id="a permanent shock and positive wealth"),
+        # with no permanent shock the line gives Γ h_min / R: growth 1.02,
+        # wealth 2 and interest 1.03
+        pytest.param(0, 2, 2 * 1.02 / 1.03, id="no permanent shock"),
+    ],
 )
 def test_minimum_human_wealth_uses_the_declared_shock_support(
     deviation, wealth, expected

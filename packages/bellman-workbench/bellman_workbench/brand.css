@@ -135,7 +135,9 @@
      Body, 13/18, Head (Archivo 600) and Label (Archivo 400); Code,
      12.5/18, Code (IBM Plex Mono 400) and Code name (IBM Plex Mono 500,
      an identifier that heads its row, card or selection); Small, 11/16,
-     Small (Archivo 500) and Code small (IBM Plex Mono 400); and Mark,
+     Small (Archivo 500), Small text (Archivo 400, the text of a note in
+     the tables of the panel under the editor; model interface dev-spec
+     0.15, rule B3) and Code small (IBM Plex Mono 400); and Mark,
      9.5/12, IBM Plex Mono 400, the graph's smallest text. Archivo sets the
      page's own words and the names of a navigation surface, IBM Plex Mono
      what a file or the language writes. No other size is set on the page
@@ -149,6 +151,7 @@
   --bl-t-code: 400 12.5px/18px var(--bl-face-code);
   --bl-t-code-name: 500 12.5px/18px var(--bl-face-code);
   --bl-t-small: 500 11px/16px var(--bl-face-ui);
+  --bl-t-small-text: 400 11px/16px var(--bl-face-ui);
   --bl-t-code-small: 400 11px/16px var(--bl-face-code);
   --bl-t-code-small-name: 500 11px/16px var(--bl-face-code);
   /* Mark, the graph's smallest text (design pass 13 §3): the counts of a
@@ -1704,8 +1707,8 @@ a.bl-term:hover {
   width: 3px;
   background: var(--bl-accent);
 }
-/* A row's mark, git's letters, `unsaved` or `deleted on save`, at its
-   right in Small in ink-3, `unsaved` in ink-2. A name wider than its row is
+/* A row's mark, git's letters (`U` for a file git does not track),
+   `unsaved` or `deleted on save`, at its right in Small in ink-3, `unsaved` in ink-2. A name wider than its row is
    cut at its end, after its last word that fits, with an ellipsis, and
    never within a word (unit L, Task 22; defect 23 of the UX simulation):
    the name stands on one line, each word, `.bl-name-word`, an inline block,
@@ -2697,6 +2700,180 @@ span.bl-class-field {
 }
 .bl-class-row.bl-refusal-mark .bl-class-field {
   color: var(--bl-orange);
+}
+
+/* The notes of the fields and the parameters (model interface dev-spec
+   0.15, rules B and C; classification.vue, values.vue). A note's text, in
+   the column `Note` and in a band, is set in Small text, Archivo 400 at
+   11/16 px in ink-2, the weight and the ink of a set and a role, so that
+   the name leads its row; its mathematics in KaTeX's faces at 1.1em, its
+   code in Code small in ink-1, marked important, since Vuetify's rule
+   `.v-application code` sets its own size as important, and its strong
+   emphasis at 600 (rule B3). The head `Note` is set as the other heads. */
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) {
+  font: var(--bl-t-small-text);
+  color: var(--bl-ink-2);
+}
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) .katex {
+  font-size: 1.1em;
+}
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) code {
+  font: var(--bl-t-code-small) !important;
+  color: var(--bl-ink-1);
+  background: none;
+  padding: 0;
+}
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) strong {
+  font-weight: 600;
+}
+/* While `Notes` is pressed, the columns of a table stand --bl-s3 apart,
+   so that a set printed whole and the role after it read as two entries
+   (rules B4 and B5). */
+.bl-class-tables.bl-notes-shown, .bl-values.bl-notes-shown {
+  --bl-class-gap: var(--bl-s3);
+}
+/* The tab Fields while `Notes` is pressed: its tables in equal tracks of
+   at least 360 px, one, two or three to a line as the panel's width allows
+   (rule B4). */
+.bl-class-tables.bl-notes-shown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-content: start;
+  gap: .5rem var(--bl-class-table-gap);
+}
+/* The name column as wide as the widest name of the tab's tables, so that
+   the columns of every table stand at the same places: the head of each
+   name column generates after its word a box that holds every name of the
+   tab, one to a line (`data-names`), in the face of a name, with 2 px to
+   spare, as the approved design measures the widest name, with no height
+   and not seen, as a set cell measures its set (rule B4). */
+.bl-class-tables.bl-notes-shown :is(th, td):first-child {
+  width: auto;
+}
+.bl-class-tables.bl-notes-shown th:first-child::after {
+  content: attr(data-names);
+  display: block;
+  height: 0;
+  padding-right: 2px;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+  font: var(--bl-t-code-small);
+}
+/* The column of `+`, 24 px in every table, with no gap before it in any
+   row; the last head, now `Note`'s, carries its ground no further than the
+   table (rule B4). */
+.bl-class-tables.bl-notes-shown :is(th, td):nth-child(4) {
+  width: 24px;
+  min-width: 24px;
+  padding-left: 0;
+}
+.bl-class-tables.bl-notes-shown .bl-class-scroll:has(tfoot) th:last-child::before {
+  display: none;
+}
+/* The column `Note` takes the rest of the table; a note wider than it is
+   cut with an ellipsis (rules B2, B4 and B5). */
+.bl-notes-shown :is(th, td).bl-note-column {
+  width: 100%;
+  max-width: 0;
+}
+.bl-classification td.bl-note-column {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The tab Parameters while `Notes` is pressed: the set and the value as
+   wide as their contents, the value at least 8ch, as the value cell
+   generates after its input a box that holds its value (`data-value`), in
+   the face of the value with the input's padding and border, with no
+   height and not seen; the input adds no width and fills its cell (rule
+   B5). */
+.bl-values.bl-notes-shown :is(th, td) {
+  white-space: nowrap;
+}
+.bl-values.bl-notes-shown td[data-value]::after {
+  content: attr(data-value);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+  font: var(--bl-t-code-small);
+  min-width: 8ch;
+  padding: 0 5px;
+}
+.bl-values.bl-notes-shown td[data-value] input {
+  display: block;
+  width: 0;
+  min-width: 100%;
+}
+/* The band, while `Notes` is released, over the row of a name under the
+   pointer (rules C4 to C6): fixed, outside every table's scroll box and
+   above its sticky head and foot rows, and in the wide panel above the
+   wide panel's ground. It runs --bl-class-reach beyond its table on each
+   side, from the top of the name's row. It prints the name whole, where it
+   stood, in Code small in ink-1, then its note from the left edge of the
+   second column, on lines of 16 px, at most 340 px wide and, by the
+   component, at most four lines long and above the panel's lower edge,
+   each line of balanced length, a longer note ending with an ellipsis. Its
+   ground stands 4 px around its text, one step above the panel's ground:
+   --bl-raised on the chrome, --bl-raised-2 on the wide panel's lit navy. It
+   has no border, no radius and no shadow, and takes no pointer event, so
+   that the name under it still acts; it opens and closes with no motion.
+   The rest of the last row that it covers takes the panel's ground, so
+   that no row under it shows a part of its letters. On the selected row it
+   keeps the row's 3 px bar as its left edge. */
+.bl-row-note {
+  position: fixed;
+  z-index: 902;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: var(--bl-row-note-name) minmax(0, 1fr);
+  align-content: start;
+  padding: 4px var(--bl-class-reach, 3px);
+  background: var(--bl-raised);
+  pointer-events: none;
+}
+.bl-classification.bl-wide .bl-row-note {
+  background: var(--bl-raised-2);
+}
+.bl-row-note.bl-selected {
+  box-shadow: inset 3px 0 0 var(--bl-ultramarine-light);
+}
+.bl-row-note::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--bl-row-note-rest, 0px);
+  background: var(--bl-chrome);
+}
+.bl-classification.bl-wide .bl-row-note::after {
+  background: var(--bl-navy);
+}
+.bl-row-note-name {
+  justify-self: start;
+  font: var(--bl-t-code-small);
+  color: var(--bl-ink-1);
+  white-space: nowrap;
+}
+/* A whole name wider than its column takes the band's first line alone,
+   and the note starts on the second line, on the same edge (rule C4). */
+.bl-row-note.bl-row-note-long > .bl-row-note-name {
+  grid-column: 1 / -1;
+}
+.bl-row-note.bl-row-note-long > .bl-row-note-text {
+  grid-column: 2;
+}
+.bl-row-note-text {
+  max-width: 340px;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--bl-row-note-lines, 4);
+  overflow: hidden;
 }
 
 /* The view above, on lit navy, and Details below, which holds the legend;

@@ -26,12 +26,13 @@ def changed(text, *changes):
 
 
 # the two changes of the buffer-stock stage file by which its feasible set
-# also reads the continuation field Θ[>], which the header of its policy
-# block then lists beside minimum human wealth h_min. Θ is a constant beside V,
-# `Θ[>] : ℝ @ !vlu @ !cnst`, since a feasible set reads only fields known
+# also reads a second variable of value type, written `Θ`, at the continuation
+# perch, `Θ[>]`; the header of its policy block then lists `Θ[>]` beside
+# minimum human wealth h_min. Θ is a constant beside V,
+# `Θ[>] : ℝ @ !vlu @ !cnst`, since a feasible set reads only variables known
 # before the choice, and the feasible set reads it as a lower bound on the
 # saving x - c.
-CHANGES_TO_READ_THE_SECOND_FIELD = (
+CHANGES_TO_READ_THE_SECOND_VARIABLE = (
     (
         "Γ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>]}",
         "Γ_c(x : Xm) := {c : ℝ₊₊ | c < x + h_min[>], x - c >= Θ[>]}",
@@ -43,9 +44,10 @@ CHANGES_TO_READ_THE_SECOND_FIELD = (
 )
 
 
-# the two changes of the buffer-stock stage file by which its value block
-# and its arrival block write the constant Θ as they write the value
-CHANGES_TO_WRITE_THE_SECOND_FIELD = (
+# the two changes of the buffer-stock stage file by which its block
+# `cntn_to_dcsn` and its arrival block `dcsn_to_arvl` write the constant Θ as
+# they write the value
+CHANGES_TO_WRITE_THE_SECOND_VARIABLE = (
     (
         "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
         " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
@@ -75,6 +77,10 @@ def renamed(text, name):
     return f"@stage: {name}\n{rest}"
 
 
+# The two-node stage is the stage `TWO_NODES` of `bellman.refusal_examples`,
+# with the state k, the control c in [0, 1], the shocks y and z, each drawn
+# from N(0, 1), and two nodes in its block `cntn_to_dcsn`, each an
+# expectation over y and z.
 def two_nodes_text_with_parameter_sets(declaration, interest="R : ℝ₊₊"):
     """The two-node stage `TWO_NODES`, the declaration of β replaced by
     `declaration` and that of R by `interest`."""
@@ -86,12 +92,12 @@ BETA_AND_R_DECLARATIONS = "β : ℝ₊₊\nR : ℝ₊₊\n"
 
 # the addition that methodizes a stage with a builder `cntn_to_dcsn` and no
 # other method: linear interpolation at that builder's Evaluation, so that
-# the stage, calibrated and configured, admits `supply`
+# the specified stage admits `supply`
 LINEAR_EVALUATION = "[id=cntn_to_dcsn | evaluate.method : !Linear] {\n}\n"
 
 
-# the listing of the arrival field k on the header of the block
-# arvl_to_dcsn of the two-node stage
+# the declaration of the arrival state k in the header of the block
+# `arvl_to_dcsn` of the two-node stage
 TWO_NODES_ARRIVAL_K_DECLARATION = "(k : ℝ) : !arvl"
 
 
@@ -102,7 +108,7 @@ IF_THEN_ELSE_REFUSAL = (
 
 
 # the declarations of the settings of a grid on m at the Evaluation of the
-# explicit policy builder of the perfect-foresight stage
+# `!explicit` policy builder of the perfect-foresight stage
 EXPLICIT_GRID_SETTINGS = "n : ℕ\nlo : Xm\nhi : Xm\n"
 
 
@@ -157,8 +163,8 @@ SMALL_CONS_METHODS = {
 }
 
 
-# the two places where the buffer-stock stage file declares the set of `a`
-# and of `k`, and the line that defines that set
+# the two passages in which the buffer-stock stage file declares the set of
+# `a` and of `k`, and the line that defines that set
 (
     BUFFER_STOCK_ARRIVAL_K_DECLARATION,
     BUFFER_STOCK_CONTINUATION_A_DECLARATION,
@@ -196,7 +202,7 @@ def buffer_stock_methods_text():
 
 def buffer_stock_methods_text_with_derivative_lines():
     """The text of the buffer-stock methods with the two derivative lines of
-    the stage file written in the blocks of the two value builders."""
+    the stage file written in the blocks `cntn_to_dcsn` and `dcsn_to_arvl`."""
     value, arrival = BUFFER_STOCK_DERIVATIVE_LINES
     grid = "evaluate.grid : !Cartesian(k=(k_min, k_max, n_k))] {\n"
     return changed(
@@ -232,11 +238,14 @@ def line_of(text, written):
     return number
 
 
-# the inverse Euler form of the consumption stage with the endogenous grid
-# method, its exogenous grid of savings and its handler written in the policy
-# block's header, and the decision value's representation with its grid of
-# resources in the value builder's header; the policy's Evaluation writes no
-# grid, since the method computes its knots
+# The inverse Euler form is the text `INVERSE_EULER` of
+# `bellman.refusal_examples`, the consumption stage whose policy block writes
+# the candidate, the grid line and the identification. `EGM_STAGE` is that
+# form with the endogenous grid method, its exogenous grid of savings and its
+# handler written in the header of the policy block, and the representation
+# of the decision value with its grid of resources in the header of the
+# decision builder `cntn_to_dcsn`; the policy's Evaluation writes no grid,
+# since the method computes its knots.
 EGM_STAGE = changed(
     INVERSE_EULER,
     (
@@ -324,8 +333,8 @@ def two_nodes_text_with_joint_normal_law(
     r_set="[-1,1]",
     objective="E_{z}(E_{y}(V[>]))",
 ):
-    """The two-node stage with the joint normal law of y and z of covariance
-    `covariance`, `r` declared in `r_set`, and one backward line `backward`."""
+    """The two-node stage with (y, z) ~ N((0,0), `covariance`), `r` declared
+    on `r_set`, and one backward line `backward`."""
     return two_nodes_text_with_changes(
         backward=backward,
         transition="    a = y\n",
@@ -375,18 +384,18 @@ INPUT_SIDE_WITH_THE_CONTROL = "(V[>] : [-inf, inf) @ !vlu, c) : !cntn ->"
 
 
 # the maximization statement of the consumption stage marked `!doc`, a
-# declaration that forms no operation
+# documentation line, which forms no operator
 ARGMAX_DOC_LINE = "    c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])   :: [id=optimality, !doc]\n"
 
 
-# the same statement without the mark, the operation that outputs the
-# policy, as `cons.bl` writes it
+# the same statement without the mark, which forms the operator that outputs
+# the policy, as `cons.bl` writes it
 ARGMAX_LINE = "    c      = argmax_{cp : Γ(m_d)}(𝑢(cp) + V[>])   :: [id=optimality]\n"
 
 
 # the first-order condition with its clause, attached to the maximization
 # statement as its property by the dotted id `optimality.euler`; a property
-# forms no operation, has no address and takes no method
+# forms no operator, has no address and takes no method
 FIRST_ORDER_CONDITION_PROPERTY_LINE = (
     "    𝑑𝑢(c) = D_{a}V[>] ⟂ m_d - c >= 0                :: [id=optimality.euler]\n"
 )
@@ -487,7 +496,8 @@ selection"]
 """
 
 
-# the portfolio stage of the model ConsRiskyAsset, from the folder of copies
+# the portfolio stage `port` of the folder `ConsRiskyAsset`, a copy of a
+# stage file kept with the tests
 CONS_RISKY_ASSET_PORT_TEXT = (ROOT / COPIED_FILES_FOLDER / "ConsRiskyAsset/port.bl").read_text(
     encoding="utf-8"
 )
@@ -548,9 +558,9 @@ def bundles_text(arrival=None, declarations=None, decision=None):
 
 
 # the discounting stage of the public page docs/Bellman-Sym/06-period.md,
-# whose continuation field k_next joins the investment stage's k through the
-# connector {k_next: k}; no corpus stage has that field, so the text stands
-# here
+# whose continuation variable k_next joins the investment stage's k through
+# the connector {k_next: k}; no corpus stage has that variable, so the text
+# stands here
 DISC_WITH_K_NEXT_TEXT = """@stage: disc
 β : (0,1)
 [id=arvl_to_dcsn, (a : ℝ₊) : !arvl -> (a_d : ℝ₊) : !dcsn] {
@@ -569,14 +579,14 @@ DISC_WITH_K_NEXT_TEXT = """@stage: disc
 
 
 # two stages for the tests of the connections between stage occurrences. No
-# corpus stage has two state fields whose names stand at both its arrival and
-# its continuation, and none has one such field. `TWO_FIELDS` has the arrival
-# states `a` and `b` and the continuation states `a` and `b`, so that two of
-# its occurrences can swap the two fields at once or join them crossed.
-# `UNCHANGED` carries `a` unchanged from arrival to continuation and discounts
-# its value, so that no name fixes the direction of a join between two of its
-# occurrences.
-TWO_FIELDS = """@stage: two_fields
+# corpus stage has two state variables whose names stand at both its arrival
+# and its continuation, and none has one such variable. `TWO_STATE_IDENTITY`
+# has the arrival states `a` and `b` and the continuation states `a` and `b`,
+# so that two of its stage occurrences can swap the two variables at once or
+# join them crossed. `UNCHANGED` carries `a` unchanged from arrival to
+# continuation and discounts its value, so that no name fixes the direction of
+# a join between two of its stage occurrences.
+TWO_STATE_IDENTITY = """@stage: two_fields
 β : (0,1)
 [id=arvl_to_dcsn, (a : ℝ₊, b : ℝ₊) : !arvl -> (a_d : ℝ₊, b_d : ℝ₊) : !dcsn] {
     a_d = a
@@ -780,7 +790,7 @@ ZERO_DRAW_PROBABILITY_LINE = 'p_zero : (0,1)   :: ["probability ℘ of a zero tr
 
 def buffer_stock_text(scale="σ_ξ"):
     """The text of the buffer-stock stage file, with `scale` the standard
-    deviation of the logarithm of the positive transitory draw."""
+    deviation of the logarithm of the positive transitory shock."""
     text = (ROOT / BUFFER_STOCK_FILE).read_text(encoding="utf-8")
     # the file defines μ_ξ := -log(1 - p_zero) - σ_ξ^2/2; with `scale="μ_ξ"`
     # the scale is negative where σ_ξ² exceeds −2 log(1 − p_zero)
@@ -789,16 +799,16 @@ def buffer_stock_text(scale="σ_ξ"):
     return text
 
 
-# the buffer-stock stage whose value block and arrival block write the
-# constant Θ
-BUFFER_STOCK_WRITING_THE_SECOND_FIELD = changed(
-    buffer_stock_text(), *CHANGES_TO_WRITE_THE_SECOND_FIELD
+# the buffer-stock stage whose block `cntn_to_dcsn` and arrival block
+# `dcsn_to_arvl` write the constant Θ
+BUFFER_STOCK_WRITING_THE_SECOND_VARIABLE = changed(
+    buffer_stock_text(), *CHANGES_TO_WRITE_THE_SECOND_VARIABLE
 )
 
 
 # the buffer-stock stage whose feasible set alone reads the constant Θ
-BUFFER_STOCK_READING_THE_SECOND_FIELD = changed(
-    buffer_stock_text(), *CHANGES_TO_READ_THE_SECOND_FIELD
+BUFFER_STOCK_READING_THE_SECOND_VARIABLE = changed(
+    buffer_stock_text(), *CHANGES_TO_READ_THE_SECOND_VARIABLE
 )
 
 
@@ -811,9 +821,9 @@ BUFFER_STOCK_FEASIBLE_SET_LINE = (
 
 # A stage whose arrival value integrates a Markov shock z, drawn from the row
 # of its transition matrix that the arrival state z_pre selects, and a shock
-# d with a finite law of two points, so that the places E_z and E_d, which
-# the declaration examples of !exact_markov, !markov, !markov_expectation and
-# !sum name, stand in it.
+# d with a finite distribution of two points, so that the tasks E_z and E_d,
+# which the declaration examples of `!exact_markov`, `!markov`,
+# `!markov_expectation` and `!sum` name, stand in it.
 EXAMPLE_SHOCKS_TEXT = """@stage: example_shocks
 
 β   : (0,1)    :: ["discount factor"]
@@ -868,7 +878,7 @@ WORKER_CONS_ENVELOPE = (
 # A location stage: J city locations, the previous location i and the chosen
 # location j among them, a location payoff δ and a distance table on city
 # pairs. The value of choosing j from i is
-#     V(i, j) = δ(j) − m_0 − m_1·D(j, i) + β·V≻.
+#     V(i, j) = δ(j) − m_0 − m_1·dist(j, i) + β·V≻.
 LOCATION_TEXT = """@stage: location
 J   : ℕ
 L_J := {1, …, J}
@@ -923,7 +933,9 @@ LOCATION_CALIBRATION_J3 = {
 
 
 # A stage whose state takes one of two integer values, 0 and θ, with the
-# integer condition retained until θ is valued; wealth is the real entry of q:
+# condition `index-set-members`, that the two members are distinct integers,
+# undecided until a calibration gives θ a value; wealth is the entry of q at
+# the state s:
 #     w = q(s),   s ∈ S_θ = {0, θ}.
 POINTS_TEXT = """@stage: points
 θ   : ℝ₊
@@ -955,19 +967,20 @@ q   : S_θ → ℝ₊
 
 
 # the points stage whose two members, θ + 1 and θ, are adjacent integers,
-# which at θ = 2**53 are equal as doubles
+# which at θ = 2^53 are equal as doubles, that is as double-precision
+# floating-point numbers
 ADJACENT_MEMBERS_TEXT = POINTS_TEXT.replace("{0, θ} ⊂ ℤ", "{θ + 1, θ} ⊂ ℤ")
 
 
-# the calibration of ADJACENT_MEMBERS at θ = 2**53, by a mapping from the two
-# keys to their entries
+# the calibration of `ADJACENT_MEMBERS_TEXT` at θ = 2^53, by a mapping from
+# the two keys to their entries
 ADJACENT_CALIBRATION = {"θ": 2**53, "β": 0.9, "q": {2**53 + 1: 20.75, 2**53: 10.25}}
 
 
-# A stage with a finite chain on I_J and one indexed normal shock: the next
-# state e_n is drawn from the row of Π at the current state e_c, and the
-# vector ε of J + 1 correlated components is drawn jointly; the decision
-# state reads the component of ε at the drawn state.
+# A stage with a finite-state Markov chain on I_J and one normal shock with a
+# component for each key: the next state e_n is drawn from the row of Π at the
+# current state e_c, and the vector ε of J + 1 correlated components is drawn
+# jointly; the decision state x is the component of ε at the drawn state.
 CHAIN_TEXT = """@stage: chain
 J   : ℕ
 I_J := {0, …, J}
@@ -1001,7 +1014,7 @@ e_n ~ Categorical(Π[e_c])
 
 
 # the calibration of the chain at J = 2 (three states), with a stochastic
-# matrix and a correlated covariance
+# matrix and a covariance matrix whose off-diagonal entries are not all zero
 CHAIN_CALIBRATION_J2_WITH_JOINT_NORMAL_LAW = {
     "J": 2,
     "β": 0.9,
@@ -1027,9 +1040,10 @@ Y_IDENTITY = "two_nodes:distribution:y"
 LOGNORMAL_PSI_LINE = "ψ ~ LogNormal(-(σ_ψ^2)/2, σ_ψ)"
 
 
-# the law of ψ in the tests of the buffer-stock stage: the log-mean
-# -(σ_ψ^2)/2 of the file, at which ψ has the mean one, the file's σ_ψ, and
-# the truncation interval [0.5, 2]
+# the distribution of ψ in the tests of the buffer-stock stage: the location
+# -(σ_ψ^2)/2 of log ψ before truncation, the file's value, at which ψ without
+# truncation has the mean one; the file's σ_ψ; and the truncation interval
+# [0.5, 2]
 TRUNCATED_PSI_LAW = "TruncatedLogNormal(-(σ_ψ^2)/2, σ_ψ, 0.5, 2)"
 
 
@@ -1077,8 +1091,8 @@ PARENT_CHAIN_TEXT = chain_text_with_law_of_epsilon(
 )
 
 
-# the consumption stage that the tests of supplied and kept fields change: one
-# value field W, a choice c in [0, m] and the savings a = m - c
+# the consumption stage that the tests of supplied and kept variables change:
+# one variable of value type, W, a choice c in [0, m] and the savings a = m - c
 CONSUMPTION = """\
 @stage: consumption
 Γ_c(x : ℝ) := [0, x]
@@ -1113,9 +1127,9 @@ KEPT_BOUND = (
     .replace("W[<] = W", "W[<] = W\n    L[<] = L")
 )
 
-# `CONSUMPTION` with a second value field B beside W; a test adds the line of
-# the block cntn_to_dcsn that defines B
-SECOND_FIELD = (
+# `CONSUMPTION` with a second variable of value type, B, beside W; a test adds
+# the line of the block `cntn_to_dcsn` that defines B
+SECOND_VARIABLE = (
     CONSUMPTION.replace("(W : ℝ @ !vlu) : !dcsn", "(W : ℝ @ !vlu, B : ℝ @ !vlu) : !dcsn")
     .replace(
         "(W) : !dcsn -> (W[<] : ℝ @ !vlu)", "(W, B) : !dcsn -> (W[<] : ℝ @ !vlu, B[<] : ℝ @ !vlu)"
@@ -1123,25 +1137,26 @@ SECOND_FIELD = (
     .replace("W[<] = W", "W[<] = W\n    B[<] = B")
 )
 
-# `SECOND_FIELD` with B = f(c), f a constant whose value is a function ℝ → ℝ
+# `SECOND_VARIABLE` with B = f(c), f a constant whose value is a function
+# ℝ → ℝ
 FUNCTION_VALUE = (
-    SECOND_FIELD.replace("@stage: consumption", "@stage: consumption\nF := ℝ → ℝ")
+    SECOND_VARIABLE.replace("@stage: consumption", "@stage: consumption\nF := ℝ → ℝ")
     .replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, f : F @ !vlu @ !cnst, c)")
     .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = f(c)")
 )
 
-# `SECOND_FIELD` with a shock y, a second arrival state z and the field
+# `SECOND_VARIABLE` with a shock y, a second arrival state z and the variable
 # B = z_d, which reads z at the decision perch
-FIELD_KNOWN_AT_ARRIVAL = (
-    SECOND_FIELD.replace("@stage: consumption", "@stage: consumption\ny : ℝ\ny ~ N(0, 1)")
+VARIABLE_KNOWN_AT_ARRIVAL = (
+    SECOND_VARIABLE.replace("@stage: consumption", "@stage: consumption\ny : ℝ\ny ~ N(0, 1)")
     .replace("(k : ℝ) : !arvl -> (m : ℝ)", "(k : ℝ, z : ℝ, y) : !arvl -> (m : ℝ, z_d : ℝ)")
     .replace("m = k + 1", "m = k + y\n    z_d = z")
     .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = z_d")
     .replace("W[<] = W", "W[<] = E_{y}(W)")
 )
 
-# the stage pension, whose constant field pension reads the table Y_tab at the
-# incoming age; `PENSION` of `application_files` is a folder
+# the stage `pension`, whose variable pension, marked `!cnst`, reads the table
+# Y_tab at the incoming age; `PENSION` of `application_files` is a folder
 PENSION_STAGE_TEXT = """\
 @stage: pension
 Age := {1, 2}
@@ -1157,8 +1172,8 @@ Y_tab : Age → ℝ
 }
 """
 
-# `PENSION_STAGE_TEXT` whose table Y_tab is a constant field supplied at the
-# continuation perch
+# `PENSION_STAGE_TEXT` whose table Y_tab is a variable marked `!cnst` and
+# supplied at the continuation perch
 PENSION_WITH_SUPPLIED_TABLE = PENSION_STAGE_TEXT.replace("Y_tab : Age → ℝ\n", "").replace(
     "(age[>] : Age", "(Y_tab : Age → ℝ @ !vlu @ !cnst, age[>] : Age"
 )

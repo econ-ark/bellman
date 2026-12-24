@@ -69,7 +69,7 @@ SAVING_NODES = np.concatenate([[0.0], np.geomspace(1e-6, 30.0, 200)])
 
 
 # the phrases of the refusal of the cycle that two connectors close between
-# port and cons
+# the portfolio stage `port` and the stage `cons`
 CYCLE_PHRASES = ("port continues to 'm_next'", "cons arrives at 'm'", "'a'", "'k'")
 
 
@@ -99,8 +99,8 @@ def portfolio():
 
 @pytest.fixture(scope="module")
 def connected_period(cons, port):
-    """A period of port and cons whose connector joins the continuation field
-    m_next of port to the arrival field m of cons."""
+    """A period of `port` and `cons` whose connector joins the continuation
+    variable m_next of `port` to the arrival variable m of `cons`."""
     return {"stages": {"cons": cons, "port": port}, "connectors": [{"m_next": "m"}]}
 
 
@@ -120,7 +120,7 @@ def buffer_stock_record(calibrated_period):
 @pytest.fixture(scope="module")
 def closed_record(calibrated_period):
     """The forward record of the calibrated buffer-stock period joined to
-    itself by the mapping from its saving a to its arrival field k."""
+    itself by the mapping from its saving a to its arrival variable k."""
     return forward_record(calibrated_period, {"a": "k"})
 
 
@@ -137,12 +137,12 @@ def record_joined_to_the_following_period(portfolio):
 @pytest.fixture(scope="module")
 def mortality_period(calibrated_period):
     """A period of the calibrated buffer-stock stage followed by the calibrated
-    mortality stage, joined from the saving a to the arrival field a_end."""
-    mortality = elaborate_text(MORTALITY, "mortality.bl").bind(
+    mortality stage, joined from the saving a to the arrival variable a_end."""
+    mortality_stage = elaborate_text(MORTALITY, "mortality.bl").bind(
         {"calibration": {"ℒ": 0.99, "k_0": 0.5}}
     )
     return {
-        "stages": {"bs": calibrated_period["stages"]["bs"], "mort": mortality},
+        "stages": {"bs": calibrated_period["stages"]["bs"], "mort": mortality_stage},
         "connectors": [{"a": "a_end"}],
     }
 
@@ -173,7 +173,7 @@ def buffer_stock_transition(asva_forward, closed_record):
     )
 
 
-def test_a_period_without_connectors_joins_no_fields_whose_names_differ(cons, port):
+def test_a_period_without_connectors_joins_no_variables_whose_names_differ(cons, port):
     # `port` continues to `m_next` and `cons` arrives at `m`
     assert period_joins({"stages": {"cons": cons, "port": port}, "connectors": []}) == {
         "joins": [],
@@ -181,7 +181,7 @@ def test_a_period_without_connectors_joins_no_fields_whose_names_differ(cons, po
     }
 
 
-def test_a_connector_joins_the_continuation_field_to_the_arrival_field_it_names(
+def test_a_connector_joins_the_continuation_variable_to_the_arrival_variable_it_names(
     connected_period,
 ):
     assert period_joins(connected_period)["joins"] == [
@@ -212,8 +212,9 @@ def test_computable_together_gives_the_layers_of_stages_that_the_joins_order(con
     assert computable_together(connected_period) == [["port"], ["cons"]]
 
 
-def test_a_keyed_connector_restating_an_equal_name_pair_gives_the_one_join_of_equal_names(cons):
-    # a copy of port that continues to m, so that equal names join it to cons
+def test_a_keyed_connector_that_restates_the_pair_that_equal_names_join_gives_that_one_join(cons):
+    # the stage of the text of `port` with m_next replaced by m, so that equal
+    # names join it to `cons`
     port_to_m = elaborate_text(corpus_text("port").replace("m_next", "m"), "port.bl")
     written = {
         "stages": {"cons": cons, "port": port_to_m},
@@ -242,7 +243,7 @@ def test_a_cycle_closed_by_two_connectors_is_refused_by_forward_order(cons, port
 
 def test_period_joins_refuses_a_period_of_stage_records_that_are_not_elaborated():
     # a period as a recipe holds it, a record of each stage's text, has no
-    # fields
+    # variables
     record = {"stage": {"text": "", "origin": "cons.bl"}}
     with pytest.raises(FactoryError, match="elaborate_trellis") as refused:
         period_joins({"stages": {"cons": record}, "connectors": []}, "periods[0]")
@@ -264,7 +265,7 @@ def test_a_connector_that_joins_a_stage_to_itself_is_refused_by_forward_order_al
     )
 
 
-def test_two_connectors_mapping_one_continuation_field_are_refused_by_forward_order_alone(
+def test_two_connectors_mapping_one_continuation_variable_are_refused_by_forward_order_alone(
     cons, port
 ):
     duplicate = {"stages": {"cons": cons, "port": port}, "connectors": [{"a": "k"}, {"a": "k"}]}
@@ -308,6 +309,8 @@ def test_the_permanent_shock_of_the_record_holds_its_law_and_its_calibrated_argu
     permanent, _ = arrival.shocks
     assert (permanent.name, permanent.set, permanent.family) == ("ψ", "ℝ₊₊", "LogNormal")
     assert permanent.law == "LogNormal(-σ_ψ^2/2, σ_ψ)" and permanent.jointly == ("ψ",)
+    # the arguments of the distribution: −σ_ψ^2/2 = −0.1^2/2 = −0.005, then
+    # σ_ψ = 0.1
     assert permanent.argument_values == pytest.approx((-0.005, 0.1))
     assert (permanent.parameters, permanent.parameter_values) == (("σ_ψ",), (0.1,))
 
@@ -333,7 +336,7 @@ BUFFER_STOCK_SHOCK_RECORDS = (
         "LogNormal(-σ_ψ^2/2, σ_ψ)",
         "LogNormal",
         ("-σ_ψ^2/2", "σ_ψ"),
-        (-0.1**2 / 2, 0.1),
+        (-(0.1**2) / 2, 0.1),
         ("σ_ψ",),
         (0.1,),
         ("ψ",),
@@ -375,7 +378,7 @@ def test_the_shock_record_of_a_nested_declaration_gives_its_tree_with_texts_and_
     assert permanent.tree == (
         "Truncated",
         ("LogNormal(-σ_ψ^2/2, σ_ψ)", "0.8", "1.25"),
-        (("LogNormal", ("-σ_ψ^2/2", "σ_ψ"), (-0.1**2 / 2, 0.1)), 0.8, 1.25),
+        (("LogNormal", ("-σ_ψ^2/2", "σ_ψ"), (-(0.1**2) / 2, 0.1)), 0.8, 1.25),
     )
 
 
@@ -428,7 +431,7 @@ def test_a_record_of_an_uncalibrated_period_needs_its_parameters():
     ]
 
 
-def test_the_record_names_the_arrival_and_leaving_fields_of_the_period_with_their_sets(
+def test_the_record_names_the_arrival_and_leaving_variables_of_the_period_with_their_sets(
     closed_record,
 ):
     assert closed_record.arrival == (("bs", "k", "Xa"),) and closed_record.leaving == (
@@ -472,10 +475,10 @@ def test_the_record_of_a_period_of_several_stages_holds_its_joins(
     }
 
 
-def test_the_record_of_a_period_of_several_stages_names_its_arrival_and_leaving_fields(
+def test_the_record_of_a_period_of_several_stages_names_its_arrival_and_leaving_variables(
     record_joined_to_the_following_period,
 ):
-    assert [field[:2] for field in record_joined_to_the_following_period.arrival] == [
+    assert [variable[:2] for variable in record_joined_to_the_following_period.arrival] == [
         ("port", "k"),
         ("cons", "l"),
     ]
@@ -498,11 +501,11 @@ def test_the_record_of_a_period_names_the_connector_to_the_period_that_follows_i
 def test_one_declaration_draws_the_two_shocks_of_port_together(
     record_joined_to_the_following_period,
 ):
-    risky, labour = record_joined_to_the_following_period.steps[1].shocks
-    assert risky.jointly == labour.jointly == ("Ψ", "θ") and risky.law == labour.law
+    risky, labor = record_joined_to_the_following_period.steps[1].shocks
+    assert risky.jointly == labor.jointly == ("Ψ", "θ") and risky.law == labor.law
 
 
-def test_the_record_of_the_portfolio_period_needs_a_policy_for_each_control(
+def test_the_record_of_a_period_of_the_portfolio_application_needs_a_policy_for_each_control(
     record_joined_to_the_following_period,
 ):
     assert record_joined_to_the_following_period.needs()["policies"] == {
@@ -511,10 +514,10 @@ def test_the_record_of_the_portfolio_period_needs_a_policy_for_each_control(
     }
 
 
-def test_a_mapping_that_reaches_one_arrival_field_of_two_leaves_the_record_open(portfolio):
+def test_a_mapping_that_joins_one_of_two_arrival_variables_leaves_the_record_open(portfolio):
     record = forward_record(portfolio["periods"][1], portfolio["inter_connectors"][0])
     assert record.joined_to == "itself"
-    assert [field[:2] for field in record.arrival] == [("port", "k"), ("cons", "l")]
+    assert [variable[:2] for variable in record.arrival] == [("port", "k"), ("cons", "l")]
     assert not record.closed()
 
 
@@ -522,7 +525,7 @@ def test_a_stage_with_no_arrival_perch_is_entered_at_its_decision_perch(ez_savin
     record = forward_record({"stages": {"ez": ez_savings}, "connectors": []})
     (step,) = record.steps
     assert (step.source, step.target) == ("dcsn", "cntn")
-    assert {field[1] for field in record.arrival} == set(step.states)
+    assert {variable[1] for variable in record.arrival} == set(step.states)
 
 
 def test_forward_record_refuses_a_period_of_a_stage_that_is_not_elaborated():
@@ -555,13 +558,13 @@ def test_the_transition_from_the_record_is_the_matrix_of_the_laws_of_the_stage_f
     written = np.zeros((count, count))
     for weight, psi, xi in zip(table["weights"], table["nodes"]["ψ"], table["nodes"]["ξ"]):
         m = 1.03 * SAVING_NODES / (1.01 * psi) + xi
-        j, low, high = asva_forward.lottery(SAVING_NODES, m - consumption(m))
-        np.add.at(written, (j, np.arange(count)), weight * low)
-        np.add.at(written, (j + 1, np.arange(count)), weight * high)
+        lower_node, low, high = asva_forward.lottery(SAVING_NODES, m - consumption(m))
+        np.add.at(written, (lower_node, np.arange(count)), weight * low)
+        np.add.at(written, (lower_node + 1, np.arange(count)), weight * high)
     assert np.abs(buffer_stock_transition.toarray() - written).max() < 1e-15
 
 
-def test_the_stationary_measure_of_the_transition_converges_to_a_probability_measure(
+def test_the_iteration_for_the_stationary_measure_converges_to_a_probability_measure(
     asva_forward, buffer_stock_transition
 ):
     found = asva_forward.stationary(buffer_stock_transition)
@@ -606,7 +609,7 @@ def test_the_label_shock_of_the_mortality_stage_is_categorical_on_life_with_its_
     assert (event.family, event.set, event.parameter_values) == ("Categorical", "Life", (0.99,))
 
 
-def test_death_in_a_stage_gives_the_stationary_measure_of_a_survival_share_and_entrants(
+def test_the_stationary_measure_with_a_mortality_stage_is_that_of_a_survival_share_and_entrants(
     asva_forward, closed_record, mortality_record
 ):
     table = asva_forward.product_table(DISCRETE_SHOCKS)
@@ -622,13 +625,13 @@ def test_death_in_a_stage_gives_the_stationary_measure_of_a_survival_share_and_e
     assert in_a_stage.method == "power-iteration" and in_a_stage.converged
 
     # the buffer-stock period alone, joined to itself, and the newborns as
-    # entrants at its leaving field
+    # entrants at its leaving variable
     grid = {("bs", "a"): SAVING_NODES}
     survivors = asva_forward.transition(
         closed_record, grid, {("bs", "arvl_to_dcsn"): table}, policies
     )
     # the newborns: a mass of one at the saving 0.5, entering at the leaving
-    # field
+    # variable
     newborns = (asva_forward.Atoms({("bs", "a"): np.array([0.5])}, np.array([1.0])), "leaving")
     as_arguments = asva_forward.stationary(
         survivors, asva_forward.entrants_on_grid(closed_record, grid, newborns), survival=0.99

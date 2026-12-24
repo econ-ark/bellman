@@ -60,6 +60,17 @@ LAYOUT = ROOT / "packages/bellman-workbench/js/flow/src/flow-layout.js"
 # ELK's unchanged file, which the page loads beside the bundle
 ELK = ROOT / "packages/bellman-workbench/bellman_workbench/public/flow/elk.bundled.js"
 
+
+@pytest.fixture(scope="module")
+def durables_collection() -> dict:
+    """The graphs of the durables trellis under `periods 0–2`, with its two
+    initial diagrams, which the tests draw and do not change."""
+    folder = model.open_folder(DURABLES_MODEL)
+    source = recipe.Source("recipe", "declaration/spec.yml")
+    restriction = trellis.parse_restriction("periods 0–2")
+    return trellis.show_trellis(folder, source, restriction, initial=True).shown.collection
+
+
 # the Node module: runs the layout script, reads the join texts on standard
 # input and prints the label of each
 NODE_SCRIPT = """
@@ -101,11 +112,6 @@ FURTHER = {
 
 
 def test_a_join_label_names_the_arrival_fields_or_counts_the_joins(node):
-    """A join's text of at most 22 characters is printed as it stands;
-    a longer one prints the arrival fields its entries reach, each once, in
-    the entries' order, joined by `, `, where those take at most 22
-    characters, and otherwise the number of its entries (K-D4; spec 0.4
-    §2.1, the port-label rule of 22 characters)."""
     cases = {**DURABLES, **FURTHER}
     script = NODE_SCRIPT % {"script": json.dumps(str(LAYOUT))}
     labels = node_output(node, script, list(cases))
@@ -267,31 +273,6 @@ def _build_script(direction: str | None, further=(), order=None) -> str:
 
 
 def test_a_period_hands_its_occurrences_to_elk_in_the_recipe_s_order_and_a_writer_s_ports_follow_its_readers(node):
-    """The fix wave Q3a of unit Q, item 2, which amends K-D12 (A17, B15):
-    every open period hands its occurrences to ELK in the rank of their
-    stage keys, their places in the recipe's `stages:` list
-    (`options.order`), the keys the list does not name after them in the
-    order the graph JSON first names them, with ELK's model-order option
-    and its forced node order, so that one row order stands in every period
-    of both graphs, `keeper_cons` above `adjuster_cons`; with no order
-    given, the graph JSON's order alone ranks them, `adjuster_cons` first.
-    A card's plugs follow its readers' rank: `tenure`'s port `keep`, which
-    reaches `keeper_cons`, before its port `adjust`. A closed layer, or the
-    frame of a compact occurrence (AAS, L-D7), whose wires are all read in
-    its own period has its ports in the order of its nodes' outputs among
-    the plugs of one rank, and one that writes into another period keeps
-    the order in which its wires are read (row K-I9). The frame of a
-    compact occurrence, laid out to the right as its period is, reads the
-    occurrences of a period, one above another, on its left edge in their
-    rank from top to bottom, `keeper_cons` before `adjuster_cons`, where
-    they are read in that order, by `tenure` in the next period, and where
-    they are read in the other, by `bequest` in their own period, and the
-    writers `left` and `right` of periods[2] in their rank (AAS, L-D7).
-    With `tenure`'s builder `push` open, so that the occurrence is drawn in
-    full, its closed builder `arrive`, inside the occurrence laid out
-    downward, has its reading ports, left to right, in the reverse of that
-    rank, `adjuster_cons` before `keeper_cons` and `right` before `left`
-    (row K-I14)."""
     built = node_output(node, _build_script(None, order=RECIPE_ORDER), PERIODS)
     for h in (0, 1):
         assert built["ports"][f"periods[{h}]/tenure"] == [
@@ -316,6 +297,8 @@ def test_a_period_hands_its_occurrences_to_elk_in_the_recipe_s_order_and_a_write
         "periods[0]/keeper_cons/pull/g|out",
         "periods[0]/adjuster_cons/pull/g|out",
     ]
+    # `arrive`, closed inside a stage occurrence laid out downward, reads in
+    # the reverse of the rank, so that the wires turning down do not cross
     full = node_output(node, _build_script(None, TENURE_PUSH, order=RECIPE_ORDER), PERIODS)
     assert full["reads"]["periods[0]/tenure/arrive"] == [
         "periods[1]/adjuster_cons/pull/g|out",
@@ -361,14 +344,6 @@ def test_a_period_hands_its_occurrences_to_elk_in_the_recipe_s_order_and_a_write
 
 
 def test_laid_out_downward_a_closed_layer_keeps_the_order_its_wires_are_read(node):
-    """Where the graph's direction button lays every layer out downward
-    (`options.direction` `DOWN`), the occurrences of a period stand side by
-    side and their wires turn to no other direction on the way to a reading
-    port; every compact occurrence's frame (AAS, L-D7), and with `tenure`'s
-    builder `push` open every closed layer, then has its reading ports in
-    the order in which its wires are read, the builder `arrive` of `tenure`
-    in periods[0] reading `keeper_cons` before `adjuster_cons` (row
-    K-I14)."""
     built = node_output(node, _build_script("DOWN"), PERIODS)
     # each occurrence's frame reads the wires of its builders' nodes, in the
     # order of the nodes and of each node's incoming edges
@@ -532,12 +507,10 @@ console.log(JSON.stringify(results));
 """
 
 
-def test_durables_writers_join_once_in_the_gap_and_share_the_route_to_each_input(node):
-    folder = model.open_folder(DURABLES_MODEL)
-    source = recipe.Source("recipe", "declaration/spec.yml")
-    restriction = trellis.parse_restriction("periods 0–2")
-    shown = trellis.show_trellis(folder, source, restriction).shown
-    forward = next(graph for graph in shown.collection["graphs"] if graph["id"] == "forward")
+def test_durables_writers_join_once_in_the_gap_and_share_the_route_to_each_input(
+    node, durables_collection
+):
+    forward = next(graph for graph in durables_collection["graphs"] if graph["id"] == "forward")
     script = JOIN_GEOMETRY_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     for result in node_output(node, script, forward):
         axis = result["axis"]
@@ -681,12 +654,9 @@ def _assert_initial_paint_preserves_routes(initial):
         assert _covered_intervals(pieces, once=True) == _covered_intervals(route["paths"])
 
 
-def test_forward_initial_draws_overlapping_route_segments_once(node):
-    folder = model.open_folder(DURABLES_MODEL)
-    source = recipe.Source("recipe", "declaration/spec.yml")
-    restriction = trellis.parse_restriction("periods 0–2")
-    shown = trellis.show_trellis(folder, source, restriction, initial=True).shown
-    graph = next(graph for graph in shown.collection["graphs"] if graph["id"] == "forward initial diagram")
+def test_forward_initial_draws_overlapping_route_segments_once(node, durables_collection):
+    graphs = durables_collection["graphs"]
+    graph = next(graph for graph in graphs if graph["id"] == "forward initial diagram")
     cases = [
         {"graph": graph, "direction": direction, "depth": depth,
          "order": ["tenure", "keeper_cons", "adjuster_cons", "bequest"]}
@@ -708,12 +678,8 @@ def test_forward_initial_shared_run_names_only_its_participating_routes(node):
     ]
 
 
-def test_bequest_writers_share_one_receiving_entrance_and_painted_tail(node):
-    folder = model.open_folder(DURABLES_MODEL)
-    source = recipe.Source("recipe", "declaration/spec.yml")
-    restriction = trellis.parse_restriction("periods 0–2")
-    shown = trellis.show_trellis(folder, source, restriction).shown
-    graph = next(graph for graph in shown.collection["graphs"] if graph["id"] == "forward")
+def test_bequest_writers_share_one_receiving_entrance_and_painted_tail(node, durables_collection):
+    graph = next(graph for graph in durables_collection["graphs"] if graph["id"] == "forward")
     cases = [
         {"graph": graph, "direction": direction, "depth": depth,
          "order": ["tenure", "keeper_cons", "adjuster_cons", "bequest"],
@@ -787,24 +753,6 @@ def test_shared_paths_can_cover_a_whole_wire_and_ignore_point_contacts(node):
 
 
 def test_the_wires_of_an_adjacent_pair_share_one_piece_and_the_control_stands_under_it(node):
-    """Two or more wires from occurrences of one period to one reading port
-    in the next are a bundle: each leaves the writing period at a border
-    port of its own, on a piece of the root of its own, the pieces meet on
-    one vertical run in the gap and share the run into the reading period,
-    which is drawn once, printing no label; each wire's own route ends
-    where the wires meet (K-D5; design pass 13 §1, rule 4). The control
-    that adds a period, between two periods, is no box of ELK's graph and
-    prints the Codicon `add` and `Period`, as wide as the icon and its word
-    with 4 px at each side and 24 px high (design pass 13 §2, rule 8; unit
-    K's decision K-D14): it stands in the gap between the two period
-    layers, under the shared route; the root's spacing between its periods
-    keeps the control's room in every gap, so that no piece keeps room for
-    a label (K-D13; design pass 13 §2, rule 9); the control at the
-    earliest end is a box of ELK's graph of the same size. Where one wire
-    alone joins two periods, its piece is its own and has the control in
-    the gap under it; where no wire joins them, an edge of the root that no
-    wire draws keeps the two periods' order and the control stands under
-    it; a bundle whose port carries no join text prints no label."""
     script = BUNDLE_SCRIPT % {
         "script": json.dumps(str(LAYOUT)),
         "elk": json.dumps(str(ELK)),
@@ -1037,31 +985,6 @@ def _texts(card: dict) -> list:
 
 
 def test_a_closed_occurrence_is_a_card_that_prints_a_field_s_name_where_no_join_reaches_it(node):
-    """A closed stage occurrence of a trellis graph is a card (AAS, L-D16
-    and L-D25; design pass 7 §3): it carries, beside the ports of the wires
-    that cross its border, every field port of its own `Inputs` and
-    `Outputs` (K-D15), the cables' ports standing on its edges in their
-    place (design pass 10 §6): on its writing side one port per
-    continuation branch, the port of the wire that leaves by the branch or
-    a port of the card's own, `branch:<label>`, where no wire does, and on
-    its reading side one port for the arrival tuple, the wire's or the
-    card's own, `arrival`. Laid out to the
-    right, the card is G.cardH high at rest, its socket and its plugs on
-    the axis G.cardAxis; under its strip each side's rows, G.frameRow high,
-    one for each field no join reaches, printing its name with no perch's
-    sign, the writing fields of one branch on one row after their branch
-    word and a colon, `keep: w_kp, h_kp`; no count is printed. The card's
-    ports stand on its axis, their labels in their hovers. The card is as
-    high as its rows under the strip and G.framePad, and as wide as its
-    name with G.cardChrome on the step of G.cardStep, its rows with
-    G.cardInset at each side and G.fieldGap between them, and G.frameW
-    (design pass 13 §2). Unfolded, every field port has a row with its name
-    under the band, its branch word on the first row of its branch alone
-    (the fix wave Q3a of unit Q, item 12; B26), a wire's label standing in
-    its port's hover alone (design pass 7 §3). Laid out downward,
-    each side's texts stand in one row along its edge, the name under the
-    reading row. A closed period keeps the unjoined ports of its
-    occurrences alone and prints a writing field's label (J-D47)."""
     periods = ["periods[0]", "periods[1]"]
     found = _cards(node, FRAMES, periods)
     G, boxes = found["G"], found["boxes"]
@@ -1230,23 +1153,6 @@ OWN_BOXES = {
 
 
 def test_an_open_occurrence_s_inputs_and_outputs_print_its_fields_one_row_per_port(node):
-    """The own `Inputs` and `Outputs` of an open stage occurrence of the
-    forward trellis graph drawn in full, a builder of it open, which an
-    occurrence whose builders are all closed is not (AAS, L-D7), print its
-    arrival and its continuation fields as
-    its closed frame prints them (unit K, Task 21; K-D15, row K-I105): the
-    label the graph JSON gives each field port, in the face of the box's
-    name, a frame's name, `frame`, in a trellis graph (AAS, M-D15), laid
-    out in the direction of the period the occurrence stands in. To the right, as the exporter configures a
-    period, each port has a row of G.fieldRow under the name, the reading
-    ports on the left edge and the writing ports on the right edge, the box
-    as high as its name and its rows and as wide as the larger of its least
-    width, its name and its widest label, with the padding; laid out
-    downward, each side's labels stand in one row along its edge. A builder
-    inside the occurrence, an occurrence's own `Outputs` that holds no
-    field's port and a stage graph's own `Inputs` print no port label, the
-    two boundaries among them, the occurrence's `Outputs` and the graph's
-    `Inputs`, their names centered on their lines (M-D15)."""
     script = BOXES_SCRIPT % {"script": json.dumps(str(LAYOUT))}
     # the two occurrences open, each with its builder `push` open, so that
     # neither is drawn compact
@@ -1263,6 +1169,8 @@ def test_an_open_occurrence_s_inputs_and_outputs_print_its_fields_one_row_per_po
     first = G["padTop"] + G["labelH"] + 2
     rows = [round(first + i * G["fieldRow"] + G["fieldRow"] / 2 + 1e-9) for i in range(2)]
     inputs, outputs = boxes["periods[0]/cons/GraphInputs"], boxes["periods[1]/cons/GraphOutputs"]
+    # a stage occurrence's own `Inputs` and `Outputs`, which carry the ports
+    # of its variables, are laid out in the direction of its period
     for box in (inputs, outputs):
         assert (box["dir"], box["face"], box["nameTop"]) == ("RIGHT", "frame", G["padTop"])
     assert inputs["ins"] == [["periods[0]/cons/joined:cons:arvl:m", "m≺", 0, rows[0], "WEST"]]
@@ -1317,10 +1225,6 @@ VALUE_AT_EACH_PERCH = [
 def test_a_value_wire_s_hover_names_its_derivative_by_the_function_without_its_perch_s_sign(
     node, port_id, label, coordinate
 ):
-    """In a stage's builders graph the hover of both ports of a wire that
-    carries a value lists the wire's label and, under it, the derivative
-    the value's line states, written with the function's name without the
-    sign of its perch, the same name at each of the three perches."""
     value = [{"key": "label", "value": label}, {"key": "role", "value": "value"}]
     graph = {
         "nodes": [
@@ -1509,27 +1413,6 @@ def _compact_layout(node, opened, direction=None, builders=COMPACT_RECORDS, unfo
 
 
 def test_an_open_occurrence_whose_builders_are_closed_is_drawn_compact(node):
-    """An open stage occurrence of a trellis graph none of whose builders is
-    open is drawn compact (AAS, L-D7): ELK lays it out as its closed card,
-    with the same ports, and stands for every node inside it, so that the
-    wires between occurrences end at its card. Under its name stands the
-    strip of its builders, G.cardStripH high at G.cardStripY (design pass 13
-    §2; AAS, L-D25; design pass 7 §3): one segment for each builder, which
-    ELK does not lay out, the segments of equal width G.cardSegmentGap
-    apart from G.cardInset inside the card's left edge to G.cardStripRight
-    inside its right edge; a card whose fields are all joined is G.cardH
-    high, 32 px, and its closed card is the same drawing, strip and ports
-    alike. While the card is unfolded, the strip is the band of
-    G.cardBandH, each segment as wide as its id with G.cardIdPad and its
-    signs with G.cardSignsPad, rounded up to G.cardStep, the card as wide
-    as its band, and every field in a row of its own. The segments stand in the order of the
-    places of their pairs in the caller's records, `arrive` (`arvl,dcsn`)
-    before `solve` (`dcsn,cntn`) though the graph JSON lists `solve` first,
-    and in the graph JSON's order where no record is given; `read` places
-    each segment in its card, apart from the boxes ELK lays out. Laid out
-    downward, the strip stands under the name. An occurrence one of whose
-    builders is open is drawn in full, its other builder a closed layer
-    that prints no port label (R-D49)."""
     periods = ["periods[0]", "periods[1]"]
     occurrences = ["periods[0]/cons", "periods[1]/cons"]
     closed = _compact_layout(node, periods)
@@ -1775,29 +1658,6 @@ def _pair_layout(node, split=None, graph=PAIRS) -> dict:
 def test_an_ordered_pair_s_wires_within_a_period_are_one_cable_that_selection_splits_for_measures_alone(
     node,
 ):
-    """Within a period, the wires from one stage occurrence drawn as a card
-    to another are one bundle, where they are two or more (AAS, L-D25;
-    design pass 7 §3): one wire between one port of each card, the
-    bundle's, whose id names the ordered pair, with one label, so that the
-    period holds one label for each ordered pair; a pair of one wire keeps
-    its wire. In a backward trellis graph a wire that carries a value or a
-    value prints the name of that function as its reading port's
-    label gives it, without the perch's sign and the coordinates, `𝑑𝑉_a`,
-    and a bundle of such wires their names, each once, in the order of its
-    wires, `𝑉, 𝑑𝑉_a, 𝑑𝑉_h`, and no state field, in its hover (AAS, L-D26;
-    design pass 7 §3); the cable's label, which it prints while hovered, is
-    its route's branch, and nothing where the route has none, its count
-    standing at its plug (design pass 13 §1, rule 7; Q-D17), for the wires
-    of the role `measure`, as a forward graph's wires are, too. The wires that carry
-    values are one cable of their route that nothing splits (design pass
-    12 §2): while the caller names, in `options.split`, either occurrence
-    or the bundle, as the region names the selected occurrence and the
-    selected bundle, the cable stands as it stood, its one label and its
-    two ports kept. The wires of the role `measure` are split so named,
-    each with its own ports and its own label, and each such wire names the
-    bundle it belongs to; naming another occurrence leaves the bundle
-    standing. Every card of the period, its fields all joined and no field
-    port carried, is 32 px high (design pass 13 §2)."""
     bequest, keeper, tenure = (
         f"periods[0]/{key}___group___" for key in ("bequest", "keeper", "tenure")
     )
@@ -1836,6 +1696,7 @@ def test_an_ordered_pair_s_wires_within_a_period_are_one_cable_that_selection_sp
     ]
     cards = whole["cards"]
     assert cards["periods[0]/bequest"]["outs"] == [PAIR_BUNDLE]
+    # no card carries the port of a variable, so each is G.cardH, 32 px, high
     assert cards["periods[0]/keeper"] == {"ins": [PAIR_BUNDLE], "outs": [joined], "height": 32}
     assert {card["height"] for card in cards.values()} == {32}
 
@@ -1872,14 +1733,6 @@ def test_an_ordered_pair_s_wires_within_a_period_are_one_cable_that_selection_sp
 
 
 def test_a_bundle_of_wires_that_carry_values_and_no_name_counts_its_wires_at_its_plug(node):
-    """Wires of a backward trellis graph whose reading ports carry a value
-    but no label to name the function by are cables
-    like any other (design pass 10 §6): the bundle of `bequest` and `keeper`
-    counts its three wires and the wire of `keeper` and `tenure` one, the
-    count a cable's bus mark draws at its plug, neither printing a label,
-    and no state field labels either (AAS, L-D26; unit L's final judgment,
-    §6 item 9; design pass 13 §1, rule 5); named in `options.split`, the
-    bundle stays one cable of three wires (design pass 12 §2)."""
     keeper = "periods[0]/keeper___group___"
     unnamed = _pair_graph(label="")
     whole = _pair_layout(node, graph=unnamed)
@@ -2035,25 +1888,6 @@ console.log(JSON.stringify({
 def test_a_backward_route_is_one_cable_from_a_plug_of_its_own_and_one_stub_reaches_its_outside_marker(
     node,
 ):
-    """Design pass 12 §2. In ROUTES, laid out with its periods and its
-    occurrences open and its builders closed, every occurrence a card: the
-    three wires of each route from `tenure` of periods[0] into periods[1]
-    are one cable from a plug of its own on `tenure`'s card into the one
-    socket of its reader's card, the two plugs G.cablePitch apart about the
-    card's axis, as two branches' plugs stand in the forward graph; the
-    cable counts the value functions it carries, the wires a backward graph
-    drew one by one, three for `keeper` and for `adjuster` alike, whatever
-    its route pairs, two fields for `adjuster`'s, the count standing at its
-    plug and no label printed (design pass 13 §1, rule 5); no piece is shared between the two
-    periods, each cable crossing on a piece of its own. The three wires
-    `tenure` of periods[1] writes into the `outside` marker of `keeper` of
-    periods[2] are one dashed cable from one plug, which counts the three
-    wires it carries. Whatever `options.split` names, a writer, a reader or
-    a cable, every cable stands as it stood. With periods[1] closed, its box
-    stands for its occurrences: each route that reaches or leaves it is one
-    wire, at a port of the box of its own, and `tenure` of periods[0] keeps
-    one plug for each of its two routes, as a forward graph draws one wire
-    for each route into a closed period."""
     script = ROUTE_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     laid = node_output(node, script, {"graph": ROUTES, "split": None})
     G, cards = laid["G"], laid["cards"]
@@ -2067,7 +1901,7 @@ def test_a_backward_route_is_one_cable_from_a_plug_of_its_own_and_one_stub_reach
     # one socket on each reader, the cable's
     for key, cable in zip(("keeper", "adjuster"), cables):
         assert [(p["id"], p["hidden"]) for p in cards[f"periods[1]/{key}"]["ins"]] == [(cable, False)], key
-    # one cable for each route, its count the functions it carries, its label that count
+    # one cable for each route, counting the functions it carries; no label
     drawn = [w for w in laid["wires"] if w["source"] == f"{tenure}___group___"]
     outputs = [f"{tenure}/arvl:{name}" for name, _, _ in VALUE_WIRES]
     assert [
@@ -2239,24 +2073,6 @@ def _crossed(laid: dict) -> list[tuple[str, str]]:
     ),
 )
 def test_the_stage_view_stands_its_frames_and_boxes_on_one_axis(node):
-    """In a stage's builders graph laid out downward, every builder open as
-    the page opens them (AAS, L-D20): the stage's `Inputs`, the builders a
-    wire joins one to the next and the stage's `Outputs` stand in one
-    column, the frames of those builders of one width and one left edge,
-    within 1 px, and the centers of `Inputs` and `Outputs` on their axis,
-    within 2 px; the policy builder, which no wire joins to another builder,
-    stands beside the column, its frame of the column's width within 1 px;
-    every box of every open frame stands centered on the frame's vertical
-    axis, within 2 px; a box's label wider than G.labelMax is cut, the box
-    no wider than G.labelMax and its padding, and a shorter one is not;
-    every route turns at right angles and runs through no box but its two
-    ends. On `keeper_cons` of the durables model and `cons` of the
-    portfolio model, each bound as the page binds it. On `cons` with a box
-    of the policy builder given a label of 60 characters, the policy's
-    frame is the widest, and the column's frames take its width. With
-    `cntn_to_dcsn` closed its box stands in the column on the same axis.
-    The graph turned to the right, and a trellis graph, are not aligned;
-    the trellis cuts no label."""
     graphs = _stage_graphs()
     # the width of the column's frames, by stage and graph
     widths = {}
@@ -2272,6 +2088,8 @@ def test_the_stage_view_stands_its_frames_and_boxes_on_one_axis(node):
         for box_id in (stage["column"][0], stage["column"][-1]):
             assert abs(_center(boxes[box_id]) - axis) <= 2, (name, graph_id, box_id)
         left, right = frames[0]["x"], frames[0]["x"] + frames[0]["width"]
+        # the policy builder, which no wire joins to another builder, stands
+        # beside the column
         beside = [
             box
             for box_id, box in boxes.items()
@@ -2396,18 +2214,6 @@ def _line_height(rule: str) -> float:
 
 
 def test_a_card_widens_to_its_name_up_to_180_px_and_a_period_s_head_fits_its_line(node):
-    """Design pass 10 §5 (unit N, Task 3): a stage card's name is measured
-    in the stage's face, `stage`, and the card is as wide as its name with
-    G.frameInset before it, its chevron and its borders, up to
-    G.frameNameMax, 180 px, past which the card answers that its name is
-    cut; a card no wider than its least width keeps G.frameW. An open
-    occurrence's layer measures its name in the stage's face, a period's
-    layer in the frame's face. A period's head is the line of a frame's
-    name with G.periodPad above and below it, and a card's name's line box
-    the line of a stage's name, from G.cardNameTop above the strip at
-    G.cardStripY, each line the one brand.css sets for its face; a card's
-    width is its name with G.cardChrome on the step of G.cardStep (design
-    pass 13 §2, rule 6)."""
     script = TYPE_SCRIPT % {"script": json.dumps(str(LAYOUT))}
     G = node_output(node, script, {"graph": FRAMES, "open": []})["G"]
     assert G["frameNameMax"] == 180
@@ -2522,24 +2328,6 @@ console.log(JSON.stringify({ G: L.G, cards, markers, wires }));
 
 
 def test_a_card_carries_one_port_per_branch_and_one_arrival_port_and_a_marker_is_its_mark(node):
-    """Unit N, Task 7 (design pass 10 §6). In CABLES, laid out to the right
-    with its period open and its occurrences closed: `S`'s card carries two
-    writing ports, the port of the wire that leaves by the branch `keep`,
-    joined, with its two field ports, and a port of its own for the branch
-    `adjust`, which no wire leaves by, with its one field port, 12 px
-    apart; `T`'s card carries one reading port, the wire's, with its three
-    arrival field ports, and no port for a field; the unjoined fields
-    `a_adj` and `q` stay printed as rows. A port whose wire's other end is a
-    boundary marker joins the card to no other card, the meaning a drag
-    reads, and is not open, as no wire's port is, so that a plug a cable
-    leaves is drawn filled (the fix wave Q3a of unit Q, item 1; A9). The
-    `start` marker is a box of the
-    10-px circle and its label 4 px from it, the circle at the end nearer
-    the card, with its one port on the circle's edge facing the card; the
-    `end` marker's circle stands at its left end; the `outside` marker is
-    an 8-px square. The wire from `S` to `T` is a cable of two wires on the
-    branch `keep`, whose label is the branch; the stub from the `outside`
-    marker is dashed, and the stubs from the markers are cables too."""
     script = CABLE_SCRIPT % {"script": json.dumps(str(LAYOUT))}
     laid = node_output(node, script, {"graph": CABLES, "open": ["periods[0]"]})
     G = laid["G"]
@@ -2648,12 +2436,6 @@ def _mark_center(marker: dict) -> tuple[float, float]:
 
 
 def test_two_markers_laid_out_downward_stand_their_widest_label_and_8_px_apart(node):
-    """Design pass 14 §3 (S-D7). In TWO_OUTSIDE, laid out downward, the two
-    `outside` markers under the frame of periods[1], whose labels are 119 and
-    133 px wide, stand with their marks' centers at least the widest label
-    plus 2 · G.markerGap apart, exactly that pitch, so that the labels,
-    centered under the marks, do not meet; laid out to the right the same
-    two markers stand G.markerPitch apart, their labels beside the marks."""
     script = MARKERS_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     down = node_output(node, script, {"graph": TWO_OUTSIDE, "direction": "DOWN"})
     G = down["G"]
@@ -2823,17 +2605,6 @@ console.log(JSON.stringify({
 
 
 def test_a_trellis_initial_diagram_draws_a_card_with_no_strip_and_one_cable_between_two_cards(node):
-    """Design pass 14 §7, rule 5 (S-D13). In INITIAL_DIAGRAM, with its
-    periods open and its occurrences closed, no occurrence is drawn compact,
-    each occurrence is a card with no segment in its strip, since its layers
-    are perches and not builders, and the two join wires from `S`'s arrival
-    fields to `T`'s continuation fields are one cable of count 2 from one
-    plug of `S`'s card into one socket of `T`'s, as the builders graph
-    draws a route's values (design pass 12 §2). With every layer open, the
-    occurrences and their perches open, the layout holds a box for each
-    field and each block, no occurrence is compact, and the ten wires,
-    the two joins and the eight between the fields and the blocks, are laid
-    out without error."""
     script = INITIAL_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     closed = node_output(node, script, {"graph": INITIAL_DIAGRAM, "open": ["periods[0]", "periods[1]"]})
     assert closed["compact"] == []
@@ -2853,6 +2624,8 @@ def test_a_trellis_initial_diagram_draws_a_card_with_no_strip_and_one_cable_betw
     assert types["field"] == 8 and types["block"] == 2 and "builder" not in types, types
     assert all(box["placed"] for box in every["boxes"].values()), every["boxes"]
     assert all(box["open"] and not box["compact"] for id, box in every["boxes"].items() if box["type"] == "layer"), every["boxes"]
+    # the two joins and the eight wires between the `field` boxes and the
+    # blocks
     assert len(every["wires"]) == 10 and not any(w["cable"] for w in every["wires"]), every["wires"]
     # every wire counts the wires drawn as its line, one: a join wire's route of two pairs gives it no count of
     # two, which a measure wire of the builders graph takes from its route (design pass 14 §7, rule 5)
@@ -2860,7 +2633,6 @@ def test_a_trellis_initial_diagram_draws_a_card_with_no_strip_and_one_cable_betw
 
 
 def test_forward_initial_route_groups_the_field_pairs_in_both_canvas_orientations(node):
-    """A route across two periods has one cable, with individual connections at open fields."""
     script = INITIAL_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     periods = ["periods[0]", "periods[1]"]
     writer = ["periods[0]/T", "periods[0]/T/cntn"]
@@ -2915,12 +2687,11 @@ def test_forward_operator_keeps_a_native_measure_from_a_stage_named_joined(node)
     )
 
 
-def test_durables_forward_initial_draws_separate_routes_to_the_same_stage(node):
-    folder = model.open_folder(DURABLES_MODEL)
-    source = recipe.Source("recipe", "declaration/spec.yml")
-    restriction = trellis.parse_restriction("periods 0–2")
-    shown = trellis.show_trellis(folder, source, restriction, initial=True).shown
-    graph = next(graph for graph in shown.collection["graphs"] if graph["id"] == "forward initial diagram")
+def test_durables_forward_initial_draws_separate_routes_to_the_same_stage(
+    node, durables_collection
+):
+    graphs = durables_collection["graphs"]
+    graph = next(graph for graph in graphs if graph["id"] == "forward initial diagram")
     script = INITIAL_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     answer = node_output(node, script, {"graph": graph, "open": ["periods[0]", "periods[1]", "periods[2]"]})
     for destination, writing_period in (("periods[0]/tenure", 1), ("periods[0]/bequest", 0)):
@@ -3083,9 +2854,6 @@ def _handler_width(handlers: list[str]) -> float:
 
 
 def test_a_layout_given_signs_null_is_the_layout_given_no_signs_and_reads_no_heads(node):
-    """`build` given `options.signs` null lays the graph out as it does
-    without the key, and `read` then answers neither `heads` nor `visible`
-    On `port` of cons-port, every builder open."""
     graph, _ = _signed_graph("port")
     script = SIGNS_SCRIPT % {"script": json.dumps(str(LAYOUT)), "elk": json.dumps(str(ELK))}
     without = node_output(node, script, {"graph": graph, "open": None})
@@ -3095,12 +2863,6 @@ def test_a_layout_given_signs_null_is_the_layout_given_no_signs_and_reads_no_hea
 
 
 def test_a_box_and_a_closed_builder_count_their_method_mark_and_handler_line_in_their_size(node):
-    """With signs, a box is the greatest of 140 px, its label without its
-    tag + 20 + 30 with a method mark, and t + 20 with a handler line, 32 px
-    high and 52 with a handler line; a closed builder is the greatest of
-    172, its name + 66 + 40 with a method mark and t + 27 with a handler
-    line, and 54 px high. On `port`, as `build` gives the sizes, `policy`
-    closed."""
     graph, signs = _signed_graph("port")
     laid = _signed_layout(node, graph, signs, opened=["cntn_to_dcsn"])
     boxes, sizes = laid["boxes"], laid["sizes"]
@@ -3128,16 +2890,12 @@ def test_a_box_and_a_closed_builder_count_their_method_mark_and_handler_line_in_
 
 
 def test_a_frame_with_a_handler_line_has_a_head_of_77_px_and_side_paddings_of_18_px(node):
-    """With signs, an open frame with a handler line takes a head 24 px
-    higher, ELK's top padding 77 px, and, laid out downward, 18 px of
-    padding at each side; laid out to the right its sides keep 8 px; a
-    frame without a handler line keeps 53 and 8 px; the least width of a
-    frame counts its method mark and its handler line. On `port`, every
-    builder open."""
     graph, signs = _signed_graph("port")
     down = _signed_layout(node, graph, signs)
     right = _signed_layout(node, graph, signs, direction="RIGHT")
     paddings = down["paddings"]
+    # the handler line adds 24 px to the 53 px of the head of a frame
+    # without one
     assert paddings["policy___group___"] == "[top=77,left=18,bottom=8,right=18]"
     assert right["paddings"]["policy___group___"] == "[top=77,left=8,bottom=8,right=8]"
     assert paddings["cntn_to_dcsn___group___"] == "[top=53,left=8,bottom=8,right=8]"
@@ -3149,16 +2907,10 @@ def test_a_frame_with_a_handler_line_has_a_head_of_77_px_and_side_paddings_of_18
 
 
 def test_each_box_of_a_simple_frame_spans_it_between_its_paddings_on_its_axis(node):
-    """In the stage view laid out downward, with signs, each box of a simple
-    frame, which holds boxes alone, one to a band, joined by wires straight
-    down its axis, takes the frame's width less its two paddings, and each
-    wire between two of its boxes is one vertical segment on the axis. On
-    `port`, every builder open: the
-    frame of `policy` pads 18 px for its cover line, that of
-    `cntn_to_dcsn` 8 px."""
     graph, signs = _signed_graph("port")
     laid = _signed_layout(node, graph, signs)
     boxes = laid["boxes"]
+    # the frame of `policy` pads 18 px beside its cover line
     for frame_id, pad in (("policy___group___", 18), ("cntn_to_dcsn___group___", 8)):
         frame = boxes[frame_id]
         axis = _center(frame)
@@ -3176,10 +2928,6 @@ def test_each_box_of_a_simple_frame_spans_it_between_its_paddings_on_its_axis(no
 
 
 def test_a_frame_that_is_not_simple_keeps_the_widths_build_gives_its_boxes(node):
-    """With signs, an open frame that is not simple, such as the policy
-    builder of `worker_cons` of retirement-choice, whose box of the line
-    `cand_value` reads two wires, keeps the width `build` gives each of its
-    boxes."""
     graph, signs = _signed_graph("worker_cons")
     laid = _signed_layout(node, graph, signs)
     boxes = laid["boxes"]
@@ -3190,12 +2938,6 @@ def test_a_frame_that_is_not_simple_keeps_the_widths_build_gives_its_boxes(node)
 
 
 def test_each_wire_crossing_a_head_of_a_frame_with_a_handler_line_is_drawn_outside_it(node):
-    """With signs, `read` answers the head of each open frame with a handler
-    line, from (x + 1, y + 1), w - 2 wide and 50 px high, and for each wire
-    whose route crosses a head the parts of the route outside every head,
-    `visible`, none of which runs inside a head. On `cons`, every builder
-    open, the head of
-    `cntn_to_dcsn` the only head."""
     graph, signs = _signed_graph("cons")
     laid = _signed_layout(node, graph, signs)
     frame = laid["boxes"]["cntn_to_dcsn___group___"]

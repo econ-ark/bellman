@@ -8,7 +8,7 @@ failing test names have been read:
 
     python tests/snapshot/validate_encodings.py
 
-Run as a script, the file reads the package `bellman` of the checkout that
+Run as a script, the file reads the package `bellman` of the repository that
 holds it, whatever copy the environment has installed. It elaborates each
 stage file that the tests of the recordings elaborate, validates the live
 encoding against the schema, and only then writes `encoding_digests.json`:

@@ -1,8 +1,8 @@
 """Methods files: the conditions that a solution method adds and the graphs
 and equations that it leaves unchanged, the rows of a solution method and the
 line marked `!doc` that each replaced line becomes, the union of a stage file
-with its additions, and the additions and refusals files of the case
-studies."""
+with its additions, and the additions and refusals files of the applications
+and of two models written for the tests."""
 
 import functools
 import json
@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 from application_files import (
+    BUFFER_STOCK_FILE,
     BUFFER_STOCK_METHODS,
     BUFFER_STOCK_PENSION_FOLDER,
     CONS_METHODS,
@@ -19,7 +20,8 @@ from application_files import (
     ROOT,
 )
 from printed_text import parse_card
-from stage_builders import differing_graph_triples, places_of, stage_from_text
+from stage_builders import differing_graph_triples, stage_addresses, stage_from_text
+from stage_graphs import wire_sorts
 from stage_texts import (
     addition_of_text,
     buffer_stock_methods_text_with_derivative_lines,
@@ -29,38 +31,39 @@ from stage_texts import (
 from two_sets import one_row_by_default
 
 from bellman.refusals import ConstructionError
-from bellman.stage import elaborate_stage, load_stage
+from bellman.stage import ElaboratedStage, elaborate_stage, load_stage
 from bellman.stage.binding_verbs import configure, methodize
-from bellman.stage.elaborated import ElaboratedStage
-from bellman.stage.grains import graph_of
 from bellman.syntax.lower import parse_with_spans
 from bellman.syntax.union import union
 
-# the folder of the additions and of the refusals files of the case studies
+# the folder of the additions written for the tests: the refusals files and
+# further methods and settings files of the applications and of the
+# buffer-stock stage of the folder `tests/fixtures`, and the stage files and
+# additions of two models written for the tests
 ADDITIONS = ROOT / "packages/bellman/tests/additions"
 
 
-# the folder of a retirement choice, written for the tests, with an addition
-# that adds a pension balance and two builders
+# the folder of a retirement choice, a model written for the tests, with an
+# addition that adds a pension balance and two builders
 RETIREMENT_WITH_PENSION_FOLDER = ROOT / RETIREMENT_CHOICE_PENSION_FOLDER
 
 
-# the durables stage `Port2`, whose value builder takes `!valuemax`
-PORT2 = "applications/durables/declaration/stages/Port2/Port2.bl"
+# the durables stage `Port2`, whose decision builder takes `!valuemax`
+PORT2_FILE = "applications/durables/declaration/stages/Port2/Port2.bl"
 
 
 @functools.cache
 def recorded_runs():
     """The runs that `additions/expected.json` records, one for each stage file
-    of a case study and the additions read into it."""
+    and the additions read into it, each under the name of its model folder."""
     return json.loads((ADDITIONS / "expected.json").read_text(encoding="utf-8"))
 
 
 def run_id(run):
-    """The id of a recorded run: the case study, the stage's name and the
-    additions in the order read."""
+    """The id of a recorded run: the name of its model folder, the stage's
+    name and the additions in the order read."""
     additions = " + ".join(Path(addition).name for addition in run["additions"])
-    return f"{run['study']}: {Path(run['stage']).stem}: {additions}"
+    return f"{run['model_folder']}: {Path(run['stage']).stem}: {additions}"
 
 
 def pytest_generate_tests(metafunc):
@@ -74,9 +77,9 @@ def pytest_generate_tests(metafunc):
         metafunc.parametrize("run", one_row_by_default(runs, default=default), ids=run_id)
 
 
-def application_stage_file(stage):
+def application_stage_file(stage_path):
     """The stage file `<application>/<stage>/<file>` of an application."""
-    application, key, name = stage.split("/")
+    application, key, name = stage_path.split("/")
     return ROOT / "applications" / application / "declaration/stages" / key / name
 
 
@@ -92,7 +95,8 @@ def stage_with_additions():
     return read
 
 
-# What a solution method adds
+# The methodized stage: its entries, conditions, card sections, rows,
+# signatures, initial diagrams, derivative lines and graphs
 
 
 @pytest.fixture(scope="module")
@@ -124,13 +128,13 @@ def cons_obs_with_egm(cons_obs):
 
 @pytest.fixture(scope="module")
 def port_with_egm(port):
-    """`port` with `!egm` typed on its policy builder, whose block writes the
-    maximization and none of the lines of the method."""
+    """The portfolio stage `port` with `!egm` typed on its policy builder,
+    whose block writes the maximization and none of the lines of the method."""
     return methodize(port, methods_addition("port", "policy.method : !egm"))
 
 
 @pytest.mark.parametrize(
-    "stage_name, bound_name",
+    "stage_name, methodized_name",
     [
         pytest.param("cons", "cons_with_egm", id="cons"),
         pytest.param(
@@ -141,15 +145,15 @@ def port_with_egm(port):
         ),
     ],
 )
-def test_egm_on_the_policy_builder_adds_the_condition_egm_eligibility_and_no_other(
-    request, stage_name, bound_name
+def test_egm_on_the_policy_builder_adds_the_condition_euler_eligibility_and_no_other(
+    request, stage_name, methodized_name
 ):
     stage = request.getfixturevalue(stage_name)
-    bound = request.getfixturevalue(bound_name)
-    conditions = [item.condition for item in bound.obligations()]
-    # the place of the condition of the method in the list is not compared,
-    # since the conditions on the fields that the stage takes in at its
-    # continuation perch are listed after the conditions of a method
+    methodized = request.getfixturevalue(methodized_name)
+    conditions = [item.condition for item in methodized.obligations()]
+    # the position of the condition of the method in the list is not
+    # compared, since the conditions on the variables that the stage takes in
+    # at its continuation perch are listed after the conditions of a method
     assert [name for name in conditions if name != "euler-eligibility"] == [
         item.condition for item in stage.obligations()
     ]
@@ -175,31 +179,31 @@ def test_egm_adds_its_condition_and_its_section_to_the_policy_card_of_cons_obs(
     assert "!Cartesian(a=(a_min, a_max, n_a))" in "".join(after["sections"]["Method"])
 
 
-def test_egm_on_a_policy_block_that_writes_none_of_its_lines_keeps_the_lines_of_the_stage_file(
+def test_egm_on_a_policy_block_that_writes_none_of_its_lines_keeps_the_rows_of_the_policy_builder(
     port, port_with_egm
 ):
-    bound = port_with_egm
-    assert str(bound.methods["policy"]) == "!egm"
-    assert list(bound.builder.policy.list()) == list(port.builder.policy.list())
+    methodized = port_with_egm
+    assert str(methodized.methods["policy"]) == "!egm"
+    assert list(methodized.builder.policy.list()) == list(port.builder.policy.list())
 
 
 # a solution method typed on a builder with no rows of its own, with its grid
 # where the method needs one, and a representation typed at the Evaluation of
 # the decision builder
-CHOICES_OF_METHODS = {
+METHODS_AND_REPRESENTATIONS = {
     "egm-on-the-policy-builder": ("policy", "egm", "Linear"),
     "valuemax-on-the-decision-builder": ("cntn_to_dcsn", "valuemax", "pchip"),
 }
 
 
 @pytest.fixture(scope="module")
-def configured_choice(cons):
-    """`configured_choice(choice)`: `cons` with the methods of a choice of
-    `CHOICES_OF_METHODS` bound and configured, made once for each choice."""
+def cons_with_methods(cons):
+    """`cons_with_methods(methods)`: the settingized version of `cons` with
+    `METHODS_AND_REPRESENTATIONS[methods]` typed, made once for each key."""
 
     @functools.cache
-    def bound(choice):
-        target, solver, representation = CHOICES_OF_METHODS[choice]
+    def settingized_version(methods):
+        target, solver, representation = METHODS_AND_REPRESENTATIONS[methods]
         grid = (
             "a_min : ℝ₊\na_max : ℝ₊\nn_a : ℕ\npolicy.grid : !Cartesian(a=(a_min, a_max, n_a))\n"
             if solver == "egm"
@@ -215,21 +219,23 @@ def configured_choice(cons):
         methodized = methodize(cons, {"text": text, "origin": "cons.methods.bl"})
         return configure(methodized, {"settings": settings})
 
-    return bound
+    return settingized_version
 
 
-@pytest.mark.parametrize("choice", list(CHOICES_OF_METHODS))
-def test_a_method_choice_leaves_the_graphs_of_the_stage_unchanged(cons, configured_choice, choice):
-    version = configured_choice(choice)
+@pytest.mark.parametrize("methods", list(METHODS_AND_REPRESENTATIONS))
+def test_a_solution_method_and_a_representation_leave_the_graphs_of_the_stage_unchanged(
+    cons, cons_with_methods, methods
+):
+    version = cons_with_methods(methods)
     assert differing_graph_triples(version, cons) == []
 
 
 @pytest.mark.parametrize("kind", ["Pullback", "Aggregation", "Evaluation"])
-@pytest.mark.parametrize("choice", list(CHOICES_OF_METHODS))
-def test_a_method_choice_leaves_the_equation_and_the_types_of_each_primitive_unchanged(
-    cons, configured_choice, choice, kind
+@pytest.mark.parametrize("methods", list(METHODS_AND_REPRESENTATIONS))
+def test_a_solution_method_and_a_representation_keep_the_equation_and_types_of_each_primitive(
+    cons, cons_with_methods, methods, kind
 ):
-    version = configured_choice(choice)
+    version = cons_with_methods(methods)
     before = cons.builder.bwd["cntn_to_dcsn", kind].math
     after = version.builder.bwd["cntn_to_dcsn", kind].math
     assert after.expression == before.expression
@@ -239,28 +245,29 @@ def test_a_method_choice_leaves_the_equation_and_the_types_of_each_primitive_unc
 
 
 @pytest.mark.parametrize(
-    "choice, conditions",
+    "methods, conditions",
     [
         ("egm-on-the-policy-builder", ["euler-eligibility", "evaluation-domain"]),
         ("valuemax-on-the-decision-builder", ["evaluation-domain"]),
     ],
     ids=("egm-on-the-policy-builder", "valuemax-on-the-decision-builder"),
 )
-def test_a_method_choice_adds_the_condition_of_its_method_and_of_its_representation(
-    cons, configured_choice, choice, conditions
+def test_a_solution_method_and_a_representation_add_their_conditions_and_no_other(
+    cons, cons_with_methods, methods, conditions
 ):
-    held = [item.condition for item in configured_choice(choice).obligations()]
-    # the place of the added conditions among those of the stage file is not
-    # compared, since the conditions on the fields that the stage takes in at
-    # its continuation perch are listed after the conditions of a method
+    held = [item.condition for item in cons_with_methods(methods).obligations()]
+    # the position of the added conditions among those of the stage file is
+    # not compared, since the conditions on the variables that the stage takes
+    # in at its continuation perch are listed after the conditions of a method
     assert [name for name in held if name not in conditions] == [
         item.condition for item in cons.obligations()
     ]
     assert [name for name in held if name in conditions] == conditions
 
 
-# the entries and the lines of the addition of the buffer-stock case study,
-# with the declarations of the settings that its grids read
+# the entries and the lines of an addition to the buffer-stock stage of the
+# folder `tests/fixtures`, with the declarations of the settings that its
+# grids read
 BUFFER_STOCK_ADDITION = """@methods: buffer_stock
 n_ψ_nodes : ℕ
 n_ξ_nodes : ℕ
@@ -304,7 +311,7 @@ def buffer_stock_with_egm(buffer_stock):
     return methodize(buffer_stock, addition_of_text(BUFFER_STOCK_ADDITION))
 
 
-def test_the_buffer_stock_addition_binds_each_entry_at_its_place_with_its_components(
+def test_the_buffer_stock_addition_binds_each_entry_at_its_task_with_its_components(
     buffer_stock_with_egm,
 ):
     stage = buffer_stock_with_egm
@@ -324,7 +331,7 @@ def test_the_buffer_stock_addition_binds_each_entry_at_its_place_with_its_compon
     assert str(stage.methods["policy.evaluate"]) == "!Linear"
 
 
-def test_an_expectation_typed_at_the_head_of_a_block_is_held_by_its_box_and_its_builder(
+def test_a_quadrature_typed_at_the_operator_of_a_block_is_held_by_its_box_and_its_builder(
     buffer_stock_with_egm,
 ):
     arrival = buffer_stock_with_egm.builder["dcsn", "arvl"]
@@ -348,9 +355,9 @@ def test_the_lines_of_egm_are_the_rows_of_the_policy_builder_and_the_maximizatio
     buffer_stock, buffer_stock_with_egm
 ):
     stage = buffer_stock_with_egm
-    # the candidate line `c[>] = …` is an alias that the fold folds into the
-    # row of the line `m[>] = a + c[>]`, so the three lines of the method form
-    # two rows and the Evaluation
+    # the candidate line `c[>] = …` is an alias and forms no row of its own:
+    # the package substitutes it into the row of the line `m[>] = a + c[>]`,
+    # so the three lines of the method form two rows and the Evaluation
     assert [key for key in stage.builder.policy.list()] == [
         "g_cntn_to_dcsn:Aggregation",
         "cons_choice:Pullback",
@@ -368,38 +375,34 @@ def test_the_lines_of_egm_are_the_rows_of_the_policy_builder_and_the_maximizatio
         if held.record.address == "policy.optimality"
     )
     assert "!doc" in line.tags
-    assert [c.condition for c in stage.obligations() if c.condition == "euler-eligibility"]
-
-
-@pytest.fixture(scope="module")
-def buffer_stock_methodized(buffer_stock):
-    """The buffer-stock stage with its methods file, `methods.bl`."""
-    methods_text = buffer_stock_methods_text_with_derivative_lines()
-    return methodize(buffer_stock, addition_of_text(methods_text, BUFFER_STOCK_METHODS))
+    assert [
+        item.condition for item in stage.obligations() if item.condition == "euler-eligibility"
+    ]
 
 
 def test_the_initial_diagram_holds_the_names_of_the_methods_file_as_auxiliary_wires(
-    buffer_stock, buffer_stock_methodized
+    buffer_stock_methodized, read_only_stage_from_file
 ):
     names = ("buffer_stock:cntn:c", "buffer_stock:cntn:m")
-
-    def roles(stage):
-        graph = graph_of(stage, "initial", "backward", "primitive")
-        return {
+    # the methodized stage is compared with the symbolic stage of its own
+    # stage file, which reads no methods file
+    roles = [
+        {
             str(sort.identity): sort.role
-            for wire in graph.spider_types
-            for sort in wire.inside
+            for sort in wire_sorts(stage.initial.backward.primitives.graph)
             if str(sort.identity) in names
         }
+        for stage in (buffer_stock_methodized, read_only_stage_from_file(BUFFER_STOCK_FILE))
+    ]
+    assert roles == [dict.fromkeys(names, "aux"), {}]
 
-    assert roles(buffer_stock_methodized) == dict.fromkeys(names, "aux")
-    assert roles(buffer_stock) == {}
 
-
-def test_no_reading_of_a_methodized_stage_builds_a_second_stage(
-    buffer_stock_methodized, monkeypatch
-):
-    stage = buffer_stock_methodized
+def test_no_reading_of_a_methodized_stage_builds_a_second_stage(buffer_stock, monkeypatch):
+    # the claim concerns the first computation of each answer, and a shared
+    # stage keeps the answers that earlier tests computed, so this test
+    # methodizes a stage version of its own
+    methods_text = buffer_stock_methods_text_with_derivative_lines()
+    stage = methodize(buffer_stock, addition_of_text(methods_text, BUFFER_STOCK_METHODS))
     built = []
     constructor = ElaboratedStage.__post_init__
     monkeypatch.setattr(
@@ -414,7 +417,7 @@ def test_no_reading_of_a_methodized_stage_builds_a_second_stage(
     assert built == []
 
 
-def test_an_appended_derivative_line_stands_in_the_value_builder_of_the_methodized_stage(
+def test_an_appended_derivative_line_stands_in_the_decision_builder_of_the_methodized_stage(
     buffer_stock, buffer_stock_with_egm
 ):
     methodized = buffer_stock_with_egm.builder["cntn", "dcsn"]
@@ -445,7 +448,7 @@ def test_a_block_of_the_initial_diagram_lists_the_derivative_line_an_addition_ap
 
 
 # the entries and the derivative line of the addition to the durables stage
-# `Port2`, whose value builder takes `!valuemax` and gains a derivative line
+# `Port2`, whose decision builder takes `!valuemax` and gains a derivative line
 PORT2_ADDITION = """@methods: Port2
 n_Ψ_nodes : ℕ
 n_θ_nodes : ℕ
@@ -470,10 +473,10 @@ cntn_to_dcsn.evaluate[V].grid : !Cartesian(k_d=(k_min, k_max, n_k, !expmult))
 @pytest.fixture(scope="module")
 def port2():
     """The durables stage `Port2`."""
-    return stage_from_text((ROOT / PORT2).read_text(encoding="utf-8"), PORT2)
+    return stage_from_text((ROOT / PORT2_FILE).read_text(encoding="utf-8"), PORT2_FILE)
 
 
-def test_vfi_with_no_rows_leaves_the_lines_of_the_stage_file_in_the_value_builder(port2):
+def test_valuemax_with_no_rows_leaves_the_rows_of_the_decision_builder_unchanged(port2):
     methodized = methodize(port2, addition_of_text(PORT2_ADDITION, "methods.Port2.bl"))
     assert str(methodized.methods["cntn_to_dcsn"]) == (
         '!valuemax   !Cartesian(k_d=(k_min, k_max, n_k, !expmult))   "cons-port:share_search"'
@@ -483,7 +486,8 @@ def test_vfi_with_no_rows_leaves_the_lines_of_the_stage_file_in_the_value_builde
     )
 
 
-# The union of a stage file with its additions and the case studies
+# The union of a stage file with its additions, and the additions written for
+# the tests
 
 
 def test_an_addition_read_into_one_stage_file_under_two_spellings_of_its_path_binds_alike():
@@ -491,31 +495,33 @@ def test_an_addition_read_into_one_stage_file_under_two_spellings_of_its_path_bi
     # path of the stage file
     folder = ROOT / FIXTURES_FOLDER
     plain, roundabout = folder / "cons.bl", folder / ".." / folder.name / "cons.bl"
-    bound = [
+    stages = [
         methodize(elaborate_stage(load_stage(str(path))), str(CONS_METHODS))
         for path in (plain, roundabout)
     ]
-    assert bound[0].provenance["origin"] != bound[1].provenance["origin"]
-    assert str(bound[0].methods) == str(bound[1].methods)
-    assert str(bound[0].builder.policy.math) == str(bound[1].builder.policy.math)
+    assert stages[0].provenance["origin"] != stages[1].provenance["origin"]
+    assert str(stages[0].methods) == str(stages[1].methods)
+    assert str(stages[0].builder.policy.math) == str(stages[1].builder.policy.math)
 
 
-def test_the_additions_of_a_case_study_create_the_places_that_its_run_records(
+def test_the_additions_of_a_recorded_run_create_the_tasks_that_the_run_records(
     stage_with_additions, run
 ):
     source = ROOT / run["stage"]
     stage = stage_with_additions(source, tuple(ROOT / name for name in run["additions"]))
     alone = stage_with_additions(source)
     assert "additions" in stage.provenance and "additions" not in alone.provenance
-    found, before = places_of(stage), places_of(alone)
+    found, before = stage_addresses(stage), stage_addresses(alone)
     assert sorted(set(found) - set(before)) == sorted(run["created"])
-    assert len(found) == run["places"]
+    assert len(found) == run["tasks"]
 
 
-# the refusals file of each case study: its stage, the rule under which its
+# the refusals file of each application: its stage, the rule under which its
 # first refusal stands, the words of the refusal, and the file whose position
-# the refusal names beside the refused item's own
-CASE_STUDY_REFUSALS = [
+# the refusal names beside the refused item's own; `benhabib-2019` holds the
+# model of Benhabib, Bisin and Luo (2019), and `cagetti-denardi-2006` the
+# model of Cagetti and De Nardi (2006)
+APPLICATION_REFUSALS = [
     (
         "benhabib-2019",
         "benhabib-2019/benhabib_bellman/benhabib_bellman.bl",
@@ -609,16 +615,18 @@ CASE_STUDY_REFUSALS = [
 
 
 @pytest.mark.parametrize(
-    "study, stage, rule, words, other",
-    CASE_STUDY_REFUSALS,
-    ids=[row[0] for row in CASE_STUDY_REFUSALS],
+    "application, stage_path, rule, words, other",
+    APPLICATION_REFUSALS,
+    ids=[row[0] for row in APPLICATION_REFUSALS],
 )
-def test_the_refusals_file_of_a_case_study_is_refused_naming_both_positions(
-    study, stage, rule, words, other
+def test_the_refusals_file_of_an_application_is_refused_naming_both_positions(
+    application, stage_path, rule, words, other
 ):
     with pytest.raises(ConstructionError) as refused:
         elaborate_stage(
-            load_stage(application_stage_file(stage), [ADDITIONS / study / "refusals.bl"])
+            load_stage(
+                application_stage_file(stage_path), [ADDITIONS / application / "refusals.bl"]
+            )
         )
     error = refused.value
     assert error.rule == rule
