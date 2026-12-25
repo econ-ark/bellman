@@ -326,8 +326,8 @@ def worker_saving_with_its_methods(worker_saving):
 
 @pytest.fixture(scope="module")
 def buffer_stock_with_the_feasible_set_reading_theta():
-    """The buffer-stock stage whose feasible set `Γ_c` also reads `Θ[>]`, a
-    second variable of value type, written `Θ`, listed in the policy header."""
+    """The buffer-stock stage whose feasible set `Γ_c` also reads `Θ[>]`, an
+    auxiliary variable, written `Θ`, listed in the policy header."""
     return stage_from_text(BUFFER_STOCK_READING_THE_SECOND_VARIABLE, "buffer_stock.bl")
 
 
@@ -689,12 +689,14 @@ def test_the_durables_card_names_the_law_outputs_once_and_its_residuals_read_the
     [
         pytest.param(
             "buffer_stock_with_the_feasible_set_reading_theta",
-            "in   𝑉≻ : (a : Xa) → ℝ\nin   (𝛩≻, ℎ_min≻) : (a : Xa) → ℝ × ℝ₊,  constant",
+            "in   𝑉≻ : (a : Xa) → ℝ\nin   𝛩≻ : (a : Xa) → ℝ,  constant\n"
+            "in   ℎ_min≻ : (a : Xa) → ℝ₊,  constant",
             id="feasible-set-reads-it",
         ),
         pytest.param(
             "buffer_stock_with_the_backward_blocks_also_writing_theta",
-            "in   𝑉≻ : (a : Xa) → ℝ\nin   (𝛩≻, ℎ_min≻) : (a : Xa) → ℝ × ℝ₊,  constant",
+            "in   𝑉≻ : (a : Xa) → ℝ\nin   𝛩≻ : (a : Xa) → ℝ,  constant\n"
+            "in   ℎ_min≻ : (a : Xa) → ℝ₊,  constant",
             id="backward-blocks-also-write-it",
         ),
         pytest.param(

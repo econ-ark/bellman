@@ -38,6 +38,8 @@ classifier = Domain(setexpr space)
 
 perch = Arrival | Decision | Continuation
 role  = State | Control | Value(int order)    -- @value 0, @marginal 1
+      | Auxiliary                             -- @aux: a variable sent backward
+                                              -- that is no value function
       | Shock -- @dist N(μ, Σ)
       | Parameter
 mark  = Node                                  -- Method later

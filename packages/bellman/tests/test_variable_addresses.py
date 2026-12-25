@@ -23,9 +23,11 @@ from skips import require_package
 from snapshot.record import ELABORATED_FILES
 from stage_builders import methodized_by
 from stage_texts import (
+    CONSUMPTION,
     FUNCTION_VALUE,
     LINEAR_EVALUATION,
     PENSION_WITH_SUPPLIED_TABLE,
+    SECOND_VARIABLE,
     THRICE,
     TWICE,
     TWO_STATE_GRID_STAGE,
@@ -34,8 +36,9 @@ from stage_texts import (
 from two_sets import one_row_by_default
 
 from bellman.refusals import ConstructionError
-from bellman.stage import PopulationSample, elaborate_text
+from bellman.stage import PopulationSample, elaborate_text, make_sem_ontology
 from bellman.stage.objects import variable_names
+from bellman.syntax.lower import parse_with_spans
 
 
 @pytest.mark.parametrize(
@@ -141,6 +144,18 @@ def test_a_key_that_names_no_variable_at_a_perch_is_refused_with_the_read_of_its
     assert refused.value.args[0] == (
         f"stage 'buffer_stock': {refusal}; stage.variables() lists every declared name"
     )
+
+
+def test_a_stage_without_text_reads_a_header_listed_auxiliary_variable_without_its_mark():
+    # the header lists h at continuation alone
+    text = (
+        CONSUMPTION.replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, h[>] : ℝ @ !aux, c)")
+        .replace("W = c + W[>]/2", "W = c + W[>]/2 + h[>]")
+        .replace("[id=policy, (W[>])", "[id=policy, (W[>], h[>])")
+        .replace("cp + W[>]/2", "cp + W[>]/2 + h[>]")
+    )
+    stage = make_sem_ontology(parse_with_spans(text).term, None)
+    assert stage["h"] == stage.cntn["h"]
 
 
 def test_a_name_written_at_arrival_and_continuation_and_not_at_decision_is_refused():
@@ -266,10 +281,10 @@ def test_a_variable_lists_the_items_of_its_role(buffer_stock, perch, name, items
     ("perch", "name", "printed"),
     [
         pytest.param("cntn", "V", "V≻ : ℝ @ !vlu @ !cntn", id="a value"),
-        pytest.param("cntn", "h_min", "h_min≻ : ℝ₊ @ !vlu @ !cnst @ !cntn", id="a constant"),
+        pytest.param("cntn", "h_min", "h_min≻ : ℝ₊ @ !aux @ !cnst @ !cntn", id="a constant"),
         pytest.param("dcsn", "V", "V∼ : ℝ @ !vlu @ !dcsn", id="a value at decision"),
         pytest.param(
-            "arvl", "h_min", "h_min≺ : ℝ₊ @ !vlu @ !cnst @ !arvl", id="a constant at arrival"
+            "arvl", "h_min", "h_min≺ : ℝ₊ @ !aux @ !cnst @ !arvl", id="a constant at arrival"
         ),
         pytest.param("arvl", "k", "k≺ : Xa @ !state @ !arvl", id="a state of a named set"),
         pytest.param("dcsn", "c", "c∼ : ℝ₊₊ @ !ctrl @ !dcsn", id="a control"),
@@ -316,6 +331,25 @@ def test_a_required_derivative_prints_its_condition_in_words(buffer_stock_method
         "𝑉≻ in a, and no line states it, so it is supplied with the input. [required]"
     )
     assert condition.named_identities == (stage.cntn["V"].identity, stage.cntn["a"].identity)
+
+
+def test_an_auxiliary_variable_that_depends_on_the_state_has_no_derivative_reading():
+    text = SECOND_VARIABLE.replace("ℝ @ !vlu, B : ℝ @ !vlu", "ℝ @ !vlu, B : ℝ @ !aux").replace(
+        "B[<] : ℝ @ !vlu", "B[<] : ℝ @ !aux"
+    )
+    text = text.replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = c/2")
+    auxiliary = elaborate_text(text, "consumption.bl").dcsn["B"]
+    assert str(auxiliary.func.math).startswith("𝐵∼ : (m : ℝ) → ℝ")
+    assert "d" not in auxiliary.list()
+    with pytest.raises(AttributeError, match="B has no value derivative coordinates"):
+        _ = auxiliary.d
+
+
+def test_the_candidate_control_of_the_endogenous_grid_method_has_no_derivative_reading(
+    buffer_stock_methodized,
+):
+    with pytest.raises(AttributeError, match="c has no value derivative coordinates"):
+        _ = buffer_stock_methodized["c[>]"].d
 
 
 def test_the_print_of_a_function_shows_each_retained_rule_under_its_signature(
@@ -373,7 +407,7 @@ def test_the_listing_of_a_perch_holds_each_variable_with_its_role_and_the_shocks
     assert str(stage.cntn.list()).splitlines() == [
         "a       state",
         "V       value      never supplied",
-        "h_min   value      never supplied",
+        "h_min   auxiliary  never supplied",
         "c       auxiliary  never supplied",
         "m       auxiliary  never supplied",
         "shocks drawn before this perch: ψ, ξ",

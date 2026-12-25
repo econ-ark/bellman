@@ -679,8 +679,8 @@ def test_new_trellis_without_a_terminal_period_writes_the_period_repeated(reposi
         "# periods[0] is the terminal period and periods[h] lies h periods before it.\n"
         "periods:\n"
         "  - {template: period.yml, repeat: 6}\n"
-        "# One mapping stands for every adjacent pair, {continuation field of a\n"
-        "# period: arrival field of the period after it}: type it in place of the\n"
+        "# One mapping stands for every adjacent pair, {continuation variable of a\n"
+        "# period: arrival variable of the period after it}: type it in place of the\n"
         "# empty mapping below.\n"
         "inter_connectors:\n"
         "  - {}\n"
@@ -3622,6 +3622,24 @@ def test_l_25_the_tree_offers_the_period_files_and_stage_folders_nothing_names(
     for name in ("spec.two-stages.yml", "trellis.two-stages.yml"):
         (scratch_durables / "declaration" / name).unlink()
     assert creation.removable_files(scratch_durables) == ("declaration/period.two-stages.yml", *unnamed)
+
+
+def test_l_25_a_declaration_holding_its_stages_alone_offers_no_stage_folder(tmp_path):
+    root = tmp_path / "stages-alone"
+    for name in ("a", "b"):
+        stage = root / "declaration" / "stages" / name / f"{name}.bl"
+        stage.parent.mkdir(parents=True)
+        stage.write_text(f"@stage: {name}\n", encoding="utf-8")
+    # no recipe and no trellis file names a stage, and none is offered
+    assert creation.removable_files(root) == ()
+    # a recipe that names stage a alone offers the folder of b
+    recipe_file = root / "declaration" / "spec.yml"
+    recipe_file.write_text("stages:\n  a: {stage: stages/a/a.bl}\n", encoding="utf-8")
+    assert creation.removable_files(root) == ("declaration/stages/b",)
+    # a trellis file at the top of declaration/ that names neither offers both
+    recipe_file.unlink()
+    (root / "declaration" / "trellis.yml").write_text("!trellis\nperiods: []\n", encoding="utf-8")
+    assert creation.removable_files(root) == ("declaration/stages/a", "declaration/stages/b")
 
 
 def test_l_25_a_file_outside_the_model_folder_is_never_listed_or_deleted(scratch_folder):

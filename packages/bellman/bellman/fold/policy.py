@@ -59,7 +59,7 @@ from bellman.fold.wire_terms import (
 )
 from bellman.native.identity import Identity
 from bellman.syntax import terms as T
-from bellman.syntax.vocabulary import ALIAS, DOC, NODE, OUTPUT_LINE, VALUE_ROLES
+from bellman.syntax.vocabulary import ALIAS, BACKWARD_ROLES, DOC, NODE, OUTPUT_LINE
 from bellman.typing.line_unknowns import (
     candidates_of_statement,
     maximand,
@@ -251,7 +251,7 @@ def _explicit_output(block, core, targets) -> bool:
         identity = ctx.resolve(name, block.name)
         if identity.kind == "parameter":
             continue
-        if identity.perch != block.perch_out or ctx.role(identity) in VALUE_ROLES:
+        if identity.perch != block.perch_out or ctx.role(identity) in BACKWARD_ROLES:
             return False
     return True
 
@@ -513,14 +513,15 @@ def _residual_inputs(block, env, acc, cores, address):
 
 def _value_wires(block, env, acc, core):
     """The function wires `core` reads: the wire `acc.wires` holds for it, else
-    a value input's wire, composed with g where g produces its perch."""
+    a block input's wire, composed with g where g produces its perch."""
     ctx = block.ctx
     out = []
     for identity in ctx.mentioned(right_side(core), block.name, skip_expectations=True):
         wire = acc.wires.get(identity)
-        if wire is None and ctx.role(identity) in VALUE_ROLES:
+        if wire is None and ctx.role(identity) in BACKWARD_ROLES:
             # a residual is a function of the decision states and the control,
-            # so the marginal value it reads is pulled back along g
+            # so each variable sent backward that it reads, a marginal value
+            # among them, is pulled back along g
             wire = (
                 pullback_wire(block, env, acc, identity)
                 if env.domain.g is not None and identity.perch == env.domain.target

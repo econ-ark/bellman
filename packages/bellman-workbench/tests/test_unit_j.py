@@ -337,7 +337,7 @@ def test_item_1_a_drag_within_a_period_types_the_flat_connector_into_the_entry_t
     assert [label for label, _ in card][:3] == ["route", "status", "wires"], card
     assert ("written", ["declaration/trellis.port-cons.yml · periods[0].connectors[0]"]) in card
     assert ("periods", ["0–5"]) in card and ("measure", ["μ≻", "→ μ≺"]) in card
-    assert ("fields", ["m_next → m ℝ₊₊ → Xm"]) in card
+    assert ("variables", ["m_next → m ℝ₊₊ → Xm"]) in card
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(copy), PORT_CONS)
@@ -497,7 +497,7 @@ def test_item_1_a_drag_within_a_period_types_the_flat_connector_into_the_entry_t
         assert error_lines(tab) == [] and tab.locator(".bl-view-host.bl-stale").count() == 0
         assert trellis.unjoined_count(shown) == 2
         wait_until(
-            lambda: " · 2 unjoined internal entry fields" in (trellis_settled(tab, PORT_CONS) or ""),
+            lambda: " · 2 unjoined internal entry variables" in (trellis_settled(tab, PORT_CONS) or ""),
             10.0,
             "the status line's count of unjoined fields",
         )
@@ -1004,7 +1004,7 @@ def test_item_4_two_continuation_states_show_two_unjoined_ports_each_dragged_to_
         choose_restriction(tab, "all")
         choose_view(tab, None, "forward")
         wait_until(
-            lambda: f" · {PENSION_FIELDS_UNJOINED} unjoined internal entry fields"
+            lambda: f" · {PENSION_FIELDS_UNJOINED} unjoined internal entry variables"
             in (trellis_settled(tab, RECIPE_FILE) or ""),
             60.0,
             "the whole trellis's unjoined fields",
@@ -1038,7 +1038,7 @@ def test_item_4_two_continuation_states_show_two_unjoined_ports_each_dragged_to_
             assert line_text(tab, mapping_line) == mapping
             count -= 1
             wait_until(
-                lambda count=count, ends={source, target}: f" · {count} unjoined internal entry fields"
+                lambda count=count, ends={source, target}: f" · {count} unjoined internal entry variables"
                 in (trellis_settled(tab, RECIPE_FILE) or "")
                 and not ends & set(unjoined_field_ids(tab)),
                 60.0,

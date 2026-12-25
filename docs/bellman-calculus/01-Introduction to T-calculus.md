@@ -33,7 +33,7 @@ The **Bellman calculus** is a mathematical account of staged **recursive dynamic
 > [!info] Recursive dynamic programs
 > A fixed-policy operator $\mathbb T_\pi$ evaluates a specified policy $\pi$; an optimizing Bellman operator $\mathbb T$ takes the supremum over feasible actions. Finite-horizon problems use backward recursion from terminal data for every variable taken in. In a stationary infinite-horizon problem, all backward inputs must be at a fixed point under suitable existence and optimality conditions. A type signature alone does not establish those conditions; see [Periods and the trellis](./08-periods-and-trellis.md).
 
-A [stage](./03-Stages%20and%20perches.md) organizes a local decision around its available information, transitions, rewards and controls. Stages compose into [periods](./07-stage-composition.md), and periods compose across time into a [trellis](./08-periods-and-trellis.md), a diagram of periods joined by connections. A stage can be examined separately once the representing functions of its continuation variables have been supplied, including any age, bound or other input of value type. Replacing the stage in a larger model requires compatible inputs and outputs and may change values elsewhere in that model.
+A [stage](./03-Stages%20and%20perches.md) organizes a local decision around its available information, transitions, rewards and controls. Stages compose into [periods](./07-stage-composition.md), and periods compose across time into a [trellis](./08-periods-and-trellis.md), a diagram of periods joined by connections. A stage can be examined separately once the representing functions of its continuation variables have been supplied, including any age, bound or other input sent backward. Replacing the stage in a larger model requires compatible inputs and outputs and may change values elsewhere in that model.
 
 <a id="modularity"></a>
 
@@ -49,7 +49,7 @@ $$
 \mathbb T_{B,\pi}:\mathsf V_1\to\mathsf V_2.
 $$
 
-In this scalar specialization, each $\mathsf V_i$ is a specified class of functions on the corresponding state space. With several variables of value type, use the tuple carrier of [Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §6. The index $\pi$ collects the relevant fixed policies. With primitives and other free inputs held fixed, define $v_A=\mathbb T_{A,\pi}v$ and $v_B=\mathbb T_{B,\pi}v_A$. The second operation receives the first operation's result as its continuation input. More generally, $K$ operators with matching types $\mathbb T_{k,\pi}:\mathsf V_{k-1}\to\mathsf V_k$ compose as
+In this scalar specialization, each $\mathsf V_i$ is a specified class of functions on the corresponding state space. With several variables sent backward, use the tuple carrier of [Kinds and sorts](./APPX-D-KINDS-AND-SORTS.md) §6. The index $\pi$ collects the relevant fixed policies. With primitives and other free inputs held fixed, define $v_A=\mathbb T_{A,\pi}v$ and $v_B=\mathbb T_{B,\pi}v_A$. The second operation receives the first operation's result as its continuation input. More generally, $K$ operators with matching types $\mathbb T_{k,\pi}:\mathsf V_{k-1}\to\mathsf V_k$ compose as
 
 $$
 \mathbb T_\pi=\mathbb T_{K,\pi}\circ\mathbb T_{K-1,\pi}\circ\cdots\circ\mathbb T_{1,\pi},

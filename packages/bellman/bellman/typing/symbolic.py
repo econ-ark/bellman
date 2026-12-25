@@ -8,6 +8,11 @@ from bellman.native.identity import Identity
 from bellman.syntax import terms as T
 from bellman.syntax.walk import nodes
 from bellman.typing import typed_expressions as S
+from bellman.typing.declarations import (
+    DERIVED_PARAMETER_CALLS,
+    DERIVED_PARAMETER_ELEMENTARY,
+    DERIVED_PARAMETER_EXTREMA,
+)
 from bellman.typing.sets import endpoints, primitive_of
 
 
@@ -50,8 +55,10 @@ def _relation(op, left, right, sp):
     return relations[op if isinstance(op, str) else type(op)](left, right, evaluate=False)
 
 
-def expression(term):
-    """A SymPy expression of a retained term, with its operator scopes."""
+def expression(term, own_functions=frozenset()):
+    """A SymPy expression of a retained term, with its operator scopes. A call
+    of one of `own_functions`, the functions that the stage defines, is an
+    undefined function, also under the name of a function of the language."""
     import sympy as sp
 
     # Two scoped native names may share a printed field or function name.
@@ -134,9 +141,26 @@ def expression(term):
                 point = tuple(read(arg) for arg in section.arguments)
                 return partial_at(section.value, section.variable, section.index, point)
             case T.Call(name, args):
-                known = {"exp": sp.exp, "log": sp.log, "sqrt": sp.sqrt, "abs": sp.Abs}
-                operation = known.get(name, sp.Function(local(name)))
-                return operation(*(read(a) for a in args), evaluate=False)
+                # The one argument of `min` or `max` may be a collection,
+                # which SymPy's `Min` and `Max` do not take, and each other
+                # function of the language takes one argument.
+                if (
+                    name in own_functions
+                    or name not in DERIVED_PARAMETER_CALLS
+                    or (name in DERIVED_PARAMETER_EXTREMA and len(args) < 2)
+                    or (name in DERIVED_PARAMETER_ELEMENTARY and len(args) != 1)
+                ):
+                    return sp.Function(local(name))(*(read(a) for a in args), evaluate=False)
+                # SymPy's function of each function of the language
+                known = {
+                    "log": sp.log,
+                    "exp": sp.exp,
+                    "sqrt": sp.sqrt,
+                    "abs": sp.Abs,
+                    "min": sp.Min,
+                    "max": sp.Max,
+                }
+                return known[name](*(read(a) for a in args), evaluate=False)
             case T.Operator("D", subs, (body,)) if all(isinstance(s, T.Var) for s in subs):
                 return sp.Derivative(read(body), *(read(s) for s in subs), evaluate=False)
             case T.Operator("E", subs, (body,)) if all(isinstance(s, T.Var) for s in subs):

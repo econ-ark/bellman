@@ -70,11 +70,11 @@ def calibration_requirements(stage, values):
     In each step a set of which a bound has no value at the values, `β : (0,
     1/(R - 2))` at R = 2, is refused at its own name, with the bound, the
     values it reads and the operation that fails. A bound is valued as a
-    derived parameter's definition is, so it may call `log`, `exp`, `min` and
-    `max` (`_bound_at`), and one that computes with a name valued at an
-    infinity, or with the written `inf`, has no value. A bound that reads a
-    name without a value yet, or an expectation, leaves the membership
-    undecided.
+    derived parameter's definition is, so it may call `log`, `exp`, `sqrt`,
+    `abs`, `min` and `max` (`_bound_at`), and one that computes with a name
+    valued at an infinity, or with the written `inf`, has no value. A bound
+    that reads a name without a value yet, an expectation, or a call of a
+    function that the stage defines, leaves the membership undecided.
     """
     definitions = dict(stored(stage, "definitions"))
     _refuse_derived_values(stage, definitions, values)
@@ -584,7 +584,7 @@ def membership(stage, definitions, setexpr, value, values, active=frozenset(), p
             return outside(to_source(setexpr))
         bounds = sets.endpoints(setexpr)
         if bounds is None:
-            bounds = _valued_endpoints(setexpr, values)
+            bounds = _valued_endpoints(setexpr, values, functions_defined(definitions))
         if bounds is None:
             return _UNDECIDED, ""
         return (True, "") if _inside_bounds(value, bounds) else outside(to_source(setexpr))
@@ -724,7 +724,7 @@ def _conditioned(stage, definitions, setexpr, value, values, active, path):
     # the name the set binds is read at the value, also where a parameter has
     # that spelling
     at_value = {**values, bound: value}
-    failed, undecided = _conditions_at(setexpr, bound, at_value)
+    failed, undecided = _conditions_at(setexpr, bound, at_value, functions_defined(definitions))
     if failed is not None:
         named = derived_parameters_read(failed.left, values) + derived_parameters_read(
             failed.right, values
@@ -755,7 +755,7 @@ def _bound_coordinate(setexpr):
     return coordinates[0]
 
 
-def _conditions_at(setexpr, bound, at_value):
+def _conditions_at(setexpr, bound, at_value, own_functions=frozenset()):
     """The first condition of `setexpr` that compares two numbers and is false
     at `at_value`, or None, and whether one before it is not decided."""
     undecided = False
@@ -765,7 +765,8 @@ def _conditions_at(setexpr, bound, at_value):
             undecided = True
             continue
         left, right = (
-            _side_at(side, bound, at_value) for side in (condition.left, condition.right)
+            _side_at(side, bound, at_value, own_functions)
+            for side in (condition.left, condition.right)
         )
         if left is None or right is None:
             undecided = True
@@ -774,12 +775,12 @@ def _conditions_at(setexpr, bound, at_value):
     return None, undecided
 
 
-def _side_at(term, bound, values):
+def _side_at(term, bound, values, own_functions=frozenset()):
     """The number a side of a condition denotes at the values, None where it
     is not decided."""
     if derived_parameters_read(term, (bound,)):
         return _endpoint_at(term, values, math.inf)
-    return _bound_at(term, values, math.inf)
+    return _bound_at(term, values, math.inf, own_functions)
 
 
 def _is_infinity(value):
@@ -813,12 +814,17 @@ def _endpoint_at(term, values, infinity):
     return sets.number_at(term, values).value
 
 
-def _bound_at(term, values, infinity):
+def _bound_at(term, values, infinity, own_functions=frozenset()):
     """The number a bound of a declared set denotes at the values, read as an
-    interval endpoint is or else as a derived parameter's definition is."""
+    interval endpoint is or else as a derived parameter's definition is. A
+    bound that calls one of `own_functions`, the functions that the stage
+    defines, is not decided: such a call is no call of a function of the
+    language, also where the two carry one name."""
     value = _endpoint_at(term, values, infinity)
     if value is not None:
         return value
+    if any(isinstance(node, T.Call) and node.fun in own_functions for node in nodes(term)):
+        return None
     valued = {
         name: held for name, held in values.items() if sets.is_number(held) or _is_infinity(held)
     }
@@ -886,15 +892,25 @@ def _listed(members):
     return "(" + ", ".join(repr(member) for member in members) + ")"
 
 
-def _valued_endpoints(setexpr, values):
+def functions_defined(definitions):
+    """The names that a definitions table defines as a function, an alias of
+    a function or a correspondence: the names that a term may call."""
+    return frozenset(
+        identity.field
+        for identity, definition in definitions.items()
+        if definition.kind in ("function", "function_alias", "correspondence")
+    )
+
+
+def _valued_endpoints(setexpr, values, own_functions=frozenset()):
     """The bounds of an interval whose endpoints name parameters, read at the
     values; None where an endpoint is not decided."""
     bounds = setexpr.bounds
     if not isinstance(bounds, T.Range) or bounds.left is None or bounds.right is None:
         return None
     lower, upper = (
-        _bound_at(bounds.lower, values, -math.inf),
-        _bound_at(bounds.upper, values, math.inf),
+        _bound_at(bounds.lower, values, -math.inf, own_functions),
+        _bound_at(bounds.upper, values, math.inf, own_functions),
     )
     if lower is None or upper is None:
         return None
@@ -971,10 +987,12 @@ def declared_set_reference(stage, setexpr):
 # --- a retained predicate read at parameter values ---
 
 
-def predicate_value(predicate, values, set_terms=None):
+def predicate_value(predicate, values, set_terms=None, own_functions=frozenset()):
     """The `sets.NumberValue` of a retained numeric predicate, its value None
     for unsupported terms. `set_terms` are the sets the stage defines by
-    name, through which a named index set is read.
+    name, through which a named index set is read, and `own_functions` the
+    functions the stage defines (`functions_defined`), a call of which in a
+    bound leaves the bound undecided.
 
     Both branches are read before deciding a conjunction or disjunction, so a
     true parameter comparison cannot establish a condition on an unbound field.
@@ -991,11 +1009,11 @@ def predicate_value(predicate, values, set_terms=None):
     """
     set_terms = set_terms or {}
     if isinstance(predicate, Not):
-        operand = predicate_value(predicate.operand, values, set_terms)
+        operand = predicate_value(predicate.operand, values, set_terms, own_functions)
         return sets.NumberValue(None if operand.value is None else not operand.value, operand.read)
     if isinstance(predicate, (And, Or)):
-        left = predicate_value(predicate.left, values, set_terms)
-        right = predicate_value(predicate.right, values, set_terms)
+        left = predicate_value(predicate.left, values, set_terms, own_functions)
+        right = predicate_value(predicate.right, values, set_terms, own_functions)
         read = left.read | right.read
         if left.value is None or right.value is None:
             return sets.NumberValue(None, read)
@@ -1037,7 +1055,9 @@ def predicate_value(predicate, values, set_terms=None):
             # set holds that infinity; a set of which a bound has no value
             # at the values decides nothing here
             try:
-                held = _infinity_in(infinite, predicate.set, values, set_terms)
+                held = _infinity_in(
+                    infinite, predicate.set, values, set_terms, own_functions=own_functions
+                )
             except _UnvaluedBound:
                 held = None
             return sets.NumberValue(held, sets.parameters_read(predicate.subject))
@@ -1051,38 +1071,47 @@ def predicate_value(predicate, values, set_terms=None):
     return sets.NumberValue(None, frozenset())
 
 
-def _infinity_in(infinite, setterm, values, set_terms, active=frozenset()):
+def _infinity_in(
+    infinite, setterm, values, set_terms, active=frozenset(), own_functions=frozenset()
+):
     """Whether a set holds the infinity `infinite`, `inf` or `-inf`, at the
     values: True, False, or None where it is not decided."""
     # the answer is the one `membership` gives for that value, form by form
     if isinstance(setterm, T.Space):
-        return _infinity_in(infinite, setterm.set, values, set_terms, active)
+        return _infinity_in(infinite, setterm.set, values, set_terms, active, own_functions)
     if isinstance(setterm, T.Named):
         if setterm.name in PRIMITIVE_SETS:
             return may_hold_infinity(setterm, negative=infinite < 0)
         if setterm.name in active or setterm.name not in set_terms:
             return None
         defined = set_terms[setterm.name]
-        return _infinity_in(infinite, defined, values, set_terms, active | {setterm.name})
+        return _infinity_in(
+            infinite, defined, values, set_terms, active | {setterm.name}, own_functions
+        )
     if isinstance(setterm, T.Interval):
-        bounds = sets.endpoints(setterm) or _valued_endpoints(setterm, values)
+        bounds = sets.endpoints(setterm) or _valued_endpoints(setterm, values, own_functions)
         if bounds is None:
             return None
         return _inside_bounds(infinite, bounds)
     if isinstance(setterm, (T.SetUnion, T.SetDifference)):
         union = isinstance(setterm, T.SetUnion)
         parts = setterm.members if union else (setterm.left, setterm.right)
-        answers = [_infinity_in(infinite, part, values, set_terms, active) for part in parts]
+        answers = [
+            _infinity_in(infinite, part, values, set_terms, active, own_functions)
+            for part in parts
+        ]
         return _combined(union, answers)
     if isinstance(setterm, T.Comprehension):
         coordinate = _bound_coordinate(setterm)
         if coordinate is None:
             return None
-        held = _infinity_in(infinite, setterm.base, values, set_terms, active)
+        held = _infinity_in(infinite, setterm.base, values, set_terms, active, own_functions)
         if held is False:
             return False
         bound = coordinate.stem
-        failed, undecided = _conditions_at(setterm, bound, {**values, bound: infinite})
+        failed, undecided = _conditions_at(
+            setterm, bound, {**values, bound: infinite}, own_functions
+        )
         if failed is not None:
             return False
         return None if undecided else held

@@ -41,7 +41,7 @@ from bellman.native.identity import Identity, box_identity, piece_identity
 from bellman.native.records import BlockHeader, InitialDiagrams, Sort, with_identity
 from bellman.native.versions import StageVersion, stored
 from bellman.refusals import NotConstructed
-from bellman.syntax.vocabulary import VALUE_ROLES
+from bellman.syntax.vocabulary import BACKWARD_ROLES
 
 # --- the grains and the records of a block ---
 
@@ -393,11 +393,11 @@ def cut_initial_diagrams(stage, graph=None):
     whose boxes carry no interior, and at construction the graph whose blocks
     are the `Block` bubbles.
 
-    A cut exposes state, shock or value fields required from the other
-    direction. A policy control is an output of the backward diagram and an
-    input of no block: a control a block names among its inputs is the
-    coordinate at which its lines are read, so the cut drops that incidence and
-    retains the authored header on the block's box. The
+    A cut exposes the states, the shocks or the variables sent backward
+    required from the other direction. A policy control is an output of the
+    backward diagram and an input of no block: a control a block names among
+    its inputs is the coordinate at which its lines are read, so the cut drops
+    that incidence and retains the authored header on the block's box. The
     direction of each block is read from the original box, before the cut.
     """
     authored, ports = blocks(stage), header_wire_sorts(stage)
@@ -480,7 +480,7 @@ def _wire_priority(ports, direction):
             if (direction, side) in (("forward", "input"), ("backward", "output"))
             else "cntn"
         )
-        role = {"state"} if direction == "forward" else VALUE_ROLES
+        role = {"state"} if direction == "forward" else BACKWARD_ROLES
         return (0 if port.perch == perch and port.role in role else 1), field_order[port.identity]
 
     return priority

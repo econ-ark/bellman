@@ -32,7 +32,7 @@ def _applied_law_text(index_set):
         .replace("a = m - c", "a = m - c + y(date[>])")
         .replace(
             "(W[>] : ℝ @ !vlu, c)",
-            f"(W[>] : ℝ @ !vlu, date[>] : {index_set} @ !vlu @ !cnst, c)",
+            f"(W[>] : ℝ @ !vlu, date[>] : {index_set} @ !aux @ !cnst, c)",
         )
         .replace("W = c + W[>]/2", "W = c + E_{y}(W[>])/2")
         .replace("cp + W[>]/2", "cp + E_{y}(W[>])/2")

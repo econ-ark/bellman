@@ -43,7 +43,7 @@ For example, $v_\succ(a)$ gives continuation value at savings $a$. If individual
 
 ## Declarations and diagram types
 
-A declaration names a state, control, value, shock or constraint multiplier. Its name is local to a stage occurrence. For example, a [[connector]] can pair an outgoing state with the next stage’s incoming state even when their names differ. A value typed `!cnst`, such as supplied age, is constant across states of its perch. [Kinds and sorts](../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#5-variables-and-the-objects-of-a-stage)
+A declaration names a state, control, value, auxiliary variable, shock or constraint multiplier. Its name is local to a stage occurrence. For example, a [[connector]] can pair an outgoing state with the next stage’s incoming state even when their names differ. A variable typed `!cnst`, such as supplied age, is constant across states of its perch. [Kinds and sorts](../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#5-variables-and-the-objects-of-a-stage)
 
 In an initial diagram, a wire of type `!object` identifies a declaration. Its population interpretation has type `!var`. A backward value builder acts on representing functions (`!function`). A forward builder updates individual states and propagates their joint measure (`!measure`). [Semgraph](semgraph.md)
 

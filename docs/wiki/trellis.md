@@ -26,7 +26,7 @@ A **trellis** is a diagram of [[period|periods]] joined by [[connector|connectio
 
 The index $h$ counts backwards from terminal: `periods[0]` is terminal and `periods[h+1]` is one period earlier than `periods[h]`. An [[connector|inter-period connector]] indexed by $h$ joins the earlier period's continuation to the later period's arrival. Backward calculation uses terminal continuation data first, then proceeds to increasing $h$. The trellis is counted this way because it is built this way, the terminal period appended first and each earlier period after it, so that appending a period changes no index already present and the horizon is the number of periods built.
 
-The user supplies terminal data when the model is realized, outside the trellis file. These data must match every terminal variable of value type, a variable typed `!vlu`, and its representing function's domain. They include age or a bound where the stage takes one in. Calling an entry terminal supplies no values. An infinite-horizon stationary problem requires a fixed point for every variable sent backward, not only the value variable; a finite trellis does not assert that fixed point.
+The user supplies terminal data when the model is realized, outside the trellis file. These data must match every variable that a terminal stage takes in, typed `!vlu` or `!aux`, and its representing function's domain. They include age or a bound where the stage takes one in. Calling an entry terminal supplies no values. An infinite-horizon stationary problem requires a fixed point for every variable sent backward, not only the value variable; a finite trellis does not assert that fixed point.
 
 ## The three files and the two routes
 

@@ -117,8 +117,8 @@ entry of every tuple is the keep alternative, in the order of the label set. The
 
 ```bl
 [id=cntn_to_dcsn, (V_kp[>] : ℝ @ !vlu, V_adj[>] : ℝ @ !vlu,
-    age_kp[>] : Age @ !vlu @ !cnst, age_adj[>] : Age @ !vlu @ !cnst, d) : !cntn
-    -> (V : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !dcsn] {
+    age_kp[>] : Age @ !aux @ !cnst, age_adj[>] : Age @ !aux @ !cnst, d) : !cntn
+    -> (V : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !dcsn] {
     V = (V_kp[>], V_adj[>])[d]                                                     :: [id=choice_value]
     age = age_kp[>] - 1                              :: [id=age]
 }

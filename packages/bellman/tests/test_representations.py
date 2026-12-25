@@ -1208,6 +1208,15 @@ REFUSED_ENTRIES = [
     ),
     pytest.param(
         "perfect_foresight",
+        "𝑓(x : ℝ₊₊) := f_sym(x)    :: [id=f]\n𝑓.method : !closed_form\n",
+        "representation-source",
+        "𝑓",
+        3,  # the method entry, after the declared function
+        ("the declared function '𝑓'", "the call `f_sym(x)` names the unbound function f_sym"),
+        id="closed-form-at-a-function-that-calls-an-unbound-function",
+    ),
+    pytest.param(
+        "perfect_foresight",
         "𝑓(x : Xm) := Γ_c(x)    :: [id=f]\n𝑓.method : !closed_form\n",
         "representation-source",
         "𝑓",

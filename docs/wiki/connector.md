@@ -28,13 +28,13 @@ In the [period example](../Bellman-Sym/06-period.md), `{k_next: k}` pairs outgoi
 
 A connector performs no calculation. A change of units, return, depreciation, or other state transformation must be authored as an equation. An authored pair takes precedence over any automatic same-name matching of its endpoints. Automatic matching selects a pair only when it is uniquely compatible without conflicting with other pairs or forming a cycle. A connection report records unresolved candidates and incomplete state routes.
 
-A connection also pairs the variables of value type used in backward composition, including constants such as age or a bound. Equal base names, with perch marks removed, are the first candidates; pairing is not an assertion that the variables are identical. An authored value pairing can select different names. Every connection still joins the next stage's arrival perch, including where that perch coincides with its decision perch because neither intervening block is declared. [Periods](../Bellman-Sym/06-period.md) states the selection rules.
+A connection also pairs the variables sent backward, including constants such as age or a bound. Equal base names, with perch marks removed, are the first candidates; pairing is not an assertion that the variables are identical. An authored pairing can select different names. Every connection still joins the next stage's arrival perch, including where that perch coincides with its decision perch because neither intervening block is declared. [Periods](../Bellman-Sym/06-period.md) states the selection rules.
 
 <a id="values-move-by-composition"></a>
 
 ## Backward composition
 
-More generally, for a measurable state map $\tau:X\to Y$ and a value function $v:Y\to\mathbb R$, the induced **pullback** is $K_\tau v=v\circ\tau$. It needs no inverse of $\tau$. A complete connector route pairs the ordered state coordinates as a permutation; partial or crossed pairs must be assessed together with the stage's joint law and backward value components. Neither matching type labels nor separate marginal laws alone establish that route.
+More generally, for a measurable state map $\tau:X\to Y$ and a value function $v:Y\to\mathbb R$, the induced **pullback** is $K_\tau v=v\circ\tau$. It needs no inverse of $\tau$. A complete connector route pairs the ordered state coordinates as a permutation; partial or crossed pairs must be assessed together with the stage's joint law and variables sent backward. Neither matching type labels nor separate marginal laws alone establish that route.
 
 ## Between periods
 

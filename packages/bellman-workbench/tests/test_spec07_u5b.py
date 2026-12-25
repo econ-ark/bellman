@@ -49,7 +49,8 @@ def test_item_1_the_settings_tab_prints_the_declared_set_beside_each_value(tmp_p
     assert tab.rows[0].place == recipe.Place(RENTER_SETTINGS, "settings.n_w", 5)
     without = recipe.settings_tab(folder, renter.stage, None, None)
     assert [(row.domain, row.value) for row in without.rows] == [("ℕ", None), ("ℝ₊", None), ("ℝ₊", None)]
-    assert without.sentence == recipe.NO_RECIPE
+    # the recipe of the folder holds the stage, but no occurrence is bound
+    assert without.sentence == recipe.NO_OCCURRENCE
     stage_file = "declaration/stages/bequest_pa/bequest_pa.bl"
     bequest = bound(folder, copy, source, stage_file, (1, "bequest_pa"))
     unvalued = recipe.settings_tab(folder, bequest.stage, bequest.record, "bequest_pa")

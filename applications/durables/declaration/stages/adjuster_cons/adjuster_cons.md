@@ -97,7 +97,7 @@ value. The decision value is the value the stage exports, which the tenure
 stage reads on the adjust branch.
 
 ```bl
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst, c, h_choice) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst, c, h_choice) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = 𝑢(c, h_choice) + β*V[>]                        :: [id=value]
 }
 ```

@@ -37,9 +37,11 @@ from bellman.stage.stage_answers import settings_readers, variables
 from bellman.syntax import terms as T
 from bellman.syntax.source import comprehension_text, set_text, to_source
 from bellman.syntax.vocabulary import (
+    AUXILIARY,
     DECISION,
     PERCH_MARK,
     PERCH_WORD,
+    ROLE_IN_LISTING,
     VALUE_ROLES,
 )
 from bellman.typing.typed_expressions import UNDECLARED_SET_TEXT
@@ -131,7 +133,7 @@ def _perch_entries(stage, table):
     entries = []
     for perch, word in PERCH_WORD.items():
         named = [
-            f"{wire_spelling(identity)} {sort.role}"
+            f"{wire_spelling(identity)} {ROLE_IN_LISTING.get(sort.role, sort.role)}"
             for identity, sort in table.items()
             if sort.perch == perch
         ]
@@ -190,7 +192,8 @@ def _shock_parents(stage, names):
 
 def _field_entries(stage, table):
     """The fields section: the same fields by role, so that the states, the
-    controls, the value bundle and the shocks are each read in one line."""
+    controls, the values, the auxiliary variables of a stage that declares
+    one and the shocks are each read in one line."""
 
     def by_role(*roles):
         return [
@@ -199,18 +202,22 @@ def _field_entries(stage, table):
             if sort.role in roles and sort.perch in PERCH_WORD
         ]
 
-    carried = {}
-    for perch in PERCH_WORD:
-        for identity, sort in table.items():
-            if sort.role in VALUE_ROLES and sort.perch == perch:
-                carried.setdefault(identity.stem, []).append(perch)
-    values = "; ".join(
-        f"{name} at every perch"
-        if len(set(perches)) == len(PERCH_WORD)
-        else f"{name} at the {', '.join(PERCH_WORD.get(perch, perch) for perch in perches)} "
-        + ("perches" if len(perches) > 1 else "perch")
-        for name, perches in carried.items()
-    )
+    def at_the_perches(roles):
+        """Each variable whose role is one of `roles`, with its perches."""
+        carried = {}
+        for perch in PERCH_WORD:
+            for identity, sort in table.items():
+                if sort.role in roles and sort.perch == perch:
+                    carried.setdefault(identity.stem, []).append(perch)
+        return "; ".join(
+            f"{name} at every perch"
+            if len(set(perches)) == len(PERCH_WORD)
+            else f"{name} at the {', '.join(PERCH_WORD.get(perch, perch) for perch in perches)} "
+            + ("perches" if len(perches) > 1 else "perch")
+            for name, perches in carried.items()
+        )
+
+    auxiliaries = at_the_perches((AUXILIARY,))
     drawn = [
         f"{_shocks_drawn(stage, identities)}, drawn between {PERCH_WORD[source]} "
         f"and {PERCH_WORD[target]}"
@@ -219,7 +226,8 @@ def _field_entries(stage, table):
     return [
         ("states", ", ".join(by_role("state")) or "none"),
         ("controls", ", ".join(by_role("control")) or "none"),
-        ("values", values or "none"),
+        ("values", at_the_perches(VALUE_ROLES) or "none"),
+        *([("auxiliaries", auxiliaries)] if auxiliaries else []),
         ("shocks", "; ".join(drawn) if drawn else "none"),
     ]
 

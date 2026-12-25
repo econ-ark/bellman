@@ -61,7 +61,7 @@ u   ~ N(0, σ_u^2)                                :: ["innovation to the wage st
     π_s    = π_d
 }
 
-[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age) : !dcsn] {
     V        = V[>]                              :: [id=value]
     D_{a_d}V = D_{a_s}V[>]                       :: [id=marginal_liquid]
     D_{h_d}V = D_{h_s}V[>]                       :: [id=marginal_housing]

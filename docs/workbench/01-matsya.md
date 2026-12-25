@@ -48,7 +48,7 @@ Reopen the project to see a job again. When an interrupted request offers **Resu
 ## 3 Inspect the result
 
 1. On the job card, read **Comments on the prose** and **Unresolved assumptions**. **Semantic convergence** means successive declarations agree under Matsya’s comparison. Check that the files also match your description. If Matsya stops with a question, see [Replying to a job’s questions](../matsya/user-guide/02-working-from-the-command-line.md) §3.
-2. Select **Download returned files**. Check **Construction and binding** for problems reading the model or supplying its inputs. That part of the card lists, as **External terminal input**, each continuation value that the terminal period takes as data; [inspect the terminal period](03-inspect-a-model.md#4-check-what-the-model-still-needs) to see these inputs in the graph. Solving the model is a separate step.
+2. Select **Download returned files**. Check **Construction and binding** for problems reading the model or supplying its inputs. That part of the card lists, as **External terminal input**, each variable sent backward that the terminal period takes as data; [inspect the terminal period](03-inspect-a-model.md#4-check-what-the-model-still-needs) to see these inputs in the graph. Solving the model is a separate step.
 
     ![Job card after download showing convergence and an external terminal value still needed.](../_assets/workbench/matsya-job-result.png){ width="440" }
 

@@ -37,12 +37,17 @@ from bellman.stage.binding_verbs import (
     refuse_trellis_step,
 )
 from bellman.stage.construction import placed_declarations
-from bellman.stage.elaborated import checked_stage, make_sem_ontology
+from bellman.stage.elaborated import checked_stage
 from bellman.stage.levels import (
     addition_records,
     methods_location,
     methods_source,
     supplies_addition,
+)
+from bellman.stage.places import (
+    constants_typed_as_values,
+    typings_of_constants_as_values,
+    warn_of_constants_typed_as_values,
 )
 from bellman.stage.sources import LAYERS
 from bellman.syntax.lower import parse_with_spans
@@ -87,6 +92,9 @@ def elaborate_stage(record, *, bind=True):
     source = stage_text_of(record)
     additions = source.additions if bind else ()
     version = _initial_level(record, source, additions, with_additions=bind)
+    # the construction with additions leaves out the constants of the file
+    if additions and constants_typed_as_values(version):
+        warn_of_constants_typed_as_values(version, *_parsed(source.text, source.origin))
     if bind:
         # each source the record supplies, by its operator, and the settings
         # by the inner form of `configure`; an empty source binds nothing
@@ -368,20 +376,26 @@ def construct_stage(text, origin, additions=()):
     the union refuses as `bellman.syntax.union` refuses, and the construction
     reads the one term. With `additions=None` the declared level awaits
     the declarations of the settings that its grids, its method entries and
-    its handler entries read, which the methods step checks. An
-    exception of no refusal class, a `ValueError` the
-    lowering raises on a defect of its own among them, is an internal
-    failure and passes through under no rule. The frames of the parser and
-    the construction are cleared, so that no refusal holds a parsed AST."""
+    its handler entries read, which the methods step checks. With additions,
+    the construction does not warn of a constant that the stage file itself
+    types `!vlu`: the construction of the declared level warns of it, and
+    `elaborate_stage` where it constructs none. An exception of no refusal
+    class, a `ValueError` the lowering raises on a defect of its own among
+    them, is an internal failure and passes through under no rule. The frames
+    of the parser and the construction are cleared, so that no refusal holds
+    a parsed AST."""
     parsed = unioned = None
     try:
         files = [(text, origin), *((each.text, each.origin) for each in (additions or ()))]
         parsed = [_parsed(held_text, held_origin) for held_text, held_origin in files]
         try:
             unioned = union(parsed[0], parsed[1:])
-            if additions is None:
-                return checked_stage(unioned.term, unioned.spans, pending_settings=True)
-            return make_sem_ontology(unioned.term, unioned.spans)
+            return checked_stage(
+                unioned.term,
+                unioned.spans,
+                pending_settings=additions is None,
+                warned=typings_of_constants_as_values(parsed[0].term) if additions else (),
+            )
         except ConstructionError as error:
             if error.file is None:
                 error.file = origin

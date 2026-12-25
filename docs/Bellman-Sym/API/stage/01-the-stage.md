@@ -251,7 +251,7 @@ The view is a **sheet**, the printed form every view of the package takes. Its f
 | Section | What it prints |
 |---|---|
 | `PERCHES` | the variables of each perch with their roles, the marks ≺ ∼ ≻ standing for arrival, decision and continuation |
-| `VARIABLES` | the same variables by role, the states, the controls, the values and the shocks each on one line |
+| `VARIABLES` | the same variables by role, the states, the controls, the values, the auxiliary variables of a stage that declares one, and the shocks each on one line |
 | `BLOCKS` | the blocks in file order, each with the arrow of its direction, its inputs, the coordinate it is read at and its outputs; a control a block names among its inputs is that coordinate and no wire, so it stands after `at` ([The initial diagrams](02-initial.md) §3) |
 | `DEFINITIONS` | the records by kind, with the count of each kind and the records in file order, the laws of motion and the value aggregators by their rules, so that the table says what the model is ([The definitions table](08-definitions.md)) |
 | `GRAPHS` | the two initial diagrams as present or refused, and each builders graph's mapping, its inputs to its outputs, so that the sheet says what each graph maps and where each is asked for ([The builders graphs](03-build.md)) |
@@ -386,7 +386,7 @@ cons:dcsn:V     ∼ dcsn  value  in [-inf, inf)
 cons:arvl:V     ≺ arvl  value  in ℝ
 ```
 
-`stage.obligations()` answers every condition the construction states, each under its name, with its formula or, where it has none, its sentence, and its status: `[established]` marks a condition that the declarations or the calibration settle, and a condition without the mark remains to be checked. A condition is `required` where no declaration settles it, which does not make it hold; `assumed` where the construction states it without deciding it; and `established` where the declarations or the calibration settle it, the declaration or the values it was decided on being its evidence. A status other than `required` is printed in brackets, and a part the package cannot derive is marked unresolved and never silently replaced. `stage.diagnostics()` answers nine questions about the completeness of the stage, in this order: `complete_signature`, whether every declared output is constructed; `missing_builders`, the blocks with no builder; `exposed_inputs`, the variables no block supplies; `unused_outputs`, the outputs nothing reads; `forward_map`, the lines that read a variable of a later perch through a transition the stage does not write; `builder_choice`, the pairs of perches that several builders could serve; `external_calls`, the functions the lines call that no definition of the stage declares; `unread_inputs`, the values a backward block's header lists and no line of the block reads, each recorded as a diagnostic that names the block and the variable and left out of the block's builder; and `ready_for_interpretation`, whether the stage is ready to be interpreted.
+`stage.obligations()` answers every condition the construction states, each under its name, with its formula or, where it has none, its sentence, and its status: `[established]` marks a condition that the declarations or the calibration settle, and a condition without the mark remains to be checked. A condition is `required` where no declaration settles it, which does not make it hold; `assumed` where the construction states it without deciding it; and `established` where the declarations or the calibration settle it, the declaration or the values it was decided on being its evidence. A status other than `required` is printed in brackets, and a part the package cannot derive is marked unresolved and never silently replaced. `stage.diagnostics()` answers nine questions about the completeness of the stage, in this order: `complete_signature`, whether every declared output is constructed; `missing_builders`, the blocks with no builder; `exposed_inputs`, the variables no block supplies; `unused_outputs`, the outputs nothing reads; `forward_map`, the lines that read a variable of a later perch through a transition the stage does not write; `builder_choice`, the pairs of perches that several builders could serve; `external_calls`, the functions the lines call that no definition of the stage declares; `unread_inputs`, the variables sent backward that a backward block's header lists and no line of the block reads, each recorded as a diagnostic that names the block and the variable and left out of the block's builder; and `ready_for_interpretation`, whether the stage is ready to be interpreted. A name under `external_calls` of which the package holds no definition, such as a misspelled name, is an [unbound function](../../../wiki/unbound_function.md).
 
 ```python
 print(stage.obligations())
@@ -506,8 +506,8 @@ from bellman.refusals import ConstructionError
 from bellman.stage import elaborate_text
 
 bound = elaborate_text("""@stage: bound
-[id=cntn_to_dcsn, (h_min[>] : ℝ₊ @ !vlu @ !cnst) : !cntn
-    -> (h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (h_min[>] : ℝ₊ @ !aux @ !cnst) : !cntn
+    -> (h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {
     h_min = h_min[>]
 }
 """, "bound.bl")

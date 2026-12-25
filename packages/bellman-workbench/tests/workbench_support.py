@@ -623,10 +623,10 @@ ADJUSTER_CONS_DETAILS = (
         ("from", ["tenure (adjust) w_adj → m · z_adj → z_d"]),
         ("to", ["periods[0]/tenure a_nxt_adj → a · h_nxt_adj → h · z_nxt_adj → z"]),
         (
-            "fields",
+            "variables",
             [
-                "∼ m ℝ₊₊ · z_d ℝ₊₊ · c ℝ₊₊ !ctrl · h_choice ℝ₊₊ !ctrl · V ℝ !vlu · age Age !vlu",
-                "≻ a_nxt_adj ℝ₊ · h_nxt_adj ℝ₊₊ · z_nxt_adj ℝ₊₊ · V ℝ !vlu · age Age !vlu",
+                "∼ m ℝ₊₊ · z_d ℝ₊₊ · c ℝ₊₊ !ctrl · h_choice ℝ₊₊ !ctrl · V ℝ !vlu · age Age !aux",
+                "≻ a_nxt_adj ℝ₊ · h_nxt_adj ℝ₊₊ · z_nxt_adj ℝ₊₊ · V ℝ !vlu · age Age !aux",
             ],
         ),
         # the occurrence's inputs, outputs and policies (design pass 10 §8; unit N, Task 7);
@@ -656,7 +656,7 @@ ADJUSTER_CONS_DETAILS = (
 # inter-period mapping of `declaration/trellis.yml`, whose other three keys
 # join `keeper_cons` to the same arrival fields (design pass §2, "A join
 # wire"; unit K, Task 4): the head's text, then each row's key with the
-# text of its lines, a line of the table `fields` its cells
+# text of its lines, a line of the table `variables` its cells
 ADJUSTER_CONS_JOIN_DETAILS = ('join periods[1]/adjuster_cons → periods[0]/tenure forward',
  [('route', ['periods[1]/adjuster_cons ≻ → periods[0]/tenure ≺']),
   ('status', ['certified']),
@@ -666,7 +666,7 @@ ADJUSTER_CONS_JOIN_DETAILS = ('join periods[1]/adjuster_cons → periods[0]/tenu
   ('written', ['declaration/trellis.yml · inter_connectors[0]']),
   ('pairs', ['every adjacent pair (50)']),
   ('measure', ['μ≻', '→ μ≺']),
-  ('fields', ['a_nxt_adj → a ℝ₊ 2 sources', 'h_nxt_adj → h ℝ₊₊ 2 sources', 'z_nxt_adj → z ℝ₊₊ 2 sources']),
+  ('variables', ['a_nxt_adj → a ℝ₊ 2 sources', 'h_nxt_adj → h ℝ₊₊ 2 sources', 'z_nxt_adj → z ℝ₊₊ 2 sources']),
   ('compatibility',
    ['adjuster_cons.a_nxt_adj → tenure.a: compatible; the continuation set of '
     'periods[1].adjuster_cons.a_nxt_adj and the arrival set of periods[0].tenure.a are one set, ℝ₊',
@@ -687,7 +687,7 @@ BEQUEST_JOIN_DETAILS = ('join periods[0]/adjuster_cons → periods[0]/bequest fo
   ('written', ['declaration/trellis.yml · periods[0].connectors[0]']),
   ('periods', ['0']),
   ('measure', ['μ≻', '→ μ≺']),
-  ('fields',
+  ('variables',
    ['a_nxt_adj → a_bq ℝ₊ 2 sources', 'h_nxt_adj → h_bq ℝ₊₊ 2 sources', 'z_nxt_adj → z_bq ℝ₊₊ 2 sources']),
   ('compatibility',
    ['adjuster_cons.a_nxt_adj → bequest.a_bq: compatible; the continuation set of '
@@ -713,7 +713,7 @@ PAIR_JOIN_DETAILS = ('join periods[1] → periods[0]/tenure forward',
   ('written', ['declaration/trellis.yml · inter_connectors[0]']),
   ('pairs', ['every adjacent pair (50)']),
   ('measure', ['μ≻', 'μ≻', '→ μ≺']),
-  ('fields',
+  ('variables',
    ['a_nxt_kp → a ℝ₊ 2 sources',
     'h_nxt_kp → h ℝ₊₊ 2 sources',
     'z_nxt_kp → z ℝ₊₊ 2 sources',
@@ -749,7 +749,7 @@ CONTRIBUTION_JOIN_ROWS = [('route', ['periods[4]/contribution ≻ → periods[4]
    'plan_c → plan_c Plan · inferred']),
  ('written', ['joined by the names']),
  ('measure', ['μ≻', '→ μ≺']),
- ('fields',
+ ('variables',
   ['w_c ℝ₊',
    'adc_c ℝ₊',
    'adc_pre_c ℝ₊',
@@ -906,8 +906,8 @@ DURABLES_SLOT_KEYWORDS = ["fill"]
 DURABLES_STATUS_BOUND = " · calibrated, methodized, configured"
 # the rest of the same status line, periods 0–2, its parts after the loop's
 # seconds (design pass §1 item 10; unit K, Task 6): the periods and the
-# occurrences, and the unjoined fields of the forward graph
-DURABLES_STATUS_REST = " · 51 periods, 154 occurrences · 0 unjoined internal entry fields"
+# occurrences, and the unjoined variables of the forward graph
+DURABLES_STATUS_REST = " · 51 periods, 154 occurrences · 0 unjoined internal entry variables"
 
 # The trellis's status line and the checklist, read at one moment: the
 # visible line's text; the text of the trellis's parts in the details'
@@ -2514,9 +2514,9 @@ def changed_lines(before: str, after: str) -> list[int]:
 
 
 def added_edits(text: str, path: str, perch: str, field: str, written: str) -> tuple:
-    """The edits of the box `add field` of the table `perch` of the stage
+    """The edits of the box `add variable` of the table `perch` of the stage
     file `path`, whose text is `text`, for the state `field` with the set
-    `written`, the empty text for none (rule 4, T-R6; AAS, L-D1)."""
+    `written`, the empty text for none (rule 4, T-R6; L-D1)."""
     from bellman.stage import source_spans
     from bellman_workbench import model
 
@@ -2885,7 +2885,7 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
     period, where they come from two or more outputs, are one wire between
     the bundle's port of each, `stages::<writer>|<reader>` by the two
     namespaces, unless `split` names either occurrence or the bundle (AAS,
-    L-D25); and the wires whose reading port carries a value role are
+    L-D25); and the wires whose port is of a variable sent backward are
     bundled by their route, within a period or between two, from one such
     occurrence to another or between one and a boundary marker of the
     graph's root or a closed period's layer, `stages::<writer>|<reader>|<branch>`,
@@ -2896,12 +2896,12 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
     leaving the writer at its own port and reaching a marker at the port of
     its first wire (design pass 12 §2). The bundle's ports take no title
     from the graph JSON; `cables` holds, by (box, "in" or "out", port), the
-    label a port of such a bundle of values prints on its card, the names
-    of the functions its wires carry, each once, in the order of its wires
-    (AAS, L-D26)."""
+    label a port of such a bundle of variables sent backward prints on its
+    card, the names of the functions its wires carry, each once, in the
+    order of its wires (AAS, L-D26)."""
     from bellman.factory.model_explorer import BOUNDARY_KINDS
     from bellman.stage import LAYER_ID_ENDING
-    from bellman.syntax.vocabulary import VALUE_ROLES
+    from bellman.syntax.vocabulary import BACKWARD_ROLES
 
     opened = set(opened) - compact_occurrences(graph, opened)
     nodes = {node["id"]: node for node in graph["nodes"]}
@@ -2956,14 +2956,14 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
         return wire["inputs"].get(wire["edge"]["targetNodeInputId"], {})
 
     def carries_value(wire: dict) -> bool:
-        # whether the wire's reading port carries a value role, as a backward
-        # trellis graph's wires do
-        return attribute_of(reading_port(wire), "role") in VALUE_ROLES
+        # whether the wire's reading port is of a variable sent backward, as
+        # a backward trellis graph's ports are
+        return attribute_of(reading_port(wire), "role") in BACKWARD_ROLES
 
     def end_of(wire: dict, way: str, value: bool) -> str | None:
         # the name of the end `way`, `writer` or `reader`, of a wire that a
         # bundle joins: a stage occurrence standing as a closed layer, by its
-        # namespace, and, for a wire that carries a value role, a closed
+        # namespace, and, for a wire of a variable sent backward, a closed
         # period's layer, by the namespace of the occurrence inside it that
         # holds the wire's node, and a boundary marker of the graph's root,
         # by its id (design pass 12 §2); None for any other end
@@ -2983,9 +2983,9 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
 
     def key_of(wire: dict) -> str | None:
         # the key of the bundle a wire belongs to: in a stage's builders graph
-        # the two boxes of a wire that carries a value role (design pass 14
+        # the two boxes of a wire of a variable sent backward (design pass 14
         # §1); in a trellis graph its two occurrences of one period (L-D25),
-        # and for a wire that carries a value role its two ends and its
+        # and for a wire of a variable sent backward its two ends and its
         # route's branch (design pass 12 §2); None for any other wire
         if boxed:
             if not carries_value(wire) or wire["writer"] == wire["reader"]:
@@ -3004,7 +3004,7 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
         return "|".join(ends) + ("" if branch is None else f"|{branch}")
 
     # the bundles, each by its key: the outputs its wires come from, and
-    # whether it carries values, which `split` never splits
+    # whether it carries variables sent backward, which `split` never splits
     outputs: dict[str, set] = {}
     whole: dict[str, bool] = {}
     for wire in found:
@@ -3021,7 +3021,8 @@ def expected_layout(graph: dict, opened: set[str], split=()) -> dict:
         if len(keys) > 1 and (whole[key] or not {*key.split("|"), f"stages::{key}"} & set(split))
     }
     # the first wire of each bundle, at whose port a bundle reaches a marker,
-    # and the names of the functions each bundle of values carries
+    # and the names of the functions each bundle of variables sent backward
+    # carries
     firsts: dict[str, dict] = {}
     names: dict[str, list] = {}
     wires, cables = set(), {}
@@ -4438,18 +4439,18 @@ def carried_functions(graph: dict) -> set[str]:
     """The names of the functions the joins of the backward trellis graph
     `graph` carry, each as the package prints a function's name
     (`function_name`): the field of each reading port that names a join and
-    whose role is one of the package's value roles, the last part of the
+    whose role is one of the package's `BACKWARD_ROLES`, the last part of the
     wire's identity in the port's id,
     `periods[0]/keeper_cons/keeper_cons:function:cntn:dV_a` giving `𝑑𝑉_a`
     (AAS, L-D26; unit L, Task 31)."""
     from bellman.native.labels import function_name
-    from bellman.syntax.vocabulary import VALUE_ROLES
+    from bellman.syntax.vocabulary import BACKWARD_ROLES
 
     return {
         function_name(item["id"].rsplit(":", 1)[1])
         for node in graph["nodes"]
         for item in node.get("inputsMetadata") or []
-        if attribute_of(item, "join") and attribute_of(item, "role") in VALUE_ROLES
+        if attribute_of(item, "join") and attribute_of(item, "role") in BACKWARD_ROLES
     }
 
 
@@ -5552,17 +5553,17 @@ def stage_line(page) -> dict | None:
     return page.evaluate(STAGE_LINE_JS)
 
 
-# The tables of the Fields tab as drawn (unit L, Task 4; L-D4), one per
+# The tables of the Variables tab as drawn (unit L, Task 4; L-D4), one per
 # group in the page's order: the group's perch and key; the table's width;
-# the widths of its three columns as their headers measure them; the
+# the widths of its columns as their headers measure them; the
 # padding before a cell after the first, `gap`; the padding and border of
 # a set's box, `chrome`, and the width of six characters in a set's face,
 # `six`, both read from the page's first set box; and its rows. A row
 # gives the field's name, the height of its element and of one of its
 # lines, whether the name is wider than its element, its text-overflow and
 # its hover; the set, the width of its box and of its text, whether the
-# text is wider than the box's inside, its text-overflow and its hover;
-# and the width of the role's box and of its text (unit L, Task 29). A
+# entry scrolls, its text wider than its inside, its text-overflow and its
+# hover; and the width of the role's box and of its text (unit L, Task 29). A
 # text's width is that of a span set in the face, size, weight and spacing
 # of the element that shows it.
 FIELD_TABLES_JS = """
@@ -5603,7 +5604,6 @@ FIELD_TABLES_JS = """
         const set = row.querySelector('.bl-class-set');
         const fieldStyle = getComputedStyle(field);
         const setStyle = getComputedStyle(set);
-        const inside = set.clientWidth - sum(setStyle, 'paddingLeft', 'paddingRight');
         const setText = measure(set, set.value);
         return {
           field: field.textContent,
@@ -5615,7 +5615,7 @@ FIELD_TABLES_JS = """
           set: set.value,
           setBox: set.getBoundingClientRect().width,
           setText,
-          setCut: setText > inside + 0.5,
+          setCut: set.scrollWidth > set.clientWidth,
           setOverflow: setStyle.textOverflow,
           setHover: set.getAttribute('title'),
           role: row.querySelector('.bl-class-role').getBoundingClientRect().width,
@@ -5630,7 +5630,7 @@ FIELD_TABLES_JS = """
 
 
 def field_tables(page) -> list[dict]:
-    """The tables of the Fields tab as drawn once the page's fonts have
+    """The tables of the Variables tab as drawn once the page's fonts have
     loaded (FIELD_TABLES_JS), one per group: `{perch, group, width,
     columns, gap, chrome, six, rows}`, in pixels, each row `{field, height,
     lineHeight, fieldCut, fieldOverflow, fieldHover, set, setBox, setText,
@@ -6045,7 +6045,7 @@ SELECTED_TEXT_JS = "() => document.getSelection().toString()"
 
 def add_field(page, group: str, field: str, domain: str, role: str) -> None:
     """Adds `field` with the set `domain` and the role `role` in the box
-    `add field` of the Fields group `group`, `cntn/`, as a reader does: the
+    `add variable` of the group `group`, `cntn/`, as a reader does: the
     three entries filled and the button `+` clicked (unit T, rule 4)."""
     box = page.locator(f'.bl-class-group[data-group="{group}"] .bl-add-field')
     box.locator('[data-entry="field"]').fill(field)

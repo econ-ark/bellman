@@ -259,7 +259,6 @@ from bellman.syntax import terms as T  # noqa: E402
 from bellman.syntax.lower import parse_with_spans  # noqa: E402
 from bellman.syntax.source import to_source  # noqa: E402
 from bellman.syntax.vocabulary import (  # noqa: E402
-    AUXILIARY,
     MULTIPLIER,
     PERCH_WORD,
     PERCHES,
@@ -328,8 +327,8 @@ NONE = "—"
 
 # The name Appendix E.3 gives the abstract object that an operator head of a
 # stage file realizes, or a method bound at an occurrence of that head. E.3
-# defines no object for `exp`, `log`, `min`, `Inv` or the arithmetic, whose
-# rows name no section.
+# defines no object for `exp`, `log`, `sqrt`, `abs`, `min`, `Inv` or the
+# arithmetic, whose rows name no section.
 HEAD_TERMS = {
     "E": "Expectation",
     "argmax": "Argmax",
@@ -1929,8 +1928,8 @@ def types_table(page):
     """The six tables of the types page, each under its heading: the objects
     of a stage, one row for each row of `OBJECTS`
     (`bellman/typing/type_table.py`), with its line above the name of the
-    file that holds it; the role words of `ROLE_WORD` and the roles
-    `MULTIPLIER` and `AUXILIARY`, which have none (`bellman/syntax/vocabulary.py`); the perch
+    file that holds it; the role words of `ROLE_WORD` and the role
+    `MULTIPLIER`, which has none (`bellman/syntax/vocabulary.py`); the perch
     words of `PERCHES` and `PERCH_WORD` with the spelling of the name
     `MARKED_NAME` at each perch that `spelled_name` gives; the reserved sets of
     `PRIMITIVE_SETS` (`reserved_set_rows`); the forms of a set expression,
@@ -1952,7 +1951,6 @@ def types_table(page):
     ]
     roles = [(role, code("!" + word)) for role, word in ROLE_WORD.items()]
     roles.append((MULTIPLIER, NONE))
-    roles.append((AUXILIARY, NONE))
     perches = []
     for perch in PERCHES:
         written = spelled_name(MARKED_NAME, perch)
@@ -1995,9 +1993,11 @@ def types_table(page):
             "is a shock. A multiplier takes no role word: a line inside "
             "a block declares it together with its clause, as `μ[>] : ℝ₊ ⟂ a >= 0` does "
             f"({page_link(page, 'Bellman-Sym/10-constraints.md')} §4.2). An auxiliary "
-            "variable takes no role word either: a line of a block defines its name, as "
-            "`c[>]` in the lines of a method, no header lists the name and no declaration "
-            "introduces it. The package prints the two roles as `!multiplier` and `!aux`.",
+            "variable takes `!aux` where a backward header lists it. A local auxiliary "
+            f"variable ({page_link(page, 'bellman-calculus/APPX-D-KINDS-AND-SORTS.md')} §5) "
+            "takes no role word: a line of a block defines its name, as `c[>]` in the lines of "
+            "a method, and no header lists it. The package prints the roles as "
+            "`!multiplier` and `!aux`.",
             ("role", "word"),
             roles,
         ),

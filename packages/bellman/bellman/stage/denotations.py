@@ -134,7 +134,7 @@ from bellman.stage.stage_answers import descriptions, obligations, source_spans,
 from bellman.stage.term_operations import reference_term, tuple_term
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, VALUE_ROLES
+from bellman.syntax.vocabulary import ARRIVAL, BACKWARD_ROLES, CONTINUATION, DECISION
 from bellman.typing import typed_expressions as S
 from bellman.typing.primitive_definitions import primitive_definition
 from bellman.typing.typed_expressions import WireType
@@ -428,7 +428,7 @@ def graph_signature(stage, *, level, direction=None, grain="builder"):
     if (level, direction) == ("builders", "backward"):
         declared_in = {
             Identity("function", stage=stage.name, perch=i.perch, field=i.field)
-            if field_role(stage, i) in VALUE_ROLES
+            if field_role(stage, i) in BACKWARD_ROLES
             else i
             for i in declared_in
         }

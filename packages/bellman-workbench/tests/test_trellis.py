@@ -729,7 +729,7 @@ def test_use_rows_print_one_range_per_recipe_and_a_recipe_with_gaps_as_runs():
         (2, "cons"),
     ]
     alone = trellis.use_rows([(own, ()), (short, ((2, "cons"),))], own, None)
-    assert rows_text(alone) == [("also", ["declaration/spec.short.yml · periods 2"])]
+    assert rows_text(alone) == [("also", ["declaration/spec.short.yml · period 2"])]
 
 
 @pytest.mark.xfail(
@@ -755,7 +755,7 @@ def test_join_rows_of_a_wire_between_periods_and_within_one_are_the_package_s_jo
         "declaration/trellis.yml · inter_connectors[0]", "declaration/trellis.yml", 20
     )
     assert by_label["written"][0].parts == (link,)
-    assert [line.cells for line in by_label["fields"]] == [
+    assert [line.cells for line in by_label["variables"]] == [
         ("a_nxt_adj → a", "ℝ₊", "2 sources"),
         ("h_nxt_adj → h", "ℝ₊₊", "2 sources"),
         ("z_nxt_adj → z", "ℝ₊₊", "2 sources"),
@@ -781,7 +781,7 @@ def test_join_rows_of_a_wire_between_periods_and_within_one_are_the_package_s_jo
         "written",
         "periods",
         "measure",
-        "fields",
+        "variables",
         "compatibility",
     ]
     assert rows_text([("periods", by_label["periods"])]) == [("periods", ["0–5"])]
@@ -800,7 +800,7 @@ def test_join_rows_of_a_wire_between_periods_and_within_one_are_the_package_s_jo
         ("written", ["declaration/trellis.port-cons.yml · inter_connectors[2]"]),
         ("pairs", ["1 of 5 · periods 2–3"]),
     ]
-    assert [line.cells for line in by_label["fields"]] == [("w → m", "ℝ₊₊ → Xm")]
+    assert [line.cells for line in by_label["variables"]] == [("w → m", "ℝ₊₊ → Xm")]
 
 
 def test_k_a_pair_of_periods_is_one_record_whose_removal_takes_its_entry(
@@ -1184,6 +1184,25 @@ def test_l_14_a_drop_on_the_last_constructed_graph_lists_the_stage_and_names_its
     )
 
 
+def test_a_join_lists_the_arrival_variable_its_stage_file_also_declares_as_refused(
+    consport_folder,
+):
+    folder = model.open_folder(consport_folder)
+    shown = trellis.show_trellis(folder, recipe.Source("recipe", "declaration/spec.cons-port.yml"))
+    writer, reader = "periods[2]/cons", "periods[2]/disc"
+    wire = {(w["from"], w["to"]): w for w in trellis.join_wires(shown.shown)}[writer, reader]
+    rows = trellis.join_rows(folder, shown.shown, wire)
+    # disc.bl declares a[>] at its continuation apart from its arrival a
+    assert (rows.names, rows.refused) == (("a",), ("a",))
+    event = join_event(shown.shown, folder, writer, reader)
+    renamed = trellis.rename_edit(shown.shown, {**event, "field": "a", "name": "wealth"}, {})
+    assert (renamed.edits, renamed.sentence) == (
+        None,
+        "disc.bl: nothing was written. The stage file also declares a apart from this "
+        "arrival variable. Rename a in the text.",
+    )
+
+
 # The pension model at its first build of the working years (unit L, Task
 # 15): the stage file of `allocation`; the period file whose `connectors` the
 # working years and the year of enrollment take; the ten arrival fields that
@@ -1231,7 +1250,10 @@ def test_l_15_a_join_by_equal_names_is_a_join_wire_whose_reading_field_is_rename
     assert {(f["field"], f["arrival"]) for f in wire["fields"]} == {(name, name) for name in names}
     rows = trellis.join_rows(folder, shown, wire)
     header_names = tuple(f["field"] for f in wire["fields"])
-    assert (rows.place, rows.names, rows.removable) == (f"{writer} → {reader}", header_names, False)
+    # the stage file declares none of the ten apart from its arrival variable
+    assert (rows.place, rows.names, rows.removable, rows.refused) == (
+        f"{writer} → {reader}", header_names, False, ()
+    )
     assert rows_text(rows.rows) == CONTRIBUTION_JOIN_ROWS
     event = join_event(shown, folder, writer, reader)
     nothing = trellis.Gesture(None, None, (), None, None, None, None)
@@ -1271,7 +1293,7 @@ def test_l_15_a_join_by_equal_names_is_a_join_wire_whose_reading_field_is_rename
     assert (old.edits, old.sentence) == (
         None,
         "trellis.pensions.yml: nothing was written. The graph was drawn from an earlier text. "
-        "Rename the field again in the graph now drawn.",
+        "Rename the variable again in the graph now drawn.",
     )
 
     # the renamed text saved: the two fields unjoined, nine other joins kept
@@ -2852,6 +2874,19 @@ def test_l_each_item_of_the_stage_list_names_its_model_s_folder(tmp_path, monkey
     ]
 
 
+def test_l_the_stage_list_names_the_file_and_the_periods_each_list_of_stages_writes(
+    durables_shown
+):
+    folder, shown = durables_shown
+    listed = trellis.stage_items(folder, shown, {})
+    # one scope for each list of stages, whatever periods the view draws, so
+    # that a period's `+ Stage` can name every period its list writes: the
+    # terminal period's list in the trellis file, the fifty others in the
+    # template they repeat
+    assert [entries[0] for entries in listed["entries"]] == [0, 1]
+    assert listed["scopes"] == [["trellis.yml", "0"], ["period.yml", "1–50"]]
+
+
 def test_l_each_stage_s_periods_are_ranges_and_the_view_s_periods_its_restriction_s(
     durables_shown, consport_folder
 ):
@@ -3178,7 +3213,7 @@ def test_j_a_move_to_a_joined_port_and_an_event_of_another_graph_type_nothing(
         (),
         None,
         f"trellis.port-cons.yml, periods[0].connectors[0]: nothing was written. The port "
-        f"{label} is joined. Move the end to a field's port.",
+        f"{label} is joined. Move the end to a variable's port.",
         path,
         "periods[0].connectors[0]",
     )
@@ -3207,7 +3242,7 @@ def test_j_a_moved_reading_end_whose_continuation_field_keeps_a_join_types_nothi
         (),
         None,
         "trellis.port-cons.yml, periods[0].connectors[0]: nothing was written. The port w "
-        "is joined. A continuation field joins one arrival field.",
+        "is joined. A continuation variable joins one arrival variable.",
         path,
         "periods[0].connectors[0]",
     )
@@ -3343,6 +3378,33 @@ def test_k_the_join_of_two_frames_types_the_pairs_ticked_as_one_mapping(tmp_path
         answer = trellis.connector_edit(shown, {**event, "pairs": pairs}, {})
         assert answer == old_graph_gesture(pension / TRELLIS_FILE), pairs
     assert (pension / TRELLIS_FILE).read_text(encoding="utf-8") == text
+
+
+def test_a_join_that_would_close_a_cycle_is_refused_with_a_sentence_saying_nothing_was_written(
+    tmp_path,
+):
+    folder = model.open_folder(composition_folder(tmp_path / "composition"))
+    source = recipe.Source("trellis", "trellis.yml")
+    texts, sentences = {}, []
+    # S → U, then T → S, then U → T, which closes the cycle S → U → T → S
+    joins = (("S", "U", ("a", "z")), ("T", "S", ("y", "x")), ("U", "T", ("c", "a")))
+    for writer, reader, pair in joins:
+        unsaved = {path: trellis.Unsaved(text, 1) for path, text in texts.items()}
+        shown = trellis.show_trellis(folder, source, unsaved=unsaved).shown
+        event = frame_event(shown, folder, (0, writer), (0, reader), [pair])
+        gesture = trellis.connector_edit(shown, event, texts)
+        texts.update(gesture.edits or {})
+        sentences.append(gesture.sentence)
+    assert sentences[:2] == [None, None], sentences
+    # the third connection is refused, and its sentence opens as the other
+    # refusals do, so that the entry it cites reads as the proposed one
+    assert sentences[2].startswith(
+        "Nothing was written. With this connection, "
+        "the authored connections of periods[0] form a cycle"
+    ), sentences[2]
+    assert "connectors[2]" in sentences[2]
+    # the period file holds the two connections written, and no third
+    assert "connectors: [{a: z}, {y: x}]\n" in texts[str((folder.root / "period.yml").resolve())]
 
 
 # --- unit K, Task 22: every join wire can be moved (K-D23) ---
@@ -3522,7 +3584,7 @@ SIDE_PERCH = {"writing": "cntn", "reading": "arvl"}
 
 
 def fields_tab_sets(path: Path) -> dict[tuple[str, str], str]:
-    """The set the Fields tab prints for each field of the stage file
+    """The set the Variables tab prints for each field of the stage file
     `path`, by the field's perch and name: the rows of `model.classification`
     of the file's elaboration and of the package's span table of its text,
     as the tab reads them."""
@@ -3707,10 +3769,10 @@ def test_l_a_moved_end_ticks_its_own_names_and_offers_the_writer_s_other_fields(
         {path: text},
         (),
         f"trellis.pensions.yml, periods[0].connectors: {keyed} written, periods 0; "
-        "no longer selected: shocks.a_s → bequest_pa.a_bq in periods 0, "
-        "shocks.h_s → bequest_pa.h_bq in periods 0; now selected: "
-        "shocks.a_s → bequest_dur.a_bq in periods 0, "
-        "shocks.h_s → bequest_dur.h_bq in periods 0, shocks.β_s → bequest_dur.z_bq in periods 0",
+        "no longer selected: shocks.a_s → bequest_pa.a_bq in period 0, "
+        "shocks.h_s → bequest_pa.h_bq in period 0; now selected: "
+        "shocks.a_s → bequest_dur.a_bq in period 0, "
+        "shocks.h_s → bequest_dur.h_bq in period 0, shocks.β_s → bequest_dur.z_bq in period 0",
         None,
         path,
         "periods[0].connectors",
@@ -4222,7 +4284,7 @@ def test_comp_each_branch_arrow_edits_only_the_pairs_its_law_carries(tmp_path, b
     assert [row["field"] for row in wire["fields"]] == list(fields)
     assert wire["join"] == "; ".join(f"{field} → {arrival}" for field, arrival in zip(fields, ("x", "y")))
     details = dict(trellis.join_rows(folder, shown, wire).rows)
-    assert [row.cells[0] for row in details["fields"]] == [f"{field} → {arrival}" for field, arrival in zip(fields, ("x", "y"))]
+    assert [row.cells[0] for row in details["variables"]] == [f"{field} → {arrival}" for field, arrival in zip(fields, ("x", "y"))]
     event = {
         "reading": trellis.reading_record(folder, shown),
         "join": {key: wire[key] for key in ("source", "sourceHandle", "target", "targetHandle")},
@@ -4290,7 +4352,7 @@ def test_n_7_a_cable_s_move_writes_one_entry_for_every_pair_and_releases_the_inf
     assert move.sentence is None, move.sentence
     assert set(move.edits) == {str(folder.root / "period.yml")}
     assert move.note.startswith("period.yml, connectors[0]: {a: z, b: w} written, periods 0"), move.note
-    assert "no longer selected: S.a → T.a in periods 0, S.b → T.b in periods 0" in move.note, move.note
+    assert "no longer selected: S.a → T.a in period 0, S.b → T.b in period 0" in move.note, move.note
     reopened = trellis.show_trellis(folder, source, previous=shown, unsaved={
         path: trellis.Unsaved(text, 1) for path, text in move.edits.items()
     }).shown
@@ -4326,7 +4388,7 @@ def test_n_7_a_drag_from_a_joined_continuation_port_is_the_move_of_its_cable(tmp
     assert gesture.sentence is None, gesture.sentence
     assert gesture.edits is not None and set(gesture.edits) == {str(folder.root / "period.yml")}
     assert gesture.note.startswith("period.yml, connectors[0]: {a: z, b: w} written, periods 0"), gesture.note
-    assert "no longer selected: S.a → T.a in periods 0, S.b → T.b in periods 0" in gesture.note, gesture.note
+    assert "no longer selected: S.a → T.a in period 0, S.b → T.b in period 0" in gesture.note, gesture.note
     reopened = trellis.show_trellis(folder, source, previous=shown, unsaved={
         path: trellis.Unsaved(text, 1) for path, text in gesture.edits.items()
     }).shown
@@ -4366,7 +4428,8 @@ def test_n_7_a_state_cable_move_preserves_authored_backward_pairs(durables_folde
         refused = trellis.removal_edit(shown, event, {})
         assert refused.edits is None and refused.new_files == ()
         assert refused.sentence == (
-            f"the value pair periods[1].tenure.{age} → periods[1].{original_reader}.age "
+            "the pair of variables sent backward "
+            f"periods[1].tenure.{age} → periods[1].{original_reader}.age "
             "has no state route between those stage occurrences for that field"
         )
         assert all(path.read_bytes() == text for path, text in before.items())

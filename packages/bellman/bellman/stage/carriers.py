@@ -26,6 +26,7 @@ from bellman.syntax import terms as T
 from bellman.syntax.vocabulary import CONTINUATION, CONTROL, DECISION, PRIMITIVE_SETS, SHCK, VALUE_ROLES
 from bellman.typing import sets
 from bellman.typing import typed_expressions as S
+from bellman.typing.declarations import DERIVED_PARAMETER_CALLS
 from bellman.typing.line_unknowns import names_fields, policy_objective_fields
 from bellman.typing.primitive_definitions import bound_variable
 from bellman.typing.ranges import arithmetic_range, range_within
@@ -762,7 +763,9 @@ def expression_range(ctx, term, block, local, active=()):
         ):
             return T.Named("ℝ̄")
     if isinstance(term, T.Call):
-        if term.fun in ("exp", "log", "max", "min"):
+        # a function of the stage is read by its own formula, also under the
+        # name of a function of the language
+        if term.fun in DERIVED_PARAMETER_CALLS and term.fun not in ctx.functions:
             for argument in term.args:
                 value = expression_range(ctx, argument, block, local, active)
                 if isinstance(value, S.Unresolved):

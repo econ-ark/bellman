@@ -69,12 +69,12 @@ NODE_EXTRA_CA_CERTS=<ca bundle> bash build.sh
 
 ## The record of the build
 
-Built on 27 November 2026 by `build.sh`, with Node v22.17.1, npm 10.9.2, macOS (darwin-arm64). Lockfile version 3; lockfile SHA-256 `4eded73f561afe414c800c527aa78197773abd15591c39466364eb6ca938b6c0`; `npm ci` added 57 packages on this platform.
+Built on 25 December 2026 by `build.sh`, with Node v22.17.1, npm 10.9.2, macOS (darwin-arm64). Lockfile version 3; lockfile SHA-256 `4eded73f561afe414c800c527aa78197773abd15591c39466364eb6ca938b6c0`; `npm ci` added 57 packages on this platform.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
 | `bellman_workbench/public/codemirror/LICENSES.txt` | 109,680 | `f942b36af4e75888a6aea4b1c82374e58fcd0d31de551756908ee4e3c96aa794` |
-| `bellman_workbench/public/codemirror/bellman-workbench.js` | 736,683 | `127a83f8fbd685e9de0e961347fd1b3cbdad020a64f2e0832c2bdb3a9bfc81ac` |
+| `bellman_workbench/public/codemirror/bellman-workbench.js` | 736,687 | `8287eeb18b98d497451b2c960a16dc5da06c2700b180a92215c11e819f139ef3` |
 | `bellman_workbench/public/codemirror/katex/LICENSE` | 1,107 | `766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3` |
 | `bellman_workbench/public/codemirror/katex/katex.min.css` | 19,710 | `7c3e2c22b31853da396a12043d248efa8569498487fd5ef5fe1b25fbc62f269d` |
 

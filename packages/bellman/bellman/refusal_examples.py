@@ -404,7 +404,7 @@ def write_registry(directory, files):
 # --- the examples of the rules of graph construction ---
 
 _CONTINUATION_BOUND = """@stage: t
-[id=cntn_to_dcsn, (h_min : ℝ₊ @ !vlu @ !cnst) : !cntn -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (h_min : ℝ₊ @ !aux @ !cnst) : !cntn -> (B : ℝ @ !aux @ !cnst) : !dcsn] {
     B = h_min
 }
 """
@@ -420,7 +420,7 @@ y(_age) ~ N(_age, 1)
 [id=arvl_to_dcsn, (k : ℝ, y, age) : !arvl -> (m : ℝ) : !dcsn] {
     m = k + y(age)
 }
-[id=cntn_to_dcsn, (age : ℝ @ !vlu @ !cnst) : !cntn -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (age : ℝ @ !aux @ !cnst) : !cntn -> (B : ℝ @ !aux @ !cnst) : !dcsn] {
     B = age
 }
 """, provokes="numerical-law", target="arvl_to_dcsn", write={"inputs": {"age": 2}},
@@ -566,7 +566,9 @@ y(_age) ~ N(_age, 1)
     ),
     "constant-dependence": Example(
         rule="constant-dependence",
-        text=_VALUE_FIELDS.replace("B : ℝ @ !vlu", "B : ℝ @ !vlu @ !cnst"),
+        text=_VALUE_FIELDS.replace("B : ℝ @ !vlu", "B : ℝ @ !aux @ !cnst").replace(
+            "B[<] : ℝ @ !vlu", "B[<] : ℝ @ !aux"
+        ),
         address="cntn_to_dcsn.2",
         words=("constant B", "control c"),
         write={"edits": (("B = c/2", "B = 0"),)},
@@ -1106,8 +1108,8 @@ y(_age) ~ N(_age, 1)
         words=("HouseholdStatus", "`old=2`", "the member 1 has no category"),
         write={"edits": (("old=2", "old=1"),)},
     ),
-    # a backward block whose header lists no value input: the statement's
-    # kernel has no value or marginal value to act on
+    # a backward block whose header lists no variable sent backward: the
+    # line's kernel has no function to act on
     "value-input-role": Example(
         rule="value-input-role",
         text="@stage: t\n"
@@ -1201,19 +1203,19 @@ y(_age) ~ N(_age, 1)
         write={"edits": (("((1, 2), (2, 1))", "((1, 0), (0, 1))"),)},
     ),
     # a derived parameter's definition calls a function other than `log`,
-    # `exp`, `min` and `max`; the declaration pass refuses it at the
-    # definition's term address
+    # `exp`, `sqrt`, `abs`, `min` and `max`; the declaration pass refuses it
+    # at the definition's term address
     "derived-parameter": Example(
         rule="derived-parameter",
-        text="@stage: t\nβ : (0,1)\nh := 1/sqrt(1 - β)\n",
+        text="@stage: t\nβ : (0,1)\nh := 1/cosh(β)\n",
         address="3",
         words=(
             "the derived parameter h",
-            "`1/sqrt(1 - β)`",
-            "calls sqrt",
-            "none of log, exp, min and max",
+            "`1/cosh(β)`",
+            "calls cosh",
+            "none of log, exp, sqrt, abs, min and max",
         ),
-        write={"edits": (("h := 1/sqrt(1 - β)", "h := 1/(1 - β)^(1/2)"),)},
+        write={"edits": (("h := 1/cosh(β)", "h := 2/(exp(β) + exp(-β))"),)},
     ),
     "conditional-not-declared": Example(
         rule="conditional-not-declared",

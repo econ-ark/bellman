@@ -34,6 +34,7 @@ from bellman.stage.representations import (
 )
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
+from bellman.typing.primitive_definitions import is_unbound_function
 
 __all__ = (
     "assigned_components",
@@ -289,9 +290,11 @@ def _unwritten_call(functions, body):
         called = function_body(functions, node.fun)
         if called is None:
             reason = (
-                "names a function no definition of the stage declares"
-                if node.fun not in functions
-                else f"names {node.fun}, whose definition is no expression in closed form"
+                f"names {node.fun}, whose definition is no expression in closed form"
+                if node.fun in functions
+                else f"names the unbound function {node.fun}"
+                if is_unbound_function(node.fun)
+                else "names a function no definition of the stage declares"
             )
             return f"the call `{to_source(node)}` {reason}"
         fault = _unwritten_call(functions, called)

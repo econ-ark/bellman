@@ -5,6 +5,7 @@ temporary copies of the corpus folders and the lifecycle registry of
 
 from __future__ import annotations
 
+import dataclasses
 import shutil
 from pathlib import Path
 
@@ -17,16 +18,23 @@ from workbench_support import (
     PENSIONS_RECIPE,
     PENSIONS_WORKING_YEARS,
     RECIPE_FILE,
+    RETIRE_CHOICE,
     RETIREMENT_CHOICE,
     ROOT,
     TENURE,
     WORKER_SAVING,
     composition_folder,
     filled,
+    new_tab,
+    open_path_shown,
+    open_workbench,
     pensions_copy,
     repository_copy,
+    shown_of,
+    status_settled_on,
     tree_entries,
     unsaved_of,
+    wait_until,
 )
 
 import bellman.factory.trellis as factory_trellis
@@ -222,6 +230,156 @@ def test_a_models_declaration_opened_by_itself_names_the_model_folder_to_open(
     empty = model.open_folder(tmp_path / "declaration")
     assert recipe.model_of_declaration(empty) is None
     assert recipe.find_occurrence(empty, None, path).notes == []
+
+
+@pytest.mark.parametrize(
+    ("held", "moves"),
+    [
+        ("spec.cons-port.yml", True),
+        ("trellis.yml", True),
+        ("stages/", True),
+        ("README.md", False),
+        ("spec.yml/", False),
+    ],
+)
+def test_a_declaration_folder_without_spec_yml_opens_as_its_model_folder(held, moves, tmp_path):
+    declaration = tmp_path / "cons-port" / "declaration"
+    declaration.mkdir(parents=True)
+    if held.endswith("/"):
+        (declaration / held).mkdir()
+    else:
+        (declaration / held).write_text("", encoding="utf-8")
+    above = recipe.model_of_declaration(model.open_folder(declaration))
+    assert above == (declaration.parent.resolve() if moves else None)
+
+
+def test_the_declaration_of_every_application_opens_as_the_application(consport_folder, tmp_path):
+    consport = model.open_folder(consport_folder / "declaration")
+    assert recipe.model_of_declaration(consport) == consport_folder.resolve()
+    assert recipe.find_occurrence(consport, None, "stages/cons/cons.bl").notes == [
+        "this folder is the declaration/ of cons-port; open cons-port"
+    ]
+    applications = sorted(path.parent for path in (ROOT / "applications").glob("*/declaration"))
+    assert applications
+    opened = [
+        recipe.model_of_declaration(model.open_folder(path / "declaration"))
+        for path in applications
+    ]
+    assert opened == [path.resolve() for path in applications]
+    (tmp_path / "stages").mkdir()
+    assert recipe.model_of_declaration(model.open_folder(tmp_path)) is None
+
+
+def test_a_declaration_folder_is_named_and_listed_as_its_disk_writes_it(tmp_path):
+    (tmp_path / "x").mkdir()
+    if not (tmp_path / "X").exists():
+        pytest.skip("the disk tells letter case apart")
+    # a folder `Stages` is no folder `stages`, as the desktop application
+    # reads it
+    capital = tmp_path / "capital" / "model" / "declaration"
+    (capital / "Stages").mkdir(parents=True)
+    assert recipe.model_of_declaration(model.open_folder(capital)) is None
+    # a folder `declaration` opened as `DECLARATION` is the model's
+    # declaration/
+    typed = tmp_path / "typed" / "model"
+    (typed / "declaration" / "stages").mkdir(parents=True)
+    above = recipe.model_of_declaration(model.open_folder(typed / "DECLARATION"))
+    assert above == typed.resolve()
+
+
+class AtTheRoot(type(Path())):
+    """A path whose parent is the root `/`, as the parent of a declaration
+    folder at a drive's root or at `/` is."""
+
+    @property
+    def parent(self):
+        return Path("/")
+
+
+def test_a_declaration_folder_whose_parent_has_no_name_opens_as_itself(tmp_path):
+    declaration = tmp_path / "declaration"
+    (declaration / "stages").mkdir(parents=True)
+    (declaration / "spec.yml").write_text("", encoding="utf-8")
+    assert recipe.model_of_declaration(model.open_folder(declaration)) == tmp_path.resolve()
+    # the same folder, its parent the root, which has no name
+    rooted = model.Folder(AtTheRoot(declaration), None)
+    assert (rooted.root.parent.name, rooted.root.name) == ("", "declaration")
+    assert recipe.model_of_declaration(rooted) is None
+    assert recipe.model_of_declaration(model.Folder(Path("/declaration"), None)) is None
+
+
+def test_a_recipe_that_does_not_read_is_named_by_the_value_tabs_and_the_main_bar_is_silent(
+    scratch_consport,
+):
+    source = recipe.Source("recipe", "declaration/spec.cons-port.yml")
+    (scratch_consport / source.path).write_text("stages: [\n  broken: {\n", encoding="utf-8")
+    folder = model.open_folder(scratch_consport)
+    found = recipe.find_occurrence(folder, source, CONS)
+    assert found.record is None and found.refusal is not None
+    text = (scratch_consport / CONS).read_text(encoding="utf-8")
+    stage = elaborate_text(text, found.origin)
+    current = dataclasses.replace(
+        shown_of(stage, text, CONS), source=source, refusal=found.refusal
+    )
+    # the three value tabs name the recipe by its file name, one sentence
+    sentences = [
+        app.value_tab(current, name, folder).sentence
+        for name in ("Parameters", "Settings", "Methods")
+    ]
+    assert sentences == ["spec.cons-port.yml does not read"] * 3
+    # the main bar says nothing of the occurrences of a recipe never read
+    assert app.recipe_head(current, CONS) == ""
+    # a recipe that reads and holds no occurrence keeps its sentences
+    held = dataclasses.replace(current, refusal=None)
+    assert app.value_tab(held, "Parameters", folder).sentence == recipe.NO_OCCURRENCE
+    assert app.recipe_head(held, CONS) == "no occurrence of this file in spec.cons-port.yml"
+
+
+def test_a_stage_that_declares_no_parameter_and_reads_no_setting_says_so_in_its_tabs(
+    pension_folder,
+):
+    folder = model.open_folder(pension_folder)
+    found = recipe.find_occurrence(folder, RECIPE, RETIRE_CHOICE)
+    text = (pension_folder / RETIRE_CHOICE).read_text(encoding="utf-8")
+    bound = recipe.bind_occurrence(model.elaborate_buffer(text, found.origin).levels, found)
+    key = found.position[1]
+    parameters = recipe.parameters_tab(folder, bound.stage, bound.record, key)
+    settings = recipe.settings_tab(folder, bound.stage, bound.record, key)
+    assert (parameters.rows, parameters.file, parameters.sentence) == (
+        (), None, "retire_choice declares no parameters"
+    )
+    assert (settings.rows, settings.file, settings.sentence) == (
+        (), None, "retire_choice reads no settings"
+    )
+    # before its methods are bound, the settings the stage reads are not known
+    unbound = recipe.settings_tab(folder, model.elaborate_buffer(text, found.origin).levels, bound.record, key)
+    assert unbound.sentence == "the recipe lists no settings source for retire_choice"
+
+
+def test_a_file_requested_in_a_declaration_folder_opens_in_its_model_folder(
+    browser, server_on, tmp_path
+):
+    folder = shutil.copytree(
+        ROOT / "applications/buffer-stock",
+        tmp_path / "buffer-stock",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
+    natural = "stages/natural/natural.bl"
+    context, tab = new_tab(browser)
+    try:
+        # the server started on declaration/, the address naming the file
+        # from there
+        open_workbench(tab, f"{server_on(folder / 'declaration')}?file={natural}")
+        opened = f"declaration/{natural}"
+        wait_until(lambda: status_settled_on(tab, opened), 90.0, f"{opened} shown")
+        wait_until(
+            lambda: tab.locator(".bl-tree-root").text_content() == "buffer-stock",
+            30.0,
+            "the tree's head naming the model folder",
+        )
+        assert open_path_shown(tab) == opened
+    finally:
+        context.close()
 
 
 def test_the_workbench_binds_a_stage_of_a_new_folder_as_its_recipes_occurrence(repository):

@@ -350,7 +350,7 @@ SELECTED_WIRE_FOCUSED_JS = (
 # draws no such row
 REMOVAL_BUTTONS_JS = """
 () => {
-  const details = document.querySelector('section[aria-label="details"]');
+  const details = document.querySelector('section[aria-label="Details"]');
   const row = details && details.querySelector('.bl-removal-buttons');
   if (!row) return null;
   const body = details.querySelector('.bl-panel-body').getBoundingClientRect();
@@ -679,7 +679,7 @@ def test_task_2_the_inspector_has_one_strip_and_a_stage_s_bindings_stand_on_one_
         tab.wait_for_selector(types, timeout=60_000)
         drawn = tab.evaluate(INSPECTOR_JS)
         assert abs(drawn["height"] - 28) <= 0.5, drawn
-        assert drawn["tabs"] == ["Fields", "Parameters", "Settings", "Methods"], drawn
+        assert drawn["tabs"] == ["Variables", "Parameters", "Settings", "Methods"], drawn
         assert drawn["file"] == ["keeper_cons.bl", KEEPER_CONS], drawn
         assert drawn["heads"] == 0, drawn
         tab.click('.bl-class-tab[data-tab="Methods"]')
@@ -884,15 +884,15 @@ def test_task_5_removal_names_its_scope_and_undoes_once_and_the_chooser_opens_be
             "Details of periods[0]/bequest",
             60.0,
         )
-        removal_row = tab.locator("section[aria-label='details'] .bl-removal-buttons")
+        removal_row = tab.locator("section[aria-label='Details'] .bl-removal-buttons")
         removal_row.scroll_into_view_if_needed()
         removal = tab.evaluate(REMOVAL_BUTTONS_JS)
         controls = removal["buttons"]
         assert [(c["text"], c["title"]) for c in controls] == [
-            ("Remove from periods 0", "Takes bequest out of trellis.yml, which writes periods 0"),
+            ("Remove from period 0", "Takes bequest out of trellis.yml, which writes period 0"),
             (
                 "Remove stage",
-                "Removes bequest from spec.yml and every period; its files are deleted on save "
+                "Removes bequest from spec.yml and every period, and deletes its files on save "
                 "unless another recipe names them",
             ),
         ]
@@ -1253,7 +1253,7 @@ def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_i
         assert listed == {
             "head": f"{writer} → {other}",
             "rows": [["w_adj : ℝ₊₊", False, "—", options], ["z_adj : ℝ₊₊", False, "—", options]],
-            "count": "0 of 2 fields paired",
+            "count": "0 of 2 variables paired",
             "join": False,
         }, listed
         # the list stands beside the arrival port it was dropped on, within the region (design pass 10 §7)
@@ -1267,7 +1267,7 @@ def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_i
         z_kp = selects.nth(1).locator("option", has_text="z_kp").get_attribute("value")
         selects.nth(1).select_option(value=z_kp)
         after = cable_list(tab)
-        assert after["count"] == "2 of 2 fields paired" and after["join"], after
+        assert after["count"] == "2 of 2 variables paired" and after["join"], after
         # a continuation field chosen in one row is offered in no other
         assert after["rows"][0][3] == ["—", "w_kp : ℝ₊₊", "h_kp : ℝ₊₊"] and after["rows"][1][3] == ["—", "h_kp : ℝ₊₊", "z_kp : ℝ₊₊"], after
         tab.click(".bl-view-host .bf-pair-join")
@@ -1325,14 +1325,14 @@ def test_task_7_the_cable_is_one_connection_per_branch_and_moves_whole_through_i
             "head": f"{writer} → {reader}",
             # the rows in the order of the region's records of the arrival ports
             "rows": [["h_kp : ℝ₊₊", False, "—", options], ["w_kp : ℝ₊₊", False, "—", options], ["z_kp : ℝ₊₊", False, "—", options]],
-            "count": "0 of 3 fields paired",
+            "count": "0 of 3 variables paired",
             "join": False,
         }, listed
         selects = tab.locator(".bl-view-host .bf-pair-row").locator("select.bf-pair-from")
         selects.nth(1).select_option(value=selects.nth(1).locator("option", has_text="w_adj").get_attribute("value"))
         selects.nth(2).select_option(value=selects.nth(2).locator("option", has_text="z_adj").get_attribute("value"))
         after = cable_list(tab)
-        assert after["count"] == "2 of 3 fields paired" and after["join"], after
+        assert after["count"] == "2 of 3 variables paired" and after["join"], after
         tab.click(".bl-view-host .bf-pair-join")
         assert cable_list(tab) is None
         (event,) = held_events(tab, "moved")

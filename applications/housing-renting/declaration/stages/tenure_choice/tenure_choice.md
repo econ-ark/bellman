@@ -68,10 +68,14 @@ derivative of that function, which exists away from the thresholds:
 𝑑𝑇 := D_{x}(𝑇)
 ```
 
-`step` is not defined in the stage. The construction reads a call to a name
-the file does not declare as an external function and records the obligation
-to supply its signature and its result set. The language has no relational
-expression, so an indicator has no other spelling.
+`step` is not defined in the stage, and the package holds no definition of
+the name, so `step` is an
+[unbound function](../../../../../docs/wiki/unbound_function.md). The package
+keeps each call of `step` as the file writes it, the card of `𝑇` names `step`
+with the word `unbound`, and the stage records the condition that the result
+of `step` lies in the set required at `𝑇`. The package evaluates no function
+that calls `𝑇`. The language has no relational expression, so an indicator
+has no other spelling.
 
 ## Blocks
 

@@ -808,9 +808,9 @@ def period_text(label: str, keys) -> str:
         "!period\n"
         f"name: {label}\n"
         "# The stages of one period; the order in which they are computed is read\n"
-        "# from their fields, not from this list. A connector, {continuation field:\n"
-        "# arrival field}, joins two fields of different names: type it in place of\n"
-        "# the empty mapping below.\n"
+        "# from their variables, not from this list. A connector, {continuation\n"
+        "# variable: arrival variable}, joins two variables of different names: type\n"
+        "# it in place of the empty mapping below.\n"
         + (f"stages:\n{stages}" if stages else "stages: []\n")
         + "connectors:\n"
         "  - {}\n"
@@ -850,8 +850,8 @@ def trellis_text(name: str, repeat: int, terminal=()) -> str:
         f"{written_out}"
         "periods:\n"
         f"{periods}"
-        "# One mapping stands for every adjacent pair, {continuation field of a\n"
-        "# period: arrival field of the period after it}: type it in place of the\n"
+        "# One mapping stands for every adjacent pair, {continuation variable of a\n"
+        "# period: arrival variable of the period after it}: type it in place of the\n"
         "# empty mapping below.\n"
         "inter_connectors:\n"
         "  - {}\n"
@@ -941,7 +941,7 @@ def empty_stage_text(key: str) -> str:
     the one statement `EMPTY_BODY`, the smallest body the grammar admits,
     since it admits no empty body. The file parses, and the package constructs
     it as a stage
-    with no field, so that the Fields tab writes its first fields; its
+    with no variable, so that the Variables tab writes its first variables; its
     builders graphs are refused until a block declares an output."""
     blocks = "".join(
         f"[id={name}, () : !{start} -> () : !{end}] {{\n    {EMPTY_BODY}\n}}\n"
@@ -1076,7 +1076,7 @@ def checklist(folder, texts=None) -> tuple[ChecklistEntry, ...]:
                     span.line,
                     span.column,
                     f"the connector {mark['address']} is empty: write "
-                    "{continuation field: arrival field} in it",
+                    "{continuation variable: arrival variable} in it",
                 )
             )
     expanded = answers.get("expanded") if isinstance(answers, dict) else None
@@ -3211,14 +3211,18 @@ def removable_files(folder, texts=None) -> tuple[str, ...]:
     that no trellis file names, and each stage folder, `stages/<name>/`,
     within which no file of the folder names a file, in name order, read
     from `texts` and from disk as `deletable` reads them; the files a
-    removal or an undone addition left behind among them."""
+    removal or an undone addition left behind among them. The stage
+    folders are offered only where the factory's folder holds at its top a
+    recipe (`spec*.yml`) or a trellis file (`trellis*.yml`), so that a
+    model whose declaration holds its stages alone offers none."""
     root = Path(folder).resolve()
     factory = root / FACTORY_FOLDER
+    places = [(factory, lambda path: path.is_file() and _PERIOD_FILE.fullmatch(path.name))]
+    named_at_top = (*factory.glob(f"{model.RECIPE_STEM}*.yml"), *factory.glob("trellis*.yml"))
+    if any(path.is_file() for path in named_at_top):
+        places.append((factory / "stages", lambda path: path.is_dir()))
     found = []
-    for place, kept in (
-        (factory, lambda path: path.is_file() and _PERIOD_FILE.fullmatch(path.name)),
-        (factory / "stages", lambda path: path.is_dir()),
-    ):
+    for place, kept in places:
         try:
             found += [path for path in place.iterdir() if kept(path)]
         except OSError:

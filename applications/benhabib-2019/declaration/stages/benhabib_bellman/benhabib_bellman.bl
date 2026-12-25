@@ -21,8 +21,8 @@ r_type  : R_type
     a = R_vec[r_type] * (m - c) + wage_fn[age[>]][tau]    :: [id=savings]
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age[>] : Age @ !vlu @ !cnst, c) : !cntn
-    -> (V : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age[>] : Age @ !aux @ !cnst, c) : !cntn
+    -> (V : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !dcsn] {
     V = c^(1-σ)/(1-σ) + β*V[>]    :: [id=value]
     age = age[>] - 1             :: [id=age]
 }

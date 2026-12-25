@@ -25,8 +25,8 @@ def test_a_constant_listed_by_a_forward_block_stands_at_the_continuation_perch()
     }
     # the backward block `cntn_to_dcsn` takes the constant `age_next` in at the
     # continuation perch
-    assert held["arvl_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "value")
-    assert held["cntn_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "value")
+    assert held["arvl_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "aux")
+    assert held["cntn_to_dcsn.in.age_next"] == ("consumption:cntn:age_next", "aux")
     assert held["arvl_to_dcsn.in.z_3"] == ("consumption:arvl:z_3", "state")
     assert held["dcsn_to_cntn.in.c"] == ("consumption:dcsn:c", "control")
     assert held["cntn_to_dcsn.in.V[>]"] == ("consumption:cntn:V", "value")

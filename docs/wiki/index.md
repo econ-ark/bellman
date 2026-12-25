@@ -76,5 +76,6 @@ The [Bellman-SYM guide](../Bellman-Sym/index.md) explains authoring and inspecti
 - [Term address](term_address.md)
 - [Term JSON encoding](term_json_encoding.md)
 - [Trellis](trellis.md)
+- [Unbound function](unbound_function.md)
 - [Ρ — numerical representation](rho.md)
 - [Υ — meaning construction](upsilon.md)

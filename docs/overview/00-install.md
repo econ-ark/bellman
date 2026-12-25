@@ -179,7 +179,7 @@ Open **Bellman Workbench** from **Applications**. The first model window after a
 
 - If you have a model folder, choose **File → Open Project…** and select it, for example `applications/cons-port` of the source. The folder normally contains `declaration/`; see [Model directory layout](../Bellman-Sym/reference/model-directory-layout.md). If you installed from a download and have no source, the file **Source code (zip)** under **Assets** of the release unpacks to it.
 - If you have none yet, make an empty folder, for example `bellman-models` in **Documents**, and open it with **File → Open Project…**. The window reads `No stage file.` Choose **New trellis** under it, type a **Name**, choose one or more **Templates**, and choose **Write the folder**. The Workbench writes the new model folder beside the folder that you opened, from the templates that the application carries, and opens it; see [Create and connect stages](../workbench/05-create-and-connect.md) §1.
-- To open one file, use **File → Open File…** for a `.bl` file or a model recipe, `spec.yml` or `spec.<name>.yml`, which names the files used to assemble a model.
+- To open one file, use **File → Open File…** for a `.bl` file, a model recipe (`spec.yml` or `spec.<name>.yml`, which names the files used to assemble a model) or a trellis file (`trellis.yml` or `trellis.<name>.yml`).
 
 Previously opened folders appear under **Recent projects**.
 

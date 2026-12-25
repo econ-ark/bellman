@@ -33,7 +33,7 @@ from bellman.stage.grains import graph_of, graph_refusal
 from bellman.stage.stage_answers import branches, entry_perch, variables
 from bellman.syntax import terms as T
 from bellman.syntax.source import bound_name, bracket_of, to_source
-from bellman.syntax.vocabulary import DOC, VALUE_ROLES
+from bellman.syntax.vocabulary import BACKWARD_ROLES, DOC, ROLE_WORD, spelled_name
 from bellman.typing import category_codes, sets
 from bellman.typing.typed_expressions import substitute
 
@@ -68,6 +68,10 @@ COMPATIBLE, INCOMPATIBLE, NOT_ESTABLISHED = "compatible", "incompatible", "not-e
 CERTIFIED, UNCERTIFIED = "certified", "uncertified"
 # the three keys of a keyed connector
 _KEYED = ("from", "to", "fields")
+# the two kinds of names that a connector entry maps, a state and a variable
+# sent backward, each with the words of one name and of several
+_STATE = ("state", "states")
+_SENT_BACKWARD = ("variable sent backward", "variables sent backward")
 # the two rules by which a required backward component is paired with a
 # supplied one where no connector writes its pair (`EXPLICIT_PAIR`):
 # `_paired` takes a written pair first, then equal names, then the one
@@ -161,7 +165,7 @@ class Component(NamedTuple):
     """One backward component of a route checked: the `required` function
     wire of the source's branch at its continuation perch, by its spelling;
     the `supplied` wire of the destination's arrival perch paired with it,
-    or None; the `role`; the `status`; the `reason`; the `basis`, the
+    or None; the `role` of the required wire; the `status`; the `reason`; the `basis`, the
     bindings the comparison of the result sets read; and the `rule` that
     paired the two, `EXPLICIT_PAIR` or one of `PAIRING_RULES`, empty where
     none did."""
@@ -576,7 +580,7 @@ def _authored(
         source_address = f"{address}.fields"
     for source, target in entries.items():
         source_entry = (source_address, str(source), str(target))
-        owner, role = index, "state"
+        owner, kind = index, _STATE
         source_name, target_name = str(source), str(target)
         values = index.values
         state_from = index.resolve(source_name, h_from, WRITING, from_key)
@@ -586,13 +590,13 @@ def _authored(
         if state_from and state_to and value_from and value_to:
             diagnostics.append(Diagnostic(
                 "endpoint-ambiguous", address,
-                f"{source!r} and {target!r} name both state and value pairs; "
-                "qualify the fields with their stage keys",
+                f"{source!r} and {target!r} name both a pair of states and a pair of "
+                "variables sent backward; qualify the fields with their stage keys",
                 tuple(state_from + state_to + value_from + value_to), (source_entry,),
             ))
             continue
         if not (state_from and state_to) and (value_from or value_to):
-            owner, role = values, "value"
+            owner, kind = values, _SENT_BACKWARD
             source_name, target_name = _bare_field(source_name), _bare_field(target_name)
         writing = _one(
             owner,
@@ -604,7 +608,7 @@ def _authored(
             diagnostics,
             between,
             source_entry,
-            role=role,
+            kind=kind,
         )
         reading = _one(
             owner,
@@ -616,11 +620,11 @@ def _authored(
             diagnostics,
             between,
             source_entry,
-            role=role,
+            kind=kind,
         )
         # a resolved endpoint is reserved against inference even when its other
         # endpoint fails, so that inference cannot replace the requested arrow
-        if role == "state":
+        if kind is _STATE:
             reserved.update(use for use in (writing, reading) if use is not None)
         elif writing is not None and reading is None:
             value_pairs.setdefault(writing, None)
@@ -659,11 +663,11 @@ def _authored(
                     _sources((claimed[writing], pair)),
                 )
             )
-            if role == "value":
+            if kind is _SENT_BACKWARD:
                 value_pairs[writing] = None
             continue
         claimed[writing] = pair
-        if role == "value":
+        if kind is _SENT_BACKWARD:
             value_pairs[writing] = pair
         else:
             pairs.append(pair)
@@ -674,10 +678,11 @@ def _bare_field(token):
     return token.removesuffix("[>]").removesuffix("[<]")
 
 
-def _one(index, token, h, perch, key, address, diagnostics, between, source_entry, *, role="state"):
+def _one(index, token, h, perch, key, address, diagnostics, between, source_entry, *, kind=_STATE):
     """The one use the endpoint `token` names, or None with a diagnostic
     appended, `endpoint-unresolved` or `endpoint-ambiguous`."""
     found = index.resolve(token, h, perch, key)
+    one, several = kind
     side = "continuation" if perch == WRITING else "arrival"
     where = f"periods[{h}]" if key is None else f"{key} in periods[{h}]"
     pair = (
@@ -715,8 +720,8 @@ def _one(index, token, h, perch, key, address, diagnostics, between, source_entr
             Diagnostic(
                 "endpoint-unresolved",
                 address,
-                f"{token!r} names no {side} {role} of {where}{pair}; the {side} "
-                f"{role}s {there} are {', '.join(held) or 'none'}",
+                f"{token!r} names no {side} {one} of {where}{pair}; the {side} "
+                f"{several} {there} are {', '.join(held) or 'none'}",
                 source_entries=(source_entry,),
             )
         )
@@ -725,7 +730,7 @@ def _one(index, token, h, perch, key, address, diagnostics, between, source_entr
         Diagnostic(
             "endpoint-ambiguous",
             address,
-            f"{token!r} names {len(found)} {side} {role}s of {where}{pair}: "
+            f"{token!r} names {len(found)} {side} {several} of {where}{pair}: "
             + ", ".join(f"{use.key}.{use.field}" for use in found)
             + "; write the stage key before the name, `<key>.<name>`",
             tuple(found),
@@ -941,12 +946,14 @@ class _Text:
             self.required = tuple(
                 sort
                 for sort in graph.dom.inside
-                if sort.kind == "function" and sort.perch == WRITING and sort.role in VALUE_ROLES
+                if sort.kind == "function" and sort.perch == WRITING and sort.role in BACKWARD_ROLES
             )
             self.supplied = tuple(
                 sort
                 for sort in graph.cod.inside
-                if sort.kind == "function" and sort.perch == self.entry and sort.role in VALUE_ROLES
+                if sort.kind == "function"
+                and sort.perch == self.entry
+                and sort.role in BACKWARD_ROLES
             )
             self.kept = _kept_requirements(stage)
             if self.branch_fields:
@@ -959,13 +966,14 @@ class _Text:
 
 
 def _kept_requirements(stage):
-    """Continuation names returned unchanged by a backward block."""
+    """The names of the variables sent backward that a backward block returns
+    unchanged from continuation."""
     ctx = StageNames(stage)
     kept = set()
     for box in blocks_in_file_order(stage):
         inputs, outputs = header_of(box)
         required = {sort.identity.field for sort in inputs
-                    if sort.perch == WRITING and sort.role in VALUE_ROLES}
+                    if sort.perch == WRITING and sort.role in BACKWARD_ROLES}
         if not required:
             continue
         written = {
@@ -974,7 +982,7 @@ def _kept_requirements(stage):
         }
         kept.update(
             sort.identity.field for sort in outputs
-            if sort.perch == "dcsn" and sort.role in VALUE_ROLES
+            if sort.perch == "dcsn" and sort.role in BACKWARD_ROLES
             and sort.identity.field in required and sort.identity not in written
         )
     return frozenset(kept)
@@ -1821,8 +1829,8 @@ def _routes(selected, types, value_pairs, diagnostics):
         ):
             diagnostics.append(Diagnostic(
                 "route-not-established", pair.address,
-                f"the value pair {use} → {pair.reading} has no state route between "
-                "those stage occurrences for that field",
+                f"the pair of variables sent backward {use} → {pair.reading} has no state "
+                "route between those stage occurrences for that field",
                 (pair,), _sources((pair,)),
             ))
 
@@ -1862,8 +1870,7 @@ def _constant_suppliers(source, routes, explicit, types):
             candidates = tuple(
                 target for target in reached
                 if name not in _explicit_names(explicit, target).values()
-                and any(other.identity.field == name and other.role == sort.role
-                        for other in types.text(target).supplied)
+                and any(other.identity.field == name for other in types.text(target).supplied)
             )
             if not candidates:
                 unmatched.append(sort)
@@ -1903,19 +1910,28 @@ def _sole_branch_supplier(text, branch, constant, supplier, explicit, destinatio
     """Whether one field remains available for a constant at this supplier."""
     if constant.identity.field in text.kept:
         return False
-    of_role = [
+    required = [
         sort for sort in text.required
-        if sort.role == constant.role
-        and (text.value_branches.get(sort.identity.field) == branch
-             or assigned.get(sort.identity.field) == destination)
+        if text.value_branches.get(sort.identity.field) == branch
+        or assigned.get(sort.identity.field) == destination
     ]
-    supplied = [sort for sort in supplier.supplied if sort.role == constant.role]
-    matched, refused = _paired(of_role, supplied, text.kept, _explicit_names(explicit, destination))
-    return not refused and len(matched) == len(of_role) and len(supplied) - len(matched) == 1
+    paired, _ = _paired(
+        required, supplier.supplied, text.kept, _explicit_names(explicit, destination)
+    )
+    taken = {other.identity.field for other, _ in paired.values()}
+    free = [
+        other for other in supplier.supplied
+        if other.role == constant.role and other.identity.field not in taken
+    ]
+    return len(free) == 1 and all(
+        sort.identity.field in paired for sort in required if sort.role == constant.role
+    )
 
 
 def _explicit_names(explicit, destination):
-    """Each expressly named value on the destination of this route."""
+    """Each variable sent backward that an explicit pair names, with its name
+    on the destination of this route, None where the pair has another
+    destination."""
     return {
         name: pair.reading.field
         if pair is not None and (pair.reading.h, pair.reading.key) == destination else None
@@ -2061,7 +2077,9 @@ def _missing(field, source, branch, destination, into):
 
 
 def _backward(source, branch, destination, found, types, explicit, suppliers):
-    """Pair the backward fields each route requires and compare their sorts."""
+    """The components of a route: each variable sent backward that the source
+    requires on it, paired with one that the destination supplies, the two
+    of one role and their sorts compared."""
     text_s, text_d = types.text(source), types.text(destination)
     if text_s.backward_refusal is not None or text_d.backward_refusal is not None:
         at, reason = (
@@ -2083,89 +2101,106 @@ def _backward(source, branch, destination, found, types, explicit, suppliers):
         or text_s.value_branches.get(sort.identity.field) == branch
         or suppliers.get(sort.identity.field) == destination
     ]
-    explicit_names = _explicit_names(explicit, destination)
+    paired, refused = _paired(
+        required, text_d.supplied, text_s.kept, _explicit_names(explicit, destination)
+    )
+    taken = {other.identity.field for other, _ in paired.values()}
     components = []
-    for role in dict.fromkeys(sort.role for sort in required):
-        of_role = [sort for sort in required if sort.role == role]
-        supplied = [sort for sort in text_d.supplied if sort.role == role]
-        paired, refused = _paired(of_role, supplied, text_s.kept, explicit_names)
-        taken = {other.identity.field for other, _ in paired.values()}
-        for sort in of_role:
-            name = str(sort.identity)
-            if sort.identity.field in refused:
-                components.append(
-                    Component(name, None, role, INCOMPATIBLE, refused[sort.identity.field])
-                )
-                continue
-            other, rule = paired.get(sort.identity.field, (None, ""))
-            if other is not None:
-                status, reason, basis = _result_within(
-                    types, source, destination, sort, other, found
-                )
-                components.append(
-                    Component(name, str(other.identity), role, status, reason, basis, rule)
-                )
-                continue
-            if not supplied:
-                components.append(
-                    Component(
-                        name,
-                        None,
-                        role,
-                        INCOMPATIBLE,
-                        f"{_at(destination)} supplies no {role} at its entry perch where "
-                        f"{name} requires one",
-                    )
-                )
-                continue
-            free = [other for other in supplied if other.identity.field not in taken]
-            if not free:
-                components.append(
-                    Component(
-                        name,
-                        None,
-                        role,
-                        INCOMPATIBLE,
-                        f"every {role} {_at(destination)} supplies answers another requirement "
-                        f"of {_at(source, branch)}, and none is left for {name}",
-                    )
-                )
-                continue
-            answers = [
-                _result_within(
-                    types, source, destination, sort, other, found
-                )
-                for other in free
-            ]
-            names = ", ".join(str(other.identity) for other in free)
-            if all(answer[0] == INCOMPATIBLE for answer in answers):
-                components.append(
-                    Component(
-                        name,
-                        None,
-                        role,
-                        INCOMPATIBLE,
-                        f"no {role} {_at(destination)} supplies lies in the set {name} "
-                        f"requires: " + "; ".join(answer[1] for answer in answers),
-                        tuple(dict.fromkeys(entry for answer in answers for entry in answer[2])),
-                    )
-                )
-                continue
-            why = (
-                "a kept field needs its own name or an explicit connector pair;"
-                if sort.identity.field in text_s.kept
-                else "no explicit pair or unique remaining name tells"
+    for sort in required:
+        name, role = str(sort.identity), sort.role
+        if sort.identity.field in refused:
+            components.append(
+                Component(name, None, role, INCOMPATIBLE, refused[sort.identity.field])
             )
+            continue
+        other, rule = paired.get(sort.identity.field, (None, ""))
+        if other is not None and other.role != role:
+            components.append(
+                Component(
+                    name,
+                    str(other.identity),
+                    role,
+                    INCOMPATIBLE,
+                    f"{_typed(sort, source)} and {_typed(other, destination)}; the two "
+                    "variables that a connection pairs have one role",
+                    (),
+                    rule,
+                )
+            )
+            continue
+        if other is not None:
+            status, reason, basis = _result_within(types, source, destination, sort, other, found)
+            components.append(
+                Component(name, str(other.identity), role, status, reason, basis, rule)
+            )
+            continue
+        supplied = [other for other in text_d.supplied if other.role == role]
+        if not supplied:
             components.append(
                 Component(
                     name,
                     None,
                     role,
-                    NOT_ESTABLISHED,
-                    f"{why} which of {names} answers {name}, and the package chooses none",
+                    INCOMPATIBLE,
+                    f"{_at(destination)} supplies no variable typed `!{ROLE_WORD[role]}` at its "
+                    f"entry perch where {name} requires one",
                 )
             )
+            continue
+        free = [other for other in supplied if other.identity.field not in taken]
+        if not free:
+            components.append(
+                Component(
+                    name,
+                    None,
+                    role,
+                    INCOMPATIBLE,
+                    f"every variable typed `!{ROLE_WORD[role]}` that {_at(destination)} supplies "
+                    f"answers another requirement of {_at(source, branch)}, and none is left "
+                    f"for {name}",
+                )
+            )
+            continue
+        answers = [
+            _result_within(types, source, destination, sort, other, found) for other in free
+        ]
+        names = ", ".join(str(other.identity) for other in free)
+        if all(answer[0] == INCOMPATIBLE for answer in answers):
+            components.append(
+                Component(
+                    name,
+                    None,
+                    role,
+                    INCOMPATIBLE,
+                    f"no variable typed `!{ROLE_WORD[role]}` that {_at(destination)} supplies "
+                    f"lies in the set {name} requires: "
+                    + "; ".join(answer[1] for answer in answers),
+                    tuple(dict.fromkeys(entry for answer in answers for entry in answer[2])),
+                )
+            )
+            continue
+        why = (
+            "a kept field needs its own name or an explicit connector pair;"
+            if sort.identity.field in text_s.kept
+            else "no explicit pair or unique remaining name tells"
+        )
+        components.append(
+            Component(
+                name,
+                None,
+                role,
+                NOT_ESTABLISHED,
+                f"{why} which of {names} answers {name}, and the package chooses none",
+            )
+        )
     return tuple(components), _together(component.status for component in components)
+
+
+def _typed(sort, position):
+    """The clause that states with which role word the stage at `position`
+    types the variable of `sort`."""
+    spelled = spelled_name(sort.identity.field, sort.identity.perch)
+    return f"{_at(position)} types {spelled} `!{ROLE_WORD[sort.role]}`"
 
 
 def _result_within(types, source, destination, required, supplied, found):
@@ -2199,7 +2234,8 @@ def _result_within(types, source, destination, required, supplied, found):
 
 
 def _paired(required, supplied, kept, explicit):
-    """The explicit pairs, equal names and finally the sole remaining pair."""
+    """The explicit pairs, then the equal names, whatever the roles of the two
+    variables, and finally the sole remaining pair of each role."""
     one_per_role, equal_name = PAIRING_RULES
     paired, refused, taken = {}, {}, set()
     by_name = {other.identity.field: other for other in supplied}
@@ -2220,15 +2256,20 @@ def _paired(required, supplied, kept, explicit):
         if name not in paired and name not in refused and name in by_name and name not in taken:
             paired[name] = (by_name[name], equal_name)
             taken.add(name)
-    remaining = [
-        sort for sort in required
-        if sort.identity.field not in paired and sort.identity.field not in refused
-    ]
-    free = [other for other in supplied if other.identity.field not in taken]
-    if len(remaining) == len(free) == 1:
-        name = remaining[0].identity.field
-        if name not in kept:
-            paired[name] = (free[0], one_per_role)
+    for role in dict.fromkeys(sort.role for sort in required):
+        remaining = [
+            sort for sort in required
+            if sort.role == role
+            and sort.identity.field not in paired and sort.identity.field not in refused
+        ]
+        free = [
+            other for other in supplied
+            if other.role == role and other.identity.field not in taken
+        ]
+        if len(remaining) == len(free) == 1:
+            name = remaining[0].identity.field
+            if name not in kept:
+                paired[name] = (free[0], one_per_role)
     return paired, refused
 
 

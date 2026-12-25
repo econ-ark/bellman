@@ -18,6 +18,7 @@ from application_files import (
     stage_file_id,
 )
 from discopy.frobenius import Box, Bubble, Hypergraph, Spider, Ty
+from printed_text import PrintedStage
 from skips import require_package
 from snapshot.record import ELABORATED_FILES
 from stage_builders import stage_from_file, stage_from_text
@@ -29,14 +30,14 @@ from stage_graphs import (
     port_wires,
     wire_sorts,
 )
-from stage_texts import UNADMITTED_FAMILY_AT_ARRIVAL, corpus_text
+from stage_texts import SECOND_VARIABLE, UNADMITTED_FAMILY_AT_ARRIVAL, changed, corpus_text
 from two_sets import one_row_by_default
 
 from bellman.display.drawing import to_drawing
 from bellman.native.hypergraphs import copy_native
 from bellman.native.records import Sort
-from bellman.refusal_examples import TWO_NODES
-from bellman.refusals import NotConstructed
+from bellman.refusal_examples import INVERSE_EULER, TWO_NODES
+from bellman.refusals import ConstructionError, NotConstructed
 from bellman.stage import elaborate_stage, load_stage
 from bellman.stage.binding_verbs import methodize
 from bellman.stage.grains import graph_of, kind_of, wire_table
@@ -341,6 +342,48 @@ def stage_with_an_external_call_in_a_shock_law():
     return stage_from_text(TWO_NODES.replace("N(0,1)", "N(log(1),1)", 1))
 
 
+def second_variable_text(definitions, line="B = f(c)"):
+    """`SECOND_VARIABLE` with the lines `definitions` before its first block
+    and with `line`, which defines B, in its block `cntn_to_dcsn`."""
+    return changed(
+        SECOND_VARIABLE,
+        ("\n\n[id=arvl_to_dcsn", f"\n{definitions}\n[id=arvl_to_dcsn"),
+        ("W = c + W[>]/2\n", f"W = c + W[>]/2\n    {line}\n"),
+    )
+
+
+@pytest.fixture(scope="module")
+def stage_with_unbound_functions():
+    """`SECOND_VARIABLE` whose feasible set and whose functions f, δ and h
+    depend on the unbound functions g_sym, f_sym and δ_sym."""
+    definitions = (
+        "f(x : ℝ₊) := f_sym(x)\nδ(r : ℝ₊, n : ℤ) := δ_sym(r, n)\nh(x : ℝ₊) := 2*f(x) + 1\n"
+    )
+    return stage_from_text(changed(second_variable_text(definitions), ("[0, x]", "[0, g_sym(x)]")))
+
+
+@pytest.fixture(scope="module")
+def stage_calling_sqrt_abs_min_and_max():
+    """`SECOND_VARIABLE` whose functions f, s, p, q and r have the formulas
+    sqrt(x), abs(x), min(x, 1), max(x, 1) and sqrt(x, 2)."""
+    definitions = (
+        "f(x : ℝ₊) := sqrt(x)\ns(x : ℝ₊) := abs(x)\n"
+        "p(x : ℝ₊) := min(x, 1)\nq(x : ℝ₊) := max(x, 1)\nr(x : ℝ₊) := sqrt(x, 2)\n"
+    )
+    return stage_from_text(second_variable_text(definitions))
+
+
+@pytest.fixture(scope="module")
+def stage_defining_its_own_sqrt_and_min():
+    """`SECOND_VARIABLE` with functions of its own named sqrt and min, and
+    the functions f and p, whose formulas sqrt(x) and min(x, 1) call them."""
+    definitions = (
+        "sqrt(a : ℝ₊) := 2*a + 1\nmin(a : ℝ, b : ℝ) := a + b\n"
+        "f(x : ℝ₊) := sqrt(x)\np(x : ℝ₊) := min(x, 1)\n"
+    )
+    return stage_from_text(second_variable_text(definitions))
+
+
 @pytest.fixture(scope="module")
 def backward_drawing_of_sa_savings(sa_savings):
     """The source of the drawing of the backward builders graph of
@@ -575,6 +618,136 @@ def test_the_forward_builders_graph_is_constructed_for_a_shock_distribution_with
     assert isinstance(graph, Hypergraph)
 
 
+@pytest.mark.parametrize(
+    ("identity", "row"),
+    [
+        pytest.param(
+            "consumption:function:f",
+            "  𝑓  : (x : ℝ₊),  x ↦ 𝑓_sym(x),  𝑓_sym unbound",
+            id="a-function-of-one-argument",
+        ),
+        pytest.param(
+            "consumption:function:δ",
+            "  𝛿  : (r : ℝ₊, n : ℤ),  (r, n) ↦ 𝛿_sym(r, n),  𝛿_sym unbound",
+            id="a-function-of-two-arguments",
+        ),
+        pytest.param(
+            "consumption:function:h",
+            "  ℎ  : (x : ℝ₊),  x ↦ 2 · 𝑓(x) + 1,  𝑓_sym unbound",
+            id="a-function-that-applies-a-declared-function",
+        ),
+        pytest.param(
+            "consumption:correspondence:Γ_c",
+            "  Γ_c  : ℝ ⇉ ℝ₊,  x ↦ [0, 𝑔_sym(x)],  𝑔_sym unbound",
+            id="a-correspondence",
+        ),
+    ],
+)
+def test_the_card_of_a_function_or_correspondence_names_each_unbound_function_after_its_rule(
+    stage_with_unbound_functions, identity, row
+):
+    card = str(stage_with_unbound_functions.definitions[identity].math)
+    assert row in card.splitlines()
+
+
+def test_the_card_of_a_function_that_calls_sqrt_prints_its_set_of_values_and_no_word_unbound(
+    stage_calling_sqrt_abs_min_and_max,
+):
+    card = str(stage_calling_sqrt_abs_min_and_max.definitions["consumption:function:f"].math)
+    assert "  𝑓  : (x : ℝ₊) → ℝ,  x ↦ sqrt(x)" in card.splitlines()
+    assert "unbound" not in card
+
+
+def test_the_card_of_a_call_of_sqrt_with_two_arguments_is_unresolved_with_the_reason(
+    stage_calling_sqrt_abs_min_and_max,
+):
+    card = str(stage_calling_sqrt_abs_min_and_max.definitions["consumption:function:r"].math)
+    assert "UNRESOLVED[r; one argument for sqrt]" in card
+
+
+def test_the_card_of_a_function_calling_the_stage_s_own_sqrt_prints_the_values_of_that_function(
+    stage_defining_its_own_sqrt_and_min,
+):
+    card = str(stage_defining_its_own_sqrt_and_min.definitions["consumption:function:f"].math)
+    assert "  𝑓  : (x : ℝ₊) → [1, ∞),  x ↦ 𝑠𝑞𝑟𝑡(x)" in card.splitlines()
+
+
+# Each row: the formula of the function f that the line `B = f(c)` calls, and
+# the two phrases of the refusal of `func` that name the call and what the
+# author writes. Each row elaborates a stage, and the first row is in the
+# default set.
+@pytest.mark.parametrize(
+    "case",
+    one_row_by_default(
+        [
+            (
+                "f_sym(x)",
+                "the call f_sym(x) of the unbound function f_sym",
+                "write the formula of f_sym in the stage file, or read the kernel at its math",
+            ),
+            (
+                "log(x + 1)",
+                "the call log(x + 1) of a function no definition of the stage declares",
+                "define that function in closed form, or read the kernel at its math",
+            ),
+        ]
+    ),
+    ids=["an-unbound-function", "a-function-that-the-package-defines"],
+)
+def test_func_refused_at_an_unbound_function_asks_for_its_formula_and_at_log_for_a_closed_form(
+    case,
+):
+    formula, *phrases = case
+    stage = stage_from_text(second_variable_text(f"f(x : ℝ₊) := {formula}\n"))
+    with pytest.raises(ConstructionError) as refused:
+        stage.builder["cntn_to_dcsn"].G["B"].func(0.5)
+    assert refused.value.rule == "kernel-form"
+    assert [phrase for phrase in phrases if phrase not in refused.value.message] == []
+
+
+# Each row: a stage text, the title of one of its cards, and the line of that
+# card that prints a call: the mark of a call that the package does not hold
+# as written, and `log` in the rule of a function. Each row elaborates a
+# stage, and the first row is in the default set.
+@pytest.mark.parametrize(
+    "case",
+    one_row_by_default(
+        [
+            (
+                second_variable_text("", "B = h_sym(c)"),
+                "backward cntn_to_dcsn",
+                "           𝐵∼(m) = UNRESOLVED[h_sym; mathematical definition]",
+            ),
+            (
+                second_variable_text("σ : ℝ₊₊\nψ ~ LogNormal(f_sym(1), σ)\n", "B = c"),
+                "consumption:distribution:ψ",
+                "  ψ    ~ LogNormal(UNRESOLVED[f_sym; mathematical definition], σ)",
+            ),
+            (
+                changed(INVERSE_EULER, ("c = c[>]  ", "c = upper_env(m[>], c[>])  ")),
+                "backward policy",
+                "     rule: 𝑐∼(m) = UNRESOLVED[upper_env; mathematical definition]        on ℝ₊",
+            ),
+            (
+                second_variable_text("f(x : ℝ₊) := log(x + 1)\n"),
+                "consumption:function:f",
+                "  𝑓  : (x : ℝ₊) → ℝ,  x ↦ log(x + 1)",
+            ),
+        ]
+    ),
+    ids=[
+        "an-unbound-function-in-a-line-of-a-block",
+        "an-unbound-function-in-the-law-of-a-shock",
+        "upper_env-in-a-line-of-a-policy-block",
+        "log-in-the-formula-of-a-function",
+    ],
+)
+def test_a_call_not_held_as_written_prints_its_mark_and_a_call_of_log_prints_log(case):
+    text, title, line = case
+    cards = {title: card for title, card, _ in PrintedStage(stage_from_text(text))}
+    assert line in cards[title].splitlines()
+
+
 # --- the obligations of a stage ---
 
 
@@ -593,6 +766,39 @@ def test_the_elaboration_records_law_support_on_a_shock_with_an_atom_outside_its
     support = [item for item in stage.obligations() if item.condition == "law-support"]
     assert [str(item.entries[0]) for item in support] == ["cons_savings_iid:shck:y"]
     assert "gives probability only to values in the declared shock set" in support[0].explanation
+
+
+# Each row: the set declared for the control c, and the explanations of the
+# conditions that the stage records on the argument of the line `B = sqrt(c)`.
+# Each row elaborates a stage, and the first row is in the default set.
+@pytest.mark.parametrize(
+    "case",
+    one_row_by_default(
+        [
+            (
+                "ℝ",
+                [
+                    "The argument for x of bellman:function:sqrt at cntn_to_dcsn.2, from ℝ, "
+                    "must belong to ℝ₊."
+                ],
+            ),
+            ("ℝ₊", []),
+        ]
+    ),
+    ids=["the-reals", "the-nonnegative-reals"],
+)
+def test_a_call_of_sqrt_records_a_condition_on_an_argument_whose_set_holds_a_negative_number(
+    case,
+):
+    declared, explanations = case
+    text = second_variable_text("", "B = sqrt(c)")
+    stage = stage_from_text(text.replace("c : ℝ₊ @ !ctrl", f"c : {declared} @ !ctrl"))
+    recorded = [
+        item.explanation
+        for item in stage.obligations()
+        if item.condition == "function-argument-domain-inclusion"
+    ]
+    assert recorded == explanations
 
 
 # --- denotations, signatures, descriptions and types ---
@@ -971,3 +1177,35 @@ def test_the_symbolic_value_rule_preserves_the_scope_of_the_shock_expectation(ez
     # current consumption. The two powers must stand outside the expectation.
     assert any(power.base == expectation for power in rule.rhs.atoms(sympy.Pow))
     assert rule.rhs.is_Pow and rule.rhs.base.is_Add
+
+
+def test_the_sympy_read_of_a_formula_gives_sqrt_abs_min_and_max_as_the_functions_of_sympy(
+    stage_calling_sqrt_abs_min_and_max,
+):
+    sympy = require_package("sympy", extra="symbolic")
+
+    x = sympy.Symbol("x")
+    definitions = stage_calling_sqrt_abs_min_and_max.definitions
+    formulas = [definitions[f"consumption:function:{name}"].sympy[0].expr for name in "fspq"]
+    assert formulas == [sympy.sqrt(x), sympy.Abs(x), sympy.Min(x, 1), sympy.Max(x, 1)]
+
+
+def test_the_sympy_read_of_sqrt_called_with_two_arguments_is_an_undefined_function(
+    stage_calling_sqrt_abs_min_and_max,
+):
+    sympy = require_package("sympy", extra="symbolic")
+
+    definitions = stage_calling_sqrt_abs_min_and_max.definitions
+    formula = definitions["consumption:function:r"].sympy[0].expr
+    assert formula == sympy.Function("sqrt")(sympy.Symbol("x"), 2)
+
+
+def test_the_sympy_read_keeps_a_call_of_the_stage_s_own_sqrt_or_min_an_undefined_function(
+    stage_defining_its_own_sqrt_and_min,
+):
+    sympy = require_package("sympy", extra="symbolic")
+
+    x = sympy.Symbol("x")
+    definitions = stage_defining_its_own_sqrt_and_min.definitions
+    formulas = [definitions[f"consumption:function:{name}"].sympy[0].expr for name in "fp"]
+    assert formulas == [sympy.Function("sqrt")(x), sympy.Function("min")(x, 1)]

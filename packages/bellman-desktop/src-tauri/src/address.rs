@@ -6,6 +6,60 @@ use std::{
 };
 use url::Url;
 
+// The folder of a model's own files, which opens as the model folder above it.
+const DECLARATION: &str = "declaration";
+
+/// The model folder above `folder` where `folder` is a declaration folder: a folder named
+/// `declaration` that holds at its top a recipe (`spec*.yml`), a trellis file
+/// (`trellis*.yml`) or a folder `stages`. A declaration folder whose parent has no name, a
+/// drive root or `/`, opens as itself.
+pub fn model_of_declaration(folder: &Path) -> Option<&Path> {
+    if folder.file_name()? != DECLARATION {
+        return None;
+    }
+    let parent = folder.parent().filter(|parent| parent.file_name().is_some())?;
+    let entries = std::fs::read_dir(folder).ok()?;
+    let declares = entries.flatten().any(|entry| {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let path = entry.path();
+        if name == "stages" {
+            return path.is_dir();
+        }
+        (name.starts_with("spec") || name.starts_with("trellis"))
+            && name.ends_with(".yml")
+            && path.is_file()
+    });
+    declares.then_some(parent)
+}
+
+/// The model folder of the nearest declaration folder at or above `folder`. The search
+/// stops without a model at a folder that is itself a model folder, one holding its own
+/// declaration folder.
+pub fn model_above(folder: &Path) -> Option<&Path> {
+    for ancestor in folder.ancestors() {
+        if let Some(model) = model_of_declaration(ancestor) {
+            return Some(model);
+        }
+        if model_of_declaration(&ancestor.join(DECLARATION)).is_some() {
+            return None;
+        }
+    }
+    None
+}
+
+/// The path of the file `target` from its ancestor `base`, its parts joined by `/`.
+fn path_from(target: &Path, base: &Path) -> Result<String, String> {
+    Ok(target
+        .strip_prefix(base)
+        .expect("an ancestor of the file")
+        .iter()
+        .map(|part| part.to_str())
+        .collect::<Option<Vec<_>>>()
+        .ok_or("The file path is not valid UTF-8.")?
+        .join("/"))
+}
+
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct OpenRequest {
     #[serde(skip)]
@@ -74,15 +128,12 @@ impl OpenRequest {
             .ok_or("The file name is not valid UTF-8.")?;
         if path.extension().and_then(|s| s.to_str()) != Some("bl")
             && !(name == "spec.yml" || name.starts_with("spec.") && name.ends_with(".yml"))
+            && !(name.starts_with("trellis") && name.ends_with(".yml"))
         {
-            return Err("Choose a .bl stage file or a spec.yml recipe.".into());
+            return Err("Choose a .bl stage file, a spec.yml recipe or a trellis file.".into());
         }
-        Self::checked(
-            path.parent().ok_or("The file has no folder.")?,
-            Some(name),
-            1,
-            None,
-        )
+        let parent = path.parent().ok_or("The file has no folder.")?;
+        Self::checked(parent, Some(name), 1, None)
     }
 
     fn checked(
@@ -100,6 +151,7 @@ impl OpenRequest {
         if !folder.is_dir() {
             return Err("The model folder is not a directory.".into());
         }
+        let mut target = None;
         if let Some(file) = file {
             let relative = Path::new(file);
             if file.is_empty()
@@ -116,13 +168,14 @@ impl OpenRequest {
                     "The linked file must be a relative path inside the model folder.".into(),
                 );
             }
-            let target = folder
+            let path = folder
                 .join(relative)
                 .canonicalize()
                 .map_err(|e| format!("Cannot open the linked file: {e}"))?;
-            if !target.starts_with(&folder) || !target.is_file() {
+            if !path.starts_with(&folder) || !path.is_file() {
                 return Err("The linked file must be a file inside the model folder.".into());
             }
+            target = Some(path);
         }
         if node
             .as_ref()
@@ -130,9 +183,34 @@ impl OpenRequest {
         {
             return Err("The box name is empty or too long.".into());
         }
+        // A declaration folder opens as its model folder. A file inside a declaration folder,
+        // at any depth, opens in the model folder of the nearest such folder, with the path
+        // from there; the search starts from the file's own folder, which may lie below the
+        // requested folder.
+        let (folder, file) = match (file, target) {
+            (Some(file), Some(target)) => {
+                let own = target.parent().expect("a file inside the model folder");
+                match model_above(own) {
+                    Some(model) => (model.to_path_buf(), Some(path_from(&target, model)?)),
+                    // No declaration folder holds the file below a model folder: a requested
+                    // folder that is itself a declaration folder still opens as its model folder.
+                    None => match model_of_declaration(&folder).map(Path::to_path_buf) {
+                        Some(model) => {
+                            let path = path_from(&target, &model)?;
+                            (model, Some(path))
+                        }
+                        None => (folder, Some(file.to_owned())),
+                    },
+                }
+            }
+            _ => match model_of_declaration(&folder).map(Path::to_path_buf) {
+                Some(model) => (model, None),
+                None => (folder, None),
+            },
+        };
         Ok(Self {
             folder,
-            file: file.map(str::to_owned),
+            file,
             line,
             r#box: node,
         })
@@ -206,7 +284,13 @@ mod tests {
     fn folders_and_recipes_open_without_claiming_other_yaml() {
         let directory = tempfile::tempdir().unwrap();
         assert_eq!(OpenRequest::from_path(directory.path()).unwrap().file, None);
-        for name in ["spec.yml", "spec.baseline.yml", "cons.bl"] {
+        for name in [
+            "spec.yml",
+            "spec.baseline.yml",
+            "trellis.yml",
+            "trellis.natural.baseline.yml",
+            "cons.bl",
+        ] {
             let path = directory.path().join(name);
             std::fs::write(&path, "model").unwrap();
             assert_eq!(
@@ -217,5 +301,146 @@ mod tests {
         let path = directory.path().join("unrelated.yml");
         std::fs::write(&path, "document").unwrap();
         assert!(OpenRequest::from_path(&path).is_err());
+    }
+    // A model folder `cons-port` whose declaration folder holds a recipe and a stage file.
+    fn cons_port(directory: &Path) -> PathBuf {
+        let model = directory.canonicalize().unwrap().join("cons-port");
+        std::fs::create_dir_all(model.join("declaration/stages/cons")).unwrap();
+        std::fs::write(model.join("declaration/stages/cons/cons.bl"), "model").unwrap();
+        std::fs::write(model.join("declaration/spec.cons-port.yml"), "recipe").unwrap();
+        model
+    }
+    // The folder and the file of the open request for `path`.
+    fn opened(path: &Path) -> (PathBuf, Option<String>) {
+        let request = OpenRequest::from_path(path).unwrap();
+        (request.folder, request.file)
+    }
+    #[test]
+    fn a_declaration_folder_is_named_declaration_and_holds_a_recipe_trellis_or_stages() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        for held in ["spec.cons-port.yml", "trellis.yml", "stages"] {
+            let model = root.join(held);
+            let declaration = model.join("declaration");
+            std::fs::create_dir_all(&declaration).unwrap();
+            if held == "stages" {
+                std::fs::create_dir(declaration.join(held)).unwrap();
+            } else {
+                std::fs::write(declaration.join(held), "model").unwrap();
+            }
+            assert_eq!(model_of_declaration(&declaration), Some(model.as_path()));
+        }
+        let empty = root.join("empty/declaration");
+        std::fs::create_dir_all(empty.join("notes")).unwrap();
+        std::fs::write(empty.join("README.md"), "notes").unwrap();
+        std::fs::create_dir(empty.join("spec.yml")).unwrap();
+        assert_eq!(model_of_declaration(&empty), None);
+        let other = root.join("other");
+        std::fs::create_dir_all(other.join("stages")).unwrap();
+        assert_eq!(model_of_declaration(&other), None);
+    }
+    #[test]
+    fn a_declaration_folder_whose_parent_has_no_name_opens_as_itself() {
+        // `x/..` has no name, as a drive root or `/` has none.
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path();
+        std::fs::create_dir_all(root.join("x")).unwrap();
+        std::fs::create_dir_all(root.join("declaration/stages")).unwrap();
+        std::fs::write(root.join("declaration/spec.yml"), "recipe").unwrap();
+        assert!(model_of_declaration(&root.join("declaration")).is_some());
+        assert_eq!(model_of_declaration(&root.join("x/../declaration")), None);
+        assert_eq!(model_of_declaration(Path::new("/declaration")), None);
+    }
+    #[test]
+    fn a_declaration_folder_and_the_files_inside_it_open_the_model_folder() {
+        let directory = tempfile::tempdir().unwrap();
+        let model = cons_port(directory.path());
+        let declaration = model.join("declaration");
+        assert_eq!(opened(&declaration), (model.clone(), None));
+        for file in ["spec.cons-port.yml", "stages/cons/cons.bl"] {
+            let expected = Some(format!("declaration/{file}"));
+            assert_eq!(opened(&declaration.join(file)), (model.clone(), expected));
+        }
+        let linked = link(&declaration, "stages/cons/cons.bl", "3");
+        let request = OpenRequest::from_url(&linked).unwrap();
+        assert_eq!(request.folder, model);
+        assert_eq!(
+            request.file.as_deref(),
+            Some("declaration/stages/cons/cons.bl")
+        );
+        assert_eq!(request.line, 3);
+    }
+    #[test]
+    fn a_link_whose_folder_lies_inside_a_declaration_folder_opens_the_model_folder() {
+        let directory = tempfile::tempdir().unwrap();
+        let model = cons_port(directory.path());
+        for (folder, file) in [
+            ("declaration/stages/cons", "cons.bl"),
+            ("declaration/stages", "cons/cons.bl"),
+            ("", "declaration/stages/cons/cons.bl"),
+        ] {
+            let request = OpenRequest::from_url(&link(&model.join(folder), file, "3")).unwrap();
+            assert_eq!(request.folder, model);
+            assert_eq!(
+                request.file.as_deref(),
+                Some("declaration/stages/cons/cons.bl")
+            );
+            assert_eq!(request.line, 3);
+        }
+    }
+    #[test]
+    fn a_link_whose_folder_lies_above_the_model_opens_the_model_folder() {
+        let directory = tempfile::tempdir().unwrap();
+        let model = cons_port(directory.path());
+        std::fs::write(model.join("draft.bl"), "model").unwrap();
+        let above = model.parent().unwrap();
+        let stage = "cons-port/declaration/stages/cons/cons.bl";
+        let request = OpenRequest::from_url(&link(above, stage, "3")).unwrap();
+        assert_eq!(request.folder, model);
+        assert_eq!(
+            request.file.as_deref(),
+            Some("declaration/stages/cons/cons.bl")
+        );
+        assert_eq!(request.line, 3);
+        let draft = OpenRequest::from_url(&link(above, "cons-port/draft.bl", "1")).unwrap();
+        assert_eq!(draft.folder, above);
+        assert_eq!(draft.file.as_deref(), Some("cons-port/draft.bl"));
+    }
+    #[test]
+    fn a_model_nested_in_another_models_declaration_folder_opens_as_itself() {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().canonicalize().unwrap();
+        let outer = root.join("outer");
+        std::fs::create_dir_all(outer.join("declaration/stages")).unwrap();
+        std::fs::write(outer.join("declaration/spec.yml"), "recipe").unwrap();
+        let inner = cons_port(&outer.join("declaration"));
+        std::fs::write(inner.join("draft.bl"), "model").unwrap();
+        let stage = "declaration/stages/cons/cons.bl";
+        let request = OpenRequest::from_url(&link(&inner, stage, "3")).unwrap();
+        assert_eq!(request.folder, inner);
+        assert_eq!(request.file.as_deref(), Some(stage));
+        assert_eq!(opened(&inner.join(stage)), (inner.clone(), Some(stage.to_owned())));
+        let draft = (inner.clone(), Some("draft.bl".to_owned()));
+        assert_eq!(opened(&inner.join("draft.bl")), draft);
+        // a link whose folder is the outer declaration folder opens the outer model folder
+        let nested = "cons-port/draft.bl";
+        let through = OpenRequest::from_url(&link(&outer.join("declaration"), nested, "1")).unwrap();
+        assert_eq!(through.folder, outer);
+        assert_eq!(
+            through.file.as_deref(),
+            Some("declaration/cons-port/draft.bl")
+        );
+    }
+    #[test]
+    fn a_file_outside_every_declaration_folder_opens_its_own_folder() {
+        let directory = tempfile::tempdir().unwrap();
+        let model = cons_port(directory.path());
+        for folder in ["drafts/stages", "notes/declaration"] {
+            let folder = model.join(folder);
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join("cons.bl"), "model").unwrap();
+            let own = (folder.clone(), Some("cons.bl".to_owned()));
+            assert_eq!(opened(&folder.join("cons.bl")), own);
+        }
     }
 }

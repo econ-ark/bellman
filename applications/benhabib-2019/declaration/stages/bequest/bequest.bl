@@ -14,7 +14,7 @@ A : ℝ₊     :: ["weight of the warm-glow bequest"]
 # last age discounts what it reads here by β, and the paper's last period values
 # the bequest undiscounted. At realization the user supplies age 61 and
 # the zero continuation value V[>].
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = (A/β)*a^(1-μ)/(1-μ) + V[>]           :: [id=value]
 }
 

@@ -47,7 +47,7 @@ o     : [0,1]    :: ["share of the employer's contribution the DB account absorb
     plan_c    = plan_d
 }
 
-[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, v, age_sv : Age @ !vlu @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, v, age_sv : Age @ !aux @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
     V        = (0, -𝑢_v(a_d/R, age_sv), -𝑢_v(a_d/R, age_sv), -𝑢_v(a_d/R, age_sv), -𝑢_v(a_d/R, age_sv), -𝑢_v(a_d/R, age_sv))[v] + V[>]   :: [id=value]
     D_{a_d}V = D_{w_c}V[>]                                                                      :: [id=marginal_liquid]
     D_{h_d}V = D_{h_c}V[>]                                                                      :: [id=marginal_housing]

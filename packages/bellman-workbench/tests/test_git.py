@@ -281,9 +281,10 @@ def test_every_reader_of_the_model_folder_reads_the_tabs_folder():
                 and isinstance(node.ctx, ast.Load)
             ):
                 readers.add(scope)
-    # app.py reads the folder of the process, FOLDER, only as the default of
-    # the tab's folder
-    assert readers == {"tab_folder"}
+    # app.py reads the folder of the process, FOLDER, as the default of the
+    # tab's folder, and in on_desktop_open, which compares it with the tab's
+    # folder to find a file a request names from the process's declaration/
+    assert readers == {"tab_folder", "on_desktop_open"}
 
 
 def test_git_line_shows_commit_and_push_inside_a_repository_alone(

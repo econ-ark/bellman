@@ -7,7 +7,7 @@ type: index
 
 A household with constant relative risk aversion chooses consumption from its market resources and saves the rest at a fixed return. Permanent income grows at a known factor. At the stationary solution, consumption is a fixed fraction of total wealth.
 
-The stage file `declaration/stages/perfect_foresight/perfect_foresight.bl` sends human wealth backward as a value that does not depend on the state (`!cnst`). It takes in `h[>]`, computes `h = 1 + h[>]`, and sends `h[<] = h*Γ/R`. Feasibility requires `c < m + h[>]`. Only the return patience factor `q` is a derived stage parameter.
+The stage file `declaration/stages/perfect_foresight/perfect_foresight.bl` sends human wealth backward as an auxiliary variable that does not depend on the state (`!aux @ !cnst`). It takes in `h[>]`, computes `h = 1 + h[>]`, and sends `h[<] = h*Γ/R`. Feasibility requires `c < m + h[>]`. Only the return patience factor `q` is a derived stage parameter.
 
 Two methods files stand beside the stage:
 

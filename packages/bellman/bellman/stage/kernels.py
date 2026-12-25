@@ -95,6 +95,7 @@ from bellman.typing.declarations import (
     DERIVED_PARAMETER_EXTREMA,
     derived_parameter_call,
 )
+from bellman.typing.primitive_definitions import is_unbound_function
 from bellman.typing.typed_expressions import format_expression
 
 # --- the record of a kernel ---
@@ -1801,7 +1802,8 @@ class _Writer:
 
     def _call(self, term, env, domains):
         """A call written as a call of the inner function of its closed-form
-        function, or as NumPy's `log`, `exp`, `minimum` or `maximum`."""
+        function, or as NumPy's `log`, `exp`, `sqrt`, `abs`, `minimum` or
+        `maximum`."""
         on_a_line = (
             not self.writing_derived
             and not self.writing
@@ -1843,9 +1845,12 @@ class _Writer:
                     any(argument.batched for argument in written),
                 )
             argument = written[0]
-            return _Written(
-                f"np.{term.fun}({argument.text})", _ATOM, argument.axes, argument.batched
-            )
+            text = argument.text
+            # NumPy's absolute value of an integer is a NumPy integer, which
+            # refuses a negative integer power
+            if term.fun == "abs" and not _surely_float(operands[0]):
+                text = f"1.0*{_bracketed(argument, _POWER)}"
+            return _Written(f"np.{term.fun}({text})", _ATOM, argument.axes, argument.batched)
         callee = T.Sym(T.Constant(term.fun))
         declared = sets.callable_set(self._family_set(callee, domains), self.ctx.set_terms)
         if declared is not None:
@@ -1933,6 +1938,11 @@ class _Writer:
         while True:
             definition = functions.get(name)
             if definition is None:
+                if is_unbound_function(name):
+                    self._refuse(
+                        f"the call {self._printed(term)} of the unbound function {name}",
+                        f"write the formula of {name} in the stage file",
+                    )
                 self._refuse(
                     f"the call {self._printed(term)} of a function no definition of the stage "
                     "declares"
@@ -1970,9 +1980,10 @@ class _Writer:
 
         return to_source(_with_wire_names(term, name_of))
 
-    def _refuse(self, what):
+    def _refuse(self, what, remedy="define that function in closed form"):
         """The `kernel-form` refusal of a form the text cannot write, naming
-        the output whose term holds it and the statement defining it."""
+        the output whose term holds it and the statement defining it, and
+        stating `remedy`, what the author writes in place of that form."""
         stage, box, spec, position = self.stage, self.box, self.spec, self.position
         address = spec.address if position is None else spec.sources[position]
         where = (
@@ -1984,8 +1995,7 @@ class _Writer:
             f"stage {stage.name!r}: {where} ({spec.identity}) contains {what}; the function "
             "func of a kernel evaluates retained arithmetic and calls to closed-form named "
             "functions and selects no numerical method, so no function evaluates this kernel "
-            "(rule kernel-form); define that function in closed form, or read the kernel at its "
-            "math",
+            f"(rule kernel-form); {remedy}, or read the kernel at its math",
             stage=stage.name,
             address=address,
             span=None,

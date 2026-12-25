@@ -291,7 +291,7 @@ candidate consumption, one aggregation for its cash-on-hand coordinate
 and its value together, the pullback the envelope statement denotes,
 which reads the three candidate functions and returns consumption, and
 the evaluation. The policy builder's card prints the envelope's rule as
-`𝑐(w) = UNRESOLVED[upper_env; mathematical definition]`: the construction
+`𝑐∼(w) = UNRESOLVED[upper_env; mathematical definition]`: the construction
 records `upper_env` as an external callable whose definition must be
 supplied.
 

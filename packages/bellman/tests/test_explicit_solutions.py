@@ -20,6 +20,7 @@ from application_files import (
 from stage_builders import methodized_by, stage_from_file, stage_from_text
 from stage_texts import (
     EXPLICIT_GRID_SETTINGS,
+    KEPT_BOUND,
     changed,
     explicit_policy_with_entries,
     line_of,
@@ -95,6 +96,15 @@ EXPLICIT_REFUSALS = [
         3,
         ("reads c, a control input of the builder's header", CONTINUATION_VALUE_METHODS),
         id="a-control-read-by-the-decision-builder",
+    ),
+    pytest.param(
+        "kept_bound",
+        "[id=cntn_to_dcsn, cntn_to_dcsn.method : !explicit] {\n"
+        "    W = m - L    :: [id=closed]\n    L[~] = 0    :: [id=bound]\n}\n",
+        "cntn_to_dcsn",
+        3,
+        ("reads L[>], an auxiliary variable", CONTINUATION_VALUE_METHODS),
+        id="an-auxiliary-variable",
     ),
     pytest.param(
         "perfect_foresight",
@@ -179,6 +189,13 @@ ITERATING_METHODS = [
         id="euler-root",
     ),
 ]
+
+
+@pytest.fixture(scope="module")
+def kept_bound():
+    """The symbolic stage of `KEPT_BOUND`, whose blocks read the auxiliary
+    variable L."""
+    return stage_from_text(KEPT_BOUND, "consumption.bl")
 
 
 @pytest.fixture(scope="module")
@@ -380,20 +397,20 @@ def test_an_output_that_an_explicit_block_of_a_methods_file_leaves_unwritten_is_
     text = changed(
         perfect_foresight_files.stage,
         (
-            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
-            " -> (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
+            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn"
+            " -> (V : ℝ @ !vlu, h : ℝ₊ @ !aux @ !cnst) : !dcsn] {\n"
             "    V = 𝑢(c) + β*V[>]               :: [id=value]\n",
-            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c)"
-            " : !cntn -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
+            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !aux @ !cnst, c)"
+            " : !cntn -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h : ℝ₊ @ !aux @ !cnst) : !dcsn] {\n"
             "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
             "    Θ = Θ[>]                        :: [id=limit]\n",
         ),
         (
             "[id=dcsn_to_arvl, (V, h) : !dcsn"
-            " -> (V[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n"
+            " -> (V[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {\n"
             "    V[<] = Γ^(1-ρ) * V              :: [id=value]\n",
             "[id=dcsn_to_arvl, (V, Θ, h) : !dcsn"
-            " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n"
+            " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {\n"
             "    V[<] = Γ^(1-ρ) * V              :: [id=value]\n"
             "    Θ[<] = Θ                        :: [id=limit]\n",
         ),

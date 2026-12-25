@@ -29,7 +29,7 @@ The examples read the buffer-stock stage with the natural borrowing constraint, 
 
 The stage also reads a variable by the name that the stage file writes, mark included, and answers the address that the read at the perch answers: `stage["V[<]"]` equals `stage.arvl["V"]`, and `stage["a"]` reads savings at continuation, which the file writes without a mark. The stage reads every variable by its name with the mark of its own perch as well. Savings stand at continuation, so that `stage["a[>]"]` equals `stage["a"]`, and consumption stands at decision, so that `stage["c[~]"]` equals `stage["c"]`. A name with the mark of another perch is another variable or none: the discounting stage of the portfolio-choice application writes `a` at arrival and `a[>]` at continuation, and each key reads its own variable.
 
-A block may keep a variable unchanged, and the variable then stands at more than one perch under one name ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2). The file types a name where a block header lists it with its set or its type, as `age : Ages @ !vlu @ !cnst`, and the name without a mark is read at that perch. The mortality stage of the life-cycle application types `age` at continuation, and each backward block keeps it, so that `stage["age"]` equals `stage["age[>]"]`, and `stage["age[~]"]` and `stage["age[<]"]` read it at decision and at arrival. Where a file types one name for two variables, one of them at decision, the name is read at decision. These pages write the read at the perch, which states where the variable stands.
+A block may keep a variable unchanged, and the variable then stands at more than one perch under one name ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2). The file types a name where a block header lists it with its set or its type, as `age : Ages @ !aux @ !cnst`, and the name without a mark is read at that perch. The mortality stage of the life-cycle application types `age` at continuation, and each backward block keeps it, so that `stage["age"]` equals `stage["age[>]"]`, and `stage["age[~]"]` and `stage["age[<]"]` read it at decision and at arrival. Where a file types one name for two variables, one of them at decision, the name is read at decision. These pages write the read at the perch, which states where the variable stands.
 
 The stage refuses a key that names no variable: a name with the mark of a perch at which no variable of that name stands, as `stage["c[<]"]`; a name without the mark that the file writes on it at every perch; and a name that the file types for two variables, at arrival and at continuation, and for none at decision. A parameter is refused as well, and is read at `stage.par["β"]`. A shock, which stands at an edge and at no perch, is refused at the stage and at every perch, and is read at the forward builder that draws it, `stage.builder["arvl_to_dcsn"].shocks["ψ"]` ([A builder](04-builder.md) §1). Each refusal of a declared name names the read to write instead:
 
@@ -66,7 +66,7 @@ In buffer stock, `stage["h_min[>]"]` reads incoming minimum human wealth, a cons
 
 `stage.variables()` lists every declared name, the shocks among them, and also the declarations without a wire in an initial diagram, such as a multiplier that a block declares in its body. Use the definitions table for an authored function such as utility and the parameter table for a parameter. [The stage](01-the-stage.md) · [The definitions table](08-definitions.md) · [Parameters and settings](06-par-and-settings.md)
 
-A perch lists its own variables: `stage.cntn.list()` prints each variable of the continuation perch with its role, the state first, then the status of each function, `never supplied` until `supply` fills it, and last the shocks drawn before the perch. On the methodized stage the auxiliary variables that the lines of the methods file write stand among them (§2).
+A perch lists its own variables: `stage.cntn.list()` prints each variable of the continuation perch with its role, the state first, then the status of each function, `never supplied` until `supply` fills it, and last the shocks drawn before the perch. On the methodized stage the local auxiliary variables that the lines of the methods file write stand among them (§2).
 
 ```python
 print(stage.cntn.list())
@@ -75,7 +75,7 @@ print(stage.cntn.list())
 ```text
 a       state
 V       value      never supplied
-h_min   value      never supplied
+h_min   auxiliary  never supplied
 c       auxiliary  never supplied
 m       auxiliary  never supplied
 shocks drawn before this perch: ψ, ξ
@@ -159,7 +159,7 @@ In the buffer-stock stage, the decision state is cash on hand m and the continua
 | `stage.cntn["c"].func` | The endogenous grid method's candidate consumption function 𝑐≻, a function of savings a. |
 | `stage.cntn["m"].func` | The method's map 𝑚≻ from savings to implied decision cash on hand, 𝑚≻(a) = a + 𝑐≻(a). |
 
-Two reads of variables on this page need the methods file, and so the methodized stage: `stage.cntn["c"]` and `stage.cntn["m"]`, which read the names `c[>]` and `m[>]` that the lines of the endogenous grid method write. The stage reads them as `stage["c[>]"]` and `stage["m[>]"]`, which differ from the control `stage["c"]` and the decision state `stage["m"]`. On the declared level, `stage.declared`, both are refused with a `KeyError`. The derivative `stage.dcsn["V"].d["m"]` needs the methodized stage too, since the derivative line `D_{m}V = 𝑑𝑢(c)` that it reads stands in the methods file (§3): on the declared level the read answers the address, and its `.math` is refused, since no line of the stage file states the derivative. The names `c[>]` and `m[>]` are **auxiliary variables**: a line of the methods file defines each, no block header lists it and no declaration introduces it ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2). The methods file introduces `m[>]` on its second line, `m[>] = a + c[>]`, and evaluating 𝑚≻ at a saving gives a value in the decision state space. [Buffer-stock method](../../04-methodization.md)
+Two reads of variables on this page need the methods file, and so the methodized stage: `stage.cntn["c"]` and `stage.cntn["m"]`, which read the names `c[>]` and `m[>]` that the lines of the endogenous grid method write. The stage reads them as `stage["c[>]"]` and `stage["m[>]"]`, which differ from the control `stage["c"]` and the decision state `stage["m"]`. On the declared level, `stage.declared`, both are refused with a `KeyError`. The derivative `stage.dcsn["V"].d["m"]` needs the methodized stage too, since the derivative line `D_{m}V = 𝑑𝑢(c)` that it reads stands in the methods file (§3): on the declared level the read answers the address, and its `.math` is refused, since no line of the stage file states the derivative. The names `c[>]` and `m[>]` are **local auxiliary variables** ([Kinds and sorts](../../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §5, Step 2). The methods file introduces `m[>]` on its second line, `m[>] = a + c[>]`, and evaluating 𝑚≻ at a saving gives a value in the decision state space. [Buffer-stock method](../../04-methodization.md)
 
 ```python
 print(stage.cntn["c"].func.math)
@@ -176,13 +176,13 @@ print(stage.dcsn["c"].func.math)
 𝑐∼(m) = 𝑐≻(a)                                             at m = 𝑚≻(a), a ∈ Xa
 ```
 
-The rule printed under the policy is the method's identification line, `c[~] = c[>]`: the policy at the implied cash on hand `m = 𝑚≻(a)` of each saving `a` in `Xa` equals the candidate there, and the rule names the decision state `m` as the argument of the policy. The function of an auxiliary name takes as its codomain the declared set of the variable of the same name at another perch: `𝑐≻` takes `ℝ₊₊` from the control `c`, and `𝑚≻` takes `Xm` from the state `m`. The population variable of an auxiliary name, `stage.cntn["c"].var.math`, prints `UNRESOLVED[c; result set]` in place of a set, since no declaration gives the auxiliary variable itself a set.
+The rule printed under the policy is the method's identification line, `c[~] = c[>]`: the policy at the implied cash on hand `m = 𝑚≻(a)` of each saving `a` in `Xa` equals the candidate there, and the rule names the decision state `m` as the argument of the policy. The function of a local auxiliary variable takes as its codomain the declared set of the variable of the same name at another perch: `𝑐≻` takes `ℝ₊₊` from the control `c`, and `𝑚≻` takes `Xm` from the state `m`. The population variable of a local auxiliary variable, `stage.cntn["c"].var.math`, prints `UNRESOLVED[c; result set]` in place of a set, since no declaration gives the variable itself a set.
 
 For a joint decision, each control's `.func.math` gives its component function, its range and its feasibility condition. A component is feasible when some choice of the other components completes a feasible joint policy. The policy builder's output wire retains the set of joint policies. [Policy components](05-piece.md#6-types-and-defining-expressions)
 
 ## 3 Derivatives
 
-A derivative belongs to a representing function and one of its coordinates. `.d["a"]` reads it as an address of its own: its `.func` is its one callable, its `.math` prints its rule or its requirement, and its `.d` reads a derivative of higher order, so that `value.d["a"].d["a"]` is the address of the second derivative in savings, whose `.math` is refused where no line states or reads it. In buffer stock, `stage.dcsn["V"].d["m"]` reads the derivative of decision value in cash on hand, which the derivative line of the methods file states, and `stage.cntn["V"].d["a"]` reads the derivative of continuation value in savings, which the endogenous grid method reads and no line states. That derivative is supplied beside the continuation value, under the key `stage.cntn["V"].d["a"].func` of `supply`. It is no key of `check_inputs`, which takes the function reading of each continuation input alone. For the decision derivative `.math` gives the retained equation, and for the continuation derivative it gives the requirement. The kernel of the derivative line, a function of the arguments that its right side reads, is read at `stage.dcsn["V"].d["m"].kernel` ([A piece](05-piece.md) §2). [A piece](05-piece.md) · [Solutions at the perches](../../11-solutions-at-the-perches.md)
+A derivative belongs to a value function and one of its coordinates. `.d["a"]` reads it as an address of its own: its `.func` is its one callable, its `.math` prints its rule or its requirement, and its `.d` reads a derivative of higher order, so that `value.d["a"].d["a"]` is the address of the second derivative in savings, whose `.math` is refused where no line states or reads it. In buffer stock, `stage.dcsn["V"].d["m"]` reads the derivative of decision value in cash on hand, which the derivative line of the methods file states, and `stage.cntn["V"].d["a"]` reads the derivative of continuation value in savings, which the endogenous grid method reads and no line states. That derivative is supplied beside the continuation value, under the key `stage.cntn["V"].d["a"].func` of `supply`. It is no key of `check_inputs`, which takes the function reading of each continuation input alone. For the decision derivative `.math` gives the retained equation, and for the continuation derivative it gives the requirement. The kernel of the derivative line, a function of the arguments that its right side reads, is read at `stage.dcsn["V"].d["m"].kernel` ([A piece](05-piece.md) §2). [A piece](05-piece.md) · [Solutions at the perches](../../11-solutions-at-the-perches.md)
 
 ```python
 print(stage.dcsn["V"].d["m"].math)
@@ -259,7 +259,7 @@ print(stage.cntn.list())
 True
 a       state
 V       value      filled
-h_min   value      filled
+h_min   auxiliary  filled
 c       auxiliary  never supplied
 m       auxiliary  never supplied
 shocks drawn before this perch: ψ, ξ

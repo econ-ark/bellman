@@ -53,12 +53,13 @@ def derived_order(definitions, spans=None):
     definition reads that is neither a declared parameter nor a derived
     parameter, such as a setting, a shock, a field, a set, a function or
     `inf` anywhere but as a whole branch of a conditional; a call of a
-    function other than `log`, `exp`, `min` or `max`, of `log` or `exp` with
-    other than one argument, or of one of the four where the stage defines a
-    function of that name; any other form, such as an expectation or a
-    selection; a number that is not finite (`derived_parameter_fault`); a
-    branch written `inf` or `-inf` in a definition whose declared set cannot
-    hold that infinity (`infinite_branch_fault`); and a
+    function other than `log`, `exp`, `sqrt`, `abs`, `min` or `max`, of
+    `log`, `exp`, `sqrt` or `abs` with other than one argument, or of one of
+    the six where the stage defines a function of that name; any other form,
+    such as an expectation or a selection; a number that is not finite
+    (`derived_parameter_fault`); a branch written `inf` or `-inf` in a
+    definition whose declared set cannot hold that infinity
+    (`infinite_branch_fault`); and a
     cycle among the derived parameters. The declaration pass makes the same
     check before any line is read and refuses a cycle among the definitions
     under `definition-order`, so that on a stage under construction these
@@ -165,9 +166,10 @@ def derived_value(term, values):
     a mapping from each name the term reads to its number, as a float.
 
     The arithmetic is that of the real numbers, computed in floating point. A
-    divisor is not zero; the argument of `log` is positive; a power with an
-    integer exponent is defined at every base except zero, where its exponent
-    is positive; a power with a noninteger exponent requires a positive base;
+    divisor is not zero; the argument of `log` is positive; the argument of
+    `sqrt` is not negative; a power with an integer exponent is defined at
+    every base except zero, where its exponent is positive; a power with a
+    noninteger exponent requires a positive base;
     `min` and `max` are the least and the greatest of their arguments, each
     of which is evaluated; and the value of every operation is a finite real
     number. A conditional takes the value of the branch its test chooses and
@@ -291,7 +293,8 @@ def _power(term, base, exponent, values):
 
 
 def _elementary(term, argument, values):
-    """The value of `log` of a positive argument or of `exp`."""
+    """The value of `log` of a positive argument, of `sqrt` of an argument
+    that is not negative, of `abs` or of `exp`."""
     x = argument.number
     if term.fun == "log":
         if not x > 0:
@@ -302,14 +305,31 @@ def _elementary(term, argument, values):
                 + (", which numeric underflow does not supply" if argument.underflowed else "")
             )
         return _Value(math.log(x))
-    try:
-        number = math.exp(x)
-    except OverflowError:
-        raise _Undefined(
-            f"`{to_source(term)}`{_at(term, values)} exceeds the largest finite floating-point "
-            "number"
-        ) from None
-    return _Value(number, number == 0)
+    if term.fun == "sqrt":
+        # a zero that floating point rounded from a nonzero result does not
+        # say whether the argument is negative
+        if x < 0 or argument.underflowed:
+            raise _Undefined(
+                f"the argument `{to_source(term.args[0])}` of sqrt is {x!r}"
+                f"{_by_underflow(argument)}{_at(term.args[0], values)}, and sqrt is defined at "
+                "nonnegative numbers alone"
+                + (", which numeric underflow does not supply" if argument.underflowed else "")
+            )
+        return _Value(math.sqrt(x))
+    if term.fun == "abs":
+        # the absolute value of a zero is zero, so a zero that floating point
+        # rounded from a nonzero result stays marked
+        return _Value(abs(x), argument.underflowed)
+    if term.fun == "exp":
+        try:
+            number = math.exp(x)
+        except OverflowError:
+            raise _Undefined(
+                f"`{to_source(term)}`{_at(term, values)} exceeds the largest finite "
+                "floating-point number"
+            ) from None
+        return _Value(number, number == 0)
+    raise _Undefined(f"`{to_source(term)}` is no form a derived parameter's definition admits")
 
 
 def _extremum(term, arguments):

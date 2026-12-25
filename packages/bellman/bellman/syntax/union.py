@@ -19,7 +19,7 @@ from bellman.refusals import construction_error, location
 from bellman.syntax import terms as T
 from bellman.syntax.lower import ParsedFile, _written_name, is_typing_entry, item_addresses
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import PERCH_OF_SIDE, ROLE_WORD, VALUE_ROLES
+from bellman.syntax.vocabulary import PERCH_OF_SIDE, ROLE_OF_TERM, ROLE_WORD
 
 __all__ = ("ADDITION_KEY", "STAGE_KEY", "is_typing_entry", "union")
 
@@ -732,10 +732,7 @@ def _classifier_text(classifier):
     if isinstance(classifier, T.Domain):
         return to_source(classifier.space)
     if isinstance(classifier, T.Role):
-        kind = classifier.kind
-        if isinstance(kind, T.Value):
-            return "!" + ROLE_WORD[VALUE_ROLES[kind.order]]
-        return "!" + ROLE_WORD[type(kind).__name__.lower()]
+        return "!" + ROLE_WORD[ROLE_OF_TERM[classifier.kind]]
     if isinstance(classifier, T.Infoset):
         return "!" + PERCH_OF_SIDE[type(classifier.side)]
     return to_source(classifier)

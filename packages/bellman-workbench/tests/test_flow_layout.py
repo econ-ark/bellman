@@ -1943,6 +1943,19 @@ def test_a_backward_route_is_one_cable_from_a_plug_of_its_own_and_one_stub_reach
     ]
 
 
+def test_a_cable_of_the_durables_backward_graph_carries_the_value_and_the_age_of_its_route(
+    node, durables_collection
+):
+    (graph,) = [g for g in durables_collection["graphs"] if g["id"] == "backward"]
+    wires = _pair_layout(node, graph=graph)["wires"]
+    carried = {
+        frozenset(name.rsplit(":", 1)[1] for name in wire["members"] or ())
+        for wire in wires
+        if wire["source"].startswith("periods")
+    }
+    assert carried == {frozenset({"V", "age"})}
+
+
 # the Node module: runs the layout script, builds the graph JSON read on
 # standard input with the layers it names open, or every layer where it
 # names none, in the direction it names for every layer or, where it names

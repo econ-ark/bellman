@@ -1,21 +1,21 @@
 {
  "applications/benhabib-2019/declaration/spec.yml": {
   "*": "4bb6d6e5e05e03b18d64a3a9fbb9a472a03c74461938ce112e160ca2d0b8f461",
-  "benhabib_bellman": "2fb0bafccae7e85a2bd676f997ad3d2ea5cbf32f4c55567a7d456f767320daf5",
-  "bequest": "78db355d0eb3fd62759e4c94357ecb09f911d3ac93a5ca9042c6e22bbf8878f6"
+  "benhabib_bellman": "f7f9d2827c977c63e239a245191100ad7d12435656eaefc1b3346bd72d4ce73a",
+  "bequest": "e4f65ddb3a3ddc0714aaf10e990a3d42029c7545b268e466b1f99e6a0890a351"
  },
  "applications/durables/declaration/spec.two-stages.yml": {
   "*": "d7c94965637abee443bc17a6917c2307cea8677a558d7027ab5ca933df6143ab",
-  "adjuster_cons": "ebf22c7243abc53289c023c0c240fa7edb13d5b2bf1f6418007f2e06294aca3f",
-  "bequest": "3b14533df8a723f06f36a7a1f5ce51bda9e19c64e6e09226c7619738074c9e82",
-  "keeper_cons": "d4695f991fa4fabdfc5349b791b9112f40f5b6478107a2e729ac46fede5fcab3"
+  "adjuster_cons": "c665710225e767740ac9be81d01fd6c69cd6407610e63e3ba566a6431dcf392e",
+  "bequest": "8dc63bac860d0ba703f3dfb43a47d446f3f1dc74e8016fd107d9b8add58aab8a",
+  "keeper_cons": "58b10769b863aa1e4db4ee31f80cb061caf39f4af9ceccceeb24e2a102cc8529"
  },
  "applications/durables/declaration/spec.yml": {
   "*": "ca1d698cdda5d1e39ef3d635c076775d29c46e585e9f2a369b2c25aca2d65b8c",
-  "adjuster_cons": "ebf22c7243abc53289c023c0c240fa7edb13d5b2bf1f6418007f2e06294aca3f",
-  "bequest": "3b14533df8a723f06f36a7a1f5ce51bda9e19c64e6e09226c7619738074c9e82",
-  "keeper_cons": "d4695f991fa4fabdfc5349b791b9112f40f5b6478107a2e729ac46fede5fcab3",
-  "tenure": "b08e5c436825a7b8a2fd227c0271e3107926579ba45ca403ca1a4724f6a2e658"
+  "adjuster_cons": "c665710225e767740ac9be81d01fd6c69cd6407610e63e3ba566a6431dcf392e",
+  "bequest": "8dc63bac860d0ba703f3dfb43a47d446f3f1dc74e8016fd107d9b8add58aab8a",
+  "keeper_cons": "58b10769b863aa1e4db4ee31f80cb061caf39f4af9ceccceeb24e2a102cc8529",
+  "tenure": "73d2f94e79bd121d884322dfe8e0500e08b745b4a7d1d7eeb71f73a53339dfd5"
  },
  "applications/housing-frictions/declaration/spec.yml": {
   "*": "c535fdff71ba67efdcba0bdb2d36d64f4e79edefe8ae2af1babbd01cbd85536b",

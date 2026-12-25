@@ -24,7 +24,7 @@ from bellman.refusals import ConstructionError, Diagnostic
 from bellman.syntax import layout
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source, typing_text
-from bellman.syntax.vocabulary import PERCH_MARK, VALUE_ROLES, WRITTEN_MARK
+from bellman.syntax.vocabulary import PERCH_MARK, ROLE_IN_LISTING, VALUE_ROLES, WRITTEN_MARK
 from bellman.typing import typed_expressions as S
 from bellman.typing.typed_expressions import format_expression
 
@@ -77,7 +77,8 @@ class Variables(_PrintedMapping):
     def _lines(self):
         entries = []
         for identity, sort in self._entries.items():
-            said = [self._at(identity, sort), sort.role or "no role"]
+            role = ROLE_IN_LISTING.get(sort.role, sort.role) or "no role"
+            said = [self._at(identity, sort), role]
             if sort.constant:
                 said.append("constant")
             if sort.domain is not None:
@@ -602,6 +603,11 @@ def _bundle_lines(group):
 # the word after the signature of the function of a constant, which says that
 # its value does not depend on the states of its perch
 CONSTANT = "constant"
+
+# the word of a parameter or a setting to which no layering step gives a
+# value, and of an unbound function, a function that a formula calls and
+# that neither a file nor the package defines
+UNBOUND = "unbound"
 
 
 def signature_arguments(record):

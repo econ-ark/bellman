@@ -586,7 +586,7 @@ def test_item_3_a_stage_from_the_tree_offers_its_positions_its_uses_and_the_reci
 
     reveal_in_tree(page, TENURE)
     page.click(f'.bl-tree-file[data-path="{TENURE}"]')
-    holds_none = f"{TWO_STAGES} holds no occurrence of this file"
+    holds_none = f"no occurrence of this file in {TWO_STAGES.rsplit('/', 1)[-1]}"
     stage(TENURE, holds_none, "durables › tenure.bl", "symbolic")
     links = page.locator(".bl-recipe-holder")
     assert links.evaluate_all("(found) => found.map((link) => link.dataset.path)") == [RECIPE_FILE]
@@ -865,12 +865,12 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
     wait_until(lambda: recipe_head(page) == "periods[3] / tenure", 60.0, "periods[3] / tenure")
     tabs = page.locator(".bl-class-tab")
     assert tabs.evaluate_all("(found) => found.map((tab) => tab.dataset.tab)") == [
-        "Fields",
+        "Variables",
         "Parameters",
         "Settings",
         "Methods",
     ]
-    assert page.locator(".bl-class-tab.bl-active").get_attribute("data-tab") == "Fields"
+    assert page.locator(".bl-class-tab.bl-active").get_attribute("data-tab") == "Variables"
 
     def chosen(tab: str) -> None:
         # the tab `tab` chosen in the panel's bar, and drawn
@@ -942,11 +942,11 @@ def test_item_4_the_bellmantype_tabs_show_and_write_the_values_and_methods_of_th
         calibration_lines
     )
 
-    # the tab Fields of the branching stage (A2-D12): at `cntn`, one group
+    # the tab Variables of the branching stage (A2-D12): at `cntn`, one group
     # per branch, headed by the control `d` that selects it, then the group
     # of the fields every branch holds, including the two incoming ages,
     # each group with its own +
-    page.click('.bl-class-tab[data-tab="Fields"]')
+    page.click('.bl-class-tab[data-tab="Variables"]')
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=10_000)
     cntn = page.locator('.bl-class-perch[data-perch="cntn"]')
     assert cntn.locator(".bl-class-branch").all_text_contents() == [
@@ -1044,8 +1044,8 @@ def test_item_5_the_add_buttons_read_plus_and_the_handle_resizes_the_panes(
         shown = add.evaluate(BUTTON_SHOWN_JS)
         assert (shown["text"], shown["title"], shown["label"]) == (
             "",
-            "Add field",
-            f"Add field at {perches[perch]}",
+            "Add variable",
+            f"Add variable at {perches[perch]}",
         )
     trellis_button = page.locator(".bl-new-trellis")
     assert trellis_button.evaluate("(button) => button.label") == "New trellis"

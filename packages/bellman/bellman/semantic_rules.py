@@ -426,9 +426,9 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.1",
         item=(
-            "A derived parameter's definition may call `log` and `exp`, each of one argument, "
-            "and `min` and `max`, each of one argument or more, and a call of any other "
-            "function, or of one of the four with another number of arguments, is refused."
+            "A derived parameter's definition may call `log`, `exp`, `sqrt` and `abs`, each of "
+            "one argument, and `min` and `max`, each of one argument or more, and a call of any "
+            "other function, or of one of the six with another number of arguments, is refused."
         ),
         implements=(
             "bellman.typing.declarations:derived_parameter_call",
@@ -442,7 +442,10 @@ SEMANTIC_RULES = (
             "bellman.typing.context:TypingContext._typed_function",
         ),
         refusals=("derived-parameter", "not-constructed", "syntax"),
-        test=f"{_DERIVED_PARAMETERS}test_a_definition_may_call_min_max_log_and_exp_and_no_other_function",
+        test=(
+            f"{_DERIVED_PARAMETERS}"
+            "test_a_definition_may_call_the_functions_of_the_language_and_no_other_function"
+        ),
     ),
     SemanticRule(
         section="2.1",
@@ -486,9 +489,9 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.1",
         item=(
-            "In a derived parameter's definition `log`, `exp`, `min` and `max` are the functions "
-            "of the language, and a definition that calls one of them where the stage defines a "
-            "function of that name is refused."
+            "In a derived parameter's definition `log`, `exp`, `sqrt`, `abs`, `min` and `max` "
+            "are the functions of the language, and a definition that calls one of them where "
+            "the stage defines a function of that name is refused."
         ),
         checks=(
             "bellman.typing.declarations:derived_parameter_fault",
@@ -585,11 +588,12 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="2.1",
         item=(
-            "A bound of a declared set may call `log`, `exp`, `min` and `max`, which "
-            "parameterization evaluates as in a derived parameter's definition, and a bound that "
-            "computes with a name valued at an infinity, or with the written `inf`, has no value "
-            "and refuses the calibration; a bound that calls another function is not decided, "
-            "whatever it computes with."
+            "A bound of a declared set may call `log`, `exp`, `sqrt`, `abs`, `min` and `max`, "
+            "which parameterization evaluates as in a derived parameter's definition, and a "
+            "bound that computes with a name valued at an infinity, or with the written `inf`, "
+            "has no value and refuses the calibration; a bound that calls another function, a "
+            "function that the stage defines under one of the six names included, is not "
+            "decided, whatever it computes with."
         ),
         implements=("bellman.stage.calibration_requirements:_bound_at",),
         checks=("bellman.stage.calibration_requirements:judged",),
@@ -1070,11 +1074,13 @@ SEMANTIC_RULES = (
         item=(
             "A bare name that a line reads and the file declares nowhere is refused and is "
             "no parameter, and a call to a function that the file does not declare is read "
-            "as external and recorded as a condition."
+            "as external and recorded as a condition; the name of such a call is an unbound "
+            "function where the package holds no definition of it."
         ),
         implements=(
             "bellman.typing.declarations:Declarations.parameters",
             "bellman.fold.wire_terms:external_calls",
+            "bellman.typing.primitive_definitions:is_unbound_function",
         ),
         checks=("bellman.typing.declarations:Declarations.check_names_in_scope",),
         refusals=("name-in-scope",),
@@ -1257,7 +1263,10 @@ SEMANTIC_RULES = (
     ),
     SemanticRule(
         section="R1",
-        item="A line of a backward value block acts on a value input that its header lists.",
+        item=(
+            "A line of a backward block acts on a value function or an auxiliary variable that "
+            "the block's header lists."
+        ),
         implements=("bellman.fold.backward:backward_block",),
         checks=(
             "bellman.fold.backward:_formal",
@@ -1269,8 +1278,8 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R1",
         item=(
-            "A backward header lists the values that its block reads and writes and "
-            "the controls at which its lines are read, and no state."
+            "A backward header lists the variables sent backward that its block reads and "
+            "writes and the controls at which its lines are read, and no state."
         ),
         implements=(
             "bellman.typing.declarations:Declarations.state_perch",
@@ -1284,8 +1293,8 @@ SEMANTIC_RULES = (
         section="R1",
         item=(
             "A forward header lists every variable that the lines of its block read and no "
-            "earlier line defines, and a backward header every value and every control "
-            "that its lines read."
+            "earlier line defines, and a backward header every variable sent backward and "
+            "every control that its lines read."
         ),
         implements=("bellman.typing.line_unknowns:listed_identity",),
         checks=("bellman.typing.declarations:Declarations.check_names_in_scope",),
@@ -1324,9 +1333,9 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R1",
         item=(
-            "The stage reads the continuation values and the arrival state and writes the "
-            "arrival values and the continuation state, and every variable is produced and "
-            "consumed."
+            "The stage reads the variables sent backward at continuation and the arrival state "
+            "and writes the variables sent backward at arrival and the continuation state, and "
+            "every variable is produced and consumed."
         ),
         implements=("bellman.stage.construction:_stage_hypergraph",),
         checks=("bellman.stage.construction:_check_fields_produced_and_consumed",),
@@ -1656,8 +1665,9 @@ SEMANTIC_RULES = (
     SemanticRule(
         section="R5",
         item=(
-            "A value line composes each value input with the law of motion of the edge "
-            "across which it is read, and its kernel keeps the control as an argument."
+            "A line of a backward block composes each variable sent backward that it reads with "
+            "the law of motion of the edge across which it is read, and its kernel keeps the "
+            "control as an argument."
         ),
         implements=(
             "bellman.fold.backward:backward_block",

@@ -27,7 +27,7 @@ type: reference
 
 An **operator** maps objects in a specified domain, such as a space of functions or of measures, to objects in a specified codomain. Its **rank** lists its input and output sorts ([Kinds and sorts](../APPX-D-KINDS-AND-SORTS.md) §3). In a first-order signature, operators can be operation symbols without an additional carrier of operator-valued data; they nevertheless have ranks. Whether a builder is primitive or a named composite depends on the chosen signature.
 
-At perch $p$, $\mathsf X_p$ is the state space, $\mathsf B_p$ the tuple carrier of the representing functions of all variables of value type, and $\mathsf M_p$ the finite measures on $\mathsf X_p$, of which the probability measures are those of mass one. The scalar formulas below use the one-variable specialization $\mathsf V_p$. Let $\mathsf L$ be the declared set of that scalar value variable, $\Gamma(x)$ the feasible actions, $\mathsf Q_\Gamma$ the choice-value functions on $\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}$, and $\Pi_\Gamma$ the feasible measurable policies. Domains below are restricted so the operations are defined, integrable when required, and closed under the stated compositions.
+At perch $p$, $\mathsf X_p$ is the state space, $\mathsf B_p$ the tuple carrier of the representing functions of all variables sent backward, and $\mathsf M_p$ the finite measures on $\mathsf X_p$, of which the probability measures are those of mass one. The scalar formulas below use the one-variable specialization $\mathsf V_p$. Let $\mathsf L$ be the declared set of that scalar value variable, $\Gamma(x)$ the feasible actions, $\mathsf Q_\Gamma$ the choice-value functions on $\operatorname{Gr}(\Gamma)=\{(x,a):a\in\Gamma(x)\}$, and $\Pi_\Gamma$ the feasible measurable policies. Domains below are restricted so the operations are defined, integrable when required, and closed under the stated compositions.
 
 <a id="structural-morphisms-category-plumbing"></a>
 
@@ -60,7 +60,7 @@ A nonidentity state transformation must be authored explicitly; a connector rena
 | $\mathbb T=\mathbb T_\prec\circ\mathbb T_\succ$ | $\mathsf B_\succ\to\mathsf B_\prec$ | optimizing stage evaluation |
 | $\mathbb T_\pi=\mathbb T_\prec\circ\mathbb T_{\succ,\pi}$ | $\mathsf B_\succ\to\mathsf B_\prec$ | fixed-policy stage evaluation |
 
-Each backward operator reads and returns the complete tuple of variables of value type. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.
+Each backward operator reads and returns the complete tuple of variables sent backward. Its partial domain requires every coordinate and operation to be defined. A supplied constant may select a law or a forward transition. The scalar formulas in §4 describe the maximized coordinate; the other coordinates follow their own equations at the same selected policy.
 
 These are mathematical names, not prescribed block identifiers. Stage equations are written in `.bl`; the forms of blocks and of tasks belong to Bellman-SYM's pages on stage equations and methodization.
 

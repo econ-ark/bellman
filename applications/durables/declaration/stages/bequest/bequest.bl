@@ -15,7 +15,7 @@ R_H : ℝ₊₊         :: ["gross return on housing, received when the house is
 }
 
 # The user supplies age 71 and the zero continuation value V[>] at realization.
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = θ*α*(K + x)^(1-γ_c)/(1-γ_c) + V[>]             :: [id=value]
 }
 

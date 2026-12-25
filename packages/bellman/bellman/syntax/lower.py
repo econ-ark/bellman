@@ -38,14 +38,11 @@ from bellman.syntax.vocabulary import (
     ARRIVAL,
     CONSTANCY_WORD,
     CONTINUATION,
-    CONTROL,
     DECISION,
     PERCH_OF_SIDE,
     RETIRED_ROLE_WORDS,
+    ROLE_OF_TERM,
     ROLE_WORD,
-    SHOCK,
-    STATE,
-    VALUE_ROLES,
     WRITTEN_MARK,
     spelled_name,
 )
@@ -407,19 +404,12 @@ class ToAst(Transformer):
     the callback of the enclosing rule reads."""
 
     # The !-marked classifiers are spelled in `bellman.syntax.vocabulary`.
-    # The order of a value role is the order of the `Value` it lowers to.
     _VOCAB = {
         ARRIVAL: lambda: Infoset(Arrival()),
         DECISION: lambda: Infoset(Decision()),
         CONTINUATION: lambda: Infoset(Continuation()),
         CONSTANCY_WORD: Constancy,
-        ROLE_WORD[CONTROL]: lambda: Role(Control()),
-        ROLE_WORD[SHOCK]: lambda: Role(Shock()),
-        ROLE_WORD[STATE]: lambda: Role(State()),
-        **{
-            ROLE_WORD[role]: (lambda order=order: Role(Value(order)))
-            for order, role in enumerate(VALUE_ROLES)
-        },
+        **{ROLE_WORD[role]: (lambda kind=kind: Role(kind)) for kind, role in ROLE_OF_TERM.items()},
     }
 
     # file level
@@ -1006,9 +996,10 @@ class ToAst(Transformer):
         if name in RETIRED_ROLE_WORDS:
             raise _refusal(
                 f"the file writes `!{name}` here, a role word the language has retired: a "
-                f"backward header lists values and controls alone, and a derivative "
-                f"of a value is written as the term `D_{{x}}V`, with `x` a state coordinate "
-                f"of the perch at which the value stands, such as `D_{{m}}V` or `D_{{a}}V[>]`",
+                f"backward header lists variables sent backward and controls alone, and a "
+                f"derivative of a value is written as the term `D_{{x}}V`, with `x` a state "
+                f"coordinate of the perch at which the value stands, such as `D_{{m}}V` or "
+                f"`D_{{a}}V[>]`",
                 "Remove the separate name from the header, write the line that defined it as a "
                 "derivative line of the value, such as `D_{m}V = …`, and read the derivative "
                 "where a line needs it as a term such as `D_{a}V[>]`",

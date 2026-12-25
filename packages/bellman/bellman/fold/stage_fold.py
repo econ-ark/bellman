@@ -80,7 +80,7 @@ from bellman.refusals import ConstructionError, NotConstructed, construction_err
 from bellman.syntax import terms as T
 from bellman.syntax.lower import file_position, item_addresses
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import DOC, VALUE_ROLES
+from bellman.syntax.vocabulary import BACKWARD_ROLES, DOC
 from bellman.typing.category_codes import (
     CategoryCodesFault,
     category_codes,
@@ -185,10 +185,10 @@ def _definition_obligations(ctx, definitions, obligations):
         elif d.kind == "derived_parameter":
             # the conditions of the definition's arithmetic are read only to
             # learn whether the declared sets leave one open, as a call of
-            # log, exp, min or max always does; none of them is recorded, so
-            # that a clause drawn from the declared sets alone, such as a
-            # positive base for a power whose exponent's set holds a
-            # noninteger, refuses no value the definition takes
+            # log, exp, sqrt, abs, min or max always does; none of them is
+            # recorded, so that a clause drawn from the declared sets alone,
+            # such as a positive base for a power whose exponent's set holds
+            # a noninteger, refuses no value the definition takes
             held = []
             ctx.conditions((d.equations[0],), held, d.identity)
             # a definition by cases owns the obligation too: which branch is
@@ -256,7 +256,7 @@ def _line_obligations(ctx, blocks, lines, table, obligations):
             # each owned by the piece realizing its line
             ctx.conditions((core,), obligations, piece_identity(record.address), block=box.name)
             for call in external_calls(core, set(ctx.law_formals) | ctx.function_names):
-                if ctx.role(ctx.resolve(call, box.name)) in VALUE_ROLES:
+                if ctx.role(ctx.resolve(call, box.name)) in BACKWARD_ROLES:
                     continue
                 obligations.append(
                     (
@@ -583,7 +583,8 @@ def _forward_edges(ctx, blocks, directions, definitions, lines, items):
 
 def _branches(ctx, blocks, directions, lines, items):
     """The fields of each section by (block, label), each branching block's
-    labels, and the section each continuation value is pulled back along."""
+    labels, and the section along which each variable sent backward at
+    continuation is pulled back."""
     sections, labels, bases = {}, {}, {}
     entries = [
         (record.address, items[record.address])
@@ -607,7 +608,7 @@ def _branches(ctx, blocks, directions, lines, items):
         bases.update(
             (identity, (box.name, labels[box.name][held[0][0]]))
             for identity, held in positions.items()
-            if ctx.role(identity) in VALUE_ROLES and identity.perch == "cntn"
+            if ctx.role(identity) in BACKWARD_ROLES and identity.perch == "cntn"
         )
     return sections, labels, bases
 

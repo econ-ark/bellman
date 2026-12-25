@@ -49,13 +49,13 @@ from bellman.syntax import terms as T
 from bellman.syntax.source import may_hold_infinity, to_source
 from bellman.syntax.vocabulary import (
     ALIAS,
+    BACKWARD_ROLES,
     CONTROL,
     DOC,
     NODE,
     OUTPUT_LINE,
     PERCH_OF_SIDE,
     SHCK,
-    VALUE_ROLES,
 )
 from bellman.typing.line_unknowns import (
     CONSTRAINED_OPTIMUM,
@@ -229,7 +229,8 @@ class StageNames:
         return self.sets.get(identity)
 
     def dependencies(self, identity):
-        """The coordinates of a declared value field's representing function."""
+        """The coordinates of the representing function of a declared variable
+        sent backward."""
         return self.ports[identity].coordinates
 
     def alias_body(self, name, block):
@@ -316,7 +317,7 @@ class StageNames:
         names the stem at more than one perch, as `W[>]` among its inputs and
         `W` among its outputs, the field that the header lists bare, an input
         before an output; where the header names the stem at no perch, as in
-        a policy block, whose header lists the value functions alone, a bare
+        a policy block, whose header lists the variables sent backward alone, a bare
         field at the decision perch when one exists, else the unique field of
         that name; parameters, functions and shocks by their kind."""
         if side is not None:
@@ -344,7 +345,9 @@ class StageNames:
             box = next((b for b in blocks_in_file_order(self.stage_object) if b.name == block), None)
             if box is not None:
                 _, outputs = header_of(box)
-                perch = next((sort.perch for sort in outputs if sort.role in VALUE_ROLES), None)
+                perch = next(
+                    (sort.perch for sort in outputs if sort.role in BACKWARD_ROLES), None
+                )
                 if perch is not None:
                     for identity in candidates:
                         if identity.perch == perch:

@@ -130,11 +130,11 @@ def _conditional_results(declared, first, second):
     text = (
         FUNCTION_VALUE.replace("F := ℝ → ℝ", declared)
         .replace(
-            "f : F @ !vlu @ !cnst, c",
-            "f : F @ !vlu @ !cnst, g : F @ !vlu @ !cnst, L : ℝ @ !vlu @ !cnst, c",
+            "f : F @ !aux @ !cnst, c",
+            "f : F @ !aux @ !cnst, g : F @ !aux @ !cnst, L : ℝ @ !aux @ !cnst, c",
         )
-        .replace("B : ℝ @ !vlu", "B : F @ !vlu @ !cnst")
-        .replace("B[<] : ℝ @ !vlu", "B[<] : F @ !vlu @ !cnst")
+        .replace("B : ℝ @ !vlu", "B : F @ !aux @ !cnst")
+        .replace("B[<] : ℝ @ !vlu", "B[<] : F @ !aux @ !cnst")
         .replace("B = f(c)", "B = if L > 0 then f else g")
     )
     stage = elaborate_text(text, "consumption.bl")

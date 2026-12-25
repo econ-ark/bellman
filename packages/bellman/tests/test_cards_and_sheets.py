@@ -22,7 +22,13 @@ from printed_text import WIDTH, PrintedStage, cards_of_every_handle, parse_every
 from snapshot.record import ELABORATED_FILES
 from stage_builders import corpus_stage, name_term, read_only_printed_text, stage_from_text
 from stage_graphs import graphs_of
-from stage_texts import changed, corpus_text, two_nodes_text_with_changes
+from stage_texts import (
+    EGM,
+    KEPT_BOUND,
+    changed,
+    corpus_text,
+    two_nodes_text_with_changes,
+)
 from two_sets import one_row_by_default
 
 from bellman.native import predicates
@@ -384,6 +390,16 @@ def test_a_verb_of_a_refused_initial_diagram_raises_the_refusal_that_it_holds(re
     with pytest.raises(NotConstructed) as refusal:
         getattr(retire.initial.backward, verb)()
     assert refusal.value.rule == "not-constructed"
+
+
+def test_the_row_auxiliaries_of_a_sheet_lists_the_auxiliary_variables_that_a_header_lists():
+    # the header lists L; the lines of the endogenous grid method define the
+    # auxiliary variables c[>] and m[>]
+    stage = methodize(stage_from_text(KEPT_BOUND), {"text": EGM, "origin": "methods.bl"})
+    rows = sheet_sections(stage.view())["VARIABLES"]
+    assert [line for line in rows if line.split()[0] == "auxiliaries"] == [
+        "  auxiliaries      L at every perch"
+    ]
 
 
 def test_the_view_of_a_stage_is_its_sheet(cons):

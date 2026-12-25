@@ -26,10 +26,10 @@ def changed(text, *changes):
 
 
 # the two changes of the buffer-stock stage file by which its feasible set
-# also reads a second variable of value type, written `Θ`, at the continuation
-# perch, `Θ[>]`; the header of its policy block then lists `Θ[>]` beside
-# minimum human wealth h_min. Θ is a constant beside V,
-# `Θ[>] : ℝ @ !vlu @ !cnst`, since a feasible set reads only variables known
+# also reads an auxiliary variable, written `Θ`, at the continuation perch,
+# `Θ[>]`; the header of its policy block then lists `Θ[>]` beside minimum
+# human wealth h_min. Θ is a constant beside V,
+# `Θ[>] : ℝ @ !aux @ !cnst`, since a feasible set reads only variables known
 # before the choice, and the feasible set reads it as a lower bound on the
 # saving x - c.
 CHANGES_TO_READ_THE_SECOND_VARIABLE = (
@@ -39,7 +39,7 @@ CHANGES_TO_READ_THE_SECOND_VARIABLE = (
     ),
     (
         "[id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn ->",
-        "[id=policy, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu @ !cnst, h_min[>]) : !cntn ->",
+        "[id=policy, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !aux @ !cnst, h_min[>]) : !cntn ->",
     ),
 )
 
@@ -49,21 +49,21 @@ CHANGES_TO_READ_THE_SECOND_VARIABLE = (
 # they write the value
 CHANGES_TO_WRITE_THE_SECOND_VARIABLE = (
     (
-        "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
-        " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
+        "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn"
+        " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {\n"
         "    V = 𝑢(c) + β*V[>]               :: [id=value]\n",
-        "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu @ !cnst,"
-        " h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
-        " -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu @ !cnst, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
+        "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !aux @ !cnst,"
+        " h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn"
+        " -> (V : ℝ @ !vlu, Θ : ℝ @ !aux @ !cnst, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {\n"
         "    V = 𝑢(c) + β*V[>]\n"
         "    Θ = Θ[>]\n",
     ),
     (
         "[id=dcsn_to_arvl, (V, h_min) : !dcsn"
-        " -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n"
+        " -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {\n"
         "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n",
         "[id=dcsn_to_arvl, (V, Θ, h_min) : !dcsn"
-        " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu @ !cnst, h_min[<] : ℝ₊ @ !vlu @ !cnst)"
+        " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !aux @ !cnst, h_min[<] : ℝ₊ @ !aux @ !cnst)"
         " : !arvl] {\n"
         "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)\n"
         "    Θ[<] = E_{ψ,ξ}(Θ)\n",
@@ -1117,12 +1117,12 @@ CONSUMPTION = """\
 # `CONSUMPTION` with the bound L, a constant beside W that the stage keeps
 KEPT_BOUND = (
     CONSUMPTION.replace(
-        "(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst, c)"
+        "(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, L : (-inf, 0] @ !aux @ !cnst, c)"
     )
     .replace("(W : ℝ @ !vlu) : !dcsn", "(W : ℝ @ !vlu, L) : !dcsn")
     .replace(
         "(W) : !dcsn -> (W[<] : ℝ @ !vlu)",
-        "(W, L) : !dcsn -> (W[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !vlu @ !cnst)",
+        "(W, L) : !dcsn -> (W[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !aux @ !cnst)",
     )
     .replace("W[<] = W", "W[<] = W\n    L[<] = L")
 )
@@ -1141,7 +1141,7 @@ SECOND_VARIABLE = (
 # ℝ → ℝ
 FUNCTION_VALUE = (
     SECOND_VARIABLE.replace("@stage: consumption", "@stage: consumption\nF := ℝ → ℝ")
-    .replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, f : F @ !vlu @ !cnst, c)")
+    .replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, f : F @ !aux @ !cnst, c)")
     .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = f(c)")
 )
 
@@ -1165,8 +1165,8 @@ Y_tab : Age → ℝ
 [id=dcsn_to_cntn, (m : ℝ) : !dcsn -> (a : ℝ) : !cntn] {
     a = m
 }
-[id=cntn_to_dcsn, (age[>] : Age @ !vlu @ !cnst) : !cntn
-    -> (age : Age @ !vlu @ !cnst, pension : ℝ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (age[>] : Age @ !aux @ !cnst) : !cntn
+    -> (age : Age @ !aux @ !cnst, pension : ℝ @ !aux @ !cnst) : !dcsn] {
     age = 3 - age[>]
     pension = Y_tab[age[>]]
 }
@@ -1175,7 +1175,7 @@ Y_tab : Age → ℝ
 # `PENSION_STAGE_TEXT` whose table Y_tab is a variable marked `!cnst` and
 # supplied at the continuation perch
 PENSION_WITH_SUPPLIED_TABLE = PENSION_STAGE_TEXT.replace("Y_tab : Age → ℝ\n", "").replace(
-    "(age[>] : Age", "(Y_tab : Age → ℝ @ !vlu @ !cnst, age[>] : Age"
+    "(age[>] : Age", "(Y_tab : Age → ℝ @ !aux @ !cnst, age[>] : Age"
 )
 
 # the stage retirement: a choice to work or retire whose branches keep the
@@ -1187,8 +1187,8 @@ RETIREMENT_STAGE_TEXT = """\
     [label=retire, () -> (a_r : ℝ) : !cntn] { a_r = a }
 }
 [id=cntn_to_dcsn, (W_w[>] : ℝ @ !vlu, W_r[>] : ℝ @ !vlu,
-    L_w[>] : (-inf, 0] @ !vlu @ !cnst, L_r[>] : (-inf, 0] @ !vlu @ !cnst, d) : !cntn
-    -> (W : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst) : !dcsn] {
+    L_w[>] : (-inf, 0] @ !aux @ !cnst, L_r[>] : (-inf, 0] @ !aux @ !cnst, d) : !cntn
+    -> (W : ℝ @ !vlu, L : (-inf, 0] @ !aux @ !cnst) : !dcsn] {
     W = (W_w[>], W_r[>])[d]
     L = min(L_w[>], L_r[>])
 }
@@ -1226,7 +1226,7 @@ LAW_CASES = """\
 [id=dcsn_to_cntn, (m, c : ℝ₊ @ !ctrl) : !dcsn -> (a : ℝ) : !cntn] {
     a = m - c
 }
-[id=cntn_to_dcsn, (W[>] : ℝ @ !vlu, tab : F @ !vlu @ !cnst, c) : !cntn
+[id=cntn_to_dcsn, (W[>] : ℝ @ !vlu, tab : F @ !aux @ !cnst, c) : !cntn
     -> (W : ℝ @ !vlu) : !dcsn] {
     W = c + W[>]/2
 }

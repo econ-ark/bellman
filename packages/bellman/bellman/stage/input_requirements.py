@@ -14,7 +14,7 @@ from bellman.refusals import ConstructionError, NotConstructed
 from bellman.stage.calibration_requirements import _UnvaluedBound, membership
 from bellman.syntax import terms as T
 from bellman.syntax.source import may_hold_infinity, to_source
-from bellman.syntax.vocabulary import CONTINUATION, EXTENDED_REAL, PRIMITIVE_SETS, VALUE_ROLES
+from bellman.syntax.vocabulary import BACKWARD_ROLES, CONTINUATION, EXTENDED_REAL, PRIMITIVE_SETS
 from bellman.typing import sets
 
 
@@ -22,7 +22,8 @@ def continuation_inputs(stage):
     """External continuation inputs by the names their headers write, in
     header order; the names are printed, and no key is matched against them.
 
-    Backward value headers supply the names before policy and forward headers.
+    The headers of the blocks that write a variable sent backward supply the
+    names before the headers of the policy blocks and of the forward blocks.
     """
     boxes = blocks_in_file_order(stage)
     produced = {
@@ -35,7 +36,7 @@ def continuation_inputs(stage):
 
     def priority(box):
         outputs = header_of(box).outputs
-        if any(sort.role in VALUE_ROLES for sort in outputs):
+        if any(sort.role in BACKWARD_ROLES for sort in outputs):
             return 0
         return 1 if any(sort.role == "control" for sort in outputs) else 2
 
@@ -44,7 +45,7 @@ def continuation_inputs(stage):
         sorts = header_of(box).inputs
         spellings = box.data.input_spellings
         for index, sort in enumerate(sorts):
-            if sort.perch != CONTINUATION or sort.role not in VALUE_ROLES:
+            if sort.perch != CONTINUATION or sort.role not in BACKWARD_ROLES:
                 continue
             if sort.identity in identities or sort.identity in produced:
                 continue

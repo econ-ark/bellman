@@ -85,7 +85,7 @@
               },
               {
                 "key": "role",
-                "value": "value"
+                "value": "aux"
               },
               {
                 "key": "set",
@@ -115,7 +115,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -245,7 +245,7 @@
               },
               {
                 "key": "role",
-                "value": "value"
+                "value": "aux"
               },
               {
                 "key": "set",
@@ -281,7 +281,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -308,7 +308,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -481,7 +481,7 @@
               },
               {
                 "key": "role",
-                "value": "value"
+                "value": "aux"
               },
               {
                 "key": "set",
@@ -518,7 +518,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -547,7 +547,7 @@
               },
               {
                 "key": "header",
-                "value": "(V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn\n    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn"
+                "value": "(V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn\n    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn"
               },
               {
                 "key": "statement 1",
@@ -617,7 +617,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -669,7 +669,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -698,7 +698,7 @@
               },
               {
                 "key": "header",
-                "value": "(V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl"
+                "value": "(V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst) : !arvl"
               },
               {
                 "key": "statement 1",
@@ -768,7 +768,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -820,7 +820,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -942,7 +942,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "set",
@@ -1660,7 +1660,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -1860,7 +1860,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -1912,7 +1912,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -2007,7 +2007,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -2051,7 +2051,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -2418,7 +2418,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -2445,7 +2445,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -2561,7 +2561,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -2605,7 +2605,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -3050,7 +3050,7 @@
                   },
                   {
                     "key": "role",
-                    "value": "value"
+                    "value": "aux"
                   },
                   {
                     "key": "type",
@@ -3743,5 +3743,5 @@
     }
   },
   "source_path": "applications/buffer-stock/declaration/stages/natural/natural.bl",
-  "source_sha256": "6120727760b6c8362dfbbe9fbf695f1ebdf60ab22d1aa1f358b4d1af9f8d4e82"
+  "source_sha256": "0836e20c9ad4542f169b7408c8fbb2c6f2885077cf1466217c58355401cc019a"
 }

@@ -1891,16 +1891,19 @@ class JoinRows(NamedTuple):
     """Details of a selected join wire: `place`, its writing and its reading
     stage occurrence by their
     addresses, `periods[1]/adjuster_cons → periods[0]/tenure`; `rows`,
-    each `(label, lines)` as in `OccurrenceRows`, the lines of `fields`
+    each `(label, lines)` as in `OccurrenceRows`, the lines of `variables`
     each a `Cells`; `names`, the arrival fields of its joins by equal
-    names, which `rename` offers; and `removable`,
+    names, which `rename` offers; `removable`,
     whether an entry of a file writes a join of it, which `remove` takes
-    out."""
+    out; and `refused`, those of `names` that the reading stage also
+    declares apart from its arrival state field (`_declared_besides`), whose
+    rename `rename_edit` refuses."""
 
     place: str
     rows: tuple
     names: tuple = ()
     removable: bool = True
+    refused: tuple = ()
 
 
 def line_text(line: Line | Cells) -> str:
@@ -1911,6 +1914,12 @@ def line_text(line: Line | Cells) -> str:
         return " ".join(line.cells)
     parts = " · ".join(part if isinstance(part, str) else part.text for part in line.parts)
     return f"{line.head} {parts}" if line.head else parts
+
+
+def _periods_word(runs: str) -> str:
+    """The noun before the periods `runs` as `_runs` writes them: `period`
+    for one, `3`, and `periods` for several, `0–2` or `0, 2`."""
+    return "periods" if "–" in runs or "," in runs else "period"
 
 
 def use_rows(uses, own, position) -> list:
@@ -1932,7 +1941,12 @@ def use_rows(uses, own, position) -> list:
         if source == own:
             rows.append(("periods", (Line("", (Use(periods, source, target),)),)))
         else:
-            others.append(Line("", (Use(f"{source.path} · periods {periods}", source, target),)))
+            others.append(
+                Line(
+                    "",
+                    (Use(f"{source.path} · {_periods_word(periods)} {periods}", source, target),),
+                )
+            )
     if others:
         rows.append(("also", tuple(others)))
     return rows
@@ -1980,11 +1994,12 @@ def _join_lines(shown: TrellisShown, position, joins: list, side: int) -> tuple:
 
 
 def _field_lines(stage) -> tuple:
-    """The lines of the row `fields`: one for each perch that holds a field
-    the BellmanType panel's Fields tab lists (`model.TABLE_PERCHES`,
-    `model.ROLE_CLASS`), headed by the perch's sign (`PERCH_MARK`), each
-    field in the order `stage.variables()` lists them, with its declared set
-    and, unless it is a state, its role's mark (`model.role_word`)."""
+    """The lines of the row `variables`: one for each perch that holds a
+    variable the BellmanType panel's Variables tab lists
+    (`model.TABLE_PERCHES`, `model.ROLE_CLASS`), headed by the perch's sign
+    (`PERCH_MARK`), each field in the order `stage.variables()` lists
+    them, with its declared set and, unless it is a state, its role's mark
+    (`model.role_word`)."""
     by_perch = {perch: [] for perch in model.TABLE_PERCHES}
     for identity, sort in stage.variables().items():
         if sort.perch not in by_perch or sort.role not in model.ROLE_CLASS:
@@ -2065,8 +2080,8 @@ def occurrence_rows(
     `periods` and `also`, the periods at which the recipe shown and each
     other recipe of `sources` hold the stage file (`use_rows`), read
     through the mapping of unsaved texts `texts`; `from` and `to`, the
-    joins into and out of it (`_occurrence_joins`); `fields`, the stage's
-    fields by perch (`_field_lines`); `inputs`, the arrival state fields
+    joins into and out of it (`_occurrence_joins`); `variables`, the stage's
+    variables by perch (`_field_lines`); `inputs`, the arrival state fields
     with their sets, `outputs`, the continuation state fields by branch,
     each branch's label the head of its line, and `policies`, the
     controls, what the occurrence's own `Inputs` and `Outputs` held
@@ -2075,7 +2090,7 @@ def occurrence_rows(
     quotes where it has none, or else its grid, and the place
     (`stage.methods`); and `sources`, the binding source files its record
     names (`recipe.record_files`), relative to the folder, one a line. A
-    row with nothing to print is left out, `fields` alone excepted. The
+    row with nothing to print is left out, `variables` alone excepted. The
     head's place is the period's position in the trellis."""
     h, key = position
     address = f"periods[{h}]/{key}"
@@ -2113,7 +2128,7 @@ def occurrence_rows(
         reaching = [join for join in joins if join[2 - side] == position]
         if reaching:
             rows.append((label, _join_lines(shown, position, reaching, side)))
-    rows.append(("fields", _field_lines(stage)))
+    rows.append(("variables", _field_lines(stage)))
     for label, lines in _tuple_lines(stage):
         rows.append((label, lines))
     methods = tuple(f"{_typed_word(method)} {target}" for target, method in stage.methods.items())
@@ -2191,7 +2206,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
     - `measure`, the label of the writing port and, after `→`, that of the
       reading port (`_port_label`), the continuation and the arrival
       measure as the exporter writes them, `μ≻` and `μ≺`, with no fields;
-    - `fields`, a table of the joins from the writing to the reading
+    - `variables`, a table of the joins from the writing to the reading
       occurrence the package answers (`_occurrence_joins`), one line each:
       the join, `field → arrival`, or the field alone where both ends have
       one name; the declared set, the continuation field's, followed by `→`
@@ -2204,13 +2219,15 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
     A row with nothing to print is left out. A wire whose occurrences the
     trellis does not hold is refused with a KeyError naming them. The
     answer's `names` holds the arrival fields of the joins by equal names,
-    and its `removable` whether an entry writes a join of the wire.
+    its `removable` whether an entry writes a join of the wire, and its
+    `refused` those of `names` whose rename `rename_edit` refuses because
+    the reading stage also declares them apart from the arrival field.
 
     For the record of a pair of periods (`join_wires`, its writing key
     None), the rows are those of the pair's wires
     together (`_pair_joins`): the place is the writers' period and the
     reading occurrence, `periods[1] → periods[0]/tenure`; `measure` prints
-    each writer's measure before the reading one; `fields` and `written`
+    each writer's measure before the reading one; `variables` and `written`
     hold the joins and the entries of every writer of the pair, and `also`
     the other occurrences alone. A pair the trellis no longer draws is
     refused with a KeyError.
@@ -2321,7 +2338,7 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
             cells += (f"{sources[arrival]} sources",)
         table.append(Cells(cells))
     if table:
-        rows.append(("fields", tuple(table)))
+        rows.append(("variables", tuple(table)))
     if selected:
         rows.append(("compatibility", tuple(Line("", (
             f"{p.writing.key}.{p.writing.field} → {p.reading.key}.{p.reading.field}: "
@@ -2344,7 +2361,9 @@ def join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts=None)
                 others.append((other, entry.field, reader, entry.arrival))
     if others:
         rows.append(("also", _join_lines(shown, writer, others, 0)))
-    return JoinRows(place, tuple(rows), names, bool(entries))
+    stage = latest_level(periods[reader[0]]["stages"][reader[1]])
+    refused = tuple(name for name in names if _declared_besides(stage, name))
+    return JoinRows(place, tuple(rows), names, bool(entries), refused)
 
 
 def _backward_join_rows(folder: model.Folder, shown: TrellisShown, wire: dict, texts) -> JoinRows:
@@ -2713,7 +2732,7 @@ def _field_sets(shown: TrellisShown):
     `reading` for the fields of the entry perch, the arrival perch where the
     stage declares one and the decision perch otherwise (`entry_perch`), that
     answers the set of each field of that side by its
-    name, as the stage file writes it and the Fields tab prints it
+    name, as the stage file writes it and the Variables tab prints it
     (`_set_texts`), the empty text for a field declared with none; each
     occurrence and side read once, and none for an occurrence the package
     does not read as a stage."""
@@ -2824,10 +2843,10 @@ def connectable_ports(shown: TrellisShown, texts=None) -> list[dict]:
     occurrence a drag can reach, the pair the package would select on its
     own, which a cable's list pre-fills (`_paired`).
     Every record holds also `set`, the declared
-    set of its field as the Fields tab prints it, the empty text where none
-    is declared, which the lists of a drag between two frames and of a move
-    print beside the field (`_field_sets`). The trellis file is read through
-    `texts`, the mapping of unsaved texts."""
+    set of its variable as the Variables tab prints it, the empty text where
+    none is declared, which the lists of a drag between two frames and of a
+    move print beside the field (`_field_sets`). The trellis file is read
+    through `texts`, the mapping of unsaved texts."""
     fields = _field_ports(shown)
     reached = [port for port in fields if port["side"] == "reading" and not port["unjoined"]]
     found = _drag_records(shown, [port for port in fields if port["unjoined"]], texts)
@@ -2912,7 +2931,7 @@ def gesture_sentence(
     for the join, or the stage, to be removed again. `rename` marks the rename
     of the reading field of a join by equal names, which is no drag either:
     those two sentences
-    then ask for the field to be renamed again. The sentences, by
+    then ask for the variable to be renamed again. The sentences, by
     `reason`:
 
     - `name-shared`, "A shared name": the period `entry.shared` names and,
@@ -2955,7 +2974,7 @@ def gesture_sentence(
     if reason == "not-applied" and rename:
         return (
             f"{place}: nothing was written. The text changed after the rename read it. "
-            "Rename the field again."
+            "Rename the variable again."
         )
     if reason == "not-applied" and removal:
         return (
@@ -2967,7 +2986,7 @@ def gesture_sentence(
             f"{place}: nothing was written. The text changed after the drag read it. Drag again."
         )
     again = (
-        "Rename the field again"
+        "Rename the variable again"
         if rename
         else f"Remove the {removal} again"
         if removal
@@ -3029,12 +3048,12 @@ def _field_of(port: dict) -> tuple:
 def _joined_writing(shown: TrellisShown, port: dict, texts) -> Gesture:
     """The `Gesture` of a drag from the writing port `port` that a join
     already reads: nothing typed, since a
-    continuation field joins one arrival field, and the sentence `The port
-    <label> is joined. A continuation field joins one arrival field.` after
-    the file and the address of the entry that writes that join, as
-    `_pair_entries` finds it, read through the mapping of unsaved texts
-    `texts`, or after the trellis file's name alone for a join by equal
-    names, which no entry writes. The port is named by its field as the
+    continuation variable joins one arrival variable, and the sentence `The
+    port <label> is joined. A continuation variable joins one arrival
+    variable.` after the file and the address of the entry that writes that
+    join, as `_pair_entries` finds it, read through the mapping of unsaved
+    texts `texts`, or after the trellis file's name alone for a join by
+    equal names, which no entry writes. The port is named by its field as the
     file writes it, `a_nxt_kp`, not by its label in the graph, `a_nxt_kp≻`."""
     trellis, (h, key, field) = shown.trellis, _field_of(port)
     periods = trellis["periods"]
@@ -3055,13 +3074,13 @@ def _continuation_joined(path: str, address: str | None, field: str) -> Gesture:
     """The `Gesture` of a line that would start at the continuation field
     `field`, which a join already reads: nothing
     typed, and the sentence `The port <field> is joined. A continuation
-    field joins one arrival field.` after the name of the file `path` and
+    variable joins one arrival variable.` after the name of the file `path` and
     the address `address`, or after the file's name alone where `address`
     is None."""
     place = f"{Path(path).name}, {address}" if address else Path(path).name
     sentence = (
         f"{place}: nothing was written. The port {field} is joined. "
-        "A continuation field joins one arrival field."
+        "A continuation variable joins one arrival variable."
     )
     return Gesture(None, None, (), None, sentence, path, address)
 
@@ -3121,8 +3140,11 @@ def _checked_edit(shown: TrellisShown, gesture: Gesture, texts, expected=(), rel
     present = {((p.writing.h, p.writing.key, p.writing.field),
                 (p.reading.h, p.reading.key, p.reading.field)) for p in selected.pairs}
     if refused is not None:
-        return gesture._replace(edits=None, read=None, note=None,
-                                sentence=refused.message)
+        # a cycle names the proposed connection among the entries, which
+        # no file holds, so the sentence says that it is refused
+        sentence = (f"Nothing was written. With this connection, {refused.message}"
+                    if refused.rule in ("authored-cycle", "selected-cycle") else refused.message)
+        return gesture._replace(edits=None, read=None, note=None, sentence=sentence)
     if any(pair not in present for pair in expected):
         return gesture._replace(edits=None, read=None, note=None,
                                 sentence="Nothing was written. The proposed source does not select every requested connection.")
@@ -3154,7 +3176,8 @@ def _checked_edit(shown: TrellisShown, gesture: Gesture, texts, expected=(), rel
                 groups[arrow] = []
         if groups:
             changes.append(label + ": " + ", ".join(
-                arrow + (f" in periods {_runs(periods)}" if periods else "")
+                arrow
+                + (f" in {_periods_word(_runs(periods))} {_runs(periods)}" if periods else "")
                 for arrow, periods in groups.items()
             ))
     # the first draft's sentence, and the count of the others, one per period
@@ -3181,9 +3204,9 @@ def connector_edit(shown: TrellisShown, event, texts) -> Gesture:
        one state field on the side the event gives it, the answer is the
        sentence "An old graph".
     2. Where a join already reads the writing port, nothing is typed, since
-       a continuation field joins one arrival field: the sentence `The port
-       <label> is joined. A continuation field joins one arrival field.`
-       (`_joined_writing`).
+       a continuation variable joins one arrival variable: the sentence
+       `The port <label> is joined. A continuation variable joins one
+       arrival variable.` (`_joined_writing`).
     3. The package's `connector_entry(shown.trellis, writing, reading,
        texts)` names the file, the address, the text and the periods of the
        line, a reading port that joins reach taking a further source; its
@@ -3593,9 +3616,12 @@ def stage_items(folder: model.Folder, shown: TrellisShown, texts=None) -> dict:
     written as records, the heading of the folder's own stages; `items`, the
     folder's own stages, then, for a trellis read from a recipe, the
     templates of the application corpus, the stages of the library and the item
-    `From a folder…`; and `entries`, the periods each
+    `From a folder…`; `entries`, the periods each
     list of stages writes together, in the order of their first period,
-    which the region marks together during a drag.
+    which the region marks together during a drag; and `scopes`, for each
+    list of `entries`, the name of the file that writes it and its periods
+    written as ranges (`_runs`), `["period.yml", "1–50"]`, which the hover
+    of a period's `+ Stage` names, or None for a period with no list.
 
     Each item is `{"id", "kind", "key", "title", "model_folder",
     "calibration", "periods_listed", "section"}`: for a stage of the folder,
@@ -3677,7 +3703,12 @@ def stage_items(folder: model.Folder, shown: TrellisShown, texts=None) -> dict:
         # a copy whose lists no other answer shares
         items.append(dict(_FOLDER_ITEM, calibration=[], periods_listed=[]))
     heading = None if from_recipe else _FOLDER_STAGES_HEADING
-    return {"heading": heading, "items": items, "entries": _entries(places)}
+    entries = _entries(places)
+    scopes = [
+        [Path(places[periods[0]][0]).name, _runs(periods)] if places[periods[0]] else None
+        for periods in entries
+    ]
+    return {"heading": heading, "items": items, "entries": entries, "scopes": scopes}
 
 
 def _periods_drawn(shown: TrellisShown) -> set[int]:
@@ -5092,9 +5123,9 @@ def _joined(path: str, address: str, name: str, end: str) -> Gesture:
     field as the file writes it, or the label of a port that stands for no
     field. What to do follows the end moved, `end`: a writing end goes to a
     port marked unjoined, since a continuation
-    field joins one arrival field, and a reading end to a field's port,
-    joined or not, since an arrival field takes several sources."""
-    where = "a port marked unjoined" if end == "writing" else "a field's port"
+    variable joins one arrival variable, and a reading end to a variable's
+    port, joined or not, since an arrival variable takes several sources."""
+    where = "a port marked unjoined" if end == "writing" else "a variable's port"
     sentence = (
         f"{Path(path).name}, {address}: nothing was written. The port {name} is joined. "
         f"Move the end to {where}."
@@ -5472,7 +5503,7 @@ def rename_edit(shown: TrellisShown, event, texts) -> Gesture:
     number than `shown`, where a file `shown` read now holds another text
     (`inputs_current`), where the wire is no join wire of the view, or
     where `field` is no arrival field the wire joins by equal names, the
-    answer is the sentence "An old graph", which asks for the field to be
+    answer is the sentence "An old graph", which asks for the variable to be
     renamed again. A name equal to the field's writes and prints nothing.
     The reading stage's file, the origin its record names, is read from
     `texts`, else from disk, and nothing is written, the sentence naming
@@ -5518,7 +5549,10 @@ def rename_edit(shown: TrellisShown, event, texts) -> Gesture:
     elif model.occurrences(before, name):
         why = f"The stage file already writes {name}. Type another name."
     elif _declared_besides(latest_level(shown.trellis["periods"][h]["stages"][key]), field):
-        why = f"The stage file declares {field} beside the arrival field. Rename it in the text."
+        why = (
+            f"The stage file also declares {field} apart from this arrival variable. "
+            f"Rename {field} in the text."
+        )
     elif not places:
         why = f"The stage file writes {field} nowhere as one word. Rename it in the text."
     else:

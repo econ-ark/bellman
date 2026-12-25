@@ -59,7 +59,19 @@ from bellman.stage import (
 )
 from bellman.factory.elaboration import latest_level
 from bellman.factory.file_entries import entry_path
-from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, DECISION, PERCH_MARK, PERCH_WORD
+from bellman.stage.levels import source_texts
+from bellman.stage.stage_answers import parsed_source
+from bellman.syntax.lower import item_addresses
+from bellman.syntax.terms import Declaration, Declare, Subject
+from bellman.syntax.vocabulary import (
+    ARRIVAL,
+    CONTINUATION,
+    DECISION,
+    PERCH_MARK,
+    PERCH_WORD,
+    ROLE_IN_LISTING,
+)
+from bellman.typing.typed_expressions import subject_coordinates
 from bellman_workbench import (
     creation,
     desktop,
@@ -145,7 +157,7 @@ WORKBENCH_PAGE = f"{DOCS_URL}overview/07-workbench/"
 
 # the names of the sheets of the stage the panel reaches when nothing is
 # selected, in the order of their buttons (`model.stage_sheets`)
-SHEETS = ("view", "definitions", "fields", "obligations", "diagnostics")
+SHEETS = ("view", "definitions", "variables", "obligations", "diagnostics")
 
 # the word on screen for a rule of the package whose name is not a word
 # (one word per fact); every other rule is printed as
@@ -188,12 +200,15 @@ TERMS = {
     "bound": "with the calibration, methods or settings the recipe names applied",
     "partially bound": "some calibration, methods or settings applied, and the next refused",
     "bindings refused": "the package refused the calibration and applied nothing",
-    "unjoined internal entry fields": (
-        "distinct state fields with no incoming connection after the first period, "
+    "unjoined internal entry variables": (
+        "distinct state variables that no join reaches after the first period, "
         "at arrival or at decision where a stage has no arrival perch"
     ),
-    "loop": "the seconds the last reading took, from the text to the view",
-    "kind": "the kind of the box's operator, or block or field in an initial diagram",
+    "loop": "the seconds the last reading took, from the text to the graph",
+    "kind": (
+        "the kind of the box: its operator in a builders graph, "
+        "or block or variable in an initial diagram"
+    ),
     "kernel": (
         "the equations the box realizes, as the package prints them, for its own branch "
         "where it has one"
@@ -207,12 +222,12 @@ TERMS = {
         "as the methods file writes it"
     ),
     "option": "one option the methods file gives the bound method",
-    "card": "the printed record of the piece, math, which the button copies",
+    "card": "copies the printed card of this piece",
     "perch": (
-        "the perch of the field whose function the wire carries, with the function's domain "
+        "the perch of the variable whose function the wire carries, with the function's domain "
         "in type"
     ),
-    "role": "what the wire carries: a value, a measure or a control",
+    "role": "what the wire carries: a value, an auxiliary variable, a measure or a control",
     "type": "the domain and the codomain of the function the wire carries",
     "label": "the wire's name as the drawing prints it",
     "inputs": "the wires a builder or a builders graph reads",
@@ -225,22 +240,24 @@ TERMS = {
     "address": "the block or the line of the file an item was made at",
     "not constructed by this version": "a form this version of the package does not construct",
     "backward": (
-        "the direction of the value functions, from the continuation perch to the arrival perch"
+        "the direction of the value functions and the auxiliary variables, "
+        "from the continuation perch to the arrival perch"
     ),
     "forward": "the direction of the measures, from the arrival perch to the continuation perch",
     "unsaved": "the editor's text differs from the file on disk",
     "source": "the lines of the file the card quotes",
     "Inputs": "the inputs of the builders graph, its signature's first part",
     "Outputs": "the outputs of the builders graph, its signature's second part",
-    "box": "one primitive operator of a builders graph, drawn as one node of the view",
+    "box": "one primitive operator, drawn as one box of the graph",
     "header": "the block's first line, in brackets: its id and the perches it joins",
     "statement": "one line of the block, as the file writes it",
-    "edge": "the perches the field is carried between, in the direction of the diagram",
-    "set": "the set the field takes its values in, as the file declares it",
+    "note": "the note the stage file writes for the variable",
+    "edge": "the perches the variable is carried between, in the direction of the diagram",
+    "set": "the set the variable takes its values in, as the file declares it",
     "trellis": "the author's diagram of periods and their connections",
     "occurrence": "one use of a stage at an address in the trellis diagram",
-    "period": "stages joined by their fields, at one position in the trellis",
-    "join": "a continuation field of one occurrence joined to an arrival field of another",
+    "period": "stages joined by their variables, at one position in the trellis",
+    "join": "a continuation variable of one occurrence joined to an arrival variable of another",
     "paired by": "the rule that paired a backward join's wire with the wire that supplies it",
     "outside": "the occurrence at the other end of a join, outside the view",
     "restriction": "the periods and the stage keys the trellis view holds",
@@ -253,22 +270,27 @@ TERMS = {
     "file": "the file, relative to the model folder",
     "periods": "the periods at which the recipe shown uses the stage file",
     "also": "the folder's other recipes that use the stage file, with their periods",
-    "from": "the occurrence a join comes from, whose continuation fields it joins",
-    "to": "the occurrence a join goes to, whose arrival fields it joins",
+    "from": "the occurrence a join comes from, whose continuation variables it joins",
+    "to": "the occurrence a join goes to, whose arrival variables it joins",
     "route": "the branch of a cable and the two occurrences it joins",
     "status": "whether the package certifies the route for a complete composition",
     "wires": "the wires of a cable in the route's order, each with its set and its origin",
     "policies": "the controls of the occurrence's stage",
-    "fields": "the stage's fields by perch, each with its set and, unless a state, its role",
+    "variables": (
+        "the stage's state, control, value and auxiliary variables by perch, "
+        "each with its set and, unless a state, its role"
+    ),
     "sources": "the calibration, settings and methods files the recipe binds to the occurrence",
     # the keys of the rows of Details for a join wire,
     # and the terms `JOIN_TERMS` names for its `periods`,
-    # `fields` and `also`
+    # `variables` and `also`
     "written": "the file and the entry that write the join, or the equal names that make it",
     "pairs": "the adjacent pairs of periods for which the entry writes the join",
     "measure": "the writer's continuation measure and the reader's arrival measure",
     "join periods": "the periods in which the entry writes the join",
-    "joined fields": "each continuation field and the arrival field it becomes, with its set",
+    "joined variables": (
+        "each continuation variable and the arrival variable it becomes, with its set"
+    ),
     "same entry": "the other occurrences the same entry joins to the same reader",
     # the keys of the rows of Details for a box and the summary of the fold
     # that holds the block under the cursor
@@ -279,6 +301,19 @@ TERMS = {
     "cursor": "the block under the editor's cursor, its record and the boxes it concerns",
     # the label of the name under the cursor, outside the fold `cursor`
     "name": "the name under the editor's cursor",
+}
+
+# The hovers of the keys of Details for a variable's box of an initial
+# diagram where they differ from the hovers of a wire (`TERMS`).
+VARIABLE_TERMS = {
+    "perch": "the perch at which the variable stands: arrival, decision or continuation",
+    "role": (
+        "whether the variable is a state, a shock, a control, a value or an auxiliary variable"
+    ),
+    "lines": (
+        "the line that declares the variable, where one does, "
+        "and the block header that first lists it"
+    ),
 }
 
 # the page of the documentation a term links to, under API/stage/
@@ -499,7 +534,8 @@ desktop_refusal = solara.reactive(None)
 hide_types = solara.reactive(False)
 # True while the editor draws every note, the quoted explanation of an
 # annotation, as written; False, the first value, draws each as its note
-# glyph; the tab's own choice,
+# glyph; read by the editor alone, the tables of the BellmanType panel
+# showing each note at all times; the tab's own choice,
 # kept across files and written nowhere
 show_notes = solara.reactive(False)
 # True while the view draws the perch overlays (the button `perch overlays`)
@@ -613,18 +649,32 @@ pending_goto = solara.reactive(None)
 # {"edits", "expected", "n"}, the replacements in code points, the text
 # the tables were read from, and a count, so that each request is new.
 edit_request = solara.reactive(None)
-# The note of the last change of the Fields tab's tables, which stands while
+# The note of the last change of the Variables tab's tables, which stands while
 # the stage shown when the change was made, the file's last construction, is
-# shown: {"group", "kind", "identity", "sentence", "refused", "revision",
-# "path", "made"}, `kind` and `identity` those of the change, `revision` and
-# `path` that stage's, `refused` whether the change was refused and `made`
-# the moment of the note (`time.monotonic`); or None. A refused change's
-# sentence stands in the list under the error mark and its cell or box is
-# marked; a change written is told in its sentence under its group.
+# shown: {"group", "kind", "identity", "sentence", "refused", "lasting",
+# "revision", "path", "made"}, `kind` and `identity` those of the change,
+# `revision` and `path` that stage's, `refused` whether the change was
+# refused, `lasting` whether the note stands while a stage of the file is
+# shown, whatever its revision, until the next change of the tables, and
+# `made` the moment of the note (`time.monotonic`); or None. A refused
+# change's sentence stands in the list under the error mark and its cell or
+# box is marked; a change written is told in its sentence under its group,
+# and so is a lasting refusal.
 table_note = solara.reactive(None)
-# The tab of the BellmanType panel shown, Fields until another is chosen;
+# The change of the classification table whose edit the editor has not yet
+# answered: {"n", "path", "change", "sentence", "revision"}, the request's
+# counter, the file, the change, the sentence to record once the edit
+# applies and the revision of the stage shown; or None (`on_applied`).
+table_request = solara.reactive(None)
+# The refusal recorded where the editor refuses a table's edit, its document
+# having changed since the buffer was read; a lasting note, since the next
+# reading of the changed text gives the stage a new revision. The first
+# answers an addition, the second a set or a role entered in a cell.
+TABLE_TEXT_CHANGED = "The text changed. Press + again."
+TABLE_ENTRY_CHANGED = "The text changed. Enter it again."
+# The tab of the BellmanType panel shown, Variables until another is chosen;
 # the tab's own choice, written nowhere.
-class_tab = solara.reactive("Fields")
+class_tab = solara.reactive("Variables")
 # The last refused write of the Parameters, Settings or Methods tab, which
 # stands while the panel shows the file, the occurrence and the source on
 # which the write was asked: {"tab", "name", "sentence", "file", "line",
@@ -709,7 +759,7 @@ def matsya_context() -> matsya_window.Context:
     service = project["server"].split("://", 1)[-1] if project else matsya_client.service_address()
     return matsya_window.Context(
         source=Path(path).name if path else None,
-        unsaved=bool(dirty & read),
+        unsaved=tuple(sorted(dirty & read)),
         session=folder.root.name if project else None,
         job=None,
         service=service,
@@ -758,6 +808,16 @@ def _is_stage(path: str | None) -> bool:
     if held is not None:
         return not model.is_addition(held["text"])
     return not model.is_addition_file(tab_folder.value.root / path)
+
+
+# the hover of `Types` and `Notes` while the open file holds neither
+NO_NOTES_FILE = "No stage or methods file is open"
+
+
+def _holds_notes(path: str | None) -> bool:
+    """Whether `path` names a `.bl` file, a stage file or a methods file,
+    the files of the language whose notes and types the editor draws."""
+    return path is not None and path.endswith(".bl")
 
 
 def _counter(value: dict | None) -> int:
@@ -841,10 +901,10 @@ def open_first() -> None:
     file (`first_file`) as a click in the tree opens it, the trellis with the
     source's file open as text, or the first stage file with its view; a
     folder with neither leaves no file open, and the file region says what
-    to add. A model's `declaration/` opened by itself, as the desktop
-    application opens a folder chosen in its dialog, opens the model folder
-    above it instead (`open_model_above`), so that the recipe at
-    `declaration/spec.yml` is read and the trellis is drawn."""
+    to add. A model's `declaration/` opened by itself
+    (`recipe.model_of_declaration`) opens the model folder above it
+    instead (`open_model_above`), so that the model's recipe or trellis
+    file is read where the Workbench reads it and the trellis is drawn."""
     refresh_folder()
     if open_path.value is not None:
         return
@@ -997,18 +1057,26 @@ def choose_trellis() -> None:
     source last shown or the folder's first, in the direction shown; the
     occurrence the stage is bound as (`_bound_position`) is drawn as
     `_draw_position` draws it, selected, and its period and layer opened in
-    the view (`_ask`). While the trellis is shown it does nothing. The
+    the view (`_ask`). Where that recipe holds no occurrence of the shown
+    stage and another recipe of the folder does, the first such recipe is
+    shown, with the file's first position there drawn and selected. While
+    the trellis is shown it does nothing. The
     place left is recorded, so that ← returns to it."""
     if view_mode.value == "trellis":
         return
     left = _place()
     current = shown.value
     bound = current.source if current is not None else None
+    # read before `show_source`, since a new source clears the head
+    position = _bound_position(current) if bound is not None else None
+    if current is not None and not current.positions:
+        holders = [(found, held) for found, held in current.uses if held]
+        if holders:
+            bound, held = holders[0]
+            position = held[0]
     found = bound or source.value or (sources.value[0] if sources.value else None)
     if found is None:
         return
-    # read before `show_source`, since a new source clears the head
-    position = _bound_position(current) if bound is not None else None
     direction = direction_of(graph.value)
     show_source(found)
     switch_graph(direction)
@@ -2252,19 +2320,42 @@ def on_desktop_open(data: dict | None) -> None:
                 requested = folder
             if requested != folder:
                 raise ValueError("This window changed model folders. Open the link again.")
+        elif isinstance(data, dict) and isinstance(data.get("file"), str):
+            # a request with no folder names its file from the process's
+            # folder; where that folder is the model's declaration/ and the
+            # page has since opened the model folder above it (`open_first`),
+            # the file stands under declaration/, even where the model
+            # folder holds a file of the same name or declaration/ holds
+            # none. A path as the page prints it, which begins with
+            # declaration/ and names a file from the model folder, is taken
+            # as written where declaration/ holds no file of that path
+            if FOLDER.root.resolve() == (folder / model.FACTORY_FOLDER).resolve():
+                named = data["file"]
+                inside = f"{model.FACTORY_FOLDER}/{named}"
+                printed = (
+                    named.startswith(f"{model.FACTORY_FOLDER}/") and (folder / named).is_file()
+                )
+                if not printed or (folder / inside).is_file():
+                    data = {**data, "file": inside}
         request = desktop.navigation_request(folder, data)
         if not folder_read.value:
             refresh_folder()
         desktop_pending.value = request
         desktop_refusal.value = None
-        if _is_stage(request["file"]):
+        # a requested recipe or trellis file becomes the source shown, as a
+        # click on it in the tree makes it (`open_from_tree`)
+        found = recipe.source_of(tab_folder.value, request["file"], sources.value)
+        if found is not None:
+            show_source(found)
+        elif _is_stage(request["file"]):
             show_stage()
         open_at(request["file"], request["line"])
     except (OSError, ValueError) as error:
         desktop_pending.value = None
         diagnostic = model.Diagnostic(
-            None, None, None, None, None, f"Opening the desktop link failed: {error}", None, None,
-            "Check the requested model folder and file, then open the link again.",
+            None, None, None, None, None,
+            f"Opening the requested file failed: {error}", None, None,
+            "Check the requested model folder and file, then open it again.",
             kind="application", operation="open desktop link",
         )
         desktop_refusal.value = {
@@ -2663,7 +2754,10 @@ def on_selected(data: dict) -> None:
     if data.get("origin") != "user" or view_mode.value == "trellis":
         return
     # a field of a field diagram has no block: the editor goes to the header
-    # that first lists it, which its `lines` row names
+    # that first lists it, which its `lines` row names; the block at that
+    # line is recorded as the cursor's first, as `on_select_field` records
+    # it, so that the cursor event that follows does not select that
+    # block's box in place of the field's
     current = shown.value
     if current is not None and graph_id in INITIAL_IDS.values():
         try:
@@ -2673,6 +2767,10 @@ def on_selected(data: dict) -> None:
         if attributes.get("kind") == "field":
             line = model.header_line_of(attributes)
             if line is not None:
+                spans = _spans_of_the_text(current)
+                if spans is not None:
+                    cursor_block.value = model.block_at(spans, line)
+                    cursor_line.value = line
                 goto_line(line, 1)
             return
     goto_block(_block_of(current, graph_id, node_id))
@@ -2721,7 +2819,7 @@ def on_refused(data: dict) -> None:
 
 
 def on_select_field(data: dict) -> None:
-    """A field's button in the Fields tab, clicked or given Enter:
+    """A variable's button in the Variables tab, clicked or given Enter:
     the editor moves to `line`,
     the header that first lists the field, where the row names one, and
     the field's box is selected in the initial diagram shown, where it
@@ -2752,7 +2850,7 @@ def on_select_field(data: dict) -> None:
 
 
 def _selected_field() -> str | None:
-    """The selected initial-diagram node's identity for the Fields row,
+    """The selected initial-diagram node's identity for the Variables row,
     or None in another graph."""
     selection = selected.value
     if selection is not None and selection["graphId"] in INITIAL_IDS.values():
@@ -3476,7 +3574,7 @@ def open_model_above(path: str) -> None:
     `path`, the folder above, the tab's folder (`open_model`), as "new
     trellis" makes the folder it wrote, closes the list under the error
     mark, whose line the change of folder removes, and opens the folder's
-    first file (`first_file`), its recipe `declaration/spec.yml`, as a click
+    first file (`first_file`), its first source of a trellis, as a click
     on it in the tree does (`open_from_tree`): the recipe's trellis in the
     view and its text in the editor, the folders on its path open in the
     tree. The process's folder, the one the server was started on, is only
@@ -3844,13 +3942,30 @@ def on_applied(data: dict) -> None:
     the undo of a gesture that waits for the answer to its request takes it
     (`_follow_undoing`), and so does the gesture that waits
     for the answer to its request (`continue_gesture`). The answer to a
-    request of the classification table is recorded too, and nothing reads
-    it."""
+    request of the classification table records the table's note
+    (`_note_table`): the sentence of what the change wrote where the edit
+    applied, and otherwise the refusal `TABLE_TEXT_CHANGED` of an addition
+    or `TABLE_ENTRY_CHANGED` of a set or a role, the table's
+    entries kept, as a lasting note, told under the group of the change and
+    standing until the next change of the tables, and not listed under the
+    error mark (`standing_refusals`)."""
     edit_answer.value = {
         "path": data.get("path"),
         "n": data.get("n"),
         "applied": bool(data.get("applied")),
     }
+    asked = table_request.value
+    if asked is not None and (asked["n"], asked["path"]) == (data.get("n"), data.get("path")):
+        table_request.value = None
+        applied = edit_answer.value["applied"]
+        changed = (
+            TABLE_TEXT_CHANGED if asked["change"].get("kind") == "add" else TABLE_ENTRY_CHANGED
+        )
+        sentence = asked["sentence"] if applied else changed
+        _note_table(
+            asked["change"], sentence, not applied, asked["revision"], asked["path"],
+            lasting=not applied,
+        )
     _follow_undoing(edit_answer.value)
     continue_gesture("applied")
 
@@ -5392,10 +5507,10 @@ class Refusal:
     undecided; `places` retains all available source locations. `rule` is
     the rule the package names where the line is one of its diagnostics, a
     connection's rule for a connection to check and `unread-input` for a
-    backward header that lists a value input no line of its block reads
-    (`UNREAD_INPUT_RULE`), None otherwise. `category` names the part of
-    the model check summarized on the Problems button. `diagnostic` is the
-    one record the line reads (`model.Diagnostic`), None for a sentence of
+    backward header that lists a variable sent backward that no line of its
+    block reads (`UNREAD_INPUT_RULE`), None otherwise. `category` names the
+    part of the model check summarized on the Problems button. `diagnostic` is
+    the one record the line reads (`model.Diagnostic`), None for a sentence of
     the Workbench's own; `occurrences`, each `(h, key)` the problem
     affects, and `(h, None)` for a period a finding of the connections
     concerns; `related`, each related location of the record, the package's
@@ -5441,13 +5556,16 @@ def _own_shown() -> Shown | None:
 
 
 def _standing_table_note(current: Shown | None) -> dict | None:
-    """The note of the last change of the Fields tab's tables while it
+    """The note of the last change of the Variables tab's tables while it
     stands under its group: while `current`, the stage the panel shows, is
     of the file and the revision of the stage shown when the change was
-    made, the file's last construction; None otherwise."""
+    made, the file's last construction, and a lasting note while `current`
+    is of the file; None otherwise."""
     note = table_note.value
     if note is None or current is None:
         return None
+    if note.get("lasting"):
+        return note if note["path"] == current.path else None
     if (note["path"], note["revision"]) != (current.path, current.revision):
         return None
     return note
@@ -5516,10 +5634,11 @@ def _bound_as_read(current: Shown) -> bool:
 CONNECTION_REVIEW_RULES = frozenset((
     "pair-not-established", "route-incomplete", "route-not-established", "route-no-law",
 ))
-# The rule of the package's diagnostic of a backward header that lists a value
-# input no line of its block reads (`stage.diagnostics()["unread_inputs"]`):
-# the package elaborates the stage and leaves the input
-# out of the block's builder, so the line is one to review and no error.
+# The rule of the package's diagnostic of a backward header that lists a
+# variable sent backward that no line of its block reads
+# (`stage.diagnostics()["unread_inputs"]`): the package elaborates the stage
+# and leaves the input out of the block's builder, so the line is one to
+# review and no error.
 UNREAD_INPUT_RULE = "unread-input"
 
 
@@ -5739,8 +5858,8 @@ def standing_refusals() -> list[Refusal]:
     than the one the outcome answers; the refused builders graphs of the
     stage shown, read from that stage (`model.refused_directions`), where
     the outcome of its file did not make it, as after the loop refused an
-    edit of its text while the view still draws it; the value inputs a
-    backward header of the stage shown lists and no line of the block
+    edit of its text while the view still draws it; the variables sent
+    backward that a header of the stage shown lists and no line of its block
     reads, which the package keeps as diagnostics,
     each a line to review at the header's line; the trellis's refusal of
     its reading (`trellis_outcome`), with its place, the line the last
@@ -5768,8 +5887,9 @@ def standing_refusals() -> list[Refusal]:
     (`recipe.model_of_declaration`); the
     package's refusal to list the tasks of the stage shown
     (`Shown.places_refusal`), with no file or line; the
-    classification table's refusal of a change and the value tabs' refusal
-    of a write, while each stands (`_standing_table_note`,
+    classification table's refusal of a change, except an edit the editor
+    did not take, which stands under its table alone, and the value tabs'
+    refusal of a write, while each stands (`_standing_table_note`,
     `_standing_value_note`), and the refusal of a change of the Recipe tab
     (`choice_refusal`); the refusal of the restriction
     (`_restriction_refused`); the refused answer to the last command of
@@ -5803,10 +5923,10 @@ def standing_refusals() -> list[Refusal]:
         for refusal in model.refused_directions(current.stage).values():
             held_refusal = refusal._replace(view="stage", revision=current.digest)
             found.append(_row(held_refusal, current.path, refusal.line, current.made))
-    # The value inputs a backward header of the stage shown lists and no line
-    # of the block reads, which the package keeps as diagnostics and not as
-    # refusals: one line to review each, with the
-    # package's sentence, at the line of the block's header.
+    # The variables sent backward that a header of the stage shown lists and
+    # no line of its block reads, which the package keeps as diagnostics and
+    # not as refusals: one line to review each, with the package's sentence,
+    # at the line of the block's header.
     if current is not None:
         for diagnostic in current.stage.diagnostics()["unread_inputs"]:
             span = current.spans.get(diagnostic.address) if current.spans else None
@@ -5872,8 +5992,8 @@ def standing_refusals() -> list[Refusal]:
         for (key, branch, field), occurrences in branches.items():
             places = tuple(dict.fromkeys(locations[use] for use in occurrences))
             periods = trellis._runs(use.h for use in occurrences)
-            period_word = "period" if len(occurrences) == 1 else "periods"
-            message = (f"{key}, branch {branch}: no connection from continuation field "
+            period_word = periods_word(periods)
+            message = (f"{key}, branch {branch}: no connection from continuation variable "
                        f"{field} at {period_word} {periods}.")
             found.append(Refusal(message, *places[0], held.made, severity="warning",
                                  places=places, category="connection"))
@@ -5905,19 +6025,29 @@ def standing_refusals() -> list[Refusal]:
                                              _resolved(current.path): current.digest}))
         # the Workbench's own notes, which stand where no record stands: the
         # note of a model's declaration/ opened by itself carries the model
-        # folder above, which its line's button opens
+        # folder above, which its line's button opens; the note that the
+        # recipe the stage was bound through holds no occurrence of the file
+        # is a line to review, since another recipe may hold it
         if current.refusal is None and not current.failures:
             above = recipe.model_of_declaration(tab_folder.value)
             offered = None if above is None else recipe.declaration_note(above)
+            unheld = (
+                None if current.source is None
+                else f"{current.source.path} holds no occurrence of "
+            )
             for note in current.notes:
+                severity = "warning" if unheld and note.startswith(unheld) else "error"
                 found.append(Refusal(note, None, None, current.made,
-                                     str(above) if note == offered else None))
+                                     str(above) if note == offered else None,
+                                     severity=severity))
     if current is not None and current.places_refusal is not None:
         found.append(Refusal(current.places_refusal, None, None, current.made,
                              category="inspection"))
     own = _own_shown()
     note = _standing_table_note(own)
-    if note is not None and note["refused"]:
+    # an edit the editor did not take is no fault of the model: its
+    # refusal stands under its table alone
+    if note is not None and note["refused"] and not note.get("lasting"):
         found.append(Refusal(note["sentence"], note["path"], None, note["made"]))
     written = _standing_value_note(own)
     if written is not None:
@@ -6117,9 +6247,11 @@ def goto_commands() -> list[dict]:
     each `{prefix ">", kind "command", text, address, command}`, its text
     and its command the command's word and its address empty, each offered
     where its control is, in this order: `save` while a file is open, as
-    `Save` is enabled; `hide types`, or `show types` while the types are
-    hidden, the editor's collapse, which the tab row's
-    toggle `Types` also does; `fold folder` and
+    `Save` is enabled; while a stage or methods file is open, as `Types`
+    and `Notes` are enabled (`_holds_notes`), `hide types`, or `show
+    types` while the types are hidden, the editor's collapse, which the tab
+    row's toggle `Types` also does, and `show notes`, or `hide notes` while
+    the notes are shown, which the toggle `Notes` also does; `fold folder` and
     `fold Matsya`, which the main bar's toggles `Files` and `Matsya` also
     do, the second absent with the setting off (`MATSYA_OFF`); `high contrast`;
     `notebook` where
@@ -6134,7 +6266,9 @@ def goto_commands() -> list[dict]:
     tree.value
     root = tab_folder.value.root
     words = ["save"] if open_path.value is not None else []
-    words.append("show types" if hide_types.value else "hide types")
+    if _holds_notes(open_path.value):
+        words.append("show types" if hide_types.value else "hide types")
+        words.append("hide notes" if show_notes.value else "show notes")
     words.append("fold folder")
     if not MATSYA_OFF:
         words.append("fold Matsya")
@@ -6157,7 +6291,8 @@ def run_command(word: str) -> None:
     """Runs the command `word` of Goto Anything as its control does
     (Enter on an explicit command performs that named action):
     `save` asks the editor for its document (`request_save`); `hide types`
-    and `show types` turn the types (`toggle_types`); `fold folder` and
+    and `show types` turn the types (`toggle_types`); `show notes` and
+    `hide notes` turn the notes (`toggle_notes`); `fold folder` and
     `fold Matsya` ask window.vue for the fold (`request_fold`); `high
     contrast` raises `contrast_request`; `notebook` writes the notebook
     (`run_notebook`); the four others open their form (`open_form`). A
@@ -6168,6 +6303,8 @@ def run_command(word: str) -> None:
         request_save()
     elif word in ("hide types", "show types"):
         toggle_types()
+    elif word in ("show notes", "hide notes"):
+        toggle_notes()
     elif word == "fold folder":
         request_fold("folder")
     elif word == "fold Matsya":
@@ -6316,6 +6453,13 @@ def CopyButton(text: str = "", label: str = "Copy", title: str = "", button_clas
     """A button that copies `text` to the clipboard, and shows the text in
     a collapsed block where the browser refuses the clipboard; see
     copy.vue."""
+
+
+@solara.component_vue("note_text.vue")
+def NoteText(entries: list = []):
+    """The entries of a variable's note joined by ` · `, `.bl-note-text`,
+    rendered as the Variables tab renders a note: mathematics, code and
+    bold; see note_text.vue."""
 
 
 @solara.component_vue("window.vue")
@@ -6505,6 +6649,9 @@ RIGHT_PANELS = ("details", "matsya")
 # data-panel: the Recipe tab and the four tabs of a stage file are the two
 # contents of the Inspector.
 PANEL_FOLDS = {"recipe": "inspector", "types": "inspector", "details": "details"}
+# The name each panel's data-panel is shown by, its fold's name
+# (`PANEL_NAMES`): the Recipe tab and the four tabs are the Inspector.
+PANEL_SHOWN = {panel: PANEL_NAMES[fold] for panel, fold in PANEL_FOLDS.items()}
 # The hover of the brand's mark at the main bar's left, a link to the page
 # of Bellman Workbench in the documentation.
 MARK_HOVER = "The page of Bellman Workbench in the documentation"
@@ -6575,19 +6722,21 @@ def WideButton(panel: str):
     """The icon button `open wide` of the panel `panel`, in the strip of the
     panel under the editor, `recipe` or `types` (`InspectorStrip`), or in
     the head of `details`, the
-    Codicon `window` (`ToolbarButton`), `.bl-region-wide`, whose hover says
-    what its click does, a click showing the panel in its wide panel over
-    the window and, while it stands there, returning it to its column
-    (`show_wide`); `aria-pressed` whether the panel stands wide."""
+    Codicon `window` (`ToolbarButton`), `.bl-region-wide`, whose accessible
+    name and hover say what its click does, a click showing the panel in its
+    wide panel over the window and, while it stands there, returning it to
+    its column (`show_wide`), the panel named as it is shown
+    (`PANEL_SHOWN`), `Open the Inspector in a wide panel`."""
     wide = region_wide.value == panel
-    words = f"Return {panel} to its column" if wide else f"Open {panel} in a wide panel"
+    name = PANEL_SHOWN[panel]
+    name = f"the {name}" if name == "Inspector" else name
+    words = f"Return {name} to its column" if wide else f"Open {name} in a wide panel"
     return ToolbarButton(
         "open wide",
-        "Open wide",
+        words,
         words,
         lambda: show_wide(panel),
         "bl-region-wide",
-        {"aria-pressed": "true" if wide else "false"},
     )
 
 
@@ -6608,13 +6757,14 @@ def CloseButton(panel: str, wide: bool = False):
     """The icon button `close` at the right end of the head of the panel
     `panel`, the Codicon `close`
     (`ToolbarButton`), `.bl-region-close`, its hover and accessible name
-    `Close <panel>`. In the panel's column it is a fold button, `.bl-fold`
+    `Close <panel>`, the panel by its shown name (`PANEL_SHOWN`),
+    `Close Details`. In the panel's column it is a fold button, `.bl-fold`
     with `data-fold` naming the panel's fold (`PANEL_FOLDS`), which
     window.vue reads and so closes the panel, the main bar's toggle opening
     it again; with `wide`, standing in the panel's wide panel, its click
     closes the wide panel (`close_wide`), the panel returning to its
     column."""
-    words = f"Close {panel}"
+    words = f"Close {PANEL_SHOWN[panel]}"
     # the fold button's click is window.vue's alone
     return ToolbarButton(
         "close",
@@ -7022,9 +7172,9 @@ def UnseenText(text: str):
 def ErrorMark():
     """One Problems control for current errors and whole-model checks: the
     errors, the connections to check and the headers to check, a backward
-    header that lists a value input no line of its block reads
-    (`UNREAD_INPUT_RULE`), which the package keeps as a diagnostic and the
-    list counts among the problems to review."""
+    header that lists a variable sent backward that no line of its block
+    reads (`UNREAD_INPUT_RULE`), which the package keeps as a diagnostic and
+    the list counts among the problems to review."""
     standing = standing_refusals()
     texts = trellis.texts_of(unsaved_texts())
     items = lacking_items(checklist.value, trellis_outcome.value, trellis_shown.value,
@@ -7062,7 +7212,7 @@ def ErrorMark():
                         with rv.Html(tag="ul"):
                             for number, refusal in enumerate(records):
                                 ErrorLine(refusal).key(f"{label} {number} {refusal.sentence}")
-            for kind, label in (("unjoined", "Unjoined internal entry fields"),
+            for kind, label in (("unjoined", "Unjoined internal entry variables"),
                                 ("check", "Entries to check")):
                 records = [item for item in items if item.kind == kind]
                 if records:
@@ -7594,7 +7744,10 @@ def lacking_items(entries, outcome, held, folder, texts=None) -> list[Lack]:
             items.append(Lack("refused", label, found["file"], found["line"], 1, place, sentence))
         for found in trellis.missing_joins(folder, held, texts):
             key, field, periods = found["key"], found["field"], found["periods"]
-            sentence = f"no join reaches the entry field {field} of {key} at periods {periods}"
+            sentence = (
+                f"no join reaches the entry variable {field} of {key} "
+                f"at {periods_word(periods)} {periods}"
+            )
             label = f"{key} · {field} unjoined"
             place = f"{found['file']}:{found['line']}"
             items.append(Lack("unjoined", label, found["file"], found["line"], 1, place, sentence))
@@ -7703,10 +7856,13 @@ def recipe_head(current: Shown | None, path: str | None) -> str:
     in a stage's view, the
     occurrence the shown stage is bound as, or the words that the source it
     was bound through, a recipe or a trellis file, holds no occurrence of
-    the file; where it was bound through no source, that no recipe holds
+    the file, the source by its file name, `no occurrence of this file in
+    spec.yml`, so that a cut keeps the sentence's meaning (`unheld_remark`),
+    and the empty string where that source does not read (`Shown.refusal`);
+    where it was bound through no source, that no recipe holds
     it where no source of the folder holds it (`current.uses`), and the
     empty string where one does, since the main bar then names those
-    sources after `held by` (`PathOccurrence`);
+    sources after `found in` (`PathOccurrence`);
     and the empty string for a file that is no stage or before one
     elaborated."""
     if view_mode.value == "trellis":
@@ -7716,9 +7872,24 @@ def recipe_head(current: Shown | None, path: str | None) -> str:
         return ""
     if current.occurrence:
         return current.occurrence
+    if current.refusal is not None:
+        # a source that does not read holds no known occurrence; the list
+        # under the error mark carries its refusal
+        return ""
     if current.source is None:
         return "" if any(held for _, held in current.uses) else "no recipe holds this file"
-    return f"{current.source.path} holds no occurrence of this file"
+    return unheld_remark(Path(current.source.path).name)
+
+
+def unheld_remark(source: str) -> str:
+    """The main bar's words that the source `source`, a file name or a
+    path, holds no occurrence of the open stage file."""
+    return f"no occurrence of this file in {source}"
+
+
+# The hover of the select among the positions of the open file in its
+# recipe, after the main bar's path.
+POSITIONS_HOVER = "Bind this file at another of its positions in the recipe"
 
 
 @solara.component
@@ -7734,7 +7905,12 @@ def PathOccurrence(current: Shown | None, path: str | None):
     out, that makes the position chosen the head (`choose_position`); and
     where that recipe holds none, each recipe of the folder that holds the
     file, a link that binds the file through it with the stage's view kept
-    (`bind_through`), after `held by` in `.bl-path-holders`."""
+    (`bind_through`), after `found in` in `.bl-path-holders`, which the
+    separator ` · ` parts from the note, by its file
+    name (`HolderItem`). The element carries its whole sentence, the note
+    and the recipes after `found in`, each source by its path from the
+    folder, as its hover. The select carries the hover `POSITIONS_HOVER`
+    and the accessible name `Positions`."""
     # the shown stage is the open file's, in a stage's view
     own = (
         view_mode.value == "stage"
@@ -7748,6 +7924,11 @@ def PathOccurrence(current: Shown | None, path: str | None):
     # stands in the path alone
     if text and text == occurrence_named(crumbs(current)):
         text = ""
+    # the hover's sentence, the source by its path where the text names it
+    # by its file name
+    whole = text
+    if own and text and not current.occurrence and current.source is not None:
+        whole = unheld_remark(current.source.path)
     parts = []
     if text:
         parts.append(rv.Html(tag="span", class_="bl-path-note bl-code-small", children=[text]))
@@ -7766,28 +7947,35 @@ def PathOccurrence(current: Shown | None, path: str | None):
         # whose new key draws the select again with that option chosen.
         count = f"{len(positions)} positions"
         parts.append(
-            RegionSelect((count, *labels), count, choose, "bl-recipe-positions", "").key(
-                f"positions {head.value}"
-            )
+            RegionSelect(
+                (count, *labels), count, choose, "bl-recipe-positions",
+                POSITIONS_HOVER, "Positions",
+            ).key(f"positions {head.value}")
         )
     elif own and not positions:
         holders = [found for found, held in current.uses if held]
         if holders:
-            children = ["held by "]
+            # a statement of its own after the remark, past the separator
+            children = [" · found in " if text else "found in "]
             for number, found in enumerate(holders):
                 if number:
                     children.append(", ")
                 children.append(HolderItem(found).key(found.path))
             parts.append(rv.Html(tag="span", class_="bl-path-holders", children=children))
-    return rv.Html(tag="span", class_="bl-path-occurrence", children=parts)
+            whole = " · ".join(
+                [*([whole] if whole else []), "found in " + ", ".join(h.path for h in holders)]
+            )
+    # the whole sentence as the hover, since the main bar may cut it
+    hovered = {"title": whole} if whole else {}
+    return rv.Html(tag="span", class_="bl-path-occurrence", attributes=hovered, children=parts)
 
 
 @solara.component
 def HolderItem(found: recipe.Source):
     """One recipe after the main bar's path that holds the open stage file,
-    by its path from the folder, a button, so that Tab reaches it; a click
-    binds the file through it, as its first occurrence there, the stage's
-    view kept (`bind_through`)."""
+    by its file name, its path from the folder in its hover, a button, so
+    that Tab reaches it; a click binds the file through it, as its first
+    occurrence there, the stage's view kept (`bind_through`)."""
     item = rv.Html(
         tag="button",
         class_="bl-recipe-holder bl-code-small",
@@ -7796,7 +7984,7 @@ def HolderItem(found: recipe.Source):
             "data-path": found.path,
             "title": f"bind this file as its first occurrence in {found.path}",
         },
-        children=[found.path],
+        children=[Path(found.path).name],
     )
     rv.use_event(item, "click", lambda *_: bind_through(found))
     return item
@@ -7860,7 +8048,7 @@ def FolderRegion(dirty: set):
                 tag="div",
                 class_="bl-row bl-tree-root",
                 attributes={"title": str(tab_folder.value.root), "aria-hidden": "true"},
-                children=[name],
+                children=[rv.Html(tag="span", class_="bl-tree-root-name", children=[name])],
             )
             Tree(tree.value, open_path.value, dirty, open_folders.value, removable, deleted)
             FileTreeKeyboard().key(str(tab_folder.value.root))
@@ -7896,10 +8084,11 @@ def Field(
     field.vue."""
 
 
-def RegionSelect(options, shown: str, choose, classes: str, hover: str):
+def RegionSelect(options, shown: str, choose, classes: str, hover: str, named: str = ""):
     """A select after the main bar's path,
     a select of VSCode Elements (`Field`) in the wrapper `classes`,
-    which carries the hover `hover`: its options `options`, the option
+    which carries the hover `hover`, its accessible name `named`: its
+    options `options`, the option
     `shown` chosen; a choice of another option calls `choose` with it."""
 
     def chosen(text):
@@ -7911,6 +8100,7 @@ def RegionSelect(options, shown: str, choose, classes: str, hover: str):
         value=shown,
         options=list(options),
         hover=hover,
+        named=named,
         classes=classes,
         event_entered=chosen,
     )
@@ -7943,15 +8133,22 @@ def RemoveStage(key: str):
     the trash is `Remove stage`), with the
     class `.bl-remove-stage` and data-stage: the icon button of VSCode
     Elements, the Codicon `trash`, named `Remove stage`, the one control of
-    a row at rest, its hover `Remove <key> from this
-    recipe`. Its click is stopped at the button, so
-    that it removes the stage and does not open the row. Details of an
-    occurrence draws its own two controls (`RemovalButtons`)."""
-    # the Recipe tab's trash names the recipe it acts in
+    a row at rest, its hover the reach of the removal, as on `Remove
+    stage` of Details (`remove_stage_scope_hover`), and `Remove <key> from
+    this recipe` where no recipe is chosen. Its click is stopped at the
+    button, so that it removes the stage and does not open the row. Details
+    of an occurrence draws its own two controls (`RemovalButtons`)."""
+    # the Recipe tab's trash names the recipe it acts in and every period
+    chosen = source.value
+    hover = (
+        f"Remove {key} from this recipe"
+        if chosen is None
+        else remove_stage_scope_hover(key, Path(chosen.path).name)
+    )
     return ToolbarButton(
         "remove",
         REMOVE_STAGE,
-        f"Remove {key} from this recipe",
+        hover,
         lambda: remove_stage(key),
         "bl-remove-stage",
         {"data-stage": key},
@@ -7959,18 +8156,30 @@ def RemoveStage(key: str):
     )
 
 
+def periods_word(runs: str) -> str:
+    """The noun before the periods `runs` as `model._runs` writes them:
+    `period` for one, `3`, and `periods` for several, `0–2` or `0, 2`."""
+    return "periods" if "–" in runs or "," in runs else "period"
+
+
+def _counted(count: int, noun: str) -> str:
+    """The count `count` with its noun, `1 period`, `3 periods`."""
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
 def remove_from_periods_words(runs: str) -> str:
     """The label of the control of Details that takes a selected stage
     occurrence out of the list that writes its period:
-    `Remove from periods 0–5`, `runs` the periods that list writes."""
-    return f"Remove from periods {runs}"
+    `Remove from periods 0–5`, `Remove from period 3` for one, `runs` the
+    periods that list writes."""
+    return f"Remove from {periods_word(runs)} {runs}"
 
 
 def remove_from_periods_hover(key: str, file: str, runs: str) -> str:
     """The hover of `Remove from periods` for the stage `key` whose list of
     stages the file `file` writes for the periods `runs`:
     `Takes port out of period.yml, which writes periods 0–5`."""
-    return f"Takes {key} out of {file}, which writes periods {runs}"
+    return f"Takes {key} out of {file}, which writes {periods_word(runs)} {runs}"
 
 
 def remove_stage_scope_hover(key: str, recipe_name: str) -> str:
@@ -7978,7 +8187,7 @@ def remove_stage_scope_hover(key: str, recipe_name: str) -> str:
     `key` read under the recipe `recipe_name`, naming
     the scope of the removal."""
     return (
-        f"Removes {key} from {recipe_name} and every period; its files are deleted on save "
+        f"Removes {key} from {recipe_name} and every period, and deletes its files on save "
         "unless another recipe names them"
     )
 
@@ -8268,7 +8477,7 @@ def PeriodsField(key: str, shown, listed: str | None):
         value=shown.text if shown is not None else "",
         placeholder=PERIODS_PLACEHOLDER,
         named=f"Periods of {key}",
-        hover=f"Listed in periods {listed}" if listed else "",
+        hover=f"Listed in {periods_word(listed)} {listed}" if listed else "",
         classes="bl-recipe-periods bl-code-small" + mark,
         continuous=False,
         answered=_answered_at(marked),
@@ -8331,7 +8540,7 @@ def _periods_text(shown, listed: str | None):
     (`PERIODS_PLACEHOLDER`) in ink-3 where it writes none; its hover, as
     the periods field's, the periods the trellis lists the stage in,
     `listed`."""
-    hover = f"Listed in periods {listed}" if listed else None
+    hover = f"Listed in {periods_word(listed)} {listed}" if listed else None
     if shown is None:
         return _rest_text(PERIODS_PLACEHOLDER, hover, "bl-recipe-placeholder")
     return _rest_text(shown.text, hover)
@@ -8743,7 +8952,8 @@ def RecipeRegion():
     data-panel `recipe`, the panel's one height (the handle
     `classification`), `.bl-wide` while it stands in its wide panel; its
     strip (`InspectorStrip`), the view tab `Recipe`
-    (`RecipeTabs`), the recipe's name and `Open wide`, with no head above
+    (`RecipeTabs`), the recipe's name and the button `open wide`
+    (`WideButton`), with no head above
     it, the main bar's `Inspector` folding the panel; then the table
     (`RecipeTable`) and under it the add row (`RecipeAddRow`), or `Not
     read` before a reading of the trellis answers. The table reads the
@@ -8803,7 +9013,7 @@ def RecipeRegion():
     with rv.Html(
         tag="section",
         class_="bl-classification" + (" bl-wide" if wide else ""),
-        attributes={"aria-label": "recipe", "data-panel": "recipe"},
+        attributes={"aria-label": PANEL_SHOWN["recipe"], "data-panel": "recipe"},
     ):
         InspectorStrip(RecipeTabs(), chosen.path if chosen is not None else "", "recipe")
         if held is None or chosen is None:
@@ -8821,9 +9031,13 @@ def RecipeRegion():
 
 # The toggles of the tab row, each a word and its
 # hover: `Types`, pressed while the editor shows the bracketed entries, the
-# types, and `Notes`, pressed while it shows the notes.
-TYPES_TOGGLE = ("Types", "Show or hide the bracketed entries")
-NOTES_TOGGLE = ("Notes", "Show or hide the notes")
+# types, and `Notes`, pressed while it shows the notes; both act on the
+# editor alone.
+TYPES_TOGGLE = (
+    "Types",
+    "Show or hide all but the names in the headers, labels and annotations of the open file",
+)
+NOTES_TOGGLE = ("Notes", "Show or hide the notes in the open file")
 
 
 @solara.component
@@ -8838,11 +9052,14 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
     px, holds the tabs (`Tabs`), whose marks `unsaved` read `dirty`, then
     at its right end the toggles `Types` and `Notes`, text buttons with
     aria-pressed whether the editor shows what they name (`TYPES_TOGGLE`,
-    `NOTES_TOGGLE`): `Types` shows or hides the types in the editor
+    `NOTES_TOGGLE`), each disabled, with the hover `NO_NOTES_FILE` and no
+    aria-pressed, while the open file is no stage or methods file
+    (`_holds_notes`), which holds neither: `Types` shows or hides the types in
+    the editor
     (`toggle_types`) and does not fold the panel under the editor, whose fold
     is the main bar's Inspector toggle; `Notes` draws every note as written
-    or each behind its glyph (`toggle_notes`, the editor's property
-    `show_notes`), not pressed at first; and `Save`,
+    or each behind its glyph in the editor alone (`toggle_notes`, the
+    editor's property `show_notes`), not pressed at first; and `Save`,
     the column's one primary button of VSCode Elements (`CommandButton`),
     its right edge on the column's text edge. Over a stage file, the
     BellmanType panel stands under the
@@ -8878,13 +9095,18 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
         with rv.Html(tag="div", class_="bl-tab-row"):
             Tabs(dirty)
             with rv.Html(tag="span", class_="bl-tab-actions"):
+                # a disabled toggle carries no aria-pressed
+                notes_file = _holds_notes(path)
                 words, hover = TYPES_TOGGLE
                 TextButton(
                     words,
                     toggle_types,
                     "bl-types-button",
                     hover,
-                    {"aria-pressed": "false" if hide_types.value else "true"},
+                    {"aria-pressed": "false" if hide_types.value else "true"}
+                    if notes_file
+                    else None,
+                    waits=None if notes_file else NO_NOTES_FILE,
                 )
                 # pressed while the editor draws every note as written, its
                 # property `show_notes`
@@ -8894,13 +9116,16 @@ def FileRegion(result: Outcome | None, held: dict | None, dirty: set):
                     toggle_notes,
                     "bl-notes-button",
                     hover,
-                    {"aria-pressed": "true" if show_notes.value else "false"},
+                    {"aria-pressed": "true" if show_notes.value else "false"}
+                    if notes_file
+                    else None,
+                    waits=None if notes_file else NO_NOTES_FILE,
                 )
                 CommandButton(
                     "Save",
                     request_save,
                     "bl-save bl-primary",
-                    "Write the editor's text to the file (Ctrl+S)",
+                    "Write the editor's text to the file (Command+S on macOS, Ctrl+S elsewhere)",
                     waits="Open a file" if path is None else None,
                 )
         # the choice has a slot of its own above the editor, so that the
@@ -9072,13 +9297,13 @@ def Choice(found: dict):
 
 
 # --- the BellmanType panel: the classification table, its
-# tab Fields, and the
+# tab Variables, and the
 # tabs Parameters, Settings and Methods ---
 
 
 @dataclasses.dataclass(frozen=True, eq=False)
 class ParsedText:
-    """The parse of the buffer of a stage file, which the Fields tab's
+    """The parse of the buffer of a stage file, which the Variables tab's
     tables read: `text`; `spans`, its span table, the
     package's `source_spans`, None where the package refuses the text; and
     `sentence`, the sentence of that refusal (`model.sentence`), None
@@ -9118,17 +9343,26 @@ def _classification_of(current: Shown | None, parsed: ParsedText | None = None) 
     return model.classification(current.stage, parsed.spans, parsed.text, headers)
 
 
-def _note_table(change: dict, sentence: str, refused: bool, revision: int, path: str) -> None:
+# The numbers of the classification table's notes, one for each note.
+TABLE_NOTE_NUMBERS = itertools.count(1)
+
+
+def _note_table(
+    change: dict, sentence: str, refused: bool, revision: int, path: str, lasting: bool = False
+) -> None:
     """Records the classification table's note of `change` (`table_note`):
     its group, its kind and its identity, `sentence`, whether the change
-    was `refused`, the `revision` and the file `path` of the stage shown
-    when it was made, and the moment of the note."""
+    was `refused`, whether the note is `lasting`, the `revision` and the
+    file `path` of the stage shown when it was made, the moment of the
+    note, and `n`, a number that grows with each note."""
     table_note.value = {
+        "n": next(TABLE_NOTE_NUMBERS),
         "group": change.get("group"),
         "kind": change.get("kind"),
         "identity": change.get("identity"),
         "sentence": sentence,
         "refused": refused,
+        "lasting": lasting,
         "revision": revision,
         "path": path,
         "made": time.monotonic(),
@@ -9155,7 +9389,7 @@ def _declared_edits(groups, change: dict) -> tuple:
 
 def on_table_change(change: dict) -> None:
     """A change of the classification table: a set or a
-    role entered in a cell, or a field in the box `add field`, while a
+    role entered in a cell, or a variable in the box `add variable`, while a
     stage of the open file is shown. The tables are read from the buffer's
     current text: from the shown stage where it was elaborated from that
     text, and otherwise from the text's parse, the shown stage being the
@@ -9167,14 +9401,32 @@ def on_table_change(change: dict) -> None:
     runs as after typing. The note names what the declaration writes and
     its lines, and where a decision state's name is also listed, the block
     that lists it, `q : ℝ₊ written to line 13 and listed on dcsn_to_cntn`
-    (`_declared_edits`). Adding a field selects the first line
+    (`_declared_edits`); it is recorded when the editor answers that the
+    edit applied, and the refusal `TABLE_TEXT_CHANGED`, or
+    `TABLE_ENTRY_CHANGED` for a set or a role, is recorded when the
+    editor answers that its document is not that text (`on_applied`).
+    Adding a variable selects the first line
     of its declaration, whatever the order of the blocks in the file,
     and any other change moves the editor to the
     first replacement. A change the table refuses, and any change while
     the buffer's text does not parse, which is refused with the parse's
     sentence, is recorded as refused (`_note_table`) with the file and the
     revision of the shown stage: its sentence stands in the list under the
-    error mark and its cell or box is marked."""
+    error mark and its cell or box is marked. A change of the entries of a
+    group's box `add variable`, kind `entry`, writes nothing and ends the
+    refusal of an addition to that group."""
+    if change.get("kind") == "entry":
+        note = table_note.value
+        if (
+            note is not None
+            and note["refused"]
+            and (note["kind"], note["group"]) == ("add", change.get("group"))
+        ):
+            table_note.value = None
+        return
+    # a later change, refused or written, ends the wait for an earlier one,
+    # so that the editor's answer to the earlier one replaces no refusal
+    table_request.value = None
     current, path = shown.value, open_path.value
     held = buffers.value.get(path) if path is not None else None
     if current is None or held is None or current.path != path:
@@ -9191,10 +9443,11 @@ def on_table_change(change: dict) -> None:
         return
     table_note.value = None
     if edits:
+        n = _counter(edit_request.value)
         edit_request.value = {
             "edits": [edit._asdict() for edit in edits],
             "expected": parsed.text.replace("\r\n", "\n"),
-            "n": _counter(edit_request.value),
+            "n": n,
         }
         declared = _declared_edits(groups, change)
         first = declared[0]
@@ -9213,7 +9466,10 @@ def on_table_change(change: dict) -> None:
         )
         listed = f" and listed on {' and '.join(listing)}" if listing else ""
         sentence = f"{written} written to {where}{listed}"
-        _note_table(change, sentence, False, current.revision, current.path)
+        table_request.value = {
+            "n": n, "path": current.path, "change": change, "sentence": sentence,
+            "revision": current.revision,
+        }
         if change.get("kind") == "add":
             # the whole of the declaration's first line, selected, the
             # editor given the focus
@@ -9227,13 +9483,17 @@ def choose_tab(name: str) -> None:
     class_tab.value = name
 
 
-def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
+def _table_groups(
+    groups, linked: frozenset = frozenset(), declared: dict | None = None
+) -> list[dict]:
     """The groups of `model.classification` as the component takes them:
     `perch`, `branch`, `key` (`<perch>/<branch>`, the branch empty where
     none), `heading`, the heading of a group of a branching stage, None
     for a table of one group, `roles`, the role words the group's box
     offers, and `rows`, each with `identity`, `field`, `set`, `role`,
-    `line`, `editable`, true where a header lists the field, `linked`,
+    `line`, `declared`, the line that declares the field among `declared`
+    (`declaration_lines`), None where none does, as Details gives it in
+    its row `Lines`, `editable`, true where a header lists the field, `linked`,
     true where the field is among `linked`, the fields of the last
     construction, whose boxes its initial diagrams draw, so that the
     field's name links to its box, and `describes`, the list of the entries
@@ -9252,6 +9512,7 @@ def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
                     "set": row.set,
                     "role": row.role,
                     "line": row.line,
+                    "declared": (declared or {}).get(row.stem),
                     "editable": bool(row.listings),
                     "linked": row.identity in linked,
                     "describes": list(row.describes),
@@ -9263,33 +9524,36 @@ def _table_groups(groups, linked: frozenset = frozenset()) -> list[dict]:
     ]
 
 
-# The title of each perch's table in the Fields tab, its sign and its word
+# The title of each perch's table in the Variables tab, its sign and its word
 # with a capital, `≺ Arrival`, which is also the hover of a perch's sign in
 # Details.
 PERCH_TITLES = {
     perch: f"{sign} {PERCH_WORD[perch].capitalize()}" for perch, sign in PERCH_MARK.items()
 }
-# The hover of each perch's title in the Fields tab.
+# The hover of each perch's title in the Variables tab.
 PERCH_HOVERS = {
     ARRIVAL: "The information set at which the stage begins.",
     DECISION: "The information set at which the control is chosen.",
     CONTINUATION: "The information set after the control is chosen.",
 }
-# The texts of each perch's table in the Fields tab, by its perch word: the
+# The texts of each perch's table in the Variables tab, by its perch word: the
 # sign and the word of its title, the title's hover, and the accessible
-# name of its `+`, `Add field at arrival`.
+# name of its `+`, `Add variable at arrival`.
 PERCH_TEXTS = {
     perch: {
         "sign": sign,
         "word": PERCH_WORD[perch].capitalize(),
         "hover": PERCH_HOVERS[perch],
-        "add": f"Add field at {PERCH_WORD[perch]}",
+        "add": f"Add variable at {PERCH_WORD[perch]}",
     }
     for perch, sign in PERCH_MARK.items()
 }
-# The hover of each role word of the Fields tab, the role in words with a
-# capital, `Value` for `!vlu`.
-ROLE_HOVERS = {model.role_word(role): role.capitalize() for role in model.ROLE_CLASS}
+# The hover of each role word of the Variables tab, the role in words with a
+# capital, `Value` for `!vlu` and `Auxiliary` for `!aux`.
+ROLE_HOVERS = {
+    model.role_word(role): ROLE_IN_LISTING.get(role, role).capitalize()
+    for role in model.ROLE_CLASS
+}
 
 
 @solara.component_vue("classification.vue")
@@ -9307,7 +9571,6 @@ def ClassificationTables(
     event_change=None,
     event_select_field=None,
     named: dict = {},
-    show_notes: bool = False,
 ):
     """The three tables of the classification table; see
     classification.vue."""
@@ -9317,7 +9580,7 @@ def ClassificationTables(
 # with the title its button carries, with a
 # capital
 CLASS_TABS = {
-    "Fields": "The fields of each perch, with their sets and roles",
+    "Variables": "The variables of each perch, with their sets and roles",
     "Parameters": "The parameters and their values at the occurrence",
     "Settings": "The settings of the occurrence",
     "Methods": "The methods bound within the occurrence",
@@ -9334,16 +9597,19 @@ def value_tab(
     `recipe.settings_tab` or `recipe.methods_tab`, so that another recipe
     chosen for the tab changes every tab at once, its files named relative
     to `folder`, the tab's folder where none is given; None before a stage
-    has elaborated."""
+    has elaborated. Where the source the stage was bound through does not
+    read (`Shown.refusal`), that source is given as `unread`, so that the
+    tab says so by the source's file name."""
     if current is None:
         return None
     folder = folder if folder is not None else tab_folder.value
     key = current.position[1] if current.position is not None else None
+    unread = current.source if current.refusal is not None else None
     if name == "Parameters":
-        return recipe.parameters_tab(folder, current.stage, current.record, key)
+        return recipe.parameters_tab(folder, current.stage, current.record, key, unread)
     if name == "Settings":
-        return recipe.settings_tab(folder, current.stage, current.record, key)
-    return recipe.methods_tab(folder, current.stage, current.record, key)
+        return recipe.settings_tab(folder, current.stage, current.record, key, unread)
+    return recipe.methods_tab(folder, current.stage, current.record, key, unread)
 
 
 def _naming_note(notes, name: str) -> str | None:
@@ -9622,7 +9888,6 @@ def ValueTabs(
     event_write=None,
     event_choose=None,
     event_open_place=None,
-    show_notes: bool = False,
 ):
     """The tabs Parameters, Settings and Methods of the BellmanType panel;
     see values.vue."""
@@ -9669,7 +9934,7 @@ def BellmanTypeRegion(
 ):
     """The BellmanType panel under the editor,
     `.bl-classification`, with no head: its strip (`InspectorStrip`)
-    holds the view tabs of its four tabs, Fields, Parameters,
+    holds the view tabs of its four tabs, Variables, Parameters,
     Settings and Methods, the tab shown marked (`ClassTabs`),
     the open file's name, its path `path` as its hover, and the icon
     button `open wide` (`WideButton`); the main bar's toggle `Inspector`
@@ -9679,7 +9944,7 @@ def BellmanTypeRegion(
     elaborated.` before the file has elaborated. While `region_wide` names
     it, the panel stands in its wide panel over the window, `.bl-wide`, a
     second click of `open wide` or Escape returning it to its column.
-    Fields is the three tables, read from `parsed`, the parse of
+    Variables is the three tables, read from `parsed`, the parse of
     the buffer's text, where it is given and is not the text of `current`,
     and otherwise from `current` (`_classification_of`), which write the
     block headers of the text; a row's field links to its box where
@@ -9701,18 +9966,26 @@ def BellmanTypeRegion(
     which `FileRegion` passes while the buffer's text does not parse, the
     tables then being those of the file's last parse.
     The tables always show the types, whatever `hide types` draws in
-    the editor. While `Notes` is pressed (`show_notes`), the tables of
-    Fields and the table of Parameters print each row's note in the column
-    `Note`; while it is released, the pointer resting on a name with a note
-    opens the band that prints the name and the note (classification.vue,
-    values.vue). The sentence of a change written stands under its group,
-    and the cell or the box of a refused change is marked, while the shown
+    the editor, and always show the notes, whatever `Notes` draws in the
+    editor: the tables of Variables and the table of Parameters print each
+    row's note in the column `Note`, and the pointer resting on a row whose
+    note the column cuts opens the band that prints the name and the note
+    (classification.vue, values.vue). The sentence of a change written
+    stands under its group, and the cell or the box of a refused change is
+    marked, while the shown
     stage is of the file and the revision it had when the change was made
-    (`_standing_table_note`); the
+    (`_standing_table_note`); the refusal `TABLE_TEXT_CHANGED` or
+    `TABLE_ENTRY_CHANGED` is told
+    under its group too, its box marked, while a stage of the file is
+    shown, until the next change of the tables, and not under the error
+    mark; the
     input or the select of a row whose write was refused is marked on its
     tab while the panel shows the file, the occurrence and the source on
     which the write was asked (`_standing_value_note`); the sentence of
-    each refusal stands in the list under the error mark.
+    each other refusal stands in the list under the error mark. The note
+    told carries the kind of its change, its number `n` and whether it is
+    refused, so that the tables empty the add row of its group once an
+    addition is written.
     The region takes the height dragged on its handle
     and keeps one height on every tab, the tab's
     content scrolling inside it."""
@@ -9727,8 +10000,12 @@ def BellmanTypeRegion(
         lambda: frozenset() if current is None else frozenset(map(str, current.stage.variables())),
         [current],
     )
+    # the line that declares each variable, as Details gives it
+    declared = solara.use_memo(
+        lambda: {} if current is None else declaration_lines(current.stage), [current]
+    )
     values = solara.use_memo(
-        lambda: None if chosen == "Fields" else value_tab(current, chosen),
+        lambda: None if chosen == "Variables" else value_tab(current, chosen),
         [current, chosen, folder, writes, writing["answered"]],
     )
     # the values typed in the tab shown at the occurrence shown and not yet
@@ -9743,20 +10020,26 @@ def BellmanTypeRegion(
     )
     notes = tuple(current.notes) if current is not None and _bound_as_read(current) else ()
     # the note that stands: a change written, told under its group, or a
-    # change refused, whose cell or box is marked
+    # change refused, whose cell or box is marked, and told under its group
+    # too where the refusal is lasting
     note = _standing_table_note(current)
     told = marked = None
     if note is not None and note["refused"]:
         marked = {"group": note["group"], "kind": note["kind"], "identity": note["identity"]}
-    elif note is not None:
-        told = {"group": note["group"], "sentence": note["sentence"]}
+    if note is not None and (not note["refused"] or note.get("lasting")):
+        # the kind and the number of the note, so that the tables empty the
+        # add row of the group once an addition is written
+        told = {
+            "group": note["group"], "sentence": note["sentence"],
+            "kind": note["kind"], "n": note["n"], "refused": note["refused"],
+        }
     written = _standing_value_note(current)
     refused_row = written["name"] if written is not None and written["tab"] == chosen else None
     wide = region_wide.value == "types"
     with rv.Html(
         tag="section",
         class_="bl-classification" + (" bl-wide" if wide else ""),
-        attributes={"aria-label": "types", "data-panel": "types"},
+        attributes={"aria-label": PANEL_SHOWN["types"], "data-panel": "types"},
     ):
         InspectorStrip(ClassTabs(chosen), path, "types")
         if current is None:
@@ -9777,11 +10060,10 @@ def BellmanTypeRegion(
                 event_write=on_value_write,
                 event_choose=on_method_choice,
                 event_open_place=go_to_value_place,
-                show_notes=show_notes.value,
             )
         else:
             ClassificationTables(
-                groups=_table_groups(groups, linked),
+                groups=_table_groups(groups, linked, declared),
                 perch_texts=PERCH_TEXTS,
                 role_choices=list(model.ROLE_CHOICES),
                 role_hovers=ROLE_HOVERS,
@@ -9794,7 +10076,6 @@ def BellmanTypeRegion(
                 event_change=on_table_change,
                 event_select_field=on_select_field,
                 named=model.named_rows(groups, _refused_places(refused, path)),
-                show_notes=show_notes.value,
             )
 
 
@@ -9822,7 +10103,12 @@ def _refused_places(refusals, path: str) -> tuple:
 
 def describe(selection: dict | None, current: Shown | None) -> dict | None:
     """What the panel shows for the selection: the piece of the node with,
-    for a box, the head of its Details (`box_head`), and for a box, a
+    for a box, the head of its Details (`box_head`), for a variable's box of
+    an initial diagram, the row `note` after its rows, the entries of the
+    note the stage file writes for the variable joined by ` · `
+    (`model.declared_notes`), where it writes one, with the entries
+    themselves (`notes`), the box's label (`label`) and the line that
+    declares the variable (`declared`, `variable_details`), and for a box, a
     builder or a sub-builder of a builders graph of the operative builders
     of a stage with a bound methods source, its first rows (`piece_rows`);
     or the sentence of a node the graph does not hold."""
@@ -9838,6 +10124,11 @@ def describe(selection: dict | None, current: Shown | None) -> dict | None:
     if piece.kind == "layer" and current.declared is not None and not builders_operative.value:
         namespace = node_id[: -len(LAYER_ID_ENDING)]
         piece = piece._replace(requires=model.requirements(current.stage, namespace))
+    entries, label, declared = (), None, None
+    if piece.kind == "field":
+        piece, entries, label, declared = variable_details(
+            current.stage, level_collection(current), graph_id, node_id, piece
+        )
     head = None
     if piece.kind == "box":
         head = box_head(level_stage(current), level_collection(current), graph_id, node_id, piece)
@@ -9849,7 +10140,63 @@ def describe(selection: dict | None, current: Shown | None) -> dict | None:
         and builders_operative.value
     ):
         rows = piece_rows(current.stage, piece)
-    return {"kind": "piece", "piece": piece, "head": head, "rows": rows}
+    return {
+        "kind": "piece", "piece": piece, "head": head, "rows": rows,
+        "notes": entries, "label": label, "declared": declared,
+    }
+
+
+def variable_details(stage, collection: dict, graph_id: str, node_id: str, piece: model.Piece):
+    """What Details shows of the variable's box `node_id` of the graph
+    `graph_id` of the view `collection` of `stage`, beyond its piece
+    `piece`: the piece with the row `note`, the entries of the note the
+    stage file writes for the variable joined by ` · `
+    (`model.declared_notes`), where it writes one; those entries; the box's
+    label, `m_d∼`; and the line that declares the variable
+    (`declaration_line`), None where no line does."""
+    name = node_id.rsplit(":", 1)[-1]
+    entries = tuple(model.declared_notes(stage).get(name, ()))
+    if entries:
+        piece = piece._replace(attributes={**piece.attributes, "note": " · ".join(entries)})
+    label = model._node(collection, graph_id, node_id).get("label")
+    return piece, entries, label, declaration_line(stage, name)
+
+
+def declaration_line(stage, name: str) -> int | None:
+    """The line of the stage file of `stage` that declares the variable
+    `name`, its name without a perch mark: the first declaration line, a
+    line outside the blocks, whose subject lists it, `(m_k, m_d, m_kc) ::
+    ["cash on hand"]` for `m_d`, read from the text the provenance of
+    `stage` retains (the package's `parsed_source`), as the notes are
+    (`model.declared_notes`); None where no such line of that file declares
+    it or the stage retains no text (`declaration_lines`)."""
+    return declaration_lines(stage).get(name)
+
+
+def declaration_lines(stage) -> dict[str, int]:
+    """The line that declares each variable of the stage file of `stage`
+    that a declaration line declares (`declaration_line`), by its name
+    without a perch mark, read from one parse of the text the stage
+    retains."""
+    parsed = parsed_source(stage)
+    if parsed is None:
+        return {}
+    origin = source_texts(stage)[1]
+    lines: dict[str, int] = {}
+    for address, item in item_addresses(parsed.term):
+        if "." in address or not isinstance(item, Declare):
+            continue
+        if not isinstance(item.declaration, Declaration):
+            continue
+        subject = item.declaration.subject
+        if not isinstance(subject, Subject):
+            continue
+        span = parsed.spans.get(address)
+        if span is None or span.file != origin:
+            continue
+        for coordinate in subject_coordinates(subject):
+            lines.setdefault(coordinate.stem, span.line)
+    return lines
 
 
 def _block_record(current: Shown | None, block: str | None) -> str:
@@ -9955,8 +10302,11 @@ def details_context(collection: dict | None, selection: dict | None) -> str:
     periods[1]`. For a layer, whose id is its namespace followed by
     `LAYER_ID_ENDING`, the namespace's last part and the parts before it;
     for a node of the selection's graph in `collection`, the first line of
-    its label, else its id, and its namespace. Empty where nothing is
-    selected or the view holds no such node."""
+    its label, else its id, and its namespace, a variable's box of an
+    initial diagram its perch as the Variables tab words it, `m_d∼ ·
+    Decision`, after its stage occurrence in a trellis, `m∼ ·
+    periods[2]/cons · Decision`. Empty where nothing is selected or the view
+    holds no such node."""
     if selection is None or collection is None:
         return ""
     node_id, graph_id = selection.get("nodeId"), selection.get("graphId")
@@ -9974,6 +10324,14 @@ def details_context(collection: dict | None, selection: dict | None) -> str:
         display = model.forward_boundary_display(node) if graph_id == "forward" else None
         name = display[0] if display else (node.get("label") or node_id).split("\n")[0]
         position = node.get("namespace", "")
+        perch = _attribute(node, "perch")
+        if _attribute(node, "kind") == "field" and perch in PERCH_TEXTS:
+            word = PERCH_TEXTS[perch]["word"]
+            # a trellis' namespace holds the stage occurrence before the
+            # perch, `periods[2]/cons/dcsn`
+            parts = position.split("/")
+            occurrence = "/".join(parts[:-1] if parts[-1] == perch else parts)
+            position = f"{occurrence} · {word}" if "/" in occurrence else word
     return f"{name} · {position}" if position else name
 
 
@@ -10079,7 +10437,8 @@ def Panel(
     context = details_context(
         level_collection(current) if current is not None else None, selection
     )
-    with rv.Html(tag="section", class_=details_class(), attributes={"aria-label": "details"}):
+    announced = {"aria-label": PANEL_SHOWN["details"]}
+    with rv.Html(tag="section", class_=details_class(), attributes=announced):
         DetailsHead(context)
         with rv.Html(tag="div", class_="bl-panel-body"):
             if result is not None:
@@ -10092,7 +10451,10 @@ def Panel(
                 if not alone:
                     EmptyPanel(current)
             elif described["kind"] == "piece":
-                PieceView(described["piece"], described["head"], None, entries, described["rows"])
+                PieceView(
+                    described["piece"], described["head"], None, entries, described["rows"],
+                    described["notes"], described["label"], described["declared"],
+                )
             else:
                 rv.Html(tag="div", class_="bl-empty", children=[described["text"]])
             # the name under the cursor, above the fold that holds the block's
@@ -10299,7 +10661,7 @@ WORD_HEADS = {"branch"}
 # file's path, or another occurrence's joins. A row's other parts, sets,
 # roles, states, periods and places, are values.
 NAME_PARTS = {
-    "fields": "first",
+    "variables": "first",
     "inputs": "first",
     "outputs": "first",
     "policies": "first",
@@ -10633,20 +10995,24 @@ def PanelHead(
     return rv.Html(tag="div", class_="bl-panel-head", children=children)
 
 
-def DetailRow(key: str, children: list):
+def DetailRow(key: str, children: list, terms: dict | None = None):
     """One row of Details, `.bl-attribute`
     with data-key: its key `.bl-attribute-key`, the word in sentence case
     carrying the definition of the key without its number (`_term_of_key`),
+    the one `terms` gives where it holds the key, else the one of `TERMS`,
     and its
     value `.bl-attribute-value`, which holds `children` and takes the
     keyboard's focus. A value wraps at word boundaries and is never
     cut."""
+    term = _term_of_key(key)
     return rv.Html(
         tag="div",
         class_="bl-attribute",
         attributes={"data-key": key},
         children=[
-            Term(_term_of_key(key), sentence_case(key), "bl-attribute-key"),
+            Term(
+                term, sentence_case(key), "bl-attribute-key", definition=(terms or {}).get(term)
+            ),
             rv.Html(
                 tag="div",
                 class_="bl-attribute-value bl-code-small",
@@ -10658,13 +11024,21 @@ def DetailRow(key: str, children: list):
 
 
 @solara.component
-def AttributeRows(attributes: dict):
+def AttributeRows(attributes: dict, terms: dict | None = None, notes: tuple = ()):
     """The rows of a node's attributes as the exporter writes them, each a
-    `DetailRow` whose key carries its definition and whose value wraps and
-    is never cut."""
+    `DetailRow` whose key carries its definition, the one `terms` gives
+    where it holds the key, and whose value wraps and is never cut; a value
+    that is a list is the row's children as given. Where
+    `notes` holds the entries of a variable's note, the row `note` draws
+    them as the Variables tab draws a note (`NoteText`)."""
     with rv.Html(tag="div", class_="bl-attributes"):
         for key, value in attributes.items():
-            DetailRow(key, [str(value)])
+            if key == "note" and notes:
+                DetailRow(key, [NoteText(entries=list(notes))], terms)
+            elif isinstance(value, list):
+                DetailRow(key, value, terms)
+            else:
+                DetailRow(key, [str(value)], terms)
 
 
 # The key of the row of each side of a box's ports in its Details, which
@@ -10797,6 +11171,39 @@ def PieceButtons(piece: model.Piece, path: str | None = None):
             ).key("item-button")
 
 
+# The rows of Details for a variable's box whose values are words of the
+# page, which Details prints in Small (`.bl-small`): a shock's row `edge`
+# among them, which reads in the words of the row `perch`.
+VARIABLE_WORD_ROWS = ("kind", "perch", "edge", "role")
+# The title of each perch by its sign, `≺` giving `≺ Arrival` (`PERCH_TITLES`).
+SIGN_TITLES = {sign: PERCH_TITLES[perch] for perch, sign in PERCH_MARK.items()}
+
+
+def edge_titles(edge: str) -> str:
+    """The row `edge` of a shock's Details with each perch's sign as its
+    title, `≺→∼` giving `≺ Arrival → ∼ Decision`; a sign that names no
+    perch is kept as written."""
+    return " → ".join(SIGN_TITLES.get(sign.strip(), sign.strip()) for sign in edge.split("→"))
+
+
+def variable_lines(lines: str, declared: int | None, path: str | None) -> list:
+    """The children of the row `lines` of a variable's Details, whose value
+    `lines` is the file and the block header that first lists the variable,
+    `keep.bl 26`: the file, then the line `declared` that declares the
+    variable, where one does, then the header's line, `keep.bl 9, 26`, each
+    number a link to its line (`LineLink`) of the file `path`, or of the
+    editor's file where `path` is None."""
+    file, _, rest = lines.partition(" ")
+    first = model.header_line_of({"lines": lines})
+    if not rest or first is None:
+        return [lines]
+    children = [f"{file} "]
+    if declared is not None and declared != first:
+        children += [LineLink(str(declared), declared, path, "bl-lines-link"), ", "]
+    children.append(LineLink(rest, first, path, "bl-lines-link"))
+    return children
+
+
 @solara.component
 def PieceView(
     piece: model.Piece,
@@ -10804,6 +11211,9 @@ def PieceView(
     path: str | None = None,
     entries: dict | None = None,
     first_rows: list | None = None,
+    notes: tuple = (),
+    label: str | None = None,
+    declared: int | None = None,
 ):
     """One piece of the view in the panel, by its kind: a box's Details
     (`BoxDetails`), with `head`, its symbol and the perches its builder
@@ -10821,7 +11231,17 @@ def PieceView(
     None elsewhere. With the record of the piece's graph, a box, a builder
     and a sub-builder print a body of three parts: the first rows `first_rows`
     (`piece_rows`), the entries of their places (`PieceEntries`), and the
-    buttons followed by the folds, each closed at first."""
+    buttons followed by the folds, each closed at first.
+
+    A variable's box of an initial diagram is headed by its `label`, `m_d∼`,
+    in Code name, where one is given; its row `perch` prints the perch as the
+    Variables tab heads it, `≺ Arrival`, and its row `edge` each perch so,
+    `≺ Arrival → ∼ Decision`; the values of its rows `kind`, `perch` and
+    `role`, words of the page, stand in Small; its row `lines` gives the
+    line `declared` that declares the variable, where one does, before the
+    header that first lists it, `keep.bl 9, 26`, each number a link to its
+    line; its keys carry the hovers of a variable (`VARIABLE_TERMS`), and its
+    row `note` draws the entries `notes`."""
     kind = piece.kind
     record = None if entries is None else entries["graphs"].get(piece.direction)
     if kind == "box":
@@ -10844,6 +11264,8 @@ def PieceView(
         PanelHead(namespace, piece.direction, word=word, code=True)
     elif kind == "refusal":
         PanelHead(f"{piece.direction} builders graph refused", piece.direction)
+    elif kind == "field":
+        PanelHead(label or piece.node_id, piece.direction, code=True)
     else:
         PanelHead(piece.node_id, piece.direction)
     if kind == "layer" and record is not None:
@@ -10895,7 +11317,24 @@ def PieceView(
         # `method`
         if piece.requires:
             rows["requires"] = ", ".join(piece.requires)
-        AttributeRows(rows)
+        # the kind of a variable's box in the word of the page, the node
+        # kind `field` kept in the piece
+        if kind == "field" and rows.get("kind") == "field":
+            rows["kind"] = BOX_WORDS["field"]
+        if kind == "field":
+            if "perch" in rows:
+                rows["perch"] = PERCH_TITLES.get(rows["perch"], rows["perch"])
+            if "edge" in rows:
+                rows["edge"] = edge_titles(str(rows["edge"]))
+            if "lines" in rows:
+                rows["lines"] = variable_lines(str(rows["lines"]), declared, path)
+            # the page's own words in Small, the file's words in Code small
+            for key in VARIABLE_WORD_ROWS:
+                if key in rows:
+                    rows[key] = [rv.Html(tag="span", class_="bl-small", children=[str(rows[key])])]
+            AttributeRows(rows, VARIABLE_TERMS, notes)
+        else:
+            AttributeRows(rows)
     if kind in ("layer", "boundary") and piece.signature:
         rv.Html(tag="div", class_="bl-block-label", children=[Term("signature", "Signature")])
         rv.Html(tag="pre", class_="bl-signature bl-code-small", children=[piece.signature])
@@ -11509,10 +11948,10 @@ def trellis_status_parts(outcome, held) -> tuple[list, list]:
     `for renter_cons`, where the reading bound those stages' occurrences
     and kept the others (`TrellisShown.alone`). The rest:
     the periods and the occurrences;
-    the unjoined internal entry fields, `3 unjoined internal entry fields`
-    (`trellis.unjoined_count`), counted by
-    the rule by which the checklist lists them, so that the two give one
-    number while the last reading answered `held`;
+    the unjoined internal entry variables,
+    `3 unjoined internal entry variables` (`trellis.unjoined_count`),
+    counted by the rule by which the checklist lists them, so that the two
+    give one number while the last reading answered `held`;
     after a refused reading the checklist lists
     no field and the line counts those of the dimmed trellis; and the
     occurrences the last reading constructed or bound anew. Before a
@@ -11543,20 +11982,21 @@ def trellis_status_parts(outcome, held) -> tuple[list, list]:
         # a number written after stage keys would read as a count of stages
         if held.restriction.periods is not None and held.restriction.stages is None:
             line += [(f" of {counts['periods']}", None)]
-        line += [(f" ({counts['shown']} occurrences)", None)]
+        line += [(f" ({_counted(counts['shown'], 'occurrence')})", None)]
     line += [(" · ", None), ("loop", "loop"), (f" {held.seconds:.2f} s", None)]
     if held.alone:
         line += [(f" for {', '.join(held.alone)}", None)]
-    rest = [(f" · {counts['periods']} periods, {counts['occurrences']} ", None)]
-    rest += [("occurrences", "occurrence")]
+    rest = [(f" · {_counted(counts['periods'], 'period')}, {counts['occurrences']} ", None)]
+    rest += [("occurrence" if counts["occurrences"] == 1 else "occurrences", "occurrence")]
     # the unjoined fields of the forward graph,
     # which a removal leaves and a drag joins, by the checklist's
     # rule
     unjoined = trellis.unjoined_count(held)
-    noun = "unjoined internal entry field" + ("" if unjoined == 1 else "s")
-    rest += [(f" · {unjoined} ", None), (noun, "unjoined internal entry fields")]
+    noun = "unjoined internal entry variable" + ("" if unjoined == 1 else "s")
+    rest += [(f" · {unjoined} ", None), (noun, "unjoined internal entry variables")]
     if held.changed:
-        rest += [(f" · {len(held.changed)} occurrences elaborated or bound again", None)]
+        changed = _counted(len(held.changed), "occurrence")
+        rest += [(f" · {changed} elaborated or bound again", None)]
     return line, rest
 
 
@@ -11836,7 +12276,7 @@ def OccurrenceDetails(subject):
                 "Head",
                 lambda: set_head(subject.position),
                 "bl-occurrence-head",
-                "Make this occurrence the head",
+                "Choose this occurrence for the stage file and the Inspector's tabs",
             ).key("head")
             TextButton(
                 "Open the stage",
@@ -11901,12 +12341,22 @@ def TrellisSubject(subject, links: list):
         # link open the occurrence's own file
         piece, held = subject.piece, trellis_shown.value
         head = None
-        if piece.kind == "box":
+        notes, label, declared = (), None, None
+        if piece.kind in ("box", "field"):
             h, key = subject.position
             stage = latest_level(held.trellis["periods"][h]["stages"][key])
-            head = box_head(stage, held.collection, subject.graph, subject.node_id, piece)
+            if piece.kind == "box":
+                head = box_head(stage, held.collection, subject.graph, subject.node_id, piece)
+            else:
+                # a variable's box, with its note, its label and its
+                # declaration line, as in the stage's own initial diagram
+                piece, notes, label, declared = variable_details(
+                    stage, held.collection, subject.graph, subject.node_id, piece
+                )
         path = trellis.occurrence_file(tab_folder.value, held, subject.position)
-        PieceView(piece._replace(block=""), head, path)
+        PieceView(
+            piece._replace(block=""), head, path, notes=notes, label=label, declared=declared
+        )
         if piece.block:
             TextButton(
                 "Open at the block",
@@ -11953,10 +12403,10 @@ def TrellisSubject(subject, links: list):
 
 
 # The term whose definition a row's key of a join wire's Details carries,
-# where it is not the key itself: in that card `periods`, `fields` and
+# where it is not the key itself: in that card `periods`, `variables` and
 # `also` name the periods the join's entry reaches, the fields it joins and
 # the other occurrences its entry joins to the same reader.
-JOIN_TERMS = {"periods": "join periods", "fields": "joined fields", "also": "same entry"}
+JOIN_TERMS = {"periods": "join periods", "variables": "joined variables", "also": "same entry"}
 
 
 # the label of the button of Details that renames the reading field of a
@@ -11965,16 +12415,18 @@ RENAME = "Rename"
 
 
 @solara.component
-def JoinRename(names: tuple, file: str):
+def JoinRename(names: tuple, file: str, refused: tuple = ()):
     """Under the rows of Details for a join wire some of whose joins are
     made by equal names,
     in `div.bl-join-rename`, the fields of the forms:
-    the select `Field`, `.bl-join-rename-field`, of the arrival fields
+    the select `Variable`, `.bl-join-rename-field`, of the arrival variables
     those joins reach (`trellis.JoinRows.names`), the first chosen at
     first; the text field `New name`, `.bl-join-rename-name`; and the
     secondary button `Rename`, `.bl-join-rename-button`, its hover `Rename
     <field> in <file>`, `file` the reading stage's file, which waits while
-    the name typed, read without the spaces around it, is empty or the
+    the chosen variable is among `refused`, which the file also declares
+    apart from the arrival variable (`trellis.JoinRows.refused`), or the
+    name typed, read without the spaces around it, is empty or the
     field's own, and otherwise renames the field in that file
     (`rename_join`). The caller keys the component by the wire, so that
     another wire selected begins with its first field and no name."""
@@ -11983,16 +12435,18 @@ def JoinRename(names: tuple, file: str):
     chosen = field if field in names else names[0]
     name = typed.strip()
     waits = None
-    if not name:
+    if chosen in refused:
+        waits = f"{file} also declares {chosen} apart from the arrival variable"
+    elif not name:
         waits = "Type a new name"
     elif name == chosen:
-        waits = "Type a name other than the field's"
+        waits = "Type a name other than the variable's"
     with rv.Html(tag="div", class_="bl-join-rename"):
         Field(
             kind="select",
             value=chosen,
             options=list(names),
-            label="Field",
+            label="Variable",
             classes="bl-join-rename-field",
             event_entered=set_field,
         )
@@ -12022,7 +12476,7 @@ def JoinDetails(join: dict):
     occurrence, or the pair's writing period, and its reading stage
     occurrence by their addresses and the graph's direction word
     (`PanelHead`); the rows `trellis.join_rows` answers
-    (`DetailsRows`), `written`, `pairs` or `periods`, `measure`, `fields`,
+    (`DetailsRows`), `written`, `pairs` or `periods`, `measure`, `variables`,
     a table, and `also`, read through the tab's unsaved texts; where joins
     of the wire are made by equal names, the rename of their reading field
     in the reading stage's file (`JoinRename`); and, where
@@ -12051,7 +12505,9 @@ def JoinDetails(join: dict):
         if details.names:
             reader = (join["reading"]["h"], join["reading"]["key"])
             file = Path(trellis.occurrence_file(tab_folder.value, held, reader)).name
-            JoinRename(details.names, file).key(" ".join(str(join[key]) for key in JOIN_IDS))
+            JoinRename(details.names, file, details.refused).key(
+                " ".join(str(join[key]) for key in JOIN_IDS)
+            )
         if details.removable:
             TextButton(
                 REMOVE,
@@ -12097,7 +12553,8 @@ def TrellisPanel(legend: solara.Element | None = None):
     context = details_context(
         held.collection if held is not None else None, None if join_shown else selection
     )
-    with rv.Html(tag="section", class_=details_class(), attributes={"aria-label": "details"}):
+    announced = {"aria-label": PANEL_SHOWN["details"]}
+    with rv.Html(tag="section", class_=details_class(), attributes=announced):
         DetailsHead(context)
         with rv.Html(tag="div", class_="bl-panel-body"):
             if outcome is not None and outcome.refusal is not None:
@@ -12161,11 +12618,13 @@ LEVEL_WORDS = {
     "builder": "builder",
     "sub-builder": "sub-builder",
 }
-# The words for each box kind and for an initial diagram's perch layers.
+# The words for each box kind and for an initial diagram's perch layers,
+# by the node kind; the kind `field` of a variable's box is printed
+# `variable`, in the legend and in the row `kind` of its Details.
 BOX_WORDS = {
     "operator": "primitive operator",
     "output": "builder's output",
-    "field": "field",
+    "field": "variable",
     "block": "block",
     "perch": "perch",
 }
@@ -12338,12 +12797,13 @@ def _legend_marks(graph: dict) -> list[LegendEntry]:
 
 def _legend_roles(graph: dict) -> list[LegendEntry]:
     """Each role of an initial diagram's fields with the labels of its
-    fields, two spaces between them, `value  V≻, V∼, V≺`, in the order of
-    the nodes."""
+    fields, two spaces between them, `value  V≻, V∼, V≺`, each label once,
+    in the order the nodes first hold it, as a trellis repeats a label in
+    each stage occurrence."""
     roles = {}
     for node in graph.get("nodes") or []:
         if _attribute(node, "kind") == "field":
-            roles.setdefault(_attribute(node, "role"), []).append(node["label"])
+            roles.setdefault(_attribute(node, "role"), {})[node["label"]] = None
     return [LegendEntry(f"{role}  {', '.join(labels)}") for role, labels in roles.items()]
 
 
@@ -12523,7 +12983,7 @@ def Legend(
 # The hover of each select of the graph's bar, by
 # the select's name.
 HEADER_SELECT_HOVERS = {
-    "graph": "The builders graph or the initial diagram of the stage",
+    "graph": "The operator graph or the initial diagram",
     "direction": "The direction of the graph",
 }
 
@@ -12609,6 +13069,9 @@ LAYERS_HOVERS = {
     False: "Show operative builders",
     True: "Show declared builders",
     "one level": "No method adds operations",
+    "unbound": "No recipe binds methods to this stage",
+    "unheld": "The recipe shown does not hold this stage",
+    "waiting": "Waits for parameter values",
     "initial": "Applies to the builders graph",
 }
 
@@ -12625,16 +13088,31 @@ def LayersButton(current: Shown | None, chosen: str):
     of the other stage (`toggle_builders`). The operative builders are those
     of the methodized stage, and the declared builders those of the stage as
     declared, the parameterized level. It does not act where no methods source
-    was bound to the stage `current`, which then holds no stage as declared,
-    its hover `No method adds operations`. A stage that waits for its
-    parameter values is such a stage, even where its recipe names a methods
-    source, since its methods are bound once its parameters have values.
-    Nor does it act while the graph `chosen` is an initial diagram, its
-    hover `Applies to the builders graph`, keeping its state, or while no
-    stage is shown."""
+    was bound to the stage `current`, which then holds no stage as declared:
+    its hover is `<file name> does not read` where the source shown did
+    not read (`current.refusal`), `The recipe shown does not hold this
+    stage` where the stage is bound through no occurrence while another
+    recipe of the folder holds it (`current.uses`), `No recipe binds
+    methods to this stage` where no recipe holds the stage, `Waits for
+    parameter values` where the stage waits for its parameter values while
+    its recipe names a methods source, since its methods are bound once its
+    parameters have values, and `No method adds
+    operations` otherwise. Nor does it act while the graph `chosen` is an
+    initial diagram, its hover `Applies to the builders graph`, keeping its
+    state, or while no stage is shown."""
     on = builders_operative.value
     if current is not None and current.declared is None:
-        hover, waits = LAYERS_HOVERS["one level"], True
+        if current.refusal is not None and current.source is not None:
+            # the words of the value tabs (`recipe._no_record`)
+            hover = f"{Path(current.source.path).name} does not read"
+        elif current.record is None:
+            held = any(held for _, held in current.uses)
+            hover = LAYERS_HOVERS["unheld" if held else "unbound"]
+        elif recipe._waiting(current.stage, current.record, "", "methods") is not None:
+            hover = LAYERS_HOVERS["waiting"]
+        else:
+            hover = LAYERS_HOVERS["one level"]
+        waits = True
     elif kind_of(chosen) == "initial":
         hover, waits = LAYERS_HOVERS["initial"], True
     else:
@@ -13182,7 +13660,7 @@ def StatusRegion(result: Outcome | None, pending: bool, current: Shown | None, d
             ToolbarButton(
                 "less" if shown_details else "more",
                 "Less" if shown_details else "More",
-                "Hide the details" if shown_details else "Show the details",
+                "Hide the full status" if shown_details else "Show the full status",
                 toggle_status,
                 "bl-status-toggle" + (" bl-active" if shown_details else ""),
                 {"aria-expanded": "true" if shown_details else "false"},

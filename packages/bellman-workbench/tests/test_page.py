@@ -763,7 +763,7 @@ def test_a1_item_3_the_occurrence_is_named_and_the_perch_is_defined(
         ]
         for row in found:
             assert row["perch_title"].startswith(
-                "the perch of the field whose function the wire carries"
+                "the perch of the variable whose function the wire carries"
             )
             assert "domain" in row["perch_title"] and "type" in row["perch_title"]
     finally:
@@ -1125,7 +1125,7 @@ def test_b_the_folder_opens_on_its_trellis_and_a_trellis_file_shows_its_own(
         ), line
         # no field unjoined outside the earliest period, the two ends not
         # counted (unit L, Task 21)
-        assert " · 6 periods, 18 occurrences · 0 unjoined internal entry fields" in line
+        assert " · 6 periods, 18 occurrences · 0 unjoined internal entry variables" in line
         held = tab.evaluate(HELD_COLLECTION_JS)
         assert as_json(held["graphs"]) == as_json(expected.collection["graphs"])
     finally:
@@ -2309,7 +2309,10 @@ def test_t_item_3_add_field_writes_the_header_the_rule_names(page, server, cons_
     assert settled_status(page, digest7(original))["state"] == "constructed"
     wait_until(lambda: row_h.count() == 0, 5.0, "the row of h withdrawn")
     assert page.locator(".bl-status-summary .bl-status-state").text_content() == "constructed"
+    # the written addition of h emptied the box, so its entries are typed again
     box.locator('[data-entry="field"]').fill("c")
+    box.locator('[data-entry="set"]').fill("ℝ₊")
+    box.locator('[data-entry="role"]').select_option("state")
     box.locator(".bl-add-button").click()
     group = page.locator('.bl-class-group[data-group="dcsn/"]')
     group.locator(".bl-add-field.bl-refusal-mark").wait_for(timeout=5_000)
@@ -3048,7 +3051,7 @@ def test_comp_an_inferred_arrow_moves_in_the_page_and_undo_restores_its_source(
         # one continuation field, which the author pairs (design pass 10 §7)
         drag_ports(tab, cable_port(tab, "periods[0]/T", "writing"), cable_port(tab, "periods[0]/S", "reading"))
         listed, _ = wait_until(lambda: cable_list(tab), 10.0, "the cable's list")
-        assert listed["count"] == "0 of 1 field paired" and [row[0] for row in listed["rows"]] == ["x : ℝ₊"], listed
+        assert listed["count"] == "0 of 1 variable paired" and [row[0] for row in listed["rows"]] == ["x : ℝ₊"], listed
         select = tab.locator(".bl-view-host .bf-pair-row select.bf-pair-from").first
         select.select_option(value=select.locator("option", has_text="y").get_attribute("value"))
         tab.click(".bl-view-host .bf-pair-join")
@@ -3194,7 +3197,7 @@ def test_status_categorizes_a_connector_error_with_successful_bindings(
         assert "calibrated" in status_text(tab)
         button = tab.locator(".bl-error-mark")
         assert "Connection error" in button.inner_text()
-        assert "unjoined internal entry field" in status_text(tab)
+        assert "unjoined internal entry variable" in status_text(tab)
         button.click()
         source = tab.locator(f'.bl-error-place[data-path="{PERIOD_FILE}"]').first
         line = int(source.get_attribute("data-line"))

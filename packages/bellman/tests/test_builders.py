@@ -10,12 +10,20 @@ from application_files import CONTROL_BRANCHING_STAGE_FILES, ROOT, stage_file_id
 from model_explorer_views import FORWARD_ONLY_STAGE
 from snapshot.record import ELABORATED_FILES
 from stage_builders import stage_from_text
-from stage_texts import UNADMITTED_FAMILY_AT_ARRIVAL, corpus_text
+from stage_texts import (
+    CONSUMPTION,
+    EGM,
+    KEPT_BOUND,
+    SECOND_VARIABLE,
+    UNADMITTED_FAMILY_AT_ARRIVAL,
+    corpus_text,
+)
 from two_sets import one_row_by_default
 
 import bellman.stage
 from bellman.display.drawing import to_drawing
 from bellman.display.printed_records import NamedListing
+from bellman.graphs.builders_graphs import bundles
 from bellman.refusal_catalogue import refusal_of
 from bellman.refusal_examples import EXAMPLES
 from bellman.refusals import ConstructionError, NotConstructed
@@ -832,6 +840,100 @@ def test_the_primitive_operations_of_the_decision_builder_are_pullback_aggregati
         "cntn_to_dcsn:Aggregation",
         "cntn_to_dcsn:Evaluation",
     ]
+
+
+# `SECOND_VARIABLE` with the value W, the auxiliary variable B, which depends
+# on the state, and a shock y drawn before the decision perch: the block
+# `dcsn_to_arvl` takes one expectation of W and one of B
+TWO_EXPECTATIONS = (
+    SECOND_VARIABLE.replace("B : ℝ @ !vlu", "B : ℝ @ !aux")
+    .replace("B[<] : ℝ @ !vlu", "B[<] : ℝ @ !aux")
+    .replace("@stage: consumption", "@stage: consumption\ny : ℝ\ny ~ N(0, 1)")
+    .replace("(k : ℝ) : !arvl", "(k : ℝ, y) : !arvl")
+    .replace("m = k + 1", "m = k + y")
+    .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = c/2")
+    .replace("W[<] = W", "W[<] = E_{y}(W/2)")
+    .replace("B[<] = B", "B[<] = E_{y}(2*B) + 1")
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "operation", "roles"),
+    [
+        pytest.param(
+            TWO_EXPECTATIONS,
+            "dcsn_to_arvl:Expectation",
+            ["value", "aux"],
+            id="an expectation of each variable",
+        ),
+        pytest.param(
+            TWO_EXPECTATIONS.replace("E_{y}(W/2)", "E_{y}(W/2 + B)"),
+            "dcsn_to_arvl:Aggregation:1",
+            ["value", "aux"],
+            id="a line that reads the value and the auxiliary variable",
+        ),
+        pytest.param(
+            TWO_EXPECTATIONS.replace(
+                "B[<] = E_{y}(2*B) + 1", "x = B + 1 :: [id=x, !node]\n    B[<] = E_{y}(x)"
+            ),
+            "dcsn_to_arvl.x:Evaluation",
+            ["aux"],
+            id="a node that reads the auxiliary variable alone",
+        ),
+    ],
+)
+def test_a_result_has_the_role_value_where_its_operation_reads_a_value_and_else_the_role_aux(
+    text, operation, roles
+):
+    # the primitive operations are read first, on a stage of the test's own
+    outputs = stage_from_text(text).builder.bwd.primitives[operation].signature().outputs
+    assert [wire.sort.role for wire in outputs] == roles
+
+
+def test_a_policy_objective_that_reads_an_auxiliary_variable_alone_has_the_role_value():
+    text = (
+        KEPT_BOUND.replace("W = c + W[>]/2", "W = c + L")
+        .replace("[id=policy, (W[>])", "[id=policy, (W[>], L)")
+        .replace("cp + W[>]/2", "cp + L")
+    )
+    objective = stage_from_text(text).builder.bwd.primitives["policy.1:Aggregation"]
+    assert [wire.sort.role for wire in objective.signature().outputs] == ["value"]
+
+
+def test_a_result_that_reads_a_candidate_of_the_endogenous_grid_method_alone_has_no_role():
+    # the line of the grid, m[>] = a + c[>], is a node: c[>] is an auxiliary
+    # variable that a line defines and no header lists
+    methods = EGM.replace("[id=grid]", "[id=grid, !node]")
+    stage = methodize(stage_from_text(CONSUMPTION), {"text": methods, "origin": "methods.bl"})
+    (result,) = stage.builder.bwd.primitives["policy.grid:Aggregation"].signature().outputs
+    assert result.sort.role is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(KEPT_BOUND, id="a constant beside the value"),
+        pytest.param(TWO_EXPECTATIONS, id="an expectation of each variable"),
+    ],
+)
+def test_a_value_bundle_holds_no_auxiliary_variable(text):
+    # two wires of one role from one operation to one operation form a bundle
+    assert bundles(stage_from_text(text).builder.bwd.primitives.graph) == {}
+
+
+def test_a_signature_prints_a_value_and_an_auxiliary_variable_of_one_domain_on_two_lines():
+    signature = str(stage_from_text(TWO_EXPECTATIONS).builder["dcsn_to_arvl"].signature())
+    assert [line for line in signature.splitlines() if line.startswith("out")] == [
+        "out        𝑊≺ : (k : ℝ) → ℝ",
+        "out        𝐵≺ : (k : ℝ) → ℝ",
+    ]
+
+
+def test_an_aggregation_that_writes_a_value_and_an_auxiliary_variable_is_a_value_aggregation():
+    # each block of `KEPT_BOUND` writes the value W and the auxiliary
+    # variable L in one aggregation
+    graph = stage_from_text(KEPT_BOUND).builder.bwd.primitives.graph
+    assert str(graph).splitlines().count("Value aggregation 𝐺") == 2
 
 
 def test_operators_of_reads_the_direction_backward_or_forward_and_refuses_any_other(cons):

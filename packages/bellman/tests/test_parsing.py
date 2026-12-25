@@ -363,6 +363,14 @@ def test_a_name_written_with_a_perch_mark_lowers_to_the_name_at_that_perch(
     assert getattr(core, side) == terms.Sym(symbol)
 
 
+def test_the_word_aux_on_a_listing_of_a_header_lowers_to_the_role_auxiliary():
+    term, _ = parse_with_spans(
+        "@stage: t\n[id=b, (h[>] : ℝ @ !aux) : !cntn -> (h) : !dcsn] {\n    h = h[>]\n}\n"
+    )
+    roles = [node for node in nodes(term) if isinstance(node, terms.Role)]
+    assert roles == [terms.Role(terms.Auxiliary())]
+
+
 def test_a_decision_perch_mark_before_a_selector_of_a_key_lowers_to_the_selection_at_that_perch():
     marked, _ = parse_with_spans(SELECTION_STAGE.format(selected="v[~][keep]"))
     block = [item for item in marked.items if isinstance(item, terms.Block)][0]

@@ -495,18 +495,19 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
     wait_until(lambda: page.evaluate(DOCUMENT_JS) == original, 5.0, "one undo of the refusal")
     wait_until(lambda: page.evaluate(LINT_RANGE_JS) is None, 8.0, "the refusal withdrawn")
 
-    # the Fields tab: three tables side by side, 12 px apart (unit L, Task
-    # 29; design pass 6 §3.3), no line column, a field's name a button that
-    # moves the editor by the keyboard alone
+    # the Variables tab: one table to a line in the panel as it opens, 24 px
+    # apart (amendment 1 of dev-spec 0.15, rule B4a), no line column, a
+    # variable's name a button that moves the editor by the keyboard alone
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
     sections = boxes(page, ".bl-class-perch")
-    assert len(sections) == 3 and {section["top"] for section in sections} == {sections[0]["top"]}
+    assert len(sections) == 2 and len({(s["left"], s["right"]) for s in sections}) == 1, sections
     for before, after in zip(sections, sections[1:]):
-        assert abs(after["left"] - before["right"] - 12) < 0.5, (before, after)
+        assert abs(after["top"] - before["bottom"] - 24) < 0.5, (before, after)
     titles = page.locator(".bl-class-perch-name")
-    assert titles.all_text_contents() == ["≺ Arrival", "∼ Decision", "≻ Continuation"]
-    assert type_of(page, ".bl-class-perch-name") == [SIZES["prose"]] * 3
-    assert page.locator(".bl-class-table th").all_text_contents() == ["Field", "Set", "Role"] * 3
+    assert titles.all_text_contents() == ["∼ Decision", "≻ Continuation"]
+    assert type_of(page, ".bl-class-perch-name") == [SIZES["prose"]] * 2
+    heads = page.locator(".bl-class-table th").all_text_contents()
+    assert heads == ["Variable", "Set", "Role", "", "Note"] * 2, heads
     field = page.locator('.bl-class-row[data-identity="cons:dcsn:c"] button.bl-class-field')
     assert field.get_attribute("aria-description") == "line 17"
     assert field.get_attribute("data-line") == "17"
@@ -539,7 +540,8 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
     wait_until(lambda: marked.count() == 1, 5.0, "the row the refusal names marked")
     assert page.locator(".bl-class-tables.bl-stale").count() == 0
     assert marked.get_attribute("data-identity") == "cons:cntn:h"
-    assert row_h.get_attribute("title") == refusal.message
+    assert row_h.get_attribute("title") is None
+    assert row_h.locator("td").first.get_attribute("title") == refusal.message
     orange = property_color(page, "--bl-orange")
     assert page.evaluate(COLOR_OF_JS, '[data-identity="cons:cntn:h"] .bl-class-field') == orange
     assert row_h.locator("button.bl-class-field").count() == 0
@@ -597,9 +599,9 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
     # a tab's content taller than the panel scrolls inside it
     def panel_on_each_tab() -> dict:
         shown = {}
-        for tab in ("Fields", "Parameters", "Settings", "Methods"):
+        for tab in ("Variables", "Parameters", "Settings", "Methods"):
             page.click(f'.bl-class-tab[data-tab="{tab}"]')
-            content = ".bl-class-tables" if tab == "Fields" else f'.bl-values[data-tab="{tab}"]'
+            content = ".bl-class-tables" if tab == "Variables" else f'.bl-values[data-tab="{tab}"]'
             page.wait_for_selector(content, timeout=10_000)
             shown[tab] = page.evaluate(CLASSIFICATION_PANEL_JS)
         return shown
@@ -607,7 +609,7 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
     shown = panel_on_each_tab()
     assert len({panel["height"] for panel in shown.values()}) == 1, shown
     assert all(panel["inside"] and panel["scrolls"] for panel in shown.values()), shown
-    default = shown["Fields"]["height"]
+    default = shown["Variables"]["height"]
     drag_handle(page, "classification", 0, default - 120)
     wait_until(
         lambda: abs(page.evaluate(CLASSIFICATION_PANEL_JS)["height"] - 120) <= 1,
@@ -624,7 +626,7 @@ def test_item_2_decorations_keep_bytes_and_addresses_and_the_panes_keep_their_li
         5.0,
         "the panel at its default height",
     )
-    page.click('.bl-class-tab[data-tab="Fields"]')
+    page.click('.bl-class-tab[data-tab="Variables"]')
 
     # Details: its heading and the rows of a selected box, each key 64 px;
     # the check reads the box's own rows, since the rows of its builder
@@ -1094,7 +1096,7 @@ def test_item_3_goto_anything_previews_and_cancels_and_the_keyboard_reaches_ever
     assert panned and presses - panned[-1] <= 20, (presses, panned)
 
     # the keyboard in the stage's view: Tab reaches an icon of the graph's
-    # controls, a field's button in Fields, a name's button in each value
+    # controls, a variable's button in Variables, a name's button in each value
     # tab and Matsya's list of exchanges, and leaves the region of each
     # (R-D13); the switch's `stage` shows cons.bl's view (unit K, K-D20)
     page.click(".bl-stage-button")
@@ -1105,7 +1107,7 @@ def test_item_3_goto_anything_previews_and_cancels_and_the_keyboard_reaches_ever
         page.click(f'.bl-class-tab[data-tab="{tab}"]')
         page.wait_for_selector(f'.bl-values[data-tab="{tab}"]', timeout=10_000)
         assert focus_faults(page, [".bl-values-name button"]) == [], tab
-    page.click('.bl-class-tab[data-tab="Fields"]')
+    page.click('.bl-class-tab[data-tab="Variables"]')
     assert focus_faults(page, [".bl-matsya-exchanges"]) == []
     text = FRAME_TRACKS[1600, False][1]
     drag_handle(page, "file", -100)

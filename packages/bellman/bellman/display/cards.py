@@ -20,6 +20,7 @@ from bellman.display.math_latex import KNOWN_AT, math_latex
 from bellman.display.printed_records import (
     CONSTANT,
     SIDE_WORDS,
+    UNBOUND,
     bundle_name,
     declared_typing,
     named_type_text,
@@ -36,8 +37,10 @@ from bellman.refusals import METHOD_CONDITIONS
 from bellman.syntax import layout
 from bellman.syntax import terms as T
 from bellman.syntax.vocabulary import PERCH_MARK, PERCH_WORD, PERCHES, WRITTEN_MARK, spelled_name
+from bellman.syntax.walk import nodes
 from bellman.typing import typed_expressions as S
 from bellman.typing.category_codes import describe
+from bellman.typing.primitive_definitions import is_unbound_function
 from bellman.typing.typed_expressions import WireType
 
 # The words a card prints, under the keys its functions read them by: the
@@ -99,6 +102,9 @@ WORDS = {
     "constant": CONSTANT,
     "region-on": "on",
     "region-at": "at",
+    # the word after the name of an unbound function, after the rule of a
+    # function or of a correspondence that depends on it
+    "unbound": UNBOUND,
     # the perch whose information a population variable is measurable in,
     # after the map from the population space
     "known-at": KNOWN_AT,
@@ -1321,21 +1327,100 @@ def _defines_block(names, record):
             for document in kernel_documents(names, denoted):
                 block.row(document)
         else:
-            carrier = _carrier_document(names, denoted)
+            # a function or a correspondence whose rule depends on an unbound
+            # function names each one after its rule, `𝑓_sym unbound`, and
+            # where its type holds no set of values, its arguments in their
+            # sets stand in place of its type
+            unbound = (
+                unbound_functions(denoted, record.definitions)
+                if kind in ("function", "correspondence")
+                else ()
+            )
+            carrier = (
+                _arguments_in_their_sets(names, denoted)
+                if unbound and _holds_no_set_of_values(denoted)
+                else _carrier_document(names, denoted)
+            )
             rule = names.rule(held)
             if carrier is not None:
-                block.row(
-                    symbol,
-                    _after(
-                        ":",
-                        layout.group(
-                            carrier, *((",", layout.line("  "), rule) if rule is not None else ())
-                        ),
-                    ),
-                )
+                parts = [carrier]
+                for part in (
+                    *((rule,) if rule is not None else ()),
+                    *(f"{function_name(i.field)} {WORDS['unbound']}" for i in unbound),
+                ):
+                    parts.extend((",", layout.line("  "), part))
+                block.row(symbol, _after(":", layout.group(*parts)))
             elif rule is not None:
                 block.row(symbol, _after("=", rule))
     return block
+
+
+def unbound_functions(denoted, definitions=()):
+    """The unbound functions on which the rule of the definition `denoted`
+    depends, each as its identity and each once, in the order in which the
+    rules apply them: each unbound function that the rule applies, `𝑓_sym`
+    of `x ↦ 𝑓_sym(x)`, and each unbound function of a definition that the
+    rule applies, whose record stands among `definitions`. The rule of each
+    definition is read once, so that the answer is finite where two
+    definitions apply each other."""
+    rules = {}
+    for held in definitions:
+        rules.setdefault(held.identity, held.expression)
+    found, read = [], {denoted.identity}
+
+    def visit(expression):
+        for applied in _applied_identities(expression):
+            if _names_an_unbound_function(applied):
+                if applied not in found:
+                    found.append(applied)
+            elif applied in rules and applied not in read:
+                read.add(applied)
+                visit(rules[applied])
+
+    visit(denoted.expression)
+    return tuple(found)
+
+
+def _applied_identities(expression):
+    """The identity of each function that an application inside `expression`
+    applies by its name, in the order of the applications."""
+    for node in nodes(expression):
+        if isinstance(node, S.Apply):
+            applied = S.variable_identity(node.function)
+            if isinstance(applied, Identity):
+                yield applied
+
+
+def _names_an_unbound_function(identity):
+    """Whether `identity`, the identity of an applied function, names an
+    unbound function: a name that no file declares, held under the kind
+    `external`, of which the package holds no definition
+    (`is_unbound_function`)."""
+    return (
+        identity.kind == "external"
+        and identity.mark is None
+        and is_unbound_function(identity.field)
+    )
+
+
+def _holds_no_set_of_values(denoted):
+    """Whether the type of a function or of a correspondence holds no set of
+    values: the package computes that set from the formula, and holds a
+    record `Unresolved` in its place where the formula gives none
+    (`_leaves_a_set_undeclared`)."""
+    carrier = getattr(denoted.mathematical_type, "carrier", None)
+    return _leaves_a_set_undeclared(getattr(carrier, "codomain", None))
+
+
+def _arguments_in_their_sets(names, denoted):
+    """The arguments of a function or of a correspondence, each named in its
+    set, `(x : ℝ₊)`, `(r : ℝ₊, n : ℤ)`: the part of its type before the
+    arrow. Where the domain of the type is not one set for each argument,
+    the domain as the type holds it."""
+    carrier, rule = denoted.mathematical_type.carrier, denoted.expression
+    bindings = rule.bindings if isinstance(rule, S.Lambda) else ()
+    arguments = tuple(variable.identity.field for variable, _ in bindings)
+    return names.arguments(carrier, arguments) or names.document(carrier.domain)
 
 
 def kernel_documents(names, denoted):
@@ -2786,8 +2871,12 @@ class _Names:
         pairs `extra`: an unnamed wire by its producer's row or key, a
         declared law as a measure, a measure extended by declared laws by its
         laws, a definition by its symbol, a function, a choice or a field by
-        its field and perch mark, and an alias in italic."""
+        its field and perch mark, and an alias and an applied unbound function
+        in italic."""
         pairs = list(extra)
+        # the functions that `expression` applies, read once where a free
+        # identity names an unbound function
+        applied = None
         for identity in sorted(S.free_identities(expression), key=str):
             if not isinstance(identity, Identity):
                 continue
@@ -2833,6 +2922,13 @@ class _Names:
                 pairs.append((identity, _field_name(identity, identity.stem)))
             elif identity.kind == "alias" and identity.field:
                 pairs.append((identity, function_name(identity.field)))
+            elif _names_an_unbound_function(identity):
+                # an unbound function that the expression applies is written
+                # in italic, as a declared function is
+                if applied is None:
+                    applied = frozenset(_applied_identities(expression))
+                if identity in applied:
+                    pairs.append((identity, function_name(identity.field)))
         return tuple(pairs)
 
     def document(self, expression, extra=()):
@@ -2848,6 +2944,12 @@ class _Names:
         return S.named_carrier_document(
             expression, held, names=self.pairs_for(expression, extra), domain=domain
         )
+
+    def arguments(self, expression, arguments):
+        """The arguments `arguments` of the set of maps `expression`, each
+        named in its set, as a document under the card's names; None where
+        its domain is not one set for each argument."""
+        return S.named_arguments_document(expression, arguments, names=self.pairs_for(expression))
 
     def text(self, expression, extra=()):
         """`expression` as the text of one line, under the card's names."""

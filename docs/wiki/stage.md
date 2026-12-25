@@ -25,7 +25,7 @@ An individual begins with assets $b$, observes income $y$, and chooses consumpti
 
 For an admissible continuation function $W$, the objective is $Q(w,c)=u(c)+\beta W(w-c)$. A policy selects a feasible maximizer, and arrival value averages the resulting decision value over income. Existence of that maximizer, measurability, and finiteness of the expectation are assumptions to check. The [complete walkthrough](../Bellman-Sym/01-stage.md) states domains, a conditional distribution of income, and sufficient conditions.
 
-A stage may take several variables typed `!vlu` from its continuation: value, age, human wealth or a bound. Its backward equations compute variables for the preceding stage. A variable typed `!cnst` is constant across states of its perch; its supplied value may still differ between periods. The [variable entry](field.md) distinguishes a variable from its representing function.
+A stage may take several variables from its continuation: its value, typed `!vlu`, and age, human wealth or a bound, typed `!aux`. Its backward equations compute variables for the preceding stage. A variable typed `!cnst` is constant across states of its perch; its supplied value may still differ between periods. The [variable entry](field.md) distinguishes a variable from its representing function.
 
 <a id="a-stage-file-and-its-stage-occurrences"></a>
 

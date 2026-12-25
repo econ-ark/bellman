@@ -48,17 +48,17 @@ q : (0,1) := (β*R)^(1/ρ)/R   :: ["the return patience factor; the return impat
     a = m - c                       :: [id=savings]
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, h : ℝ₊ @ !aux @ !cnst) : !dcsn] {
     V = 𝑢(c) + β*V[>]               :: [id=value]
     h = 1 + h[>]                    :: [id=human_wealth]
 }
 
-[id=dcsn_to_arvl, (V, h) : !dcsn -> (V[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {
+[id=dcsn_to_arvl, (V, h) : !dcsn -> (V[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {
     V[<] = Γ^(1-ρ) * V              :: [id=value]
     h[<] = h*Γ/R                    :: [id=human_wealth]
 }
 
-[id=policy, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {
+[id=policy, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !aux @ !cnst) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {
     c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])     :: [id=optimality]
 }
 ```

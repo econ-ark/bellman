@@ -30,10 +30,11 @@
    L-D19 as L-D25 amends it). Within an open period, the wires from one
    card to another are one bundle where they are two or more, unless
    `options.split` names either card or the bundle (AAS, L-D25); the wires
-   that carry a value, as a backward trellis graph's do, are one cable for
-   each route, within a period or from one period to the next, from a card
-   to a card or between a card and a boundary marker, which nothing splits,
-   each leaving its writer's card at a plug of its own (design pass 12 §2).
+   of a variable sent backward, all those of a backward trellis graph, are
+   one cable for each route, within a period or from one period to the next,
+   from a card to a card or between a card and a boundary marker, which
+   nothing splits, each leaving its writer's card at a plug of its own
+   (design pass 12 §2).
    In a stage's builders graph a value is one wire, drawn as a line of its
    own with the arrowhead a stage graph's wire keeps, and nothing is
    bundled: a value carries its derivatives, which a
@@ -45,7 +46,7 @@
    A card, a period's head, the graph's own `Inputs` and `Outputs` and a
    wire's label take the sizes of design pass 8's mock (M-D15). A wire
    that carries joins prints a label (`wireLabel`): in a backward trellis
-   graph the name of the value it carries, as its reading
+   graph the name of the variable it carries, as its reading
    port's label names that function, and a bundle the names its wires
    carry (AAS, L-D26); otherwise the label of its joins (unit K's decision
    K-D4). Two or
@@ -448,23 +449,24 @@
     return entries.length + (entries.length === 1 ? ' join' : ' joins');
   }
 
-  // The one role of a wire that carries a function of the state, as the
-  // exporter writes it on a port: the value, the field a stage file marks
-  // `!vlu`; a value's derivatives are a property of the value and no wire.
-  var VALUE_ROLES = ['value'];
+  // The two roles of a variable sent backward, as the exporter writes them on
+  // a port: a value function, typed `!vlu` in a stage file, and an auxiliary
+  // variable, typed `!aux`; a value's derivatives are a property of the value
+  // and no wire.
+  var BACKWARD_ROLES = ['value', 'aux'];
   // The perch's sign or the opening of the coordinates, which end a
   // function's name in a port's label.
   var NAME_END = /[≺∼≻(]/;
 
   /* The name of the function a join carries into the reading port `port`
-     where the port's role is a value role (AAS, L-D26; design pass 7 §3):
-     the port's label as the exporter writes it, `𝑑𝑉_a≻(a_nxt_kp, h_nxt_kp,
+     where the port is of a variable sent backward (AAS, L-D26; design pass
+     7 §3): the port's label as the exporter writes it, `𝑑𝑉_a≻(a_nxt_kp, h_nxt_kp,
      z_nxt_kp)`, up to the perch's sign or the coordinates, `𝑑𝑉_a`, in the
      mathematical italic the exporter writes a function in. The empty text
-     for a port that carries no value role. */
+     for any other port. */
   function valueName(port) {
     var attrs = port.attrs || {};
-    return VALUE_ROLES.indexOf(attrs.role) >= 0 ? (attrs.label || '').split(NAME_END)[0] : '';
+    return BACKWARD_ROLES.indexOf(attrs.role) >= 0 ? (attrs.label || '').split(NAME_END)[0] : '';
   }
 
   /* The derivatives the value wire read at `port` carries by a stated line,
@@ -488,14 +490,14 @@
 
   /* The label a wire prints for the joins its reading port `port` names,
      the empty text where it names none: in a backward trellis graph, whose
-     joins carry values, the name of the function the
+     joins carry variables sent backward, the name of the function the
      wire carries (`valueName`; AAS, L-D26), so that no state field labels a
      backward wire; for every other wire the label of the joins
      (`joinLabel`, K-D4). */
   function wireLabel(port) {
     var attrs = port.attrs || {};
     if (!attrs.join) return '';
-    return VALUE_ROLES.indexOf(attrs.role) >= 0 ? valueName(port) : joinLabel(attrs.join);
+    return BACKWARD_ROLES.indexOf(attrs.role) >= 0 ? valueName(port) : joinLabel(attrs.join);
   }
 
   /* The size of the own `Inputs` or `Outputs` of an open stage occurrence
@@ -1208,7 +1210,7 @@
        writing and the reading occurrence; the outputs `<node>|<output>` its
        wires come from; whether `options.split` names either occurrence or
        the bundle, which leaves its wires apart; and whether it is a cable
-       of a route's values, which nothing splits. A bundle not split is
+       of a backward route, which nothing splits. A bundle not split is
        drawn as one wire between one port of each card, named by its id,
        which carries `members`, each of its wires as {from, out, to, into,
        label, join, value}, the label of its writing port, the join text of
@@ -1218,8 +1220,8 @@
        functions its wires carry, each once, in the order of its wires,
        joined by `, `, `𝑉, 𝑑𝑉_h, 𝑑𝑉_a` (AAS, L-D26), and otherwise the label
        its joins' entries print (K-D4).
-       The wires that carry a value role, as every wire between two stage
-       occurrences of a backward trellis graph does, are bundled by the
+       The wires of a variable sent backward, as every wire between two stage
+       occurrences of a backward trellis graph is, are bundled by the
        route they belong to, within a period and from one period to the
        next alike (design pass 12 §2): the wires of one route from a card
        to another card, or between a card and a boundary marker of the
@@ -1231,7 +1233,7 @@
        each card or the id of the marker, the writer's first, and by the
        branch of its route where the route has one,
        `stages::periods[0]/keeper_cons|periods[0]/tenure|keep`; it counts
-       the value functions it carries, the outputs its wires come from,
+       the variables it carries, the outputs its wires come from,
        which a backward graph drew one by one before (design pass 12 §§2
        and 3), where a forward cable counts its route's pairs. A closed
        period's box stands for the occurrence inside it that holds the
@@ -1257,11 +1259,11 @@
     function readingPort(w) {
       return m.nodes[w.to].inputs.filter(function (p) { return p.id === w.into; })[0] || { id: w.into, attrs: {} };
     }
-    // whether the wire `w` carries a value role, as a backward trellis graph's wires do
-    function carriesValue(w) { return VALUE_ROLES.indexOf((readingPort(w).attrs || {}).role) >= 0; }
+    // whether the wire `w` is of a variable sent backward, as a backward trellis graph's wires are
+    function carriesValue(w) { return BACKWARD_ROLES.indexOf((readingPort(w).attrs || {}).role) >= 0; }
     // the name of the end of a wire that stands on the pane as `at` (`shown`), the node `id` of the graph JSON,
-    // that a bundle joins: a card's namespace, a stage occurrence closed or compact; for a wire that carries a
-    // value role, also a closed period's box, named by the occurrence inside it that holds the node, as a
+    // that a bundle joins: a card's namespace, a stage occurrence closed or compact; for a wire of a variable
+    // sent backward, also a closed period's box, named by the occurrence inside it that holds the node, as a
     // forward graph draws one wire for each route into a closed period, and a boundary marker's id (design pass
     // 12 §2); null for any other end
     function bundleEnd(at, id, value) {
@@ -1271,7 +1273,7 @@
       return m.nodes[id].marker ? id : null;
     }
     // the key of the bundle of the wire `w`, whose ends stand on the pane as `a` and `b`, or null for a wire no
-    // bundle holds: within a period, the names of its two cards, and, for a wire that carries a value role,
+    // bundle holds: within a period, the names of its two cards, and, for a wire of a variable sent backward,
     // within a period or between two, the names of its two ends and the branch of its route (design pass 12 §2)
     function bundleKey(w, a, b) {
       // in a stage's builders graph a value is one wire and no wire belongs to a bundle
@@ -1345,7 +1347,7 @@
         if (drawn.branch === undefined) drawn.branch = branch;
         drawn.members.push({ from: w.from, out: w.out, to: w.to, into: w.into, label: outPort.attrs.label || '',
                              join: inPort.attrs.join || '', value: valueName(inPort),
-                             valued: VALUE_ROLES.indexOf((inPort.attrs || {}).role) >= 0 });
+                             valued: BACKWARD_ROLES.indexOf((inPort.attrs || {}).role) >= 0 });
       }
       if (initial) {
         initial.count++;
@@ -1388,8 +1390,8 @@
       if (initial) initial.wires.push(key);
       // a cable (design pass 10 §6): a wire between two stage occurrences' cards, or between a card and a boundary
       // marker, whose stub to an `outside` marker is dashed; the count of the wires it carries, the pairs of its
-      // route where it carries a measure, and one where it carries one value function (design pass 12 §3); and its
-      // branch
+      // route where it carries a measure, and one where it carries one variable sent backward (design pass 12 §3);
+      // and its branch
       var cable = (!!a.layer && OCCURRENCE.test(a.layer) || !!markerA) && (!!b.layer && OCCURRENCE.test(b.layer) || !!markerB);
       // in a trellis's initial diagram a wire counts the wires drawn as one line, one for a single field wire and
       // its bundle's members for a bundle, where a measure wire of the builders graph counts its route's pairs
@@ -1415,8 +1417,8 @@
                    pairBundle: drawn || undefined, pairOf: pair && pair.split ? pair.id : undefined });
     });
     // a bundle's joins and its label, which its wire prints and its ports' hovers name: where a wire of it
-    // carries a value role, the names of the functions its wires carry, the empty text where none is named,
-    // so that no state field labels it (L-D26; unit L's final judgment, §6 item 9); else the label of its
+    // is of a variable sent backward, the names of the functions its wires carry, the empty text where none is
+    // named, so that no state field labels it (L-D26; unit L's final judgment, §6 item 9); else the label of its
     // joins (K-D4)
     // a bundle between two cards is a cable whose label is its branch or the count of its wires (design pass 10
     // §6); its hover keeps the names of the functions its wires carry, or the label of its joins
@@ -1430,7 +1432,7 @@
       });
       u.joins = entries.join('; ');
       u.names = valued ? names.join(', ') : joinLabel(u.joins);
-      // a cable of a route's values counts the value functions it carries, the outputs its wires come from (design
+      // a cable of a backward route counts the variables it carries, the outputs its wires come from (design
       // pass 12 §§2 and 3); any other bundle its wires
       u.count = u.whole ? u.keys.length : u.members.length;
       u.label = cableLabel(u.branch || null, u.count);

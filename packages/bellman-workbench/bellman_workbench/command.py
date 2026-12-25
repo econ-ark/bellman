@@ -131,7 +131,8 @@ def server_command(port: int, host: str, open_browser: bool) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """Runs the server on the folder and answers its exit code; a path that
-    is no folder is refused with the sentence on standard error and 2."""
+    does not exist or is no folder is refused with the sentence of
+    `model.open_folder` on standard error and 2."""
     arguments = parse_arguments(argv)
     try:
         folder = model.open_folder(arguments.folder)

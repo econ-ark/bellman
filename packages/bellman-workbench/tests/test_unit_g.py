@@ -439,7 +439,7 @@ def test_item_2_a_box_shows_its_symbol_and_mark_and_the_links_hold(
     first = model.nodes_of_block(collection, "backward", "cntn_to_dcsn")[0]
     click_line(page, spans["cntn_to_dcsn"].line + 1)
     wait_until(lambda: record(page, "selections")[-1:] == [first], 10.0, "the block's first box")
-    # The Fields row and its box select each other in an initial diagram.
+    # The Variables row and its box select each other in an initial diagram.
     record_view_state(page)
     choose_view(page, "initial", "backward")
     wait_until(lambda: "V≻" in svg_texts(page), 15.0, "the backward initial diagram")

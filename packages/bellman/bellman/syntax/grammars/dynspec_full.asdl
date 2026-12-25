@@ -130,6 +130,7 @@ module dynspec
 
   perch = Arrival | Decision | Continuation
   role  = State | Control | Value(int order)
+        | Auxiliary
         | Shock
         | Parameter
   mark  = Node

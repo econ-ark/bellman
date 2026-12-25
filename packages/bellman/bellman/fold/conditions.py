@@ -49,6 +49,7 @@ from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
 from bellman.typing import sets
 from bellman.typing import typed_expressions as S
+from bellman.typing.declarations import DERIVED_PARAMETER_ELEMENTARY
 from bellman.typing.line_unknowns import CALL_OPERATORS
 from bellman.typing.primitive_definitions import primitive_definition
 
@@ -262,13 +263,13 @@ def _call_conditions(ctx, node, place, block, local, found, guard):
     definition = functions.get(node.fun)
     if definition is not None:
         identity, coordinates = definition.identity, definition.coordinates
-    elif node.fun in ("exp", "log"):
+    elif node.fun in DERIVED_PARAMETER_ELEMENTARY:
         primitive = primitive_definition(node.fun)
         identity = primitive.identity
         ((formal, domain),) = primitive.equations[0].bindings
-        # The primitive term uses a numerical endpoint for infinity.
-        if node.fun == "log":
-            domain = T.Named("ℝ₊₊")
+        # The primitive term uses a numerical endpoint for infinity. The set
+        # is written here by its glyph, `ℝ₊₊` for `log` and `ℝ₊` for `sqrt`.
+        domain = sets.set_of_bounds(sets.endpoints(domain))
         coordinates = ((formal.identity.field, domain),)
     else:
         declared = callable_at(node.fun, ctx, block, local)

@@ -71,17 +71,17 @@ class Sort(frobenius.Ob):
     builders graph; `perch`, the stage node to which the wire belongs
     (`arvl`, `dcsn`, `cntn`; `shck` for a shock, which belongs to none; None
     for an object made on an edge); `role`, the role of what the wire carries
-    (on a field wire the field's role, `state`, `control`, `value`, `shock`
-    or `multiplier`, or `alias` for a name a line of a block defines,
+    (on a field wire the field's role, `state`, `control`, `value`, `aux`,
+    `shock` or `multiplier`, or `alias` for a name a line of a block defines,
     `parameter` for a parameter a graph lists and `derived` for any other
-    wire a row writes; on a function wire the role of the value the function
+    wire a row writes; on a function wire the role of the variable the function
     carries, None where it carries none; `measure` on a measure wire);
     `domain`, the immutable retained term of the set the
     wire's values lie in, the meet of the sets a field is declared with at
     its sites (a named-set reference, an inline interval or an intersection
     as written), None when no site declares one; and `coordinates`, the
     ordered identities of the coordinates a function is written in or a
-    measure is on, or the states a value field depends on; `constant` records
+    measure is on, or the states a variable sent backward depends on; `constant` records
     its information-independent classifier; and `derivatives`, the ordered
     identities of the coordinates in which the block's derivative lines state
     a derivative of the value a function wire carries, `()`
@@ -403,13 +403,6 @@ class Definition:
     address: str = ""
     ordinal: int | None = None
     categories: CategoryCodes | None = None
-
-    @property
-    def sympy(self):
-        """The supported authored equations in declaration order."""
-        from bellman.typing.symbolic import expression
-
-        return tuple(expression(term) for term in self.equations)
 
     def __post_init__(self):
         if self.kind not in DEFINITION_KINDS_TABLE:

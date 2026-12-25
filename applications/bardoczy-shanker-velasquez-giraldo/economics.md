@@ -29,7 +29,7 @@ Connectors within a year: `entry` passes $(s_{-1},a_{-1})$ to `mortality`; the s
 
 ## States
 
-The forward state is the label $s\in\{1,\ldots,54\}$, from three fixed effects and 18 shock states [§ Productivity and income], and assets $a_{-1}\geq 0$ [§ Entry]; `consumption` also holds cash on hand $m$ at decision [§ Consumption and saving]. Age is no forward state: it is an auxiliary constant value shared by every state in a cohort and sent backward with the value [§ Age and the terminal condition]. The user's request declares current age on $\{0,\ldots,74\}$ and the incoming next age on $\{0,\ldots,75\}$.
+The forward state is the label $s\in\{1,\ldots,54\}$, from three fixed effects and 18 shock states [§ Productivity and income], and assets $a_{-1}\geq 0$ [§ Entry]; `consumption` also holds cash on hand $m$ at decision [§ Consumption and saving]. Age is no forward state: it is a constant auxiliary variable shared by every state in a cohort and sent backward with the value [§ Age and the terminal condition]. The user's request declares current age on $\{0,\ldots,74\}$ and the incoming next age on $\{0,\ldots,75\}$.
 
 ## Controls
 

@@ -36,7 +36,8 @@ endogenous-grid reading `c = c[>]` of the portfolio corpus.
 
 Deliberate conventions asserted here, not incidental output: a bare
 declaration line becomes Declare(Declaration(...)); `!vlu` becomes
-Role(Value(0)); `!ctrl` becomes Role(Control());
+Role(Value(0)); `!aux` becomes Role(Auxiliary()); `!ctrl` becomes
+Role(Control());
 a side's word-type `: !dcsn` becomes that side's Infoset; V[<] / V[>] in
 expression position become Sym(Variable(name, At(perch), 0)); the
 derivative term `D_{a}V[>]` becomes Operator("D", [Var("a")], [V[>]]); a
@@ -63,7 +64,7 @@ import pytest                         # noqa: E402
 import stage_ast                      # noqa: E402
 from stage_ast import annotation as _ann, block, parsed, perched as _p, run_checks, sym as _c  # noqa: E402
 from bellman.syntax.terms import (             # noqa: E402
-    Add, Assignment, At, Cartesian, Constant, Continuation,
+    Add, Assignment, At, Auxiliary, Cartesian, Constant, Continuation,
     Constancy, Control, Coordinate, Declaration, Declare, Decision, Div, Domain,
     Equation, FiniteSet, Functions, Grid, Handler, Infoset, IntegerRange, Interval, Key, KeyValue,
     Law, Marked, Metadata, Method, Mul, Name, Named, Neg, Node, Number,
@@ -92,7 +93,7 @@ def _sel(family, index):
 # in three equations.
 _GROSS_R = _sel("R_vec", "r_type")
 _WAGE = Select(Select(_c("wage_fn"), Term(_p("age", Continuation()))), Key("tau"))
-_AGE = [Domain(Named("Age")), Role(Value(0)), Constancy()]
+_AGE = [Domain(Named("Age")), Role(Auxiliary()), Constancy()]
 
 _DECILES = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"]
 _RETURN_TYPES = ["r1", "r2", "r3", "r4", "r5"]

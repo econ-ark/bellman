@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import NamedTuple
 
 from bellman.display.printed_records import (
+    UNBOUND,
     Diagnostics,
     Obligations,
     Rows,
@@ -78,6 +79,7 @@ from bellman.syntax.source import grid_word, to_source
 from bellman.syntax.vocabulary import (
     ALIAS,
     ARRIVAL,
+    BACKWARD_ROLES,
     CONTINUATION,
     DECISION,
     PERCHES,
@@ -1048,8 +1050,8 @@ def diagnostics(stage):
     `forward_map` names lines without a required forward block;
     `builder_choice` names competing builders. `external_calls` names
     undeclared callables with their source address and arity.
-    `unread_inputs` names, for each backward block, the value inputs its
-    header lists and no line of the block reads, each a `Diagnostic` in the
+    `unread_inputs` names, for each backward block, the inputs sent backward
+    that its header lists and no line of the block reads, each a `Diagnostic` in the
     form of the connection diagnostics, under the rule `unread-input`, with
     the block as its address, the input's identity as its one candidate and
     the sentence "the header lists `dV[>]`, which no line of the block
@@ -1138,8 +1140,8 @@ def _derivative_missing(stage, reads):
 
 
 def _unread_inputs(blocks):
-    """One `Diagnostic` under `unread-input` for each value input a backward
-    block's header lists and no line of the block reads, in file order."""
+    """One `Diagnostic` under `unread-input` for each input sent backward that
+    a block's header lists and no line of the block reads, in file order."""
     found = []
     for box in blocks:
         for sort in unread_inputs_of(box):
@@ -1164,11 +1166,11 @@ def _unmatched_fields(ports, blocks, entry=ARRIVAL):
     # them
     inputs = {ob.identity for box in blocks for ob in header_of(box).inputs}
     outputs = {ob.identity for box in blocks for ob in header_of(box).outputs}
-    # a state of a perch at which a backward block writes a value field is
-    # read by that block as a coordinate of the value function, since a
+    # a state of a perch at which a backward block writes a variable is read
+    # by that block as a coordinate of the function of the variable, since a
     # backward header lists no state
     coordinate_perches = {
-        ports[i].perch for i in outputs if i in ports and ports[i].role in VALUE_ROLES
+        ports[i].perch for i in outputs if i in ports and ports[i].role in BACKWARD_ROLES
     }
     inputs |= {
         i for i, s in ports.items() if s.role == "state" and s.perch in coordinate_perches
@@ -1176,12 +1178,12 @@ def _unmatched_fields(ports, blocks, entry=ARRIVAL):
     received = {
         i
         for i, s in ports.items()
-        if s.perch == entry or (s.perch == CONTINUATION and s.role in VALUE_ROLES)
+        if s.perch == entry or (s.perch == CONTINUATION and s.role in BACKWARD_ROLES)
     }
     delivered = {
         i
         for i, s in ports.items()
-        if (s.perch == entry and s.role in VALUE_ROLES)
+        if (s.perch == entry and s.role in BACKWARD_ROLES)
         or (s.perch == CONTINUATION and s.role == "state")
     }
     exposed = tuple(
@@ -1199,12 +1201,12 @@ def _unmatched_fields(ports, blocks, entry=ARRIVAL):
 
 def _builder_candidates(ports, blocks, entry=ARRIVAL):
     """The blocks that can build each builder of a stage, by its two perches:
-    those between the two that write a state forward or a value backward."""
+    those between the two that write a state forward or a variable backward."""
     candidates = {}
     for pair in STAGE_BUILDERS:
         if entry != ARRIVAL and ARRIVAL in pair:
             continue
-        roles = ("state",) if PERCHES.index(pair[0]) < PERCHES.index(pair[1]) else VALUE_ROLES
+        roles = ("state",) if PERCHES.index(pair[0]) < PERCHES.index(pair[1]) else BACKWARD_ROLES
         candidates[pair] = [
             box.name
             for box in blocks
@@ -1328,8 +1330,8 @@ def _rendered(stage, ports, blocks):
 
 # --- the parameters, the settings and the places ---
 
-# the value of a parameter that no calibration binds, and of its record
-UNBOUND = "unbound"
+# the value of a parameter that no calibration binds, and of its record, is
+# the word `UNBOUND` of `display.printed_records`
 
 
 class Parameter(NamedTuple):

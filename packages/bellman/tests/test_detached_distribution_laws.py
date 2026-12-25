@@ -107,8 +107,8 @@ def test_detached_nested_table_keeps_a_supplied_label_key():
         .replace("(k : ℝ, z, y, tab)", "(k : ℝ, z, y, tab, region)")
         .replace("y(tab)", "y(tab, region)")
         .replace(
-            "tab : F @ !vlu @ !cnst, c",
-            "tab : F @ !vlu @ !cnst, region : Region @ !vlu @ !cnst, c",
+            "tab : F @ !aux @ !cnst, c",
+            "tab : F @ !aux @ !cnst, region : Region @ !aux @ !cnst, c",
         )
     )
     stage = elaborate_text(text, "law_cases.bl")

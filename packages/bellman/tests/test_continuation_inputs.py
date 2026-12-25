@@ -2,9 +2,11 @@
 
 import numpy as np
 import pytest
+from stage_texts import EGM, KEPT_BOUND
 
 from bellman.factory.elaboration import elaborate_text
 from bellman.refusals import ConstructionError
+from bellman.stage.binding_verbs import methodize
 from bellman.stage.input_requirements import continuation_inputs, supplied_constants
 
 
@@ -12,8 +14,8 @@ def constant_stage(domain, declarations=""):
     return elaborate_text(
         f"""@stage: terminal
 {declarations}
-[id=cntn_to_dcsn, (L : {domain} @ !vlu @ !cnst) : !cntn
-    -> (B : {domain} @ !vlu @ !cnst) : !dcsn] {{
+[id=cntn_to_dcsn, (L : {domain} @ !aux @ !cnst) : !cntn
+    -> (B : {domain} @ !aux @ !cnst) : !dcsn] {{
     B = L
 }}
 """,
@@ -77,6 +79,17 @@ def test_exact_input_mapping(values):
     assert tuple(continuation_inputs(stage)) == ("L",)
 
 
+def test_the_candidates_of_the_endogenous_grid_method_are_no_continuation_inputs():
+    stage = methodize(
+        elaborate_text(KEPT_BOUND, "consumption.bl"),
+        {"text": EGM, "origin": "methods.bl"},
+    )
+    # the lines of the method define the auxiliary variables c[>] and m[>]
+    assert {str(name) for name in stage.cntn.list()} >= {"c", "m"}
+    listed = {name: sort.role for name, sort in continuation_inputs(stage).items()}
+    assert listed == {"W[>]": "value", "L": "aux"}
+
+
 def test_calibrated_domain_and_unchanged_obligations():
     stage = constant_stage("[0, n]", "n : ℝ₊₊")
     assert stage.check_inputs({stage.cntn["L"].func: 3})[0].status == "required"
@@ -91,8 +104,8 @@ def test_calibrated_domain_and_unchanged_obligations():
 @pytest.mark.parametrize("marked", [False, True])
 def test_constant_domain_reads_another_supplied_constant(marked):
     text = """@stage: terminal
-[id=cntn_to_dcsn, (L : ℝ₊₊ @ !vlu @ !cnst, C : [0, L] @ !vlu @ !cnst) : !cntn
-    -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (L : ℝ₊₊ @ !aux @ !cnst, C : [0, L] @ !aux @ !cnst) : !cntn
+    -> (B : ℝ @ !aux @ !cnst) : !dcsn] {
     B = L + C
 }
 """
@@ -114,10 +127,10 @@ def test_undefined_domain_is_a_located_refusal():
 def test_interior_constant_is_not_supplied_again():
     stage = elaborate_text(
         """@stage: terminal
-[id=seed, () : !dcsn -> (L : ℝ @ !vlu @ !cnst) : !cntn] {
+[id=seed, () : !dcsn -> (L : ℝ @ !aux @ !cnst) : !cntn] {
     L = 2
 }
-[id=cntn_to_dcsn, (L) : !cntn -> (B : ℝ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (L) : !cntn -> (B : ℝ @ !aux @ !cnst) : !dcsn] {
     B = L
 }
 """,

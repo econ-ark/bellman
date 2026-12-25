@@ -138,7 +138,7 @@ reaches the next period through the branch it chose, and they belong in the one
 inter-period mapping: the connector of one adjacent pair of periods carries
 every route between them.
 
-Each connector joins states and may explicitly pair values. The connector explicitly pairs each branch’s age with the age in its consumption stage. The two branch value functions pair along their respective state routes: the tenure stage's `V_kp[>]` is the decision value of
+Each connector joins states and may explicitly pair variables sent backward. The connector explicitly pairs each branch’s age with the age in its consumption stage. The two branch value functions pair along their respective state routes: the tenure stage's `V_kp[>]` is the decision value of
 `keeper_cons`, whose derivatives `D_{w_kp}V_kp[>]` and `D_{h_kp}V_kp[>]` the
 derivative lines of `declaration/stages/tenure/methods.bl` read, and its
 `V_adj[>]` that of `adjuster_cons`, whose derivative `D_{w_adj}V_adj[>]` they

@@ -36,7 +36,7 @@ Each stage operator acts on the complete tuple of representing functions. Each e
 
 ## 1. Connectors
 
-A **connector** pairs an eligible continuation state with an arrival state of the following stage. It also pairs the following stage’s arrival variables of value type with the earlier stage’s continuation inputs. These pairings have opposite directions. It does not change either stage's variable name or equations. *(Placeholder.)* A simple pairing is $a'\mapsto a$ when the two variables have compatible declared sets and the author establishes their common economic meaning, units and information.
+A **connector** pairs an eligible continuation state with an arrival state of the following stage. It also pairs the following stage’s arrival variables sent backward with the earlier stage’s continuation inputs. These pairings have opposite directions. It does not change either stage's variable name or equations. *(Placeholder.)* A simple pairing is $a'\mapsto a$ when the two variables have compatible declared sets and the author establishes their common economic meaning, units and information.
 
 Declared sets are compatible when the continuation variable's set is contained in the arrival variable's. In the terms of [Appendix D](./APPX-D-KINDS-AND-SORTS.md), the continuation declaration $f$ lies in $\mathrm{Dom}[D_g]$ for the arrival declaration $g$, that is, $D_f\subseteq D_g$ (D6), so that the pairing sends every value of the continuation variable to a value the arrival variable admits. Equality $D_f=D_g$ is not required: a declared set contains a variable's values and need not be exhausted by them.
 
@@ -45,7 +45,7 @@ A successor starts with the declared state coordinates supplied by the connector
 ## 2. Composing stages into periods
 
 The input-to-output signature is also the rule for joining stages. A **period** is
-a collection of stage occurrences (uses of stage modules) with selected connections. In the chain considered here, joining compatible declarations at the two perches pairs the continuation states of one stage with the arrival states of its successor. The successor's arrival tuple supplies the predecessor's continuation variables under that coordinate map, variable by variable. Each supplied variable of value type must satisfy the recipient's declared set and dependence requirements. Each continuation state's declared set must lie in that of its paired arrival state. Separate marginal shock laws do not establish the joint forward law needed for a complete route.
+a collection of stage occurrences (uses of stage modules) with selected connections. In the chain considered here, joining compatible declarations at the two perches pairs the continuation states of one stage with the arrival states of its successor. The successor's arrival tuple supplies the predecessor's continuation variables under that coordinate map, variable by variable. Each supplied variable sent backward must satisfy the recipient's declared set and dependence requirements. Each continuation state's declared set must lie in that of its paired arrival state. Separate marginal shock laws do not establish the joint forward law needed for a complete route.
 
 <figure markdown="span">
   ![Two stages composed into a period: the continuation perch ≻⁰ of the first stage is joined by a double line to the arrival perch ≺¹ of the second, identifying the shared boundary.](../_assets/stage-period-diagram.svg){ width="700" }

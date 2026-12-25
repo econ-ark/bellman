@@ -24,6 +24,7 @@ from bellman.native.versions import StageVersion, WorkingStage, stored
 from bellman.refusals import ConstructionError, NotConstructed, location
 from bellman.syntax.vocabulary import (
     ARRIVAL,
+    BACKWARD_ROLES,
     CONTINUATION,
     CONTROL,
     PERCHES,
@@ -31,7 +32,6 @@ from bellman.syntax.vocabulary import (
     SHOCK,
     STATE,
     VALUE,
-    VALUE_ROLES,
     WRITTEN_MARK,
 )
 
@@ -141,19 +141,19 @@ def block_direction(stage, box, ports):
     of its outputs and the perches its sides relate; refused where no rule
     assigns one."""
     controls = _outputs(box, ports, {"control"})
-    values = _outputs(box, ports, VALUE_ROLES)
+    sent_backward = _outputs(box, ports, BACKWARD_ROLES)
     states = _outputs(box, ports, {"state"})
     before, after = perches_of(box, ports)
-    if states and (values or controls):
+    if states and (sent_backward or controls):
         _fail(
             stage,
             box.name,
-            "a block whose outputs mix states with values or controls belongs to "
-            "neither initial diagram",
+            "a block whose outputs mix states with variables sent backward or controls "
+            "belongs to neither initial diagram",
         )
     if controls and all(port.perch == "dcsn" for port in controls):
         return "backward"
-    if values and before in PERCHES and after in PERCHES:
+    if sent_backward and before in PERCHES and after in PERCHES:
         if PERCHES.index(before) > PERCHES.index(after):
             return "backward"
     if states and before in PERCHES and after in PERCHES:
@@ -218,8 +218,8 @@ def marked_inputs_of(box):
 
 
 def unread_inputs_of(box):
-    """The sorts of the value inputs a block's header lists and no line of
-    the block reads, in header order (AAS, 17 October 2026): held by the
+    """The sorts of the inputs sent backward that a block's header lists and no
+    line of the block reads, in header order (AAS, 17 October 2026): held by the
     retained `BlockHeader` on a block of an initial diagram and by the
     working `BlockData` on a builder box under construction, and none on any
     other box. They are no inputs of the block, so `header_of` does not
@@ -259,20 +259,21 @@ def block_coordinates(box, ports):
 
 
 def perches_of(box, ports):
-    """The perches related by a builder's value or state fields.
+    """The perches related by the variables sent backward or the states that a
+    builder lists.
 
-    Value inputs determine a backward builder's source perch. State and
+    The inputs sent backward determine a backward builder's source perch. State and
     control inputs can also name the coordinates at which it is evaluated.
     Their own perches remain on their wires and do not change that source.
     """
     declared_in, declared_out = header_of(box)
     inputs = tuple(sort.identity for sort in declared_in)
     outputs = tuple(sort.identity for sort in declared_out)
-    value_inputs = tuple(i for i in inputs if i in ports and ports[i].role in VALUE_ROLES)
-    if value_inputs and any(
-        i in ports and ports[i].role in VALUE_ROLES + (CONTROL,) for i in outputs
+    sent_backward = tuple(i for i in inputs if i in ports and ports[i].role in BACKWARD_ROLES)
+    if sent_backward and any(
+        i in ports and ports[i].role in BACKWARD_ROLES + (CONTROL,) for i in outputs
     ):
-        return side_perch(value_inputs, ports), side_perch(outputs, ports)
+        return side_perch(sent_backward, ports), side_perch(outputs, ports)
     data = box.data
     if isinstance(data, BlockData):
         return data.perch_from, data.perch_to

@@ -644,8 +644,8 @@ def test_a_compiled_kernel_does_not_check_the_declared_shape_of_a_product_contro
 # the headers and the value lines of the blocks cntn_to_dcsn and dcsn_to_arvl
 # of the buffer-stock stage file
 DECISION_VALUE_HEADER = (
-    "(V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
-    " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn]"
+    "(V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn"
+    " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn]"
 )
 
 
@@ -653,7 +653,7 @@ DECISION_VALUE_LINE = "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
 
 
 ARRIVAL_VALUE_HEADER = (
-    "(V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl]"
+    "(V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst) : !arvl]"
 )
 
 
@@ -667,14 +667,14 @@ def aggregation_with_a_second_variable(line, declarations="b : ℝ\n"):
         (BUFFER_STOCK_XA_DEFINITION, BUFFER_STOCK_XA_DEFINITION + declarations),
         (
             DECISION_VALUE_HEADER,
-            "(V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
-            " -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn]",
+            "(V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn"
+            " -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn]",
         ),
         (DECISION_VALUE_LINE, f"{DECISION_VALUE_LINE}    {line}\n"),
         (
             ARRIVAL_VALUE_HEADER,
             "(V, Θ, h_min) : !dcsn"
-            " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl]",
+            " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst) : !arvl]",
         ),
         (ARRIVAL_VALUE_LINE, f"{ARRIVAL_VALUE_LINE}    Θ[<] = E_{{ψ,ξ}}(Θ)\n"),
     )

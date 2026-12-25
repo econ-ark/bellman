@@ -23,6 +23,7 @@ from bellman.display.printed_records import Rows
 from bellman.fold.block_lines import (
     blocks_in_file_order,
     blocks_of,
+    header_wire_sorts,
     property_owners,
     require_stage,
 )
@@ -31,7 +32,13 @@ from bellman.fold.wire_terms import derivative_text, stated_derivative
 from bellman.native.identity import Identity, piece_identity
 from bellman.native.records import Components, entry_position, typing_text
 from bellman.native.versions import kept_answer, stored
-from bellman.refusals import TARGET_NOT_FOUND, ConstructionError, Location, TargetError
+from bellman.refusals import (
+    TARGET_NOT_FOUND,
+    ConstructionError,
+    Location,
+    TargetError,
+    location,
+)
 from bellman.stage.grains import construction_table
 from bellman.stage.method_rows import FORMER_NAMES
 from bellman.stage.method_table import METHOD_TYPES
@@ -44,9 +51,10 @@ from bellman.stage.representations import (
     selected_source,
 )
 from bellman.syntax import terms as T
-from bellman.syntax.lower import file_position
+from bellman.syntax.lower import _subject_text, file_position, item_addresses, span_at
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import DOC, NODE, spelled_name
+from bellman.syntax.union import _stems, _typing_text
+from bellman.syntax.vocabulary import DOC, NODE, VALUE, spelled_name
 
 # the operator written as the Evaluation of a builder or of a node
 EVALUATE = "evaluate"
@@ -629,6 +637,110 @@ def warn_of_former_names(stage, resolved, spans):
             + former_name(f"the method `!{written}`", f"`!{revised}`")
             + f"\n  {_entry_location(typing.record, spans, 'entry')}"
             + f"\n  write: `{entry.replace(f'!{written}', f'!{revised}', 1)}`",
+            FutureWarning,
+            skip_file_prefixes=(_PACKAGE,),
+        )
+
+
+# the classifiers that the role words `!vlu` and `!aux` write
+_VALUE_WORD, _AUXILIARY_WORD = T.Role(T.Value(0)), T.Role(T.Auxiliary())
+
+
+def constants_typed_as_values(stage):
+    """The names of the constants that the headers of `stage` type `!vlu`, in
+    the order of first listing. A name that another listing types `!vlu`
+    without `!cnst` is a value function and is left out."""
+    sorts = tuple(header_wire_sorts(stage).values())
+    functions = {s.identity.field for s in sorts if s.role == VALUE and not s.constant}
+    return dict.fromkeys(
+        s.identity.field
+        for s in sorts
+        if s.role == VALUE and s.constant and s.identity.field not in functions
+    )
+
+
+def _typed_parts(subject, classifiers=()):
+    """The parts of `subject` that a typing follows, each with the classifiers
+    of that typing: the whole of it, with `classifiers`, then each tuple and
+    each single name typed inside its parentheses."""
+    if classifiers:
+        yield subject, classifiers
+    for each in subject.coordinates:
+        if isinstance(each, T.Group):
+            yield from _typed_parts(each.inner, each.classifiers)
+        elif each.classifiers:
+            yield T.Subject((each,)), each.classifiers
+
+
+def _typings_of_names(term):
+    """The typings of names that `term` writes, in textual order, each its
+    address, the names it types as a subject and its classifiers: those of the
+    declarations at file level and those of the listings of the block headers.
+    A tuple in a header has the address of its side."""
+    for address, item in item_addresses(term):
+        if isinstance(item, T.Declare) and isinstance(item.declaration, T.Declaration):
+            held = item.declaration
+            if isinstance(held.subject, T.Subject):
+                for names, classifiers in _typed_parts(held.subject, held.classifiers):
+                    yield address, names, classifiers
+        for entry in item.tag.entries if isinstance(item, T.Block) else ():
+            if not (isinstance(entry, T.Typer) and isinstance(entry.typing, T.Signature)):
+                continue
+            for side, subject in (("in", entry.typing.source), ("out", entry.typing.target)):
+                for names, classifiers in _typed_parts(subject):
+                    place = f"{address}.{side}"
+                    if len(names.coordinates) == 1:
+                        place += f".{_subject_text(names)}"
+                    yield place, names, classifiers
+
+
+def typings_of_constants_as_values(term):
+    """The names that `term` types `!vlu` and `!cnst`, in one typing or in two,
+    each with the first typing that writes `!vlu`: its address, the names it
+    types as a subject, and its classifiers."""
+    found, constants = {}, set()
+    for address, subject, classifiers in _typings_of_names(term):
+        for stem in _stems(subject):
+            if _VALUE_WORD in classifiers:
+                found.setdefault(stem, (address, subject, classifiers))
+            if T.Constancy() in classifiers:
+                constants.add(stem)
+    return {name: typing for name, typing in found.items() if name in constants}
+
+
+def warn_of_constants_typed_as_values(stage, term, spans, *, warned=()):
+    """Warn of each constant of `stage` that `term` types `!vlu` and `!cnst`,
+    except the names in `warned`. The variable is elaborated as a value and
+    stays as written. The warning, a `FutureWarning`, says which variables
+    `!vlu` and `!aux` type, gives the position of the first listing that writes
+    `!vlu` for the variable and the same listing with `!aux`, and stands at the
+    line of the call outside the package. Where the listing is a tuple that
+    also types a value function, the warning says to type the constant outside
+    the tuple. The constructions of a stage call this (`checked_stage`,
+    `methodize`, `elaborate_stage`), with a parsed `term` and its span table
+    `spans`, and warn of each constant once; a read of the stage warns of
+    nothing."""
+    constants = constants_typed_as_values(stage)
+    if not constants:
+        return
+    listings = typings_of_constants_as_values(term)
+    for name in constants:
+        if name in warned or name not in listings:
+            continue
+        address, subject, classifiers = listings[name]
+        typing = _typing_text(_AUXILIARY_WORD if c == _VALUE_WORD else c for c in classifiers)
+        write = (
+            f"`{_subject_text(subject)} : {typing}`"
+            if constants.keys() >= set(_stems(subject))
+            else f"Type {name} outside the tuple `{_subject_text(subject)}`, with `!aux` in "
+            f"place of `!vlu`"
+        )
+        warnings.warn(
+            f"stage {stage.name!r}, variable {name!r}: the file types the variable `!vlu` and "
+            f"`!cnst`; `!vlu` types a value function, and a variable sent backward that is no "
+            f"value function takes `!aux` in each listing that types it"
+            f"\n  {location('first listing', address=address, span=span_at(address, spans))}"
+            f"\n  write: {write}",
             FutureWarning,
             skip_file_prefixes=(_PACKAGE,),
         )

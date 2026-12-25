@@ -59,7 +59,7 @@ An incomplete pairing can write the ticked pairs as a draft. **Problems** identi
 - Inspect the edited source line and the affected periods before saving. Command+Z on macOS or Ctrl+Z on Windows and Linux reverses the latest edit in the editor. For a graph gesture that changes several files, undo from one of the affected tabs while the files still hold the gesture's edits. **Save** writes the open file. Open and save each file marked **unsaved** to keep the whole change. New stage and period files created by placement are already on disk.
 - After undo, let the graph finish updating before dragging the same connection again.
 
-A move is refused if it would leave an authored backward value pairing, such as an age pairing, without the state connection it belongs to. Edit the coupled state and value pairings in the connector source, then inspect the complete connection again. The graph gesture does not rewrite backward pairings for you.
+A move is refused if it would leave an authored backward pairing, such as an age pairing, without the state connection it belongs to. Edit the coupled state and backward pairings in the connector source, then inspect the complete connection again. The graph gesture does not rewrite backward pairings for you.
 
 While a calibration that the recipe requests is refused, Workbench refuses a connection edit whose check depends on the calibration values kept from before, and writes nothing. An edit that does not depend on those values is checked and written as usual, and the calibration's diagnostic stays in **Problems**.
 

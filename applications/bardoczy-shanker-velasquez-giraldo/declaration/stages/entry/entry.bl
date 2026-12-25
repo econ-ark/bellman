@@ -17,7 +17,7 @@ Age := {0, …, 74}
     a_en = a_e
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     # from: "Stage `entry`: arrival, decision and continuation all hold $(s_{-1},a_{-1})$, last year's label and nonnegative assets; the stage passes the state through and chooses nothing [§ Entry]."
     # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
     V = V[>]

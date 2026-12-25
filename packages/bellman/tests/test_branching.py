@@ -504,7 +504,8 @@ def test_the_label_shock_is_an_input_of_the_forward_block_and_not_of_cntn_to_dcs
             [
                 "in 𝑉_kp≻ : (w_kp : ℝ₊₊, h_kp : ℝ₊₊, z_kp : ℝ₊₊) → ℝ",
                 "in 𝑉_adj≻ : (w_adj : ℝ₊₊, z_adj : ℝ₊₊) → ℝ",
-                "in (𝑎𝑔𝑒_kp≻, 𝑎𝑔𝑒_adj≻) : {()} → Age × Age",
+                "in 𝑎𝑔𝑒_kp≻ : {()} → Age",
+                "in 𝑎𝑔𝑒_adj≻ : {()} → Age",
                 "out 𝑉∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → ℝ",
                 "out 𝑎𝑔𝑒∼ : (a_d : ℝ₊, h_d : ℝ₊₊, z_d : ℝ₊₊) → Age, constant",
             ],

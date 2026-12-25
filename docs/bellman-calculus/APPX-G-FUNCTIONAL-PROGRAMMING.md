@@ -88,7 +88,7 @@ $$
 
 Here $B$ is the finite collection of authored builder identifiers; $I_b$ and $O_b$ are the ordered declared inputs and outputs of builder $b$; and $e_b$ is its collection of equations, local definitions and conditions. A **builder** is the operator that an authored typed block defines, the block stating a transition, a value calculation or a policy relation. This record describes information already present in a stage, not a proposed software class. An individual implicit equation can denote a relation until conditions make it a function.
 
-The stage is **closed with respect to declarations**: every name used is supplied by the language, declared in the stage or bound locally. That does not make it a closed numerical calculation. Every declared continuation variable of value type remains an input to the backward problem, represented by a function on its own domain, and declared parameters still need values. Nor does closure prove that every output is well defined: equations and their domains must determine the outputs as functions or specified relations under the interpretation rules of Bellman-SYM's Appendix C.
+The stage is **closed with respect to declarations**: every name used is supplied by the language, declared in the stage or bound locally. That does not make it a closed numerical calculation. Every declared continuation variable sent backward remains an input to the backward problem, represented by a function on its own domain, and declared parameters still need values. Nor does closure prove that every output is well defined: equations and their domains must determine the outputs as functions or specified relations under the interpretation rules of Bellman-SYM's Appendix C.
 
 The ordinary economic stage has the data
 

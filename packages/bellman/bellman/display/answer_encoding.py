@@ -476,6 +476,7 @@ KINDS = {
     T.Arrival: "terms.Arrival",
     T.Assignment: "terms.Assignment",
     T.At: "terms.At",
+    T.Auxiliary: "terms.Auxiliary",
     T.Between: "terms.Between",
     T.Block: "terms.Block",
     T.Call: "terms.Call",

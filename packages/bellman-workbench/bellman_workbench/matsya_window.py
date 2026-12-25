@@ -120,15 +120,16 @@ class Exchange:
 class Context(NamedTuple):
     """The context beside the composer: `source`,
     the file name of the selected recipe or source, None where the folder
-    has none; `unsaved`, whether a file it reads holds unsaved text in the
-    editor; `session`, the name of the folder's project session, None where
+    has none; `unsaved`, the paths of the files it reads that hold unsaved
+    text in the editor, in name order, none where every such file is
+    saved; `session`, the name of the folder's project session, None where
     the folder is not connected to Matsya; `job`, the job discussed, None
     where none is; `service`, the service's address, None where it is not
     known; and `configuration`, the configuration's identifier, None for
     the service's default."""
 
     source: str | None = None
-    unsaved: bool = False
+    unsaved: tuple[str, ...] = ()
     session: str | None = None
     job: str | None = None
     service: str | None = None
@@ -1658,16 +1659,36 @@ def BuildItem(number: int, exchange: Exchange, text_button, actions, context):
                     ).key(BUILD)
 
 
+def unsaved_state(paths) -> str:
+    """The state of the source's chip: `saved` where no file it reads holds
+    unsaved text, else the count of those files, `1 file unsaved` or
+    `2 files unsaved`."""
+    if not paths:
+        return SAVED
+    return f"{len(paths)} {'file' if len(paths) == 1 else 'files'} {UNSAVED}"
+
+
+def unsaved_hover(paths) -> str:
+    """The hover of the source's chip: its kind, followed where a file it
+    reads holds unsaved text by the names of those files, `Source ·
+    rent_cons.bl unsaved`."""
+    if not paths:
+        return CHIP_KINDS["source"]
+    names = ", ".join(PurePosixPath(path).name for path in paths)
+    return f"{CHIP_KINDS['source']} · {names} {UNSAVED}"
+
+
 @solara.component
-def Chip(kind: str, value: str, state: str | None = None):
+def Chip(kind: str, value: str, state: str | None = None, hover: str | None = None):
     """One chip of the composer's context: the Codicon of its kind, its
-    value in Code small and its state in Small; its hover and its spoken
-    name say its kind."""
+    value in Code small and its state in Small; its hover says its kind,
+    or is `hover` where one is given, and its spoken name says its kind,
+    its value and its state."""
     spoken = " ".join(part for part in (CHIP_KINDS[kind], value, state) if part)
     with rv.Html(
         tag="li",
         class_="bl-matsya-chip bl-code-small",
-        attributes={"data-kind": kind, "title": CHIP_KINDS[kind], "aria-label": spoken},
+        attributes={"data-kind": kind, "title": hover or CHIP_KINDS[kind], "aria-label": spoken},
     ):
         icons.codicon(icons.CODICONS[f"matsya {kind}"])
         if value:
@@ -1693,7 +1714,12 @@ def Composer(context: Context, field, button, handle=None):
             handle("composer")
         with rv.Html(tag="ul", class_="bl-matsya-context", attributes={"aria-label": "Context"}):
             if context.source:
-                Chip("source", context.source, UNSAVED if context.unsaved else SAVED)
+                Chip(
+                    "source",
+                    context.source,
+                    unsaved_state(context.unsaved),
+                    unsaved_hover(context.unsaved),
+                )
             if context.session:
                 Chip("session", context.session)
             else:

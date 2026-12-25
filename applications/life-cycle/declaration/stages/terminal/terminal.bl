@@ -16,7 +16,7 @@ Z := {1, 2, 3}
     a_end = a_T
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Clock @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Clock @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = V[>]                       :: [id=value]
     D_{a_T}V = D_{a_end}V[>]  :: [id=marginal_decision]
 }

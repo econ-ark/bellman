@@ -4,12 +4,12 @@ applications/durables/declaration/stages/tenure/tenure.bl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 PERCHES ──────────────────────────────────────────────────────────────────────
-  ≺ arrival        a≺ state, h≺ state, z≺ state, V≺ value, age≺ value
+  ≺ arrival        a≺ state, h≺ state, z≺ state, V≺ value, age≺ auxiliary
   ∼ decision       a_d∼ state, h_d∼ state, z_d∼ state, d∼ control, V∼ value,
-                   age∼ value
-  ≻ continuation   age_kp≻ value, age_adj≻ value, w_kp≻ state, h_kp≻ state,
-                   z_kp≻ state, w_adj≻ state, z_adj≻ state, V_kp≻ value,
-                   V_adj≻ value
+                   age∼ auxiliary
+  ≻ continuation   age_kp≻ auxiliary, age_adj≻ auxiliary, w_kp≻ state, h_kp≻
+                   state, z_kp≻ state, w_adj≻ state, z_adj≻ state, V_kp≻
+                   value, V_adj≻ value
   ≺ → ∼            ε drawn after arrival, before decision
 
 VARIABLES ────────────────────────────────────────────────────────────────────
@@ -18,10 +18,10 @@ VARIABLES ───────────────────────�
                    continuation, h_kp≻ at continuation, z_kp≻ at continuation,
                    w_adj≻ at continuation, z_adj≻ at continuation
   controls         d∼ at decision
-  values           V at the arrival, decision perches; age at the arrival,
-                   decision perches; age_kp at the continuation perch; age_adj
-                   at the continuation perch; V_kp at the continuation perch;
-                   V_adj at the continuation perch
+  values           V at the arrival, decision perches; V_kp at the
+                   continuation perch; V_adj at the continuation perch
+  auxiliaries      age at the arrival, decision perches; age_kp at the
+                   continuation perch; age_adj at the continuation perch
   shocks           ε, drawn between arrival and decision
 
 BLOCKS ───────────────────────────────────────────────────────────────────────
@@ -62,8 +62,8 @@ DEFINITIONS ──────────────────────�
 
 GRAPHS ───────────────────────────────────────────────────────────────────────
   initial diagrams  backward present, forward present
-  builders          backward   ((𝑎𝑔𝑒_kp≻, 𝑎𝑔𝑒_adj≻), 𝑉_kp≻, 𝑉_adj≻) ↦ 𝑉≺,
-                    𝑎𝑔𝑒≺, 𝑑∼(a_d, h_d, z_d)
+  builders          backward   (𝑎𝑔𝑒_kp≻, 𝑎𝑔𝑒_adj≻, 𝑉_kp≻, 𝑉_adj≻) ↦ 𝑉≺, 𝑎𝑔𝑒≺,
+                    𝑑∼(a_d, h_d, z_d)
                     forward    μ≺ ↦ μ_keep≻, μ_adjust≻
 
 BINDINGS ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄
@@ -176,11 +176,11 @@ STAGE tenure / BACKWARD BLOCK cntn_to_dcsn
 Signature
   in   V_kp≻     : ℝ @ !vlu @ !cntn
        V_adj≻    : ℝ @ !vlu @ !cntn
-       age_kp≻   : Age @ !vlu @ !cnst @ !cntn
-       age_adj≻  : Age @ !vlu @ !cnst @ !cntn
+       age_kp≻   : Age @ !aux @ !cnst @ !cntn
+       age_adj≻  : Age @ !aux @ !cnst @ !cntn
        ──────────────────────────────────────
   out  V∼        : ℝ @ !vlu @ !dcsn
-       age∼      : Age @ !vlu @ !cnst @ !dcsn
+       age∼      : Age @ !aux @ !cnst @ !dcsn
 
 Conditions
   𝑉∼(a_d, h_d, z_d) ∈ ℝ
@@ -199,10 +199,10 @@ STAGE tenure / BACKWARD BLOCK dcsn_to_arvl
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   V∼    : ℝ @ !vlu @ !dcsn
-       age∼  : Age @ !vlu @ !cnst @ !dcsn
+       age∼  : Age @ !aux @ !cnst @ !dcsn
        ──────────────────────────────────
   out  V≺    : ℝ @ !vlu @ !arvl
-       age≺  : Age @ !vlu @ !cnst @ !arvl
+       age≺  : Age @ !aux @ !cnst @ !arvl
 
 Conditions
   𝑉≺(a, h, z) ∈ ℝ
@@ -254,8 +254,8 @@ Signature
   in   a_d∼      : ℝ₊ @ !state @ !dcsn
        h_d∼      : ℝ₊₊ @ !state @ !dcsn
        z_d∼      : ℝ₊₊ @ !state @ !dcsn
-       age_kp≻   : Age @ !vlu @ !cnst @ !cntn
-       age_adj≻  : Age @ !vlu @ !cnst @ !cntn
+       age_kp≻   : Age @ !aux @ !cnst @ !cntn
+       age_adj≻  : Age @ !aux @ !cnst @ !cntn
        ──────────────────────────────────────
   out  w_kp≻     : ℝ₊₊ @ !state @ !cntn
        h_kp≻     : ℝ₊₊ @ !state @ !cntn
@@ -282,7 +282,7 @@ STAGE tenure / FORWARD BLOCK dcsn_to_cntn / keep
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Signature
   in   a_d∼     : ℝ₊ @ !state @ !dcsn
-       age_kp≻  : Age @ !vlu @ !cnst @ !cntn
+       age_kp≻  : Age @ !aux @ !cnst @ !cntn
        z_d∼     : ℝ₊₊ @ !state @ !dcsn
        h_d∼     : ℝ₊₊ @ !state @ !dcsn
        ─────────────────────────────────────
@@ -306,7 +306,7 @@ STAGE tenure / FORWARD BLOCK dcsn_to_cntn / adjust
 Signature
   in   a_d∼      : ℝ₊ @ !state @ !dcsn
        h_d∼      : ℝ₊₊ @ !state @ !dcsn
-       age_adj≻  : Age @ !vlu @ !cnst @ !cntn
+       age_adj≻  : Age @ !aux @ !cnst @ !cntn
        z_d∼      : ℝ₊₊ @ !state @ !dcsn
        ──────────────────────────────────────
   out  w_adj≻    : ℝ₊₊ @ !state @ !cntn

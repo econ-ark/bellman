@@ -301,11 +301,17 @@ class Folder(NamedTuple):
 
 def open_folder(path) -> Folder:
     """The `Folder` of `path`, whose `git_root` is what `git rev-parse
-    --show-toplevel` answers in it. A path that is no folder is refused
-    with a ValueError."""
+    --show-toplevel` answers in it. A path that does not exist, and a path
+    that is no folder, are refused with a ValueError, each in its own
+    sentence."""
     root = Path(path).resolve()
+    if not root.exists():
+        raise ValueError(f"{path} does not exist")
     if not root.is_dir():
-        raise ValueError(f"{path} is no folder, and the editor opens a model folder")
+        raise ValueError(
+            f"{path} is a file: start the Workbench on its model folder, "
+            "the folder that holds declaration/"
+        )
     result = _git(root, "rev-parse", "--show-toplevel")
     git_root = Path(result.sentence.strip()).resolve() if result.ok else None
     return Folder(root=root, git_root=git_root)
@@ -388,11 +394,14 @@ def folder_tree(folder: Folder) -> list[dict]:
     for a folder; `git`, the mark `git_marks` answers for a file and the
     empty string for a folder; and `children`, the entries of a folder.
     Names that begin with "." and the names of `HIDDEN_NAMES` are left
-    out."""
+    out. A folder that cannot be listed has no children."""
     marks = git_marks(folder)
 
     def entries(directory: Path) -> list[dict]:
-        children = [child for child in directory.iterdir() if not _hidden(child.name)]
+        try:
+            children = [child for child in directory.iterdir() if not _hidden(child.name)]
+        except OSError:
+            return []
         folders = sorted((c for c in children if c.is_dir()), key=lambda c: c.name)
         files = sorted((c for c in children if not c.is_dir()), key=lambda c: c.name)
         listed = []
@@ -2428,14 +2437,14 @@ def boxes_reading(stage, line: int) -> list[str]:
 def stage_sheets(stage) -> dict[str, str]:
     """The printed sheets of the stage the panel reaches when nothing is
     selected: `view`, `str(stage.view())`;
-    `definitions`, `str(stage.definitions.list())`; `fields`,
+    `definitions`, `str(stage.definitions.list())`; `variables`,
     `str(stage.variables())`; `obligations`, `str(stage.obligations())`; and
     `diagnostics`, `str(stage.diagnostics())`. Each prints on a stage with
     a refused direction."""
     return {
         "view": str(stage.view()),
         "definitions": str(stage.definitions.list()),
-        "fields": str(stage.variables()),
+        "variables": str(stage.variables()),
         "obligations": str(stage.obligations()),
         "diagnostics": str(stage.diagnostics()),
     }
@@ -2493,15 +2502,42 @@ def name_at(text: str, line: int, column: int) -> str | None:
     """The name under the cursor at `line` and `column`, counted from one,
     the column in code points as the editor sends it: the run of letters,
     digits and underscores that holds the character at the column or ends
-    just before it; None on any other character, on a number and on a line
-    the text does not hold."""
+    just before it; None on any other character, on a number, on a word of
+    prose (`_in_prose`) and on a line the text does not hold."""
     lines = text.split("\n")
     if not 1 <= line <= len(lines):
         return None
     for match in _NAME.finditer(lines[line - 1]):
         if match.start() <= column - 1 <= match.end():
-            return None if match.group().isdigit() else match.group()
+            if match.group().isdigit() or _in_prose(lines[line - 1], match.start()):
+                return None
+            return match.group()
     return None
+
+
+def _in_prose(line: str, index: int) -> bool:
+    """Whether the character at `index` of `line` stands in prose: after a
+    `#` that opens a comment, or within the double-quoted text of a note,
+    a string written after the line's `::`."""
+    quoted = note = in_note = False
+    i = 0
+    while i < index:
+        if quoted:
+            if line[i] == "\\":
+                # an escaped character, `\"` among them, stays quoted
+                i += 2
+                continue
+            quoted = line[i] != '"'
+        elif line[i] == "#":
+            return True
+        elif line[i] == '"':
+            quoted, in_note = True, note
+        elif line.startswith("::", i):
+            note = True
+            i += 2
+            continue
+        i += 1
+    return quoted and in_note
 
 
 class NameReport(NamedTuple):
@@ -2621,19 +2657,21 @@ def name_report(stage, collection: dict, text: str, name: str) -> NameReport:
 TABLE_PERCHES = (arvl, dcsn, cntn)
 
 # The class of each role in the tables, by which `ADD_TARGETS` names the side
-# that takes a new field. A shock, at no perch, and a multiplier,
-# which a block body declares, stand in no table.
+# that takes a new field. The class `value` holds the two roles of a variable
+# sent backward, a value function and an auxiliary variable. A shock, at no
+# perch, and a multiplier, which a block body declares, stand in no table.
 ROLE_CLASS = {
     "state": "state",
     "control": "control",
     "value": "value",
+    "aux": "value",
 }
 
 
 def role_word(role: str) -> str:
     """The word of a role as the table prints it, from the package's
-    `ROLE_WORD`: `!ctrl` or `!vlu` as a header writes it, and `state` for a
-    state, whose listings write `!state` or no word."""
+    `ROLE_WORD`: `!ctrl`, `!vlu` or `!aux` as a header writes it, and
+    `state` for a state, whose listings write `!state` or no word."""
     return ROLE_WORD[role] if ROLE_CLASS[role] == "state" else "!" + ROLE_WORD[role]
 
 
@@ -2660,11 +2698,11 @@ ADD_TARGETS = {
 
 # The group of the continuation table of a branching stage that holds the
 # fields every branch holds, a state the nested block of each branch writes,
-# and the fields whose branch no query answers: a value the builder joining
-# `cntn` and `dcsn` does not type on the states of one branch, as where that
-# builder is refused, or a state no nested block writes. The
-# group stands in every branching stage, holding a row or none, and its box
-# writes a new field into the block of every branch.
+# and the fields whose branch no query answers: a variable sent backward that
+# the builder joining `cntn` and `dcsn` does not type on the states of one
+# branch, as where that builder is refused, or a state no nested block
+# writes. The group stands in every branching stage, holding a row or none,
+# and its box writes a new field into the block of every branch.
 ALL_BRANCHES = "all branches"
 
 
@@ -2725,14 +2763,14 @@ class Group(NamedTuple):
     """One table, or one group of the continuation table of a branching
     stage: `perch`; `branch`, a label of
     `branches(stage)`, whose group holds the states of that branch that
-    not every branch holds and the values the stage types on them,
-    `ALL_BRANCHES`, or None for a table of one group; `rows`, in the order
-    of the fields table; `targets`, for each role class, `state`, `control`
-    or `value`, that the stage's builders name a side for, the tuple of the
-    `Target`s of the sides the box writes a new field of that class into,
-    in one edit: one side, except a state of the group `ALL_BRANCHES`,
-    which takes the side of each branch, and a decision state, which a
-    second side lists by its name alone; and `heading`, the heading
+    not every branch holds and the variables sent backward the stage types on
+    them, `ALL_BRANCHES`, or None for a table of one group; `rows`, in the
+    order of the fields table; `targets`, for each role class, `state`,
+    `control` or `value`, that the stage's builders name a side for, the
+    tuple of the `Target`s of the sides the box writes a new field of that
+    class into, in one edit: one side, except a state of the group
+    `ALL_BRANCHES`, which takes the side of each branch, and a decision state,
+    which a second side lists by its name alone; and `heading`, the heading
     of a group of a branching stage, `cntn · d = keep`, None for a table of
     one group."""
 
@@ -2873,19 +2911,18 @@ def _targets(
     (`ADD_TARGETS`), where a builder of the stage joins the pair of
     perches the rule names. In a branching stage, whose branches are
     `labels`, a branch's group takes a state into the output side of its
-    nested block and a value into the inputs of the builder joining `cntn`
-    and `dcsn`, the side the rule names for a continuation value; the group
-    `ALL_BRANCHES` takes a state into the output side of
-    the nested block of every branch, and a value into those inputs, the
-    side every branch's value is written into. A class takes no side where the
-    span table or the stage's
-    builders lack one of the sides of its declaration. The side that lists
-    a decision state by its name alone is placed by the same
-    rule, and where the stage lacks it the declaration stands alone. Where
-    the package refused every builder of the stage, the pairs the block
-    headers write, `headers` (`header_pairs`), stand for the builders, so
-    that the box writes the first fields of a stage whose blocks declare
-    none."""
+    nested block and a variable sent backward into the inputs of the builder
+    joining `cntn` and `dcsn`, the side the rule names for the class at
+    continuation; the group `ALL_BRANCHES` takes a state into the output side
+    of the nested block of every branch, and a variable sent backward into
+    those inputs, which every branch shares. A class takes no side where the
+    span table or the stage's builders lack one of the sides of its
+    declaration. The side that lists a decision state by its name alone is
+    placed by the same rule, and where the stage lacks it the declaration
+    stands alone. Where the package refused every builder of the stage, the
+    pairs the block headers write, `headers` (`header_pairs`), stand for the
+    builders, so that the box writes the first fields of a stage whose blocks
+    declare none."""
     blocks = _builder_blocks(stage) or dict(headers or {})
     found = {}
     for (table, kind), sides in ADD_TARGETS.items():
@@ -2928,12 +2965,11 @@ def _row(identity, sort, listings: tuple) -> Row:
 
 
 def _value_branches(stage, labels) -> dict:
-    """The label of each continuation value that the builder joining `cntn`
+    """The label of each variable sent backward that the builder joining `cntn`
     and `dcsn` types on the states of one branch, by the perch and the name
-    of the value's field: the label whose fields `branches(stage)` answers
+    of the variable: the label whose fields `branches(stage)` answers
     are the coordinates of that builder's input function, in their order. A
-    stage where that builder does not stand
-    answers none."""
+    stage where that builder does not stand answers none."""
     if (cntn, dcsn) not in _builder_blocks(stage):
         return {}
     by_fields = {}
@@ -3060,11 +3096,11 @@ def classification(stage, spans, text: str | None = None, headers: dict | None =
     that text or of an earlier one, which answers only what the text alone
     does not (`_text_reading`). In a branching stage the
     continuation table is one group per label of the branches, holding the
-    fields that label's nested block writes and the values the builder
-    joining `cntn` and `dcsn` types on those fields, then
+    fields that label's nested block writes and the variables sent backward
+    the builder joining `cntn` and `dcsn` types on those fields, then
     the group `ALL_BRANCHES`, holding a field the nested block of every
-    branch writes and a value or a state that no query places on one
-    branch, each group with its heading. A
+    branch writes and a variable sent backward or a state that no query
+    places on one branch, each group with its heading. A
     field stands in one group alone. The sides that take a
     new field are read from `spans`, and the block that joins each pair of
     perches from `stage`, or from `headers`, the pairs the block headers of
@@ -3241,9 +3277,10 @@ def _text_reading(stage, spans, text: str) -> _Reading:
     first listing that writes one writes, as written, else none. The
     branches are the labels of the nested blocks the text writes, a state
     standing in the group of the one branch whose nested block writes it,
-    as `branches` answers; a value stands in the group `stage` places it
-    in (`_value_branches`), else in ALL_BRANCHES; the control that selects
-    the branches is the first control the inputs of their block list."""
+    as `branches` answers; a variable sent backward stands in the group
+    `stage` places it in (`_value_branches`), else in ALL_BRANCHES; the
+    control that selects the branches is the first control the inputs of
+    their block list."""
     lines = text.split("\n")
     listed = _listed_in_text(spans, lines)
     known_roles = {identity.field: sort.role for identity, sort in stage.variables().items()}
@@ -3355,7 +3392,7 @@ def _holds(span, line: int, column: int) -> bool:
 
 
 def add_roles(group: Group) -> tuple[str, ...]:
-    """The role words the box `add field` of `group` offers: those of
+    """The role words the box `add variable` of `group` offers: those of
     `ROLE_CHOICES` whose class has a side among the group's targets."""
     return tuple(word for word in ROLE_CHOICES if ROLE_CLASS[_ROLE_OF_WORD[word]] in group.targets)
 
@@ -3404,7 +3441,7 @@ def classification_edits(groups, change: dict) -> tuple:
     the text the tables were read from, in the order of
     the text. `change` is what a cell or a box sends: `{"kind": "set" |
     "role", "identity", "value"}` for a cell and `{"kind": "add", "perch",
-    "branch", "field", "set", "role"}` for the box `add field`. A set or a
+    "branch", "field", "set", "role"}` for the box `add variable`. A set or a
     role is written only where a block header declares the field,
     in every declaration of the field, which for a field of the
     group `ALL_BRANCHES` stands in the block of each branch.
@@ -3442,7 +3479,7 @@ def _component_edits(groups, change: dict) -> list:
     rows = {row.identity: row for group in groups for row in group.rows}
     row = rows.get(change.get("identity"))
     if row is None or not row.listings:
-        named = row.field if row is not None else "this field"
+        named = row.field if row is not None else "this variable"
         raise ValueError(f"no block header lists {named}")
     value = (change.get("value") or "").strip()
     declaring = [
@@ -3482,7 +3519,7 @@ def _component_edits(groups, change: dict) -> list:
 
 
 def _added_field(groups, change: dict) -> list:
-    """The edits of the box `add field`: the declaration
+    """The edits of the box `add variable`: the declaration
     `field : set @ !role`, the set or the word left out where not given,
     written into each side the group's targets hold for the role's class,
     in one edit: the side of a table of one group or of a branch's group,
@@ -3497,7 +3534,7 @@ def _added_field(groups, change: dict) -> list:
         raise ValueError("the table has no group of that perch and branch")
     field = (change.get("field") or "").strip()
     if not field:
-        raise ValueError("the field's name is empty")
+        raise ValueError("the variable's name is empty")
     rows = [row for g in groups if g.perch == group.perch for row in g.rows]
     held = next((row for row in rows if field in (row.field, row.stem)), None)
     if held is not None:
@@ -3506,7 +3543,7 @@ def _added_field(groups, change: dict) -> list:
     role = change.get("role") or ROLE_CHOICES[0]
     targets = group.targets.get(ROLE_CLASS.get(_ROLE_OF_WORD.get(role)))
     if not targets:
-        raise ValueError(f"no header of this stage takes a field of the role {role} here")
+        raise ValueError(f"no header of this stage takes a variable of the role {role} here")
     written = (change.get("set") or "").strip()
     parts = ([written] if written else []) + ([] if role == ROLE_CHOICES[0] else [role])
     return [

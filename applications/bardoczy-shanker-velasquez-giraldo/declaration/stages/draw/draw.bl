@@ -22,7 +22,7 @@ s_new(_age) ~ DiscreteMarkov(Π_tab[_age], Lab, s_pre)
     a_now = a_dr
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     # from: "Stage `draw`: arrival holds $(s_{-1},a_{-1})$; the new label $s$ is drawn; decision and continuation hold $(s,a_{-1})$; nothing is chosen [§ Productivity and income]."
     # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."
     V = V[>]

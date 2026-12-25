@@ -6,7 +6,7 @@ mod server;
 mod settings;
 
 use address::OpenRequest;
-use recent::RecentProjects;
+use recent::{shown_path, RecentProjects};
 use runtime::{about_line, command_list, runtime_present, workbench_launch, Launch};
 use settings::Settings;
 use std::{
@@ -229,10 +229,7 @@ fn refresh_window_folders(app: &AppHandle) -> Result<(), String> {
         let folder = folder
             .canonicalize()
             .map_err(|error| format!("Cannot read the open model folder: {error}"))?;
-        let title = format!(
-            "{} · Bellman Workbench",
-            folder.file_name().unwrap_or_default().to_string_lossy()
-        );
+        let title = window_title(&folder);
         let changed = app
             .state::<Desktop>()
             .windows
@@ -246,6 +243,14 @@ fn refresh_window_folders(app: &AppHandle) -> Result<(), String> {
         }
     }
     Ok(())
+}
+
+// The title of a model window, which names its model folder.
+fn window_title(folder: &Path) -> String {
+    format!(
+        "{} · Bellman Workbench",
+        folder.file_name().unwrap_or_default().to_string_lossy()
+    )
 }
 
 fn record_recent(app: &AppHandle, folder: &Path) {
@@ -370,10 +375,7 @@ fn route_request(app: &AppHandle, request: OpenRequest) {
             let window = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External(page_url))
                 .background_color(WINDOW_BACKGROUND)
                 .theme(Some(tauri::Theme::Dark))
-                .title(format!(
-                    "{} · Bellman Workbench",
-                    location.file_name().unwrap_or_default().to_string_lossy()
-                ))
+                .title(window_title(&location))
                 .inner_size(1440.0, 940.0)
                 .min_inner_size(720.0, 560.0)
                 .initialization_script(format!(
@@ -631,6 +633,11 @@ fn refresh_welcome(app: &AppHandle) {
 fn render_welcome(window: &WebviewWindow) -> tauri::Result<()> {
     let state = window.state::<Desktop>();
     let folders = state.recent.lock().unwrap().folders().to_vec();
+    let home = window
+        .path()
+        .home_dir()
+        .ok()
+        .and_then(|home| home.canonicalize().ok());
     let external = current_launch(window.app_handle())
         .ok()
         .filter(Launch::is_external)
@@ -639,7 +646,7 @@ fn render_welcome(window: &WebviewWindow) -> tauri::Result<()> {
         "externalWorkbench": external,
         "recentProjects": folders.iter().map(|folder| serde_json::json!({
             "name": folder.file_name().unwrap_or(folder.as_os_str()).to_string_lossy(),
-            "path": folder.to_string_lossy(),
+            "path": shown_path(folder, home.as_deref()),
         })).collect::<Vec<_>>(),
         "shortcutModifier": if cfg!(target_os = "macos") { "⌘" } else { "Ctrl" },
     });
@@ -996,6 +1003,19 @@ mod folder_tests {
             windows["model-2"].pending.file.as_deref(),
             Some("second.bl")
         );
+    }
+
+    #[test]
+    fn a_window_opened_on_a_declaration_folder_names_the_model_folder() {
+        let directory = tempfile::tempdir().unwrap();
+        let declaration = directory.path().join("cons-port/declaration");
+        std::fs::create_dir_all(declaration.join("stages")).unwrap();
+        let request = OpenRequest::from_path(&declaration).unwrap();
+        assert_eq!(
+            window_title(&request.folder),
+            "cons-port · Bellman Workbench"
+        );
+        assert_eq!(request.folder.file_name().unwrap(), "cons-port");
     }
 }
 

@@ -260,20 +260,20 @@ def route_without_a_joint_law(unadmitted_family_selection):
 
 
 # the stage of the earlier period in the two tests below reads, in its
-# feasible set, a second variable of value type, written `Θ`
-def test_a_route_into_a_period_without_a_value_the_earlier_period_reads_is_uncertified_naming_it():
+# feasible set, an auxiliary variable, written `Θ`
+def test_a_route_into_a_period_without_a_variable_the_earlier_reads_is_uncertified_naming_it():
     report = connection_between(BUFFER_STOCK_READING_THE_SECOND_VARIABLE, buffer_stock_text())
     (route,) = report.routes
     assert route.status == "uncertified"
     assert route_line(report) == (
         "route periods[1].bs → periods[0].bs: uncertified, (a) → (k); the backward component "
-        "buffer_stock:function:cntn:Θ is incompatible: every value periods[0].bs supplies "
-        "answers another requirement of periods[1].bs, and none is left for "
-        "buffer_stock:function:cntn:Θ"
+        "buffer_stock:function:cntn:Θ is incompatible: every variable typed `!aux` that "
+        "periods[0].bs supplies answers another requirement of periods[1].bs, and none is left "
+        "for buffer_stock:function:cntn:Θ"
     )
 
 
-def test_a_route_into_a_period_writing_all_values_the_earlier_reads_is_certified_pairing_by_name():
+def test_a_route_into_a_period_writing_all_variables_the_earlier_reads_is_certified_by_name():
     report = connection_between(
         BUFFER_STOCK_READING_THE_SECOND_VARIABLE, BUFFER_STOCK_WRITING_THE_SECOND_VARIABLE
     )

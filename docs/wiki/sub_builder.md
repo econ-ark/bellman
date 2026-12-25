@@ -84,13 +84,15 @@ $G : \mathsf L^{m} \times \mathsf X \times \mathsf A \times \mathsf Z \to \maths
 The compiled callable for such data is the compiled kernel.
 
 A **value input** is a value function, its derivative read by a derivative
-term such as `D_{a}V[>]`, or any function formed by composing one into an
+term such as `D_{a}V[>]`, the function of an auxiliary variable that the
+header lists, or any function formed by composing one into an
 expression: the pulled-back continuation
 function $v \circ g$, an expectation's result, an aggregation's output, or
 a sub-builder's output. An unmarked line's left-side variable is not evaluated;
 its expression is substituted where used. The `!node` mark instead makes the
 line's left-side variable an evaluated output and adds its evaluation. The
-output is a value when every value input is a value. A line whose left side
+output is a value when the line reads a value, and an auxiliary variable when
+it reads auxiliary variables alone. A line whose left side
 is a derivative term is a derivative line: it states a derivative of the value
 its builder writes and adds no output.
 

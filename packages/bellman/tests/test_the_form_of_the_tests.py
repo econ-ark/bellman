@@ -70,7 +70,7 @@ RECORDED_BREACHES = {
     "applications/retirement-choice/tests": (0, 1, 0, 0, 1, 0, 0),
     "packages/asva/tests": (16, 0, 0, 3, 3, 0, 0),
     "packages/bellman-matsya-client/tests": (64, 35, 2, 32, 12, 1, 0),
-    "packages/bellman-workbench/tests": (0, 247, 12, 328, 22, 0, 2),
+    "packages/bellman-workbench/tests": (0, 245, 12, 328, 22, 0, 2),
     "packages/matsya/tests": (93, 86, 1, 81, 15, 2, 0),
     "packages/meaning-map-training/tests": (5, 2, 0, 7, 2, 0, 0),
     "tests": (134, 5, 0, 34, 1, 0, 0),

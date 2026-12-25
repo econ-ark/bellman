@@ -37,11 +37,11 @@ from bellman.syntax.source import to_source
 from bellman.syntax.vocabulary import (
     ALIAS,
     ARRIVAL,
+    BACKWARD_ROLES,
     CONTINUATION,
     DECISION,
     PERCH_MARK,
     SHCK,
-    VALUE,
 )
 from bellman.typing.ranges import substituted
 from bellman.typing.typed_expressions import Unresolved, format_expression
@@ -961,11 +961,11 @@ def _names_read(term, names, ctx, block):
     return found
 
 
-# the letter a value argument of a printed kernel takes, by the role of the
-# field its wire carries: a kernel on a value bundle
-# then reads `G(v, w, b, y) = (v, R*w)` and not `G(w_1, w_2, b, y)`, so that a
+# the letter that an argument sent backward takes in a printed kernel, by the
+# role of the variable its wire carries: a kernel on two such arguments then
+# reads `G(v, w, b, y) = (v, R*w)` and not `G(w_1, w_2, b, y)`, so that a
 # reader does not have to match a numbered placeholder to a wire line
-_VALUE_LETTERS = {VALUE: "v"}
+_VALUE_LETTERS = dict.fromkeys(BACKWARD_ROLES, "v")
 
 
 def _value_argument_names(rendering, ordinary, taken=()):

@@ -59,7 +59,7 @@ CODICONS = {
     # forms: the folder's head, a folder of the tree
     # folded and unfolded, the checklist's head folded and unfolded, a
     # control that deletes a file or removes a stage, a panel's head, the
-    # editor's tab row, the add row of the Fields tab, and each form's head
+    # editor's tab row, the add row of the Variables tab, and each form's head
     # and the entries of its lists
     "new trellis": "new-folder",
     "new variant": "versions",

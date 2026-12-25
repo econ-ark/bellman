@@ -104,7 +104,7 @@
       ]
     },
     "operator-head": {
-      "match": "\\b(E|argmax|max|evaluate|upper_env|solve|Inv|D)\\b(?=\\s*\\()",
+      "match": "\\b(E|argmax|evaluate|upper_env|solve|Inv|D)\\b(?=\\s*\\()",
       "name": "support.function.builtin.operator.dynspec"
     },
     "space-constructor": {
@@ -159,7 +159,7 @@
       "name": "constant.numeric.dynspec"
     },
     "builtin-call": {
-      "match": "\\b(exp|log|sqrt|abs)\\b(?=\\s*\\()",
+      "match": "\\b(log|exp|sqrt|abs|min|max)\\b(?=\\s*\\()",
       "name": "support.function.builtin.math.dynspec"
     },
     "call-head": {

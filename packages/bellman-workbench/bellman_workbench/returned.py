@@ -73,7 +73,7 @@ from filelock import FileLock, Timeout
 
 from bellman.factory.elaboration import latest_level
 from bellman.stage import graph_refusal
-from bellman.syntax.vocabulary import CONTINUATION, VALUE_ROLES, WRITTEN_MARK
+from bellman.syntax.vocabulary import BACKWARD_ROLES, CONTINUATION, WRITTEN_MARK
 from bellman.trellis import entry_value, replace_entry
 from bellman_workbench import creation, matsya_work, model, recipe, trellis
 from bellman_workbench.model import _digest, _now, _read_text
@@ -102,7 +102,8 @@ class Inspected(NamedTuple):
     copy's local construction and binding; `service`, the job as the
     copy's `record.json` holds it, the service's comparison among its
     results, None where the copy holds no record; and `terminal_inputs`,
-    the continuation values read outside the selected terminal-period routes."""
+    the variables sent backward that the terminal period reads at continuation
+    outside the selected routes."""
 
     copy: str
     folder: model.Folder
@@ -210,7 +211,7 @@ def _copy_files(copied: model.Folder) -> list[str]:
 
 
 def _terminal_inputs(shown: trellis.TrellisShown) -> tuple[str, ...]:
-    """List the continuation values the terminal period takes as data."""
+    """List the variables sent backward the terminal period takes as data."""
     periods = shown.trellis["periods"]
     if not periods:
         return ()
@@ -228,7 +229,7 @@ def _terminal_inputs(shown: trellis.TrellisShown) -> tuple[str, ...]:
         for wire in stage.builder.bwd.signature().inputs:
             if (
                 wire.sort.perch == CONTINUATION
-                and wire.sort.role in VALUE_ROLES
+                and wire.sort.role in BACKWARD_ROLES
                 and (key, str(wire.identity)) not in routed
             ):
                 name = wire.identity.field + WRITTEN_MARK[CONTINUATION]

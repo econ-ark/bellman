@@ -187,13 +187,13 @@
    is run with the bundle split into its wires, those of the bundle
    selected drawn in ultramarine-light; a click on the graph's ground,
    Escape or a click on a box ends the bundle's selection (AAS, L-D25).
-   The wires that carry values, as a backward trellis graph's do, are one
-   cable for each route, within a period or between two, which nothing
-   splits, each leaving its writer at a plug of its own; a click on it
-   selects it as a join wire, by the record Python gives its first wire
-   (design pass 12 §2). In a stage's builders graph the value wires from
-   one box to another are one line, with the count of its wires at its
-   plug and the arrowhead a stage graph's wire keeps, which no click
+   The wires of a variable sent backward, all those of a backward trellis
+   graph, are one cable for each route, within a period or between two,
+   which nothing splits, each leaving its writer at a plug of its own; a
+   click on it selects it as a join wire, by the record Python gives its
+   first wire (design pass 12 §2). In a stage's builders graph the value
+   wires from one box to another are one line, with the count of its wires
+   at its plug and the arrowhead a stage graph's wire keeps, which no click
    selects, its title the labels of its wires one per line, lit with a
    selected box together with its ports (design pass 14 §1; S-D3). The drawing takes the sizes of
    design pass 8's mock, opens a trellis graph on its terminal period at up
@@ -222,7 +222,7 @@
    list beside the port dropped on (`placeList`), one row per arrival
    field of the destination with a select of the
    branch's continuation fields, pre-filled with the equal names Python
-   gives as `equal`, and the count line `2 of 3 fields paired`; the ends
+   gives as `equal`, and the count line `2 of 3 variables paired`; the ends
    of a selected cable, its ports ringed in the accent and taken in React
    Flow's circles beside them (the fix wave Q3a, item 5), open the same
    list, a writing end at a
@@ -265,8 +265,10 @@
   var READS = 0.6;   // the least opening scale of a trellis graph
   var STAGE_READS = 0.8;   // the reading scale at which the stage view opens, so that Code labels print at 10 px (Q-D7)
   var SMALL = 0.75;   // the scale below which no count is drawn and no card unfolds (design pass 13 §1, rule 3)
-  // the hover text and spoken name of a period's control `+ stage` (unit K's decision K-D14)
-  var ADD_STAGE = 'add a stage to this period';
+  // the hover text and spoken name of a period's control `+ stage` where the stage list names no file for
+  // the period (unit K's decision K-D14); where it names one, the text names the file and the periods the
+  // file's list writes (`addName` of the gesture)
+  var ADD_STAGE = 'Add a stage to this period';
   // the radius in px of the circle beside each end of a join wire, from its port's center out, that takes the press of its drag, on the screen while the wire is selected (unit K's decisions K-D23 and K-D27)
   var RECONNECT = 16;
   // the side in px on the screen of the square drawn at each end of a selected join wire that a drag can move (K-D23, K-D27)
@@ -363,7 +365,7 @@
      would reach, or null. */
   var Gesture = R.createContext({ enabled: new Map(), source: null, reached: null, control: null, live: false,
     listing: false, send: null, frames: new Map(), pressFrame: null, frameTarget: null, cable: null, portStarts: null, lit: new Set(),
-    moving: new Set() });
+    moving: new Set(), addName: function () { return ADD_STAGE; } });
   /* The signs of the methods and the handlers of the graph shown, from the
      graph's entries record: the record's `pieces` by node id and its
      `places`, null and {} without a record; whether a piece names a
@@ -774,7 +776,8 @@
       // pressed while the stage list it opened is open (design pass 10 §7)
       // the Codicon `add` and the word `Stage` in Small (design pass 13 §2, rule 8)
       parts.push(h('button', { key: 's', type: 'button', className: 'bf-add-stage bf-t-small nodrag nopan', tabIndex: -1,
-        title: ADD_STAGE, 'aria-label': ADD_STAGE, 'aria-disabled': gesture.listing ? undefined : 'true',
+        title: gesture.addName(d.period), 'aria-label': gesture.addName(d.period),
+        'aria-disabled': gesture.listing ? undefined : 'true',
         'aria-expanded': gesture.listFor === d.period ? 'true' : 'false',
         style: { right: G.toggle + 11 + EDGE },
         onClick: function (e) { e.stopPropagation(); if (gesture.listing) d.onAddStage(d.period, e.currentTarget); } },
@@ -1553,9 +1556,9 @@
         h('span', { key: 'arrow', className: 'bf-pair-arrow', 'aria-hidden': 'true' }, '→'),
         reads ? choice : field));
     });
-    // the count of the destination's fields paired, in a cable's list (design pass 10 §7)
+    // the count of the destination's variables paired, in a cable's list (design pass 10 §7)
     if (props.cable) {
-      var counted = ticked.length + ' of ' + given.length + (given.length === 1 ? ' field' : ' fields') + ' paired';
+      var counted = ticked.length + ' of ' + given.length + (given.length === 1 ? ' variable' : ' variables') + ' paired';
       parts.push(h('div', { key: 'count', className: 'bf-pair-count' }, counted));
     }
     // the line that names the entries the move takes from the stage
@@ -1569,7 +1572,7 @@
     parts.push(h('div', { key: 'foot', className: 'bf-list-foot' },
       h('button', { key: 'cancel', type: 'button', className: 'bf-pair-cancel', onClick: function () { props.onClose(); } }, CANCEL),
       h('button', { key: 'join', type: 'button', className: 'bf-pair-join', disabled: !acts,
-        title: acts ? undefined : waiting ? 'choose a field' : 'tick a field',
+        title: acts ? undefined : waiting ? 'choose a variable' : 'tick a variable',
         onClick: function () { if (acts) props.onJoin(ticked); } }, JOIN)));
     return h('div', { ref: list, className: 'bf-pair-list', role: 'group', 'aria-label': 'join', onKeyDown: keyDown }, parts);
   }
@@ -2272,6 +2275,14 @@
         frames: frames, pressFrame: p.reading ? frameDrag.current.press : null, frameTarget: frameTarget,
         // the period whose `+ stage` opened the list that is open (design pass 10 §7)
         listFor: listOpen && listing ? listPeriod : null,
+        // the hover and spoken name of the `+ stage` of `period`: the file that writes the period's list of
+        // stages and every period that list writes, `Add a stage to period.yml, which writes periods 1–50`
+        addName: function (period) {
+          var entries = (p.stages && p.stages.entries) || [], scopes = (p.stages && p.stages.scopes) || [];
+          var scope = scopes[entries.findIndex(function (periods) { return periods.indexOf(period) >= 0; })];
+          if (!scope) return ADD_STAGE;
+          return 'Add a stage to ' + scope[0] + ', which writes ' + (/[–,]/.test(scope[1]) ? 'periods ' : 'period ') + scope[1];
+        },
         // the cable drag in progress and the rule of a cable port's drag (design pass 10 §7)
         cable: cableState, portStarts: p.reading && p.joins ? portStarts : null, lit: litPorts, moving: movingPorts };
     }, [enabled, source, over, dropAt, live, listing, p.stages, frames, frameTarget, p.reading, listOpen, listPeriod, cableState, p.joins, litPorts, movingPorts]);

@@ -44,7 +44,7 @@ from bellman.stage import (
     typing_entries,
     write_typing_entry,
 )
-from bellman.stage.levels import names_additions, supplies_addition
+from bellman.stage.levels import holds_additions, names_additions, supplies_addition
 from bellman.stage.method_table import is_solution_method
 from bellman.stage.sources import names_no_layer
 from bellman.trellis import (
@@ -95,6 +95,7 @@ __all__ = [
     "write_periods",
     "UNVALUED",
     "NO_RECIPE",
+    "NO_OCCURRENCE",
     "Place",
     "ValueRow",
     "MethodRow",
@@ -343,16 +344,41 @@ def _recipe_at_top(folder: model.Folder) -> bool:
 
 
 def model_of_declaration(folder: model.Folder) -> Path | None:
-    """The model folder above `folder` where `folder` is that model's
-    `declaration/` opened by itself, as the desktop application opens a
-    folder chosen in its dialog: a folder named `model.FACTORY_FOLDER` that
-    holds `model.RECIPE` at its top and no
-    `model.factory_path(model.RECIPE)` (`_recipe_at_top`); the folder above
-    then holds the recipe at `declaration/spec.yml`, where the Workbench
-    reads it. None for any other folder."""
-    if folder.root.name != model.FACTORY_FOLDER or not _recipe_at_top(folder):
+    """The model folder above `folder` where `folder` is a declaration
+    folder, a model's `declaration/` opened by itself: a folder named
+    `model.FACTORY_FOLDER` that holds at its top a recipe (`spec*.yml`), a
+    trellis file (`trellis*.yml`) or a folder `stages`, as the desktop
+    application's test of a declaration folder reads it; the folder above
+    then reads the model's files where the Workbench reads them. None for
+    any other folder, and for a declaration folder whose parent has no
+    name, a drive's root or `/`, which opens as itself. The folder's name
+    is read as its parent's listing writes it, and the names of its
+    entries are compared exactly, as the desktop application compares
+    them, also on a disk that ignores letter case."""
+    root = folder.root
+    if root.name.lower() != model.FACTORY_FOLDER or not root.parent.name:
         return None
-    return folder.root.parent
+    try:
+        names = [child.name for child in root.parent.iterdir()]
+        entries = list(root.iterdir())
+    except OSError:
+        return None
+    if root.name not in names:
+        written = (name for name in names if name.lower() == root.name.lower())
+        if next(written, root.name) != model.FACTORY_FOLDER:
+            return None
+    elif root.name != model.FACTORY_FOLDER:
+        return None
+    for entry in entries:
+        if entry.name == "stages" and entry.is_dir():
+            return root.parent
+        if (
+            entry.name.startswith((model.RECIPE_STEM, "trellis"))
+            and entry.name.endswith(".yml")
+            and entry.is_file()
+        ):
+            return root.parent
+    return None
 
 
 def declaration_note(above: Path) -> str:
@@ -372,16 +398,16 @@ def find_occurrence(
     occurrence, with its record and the origin the record writes, so that
     the buffer's stage and the trellis's occurrence agree on provenance,
     and with every position of the file in the source. Without a source
-    the origin is the path and nothing is noted, apart from a folder that
+    the origin is the path and nothing is noted, apart from two folders,
+    which get one note each: a model's `declaration/` opened by itself
+    gets the note that names the model folder above and says to open it
+    (`model_of_declaration`, `declaration_note`); any other folder that
     holds `model.RECIPE` at its top, where the earlier layout kept it, and
     holds no `model.factory_path(model.RECIPE)`, `declaration/spec.yml`
-    (`_recipe_at_top`), which gets one note: for a model's `declaration/`
-    opened by itself, the note that names the model folder above and says
-    to open it (`model_of_declaration`, `declaration_note`); for any other
-    such folder, `spec.yml stands at the folder's top, not at
+    (`_recipe_at_top`), gets `spec.yml stands at the folder's top, not at
     declaration/spec.yml; the Workbench reads a recipe at
-    declaration/spec.yml` (the page Model directory layout). A folder that
-    holds both recipes gets no note. A source
+    declaration/spec.yml` (the page Model directory layout). Any other
+    folder that holds both recipes gets no note. A source
     that does not read is one note, the sentence of its refusal, whose
     `Diagnostic` the `Found` keeps (`model.diagnostic_of`, the operation
     `read`, in the source's file), and a source that holds no occurrence
@@ -1175,9 +1201,12 @@ def write_periods(text: str, key: str, typed: str, shown: str | None) -> str:
 # source of the shown occurrence values
 UNVALUED = "unvalued"
 
-# the words of each value tab of a stage shown without a recipe, symbolic,
-# and the refusal of a write asked there
-NO_RECIPE = "no recipe values them"
+# the words of each value tab of a stage shown without an occurrence,
+# symbolic, and the refusal of a write asked there: `NO_RECIPE` where the
+# folder offers no source of a trellis, `NO_OCCURRENCE` where it offers one
+# (`_no_record`)
+NO_RECIPE = "The folder holds no recipe"
+NO_OCCURRENCE = "The trellis held by the page has no occurrence of this stage"
 
 # the addresses of the mapping that the package's reader of a calibration
 # or a settings source reads in its file, in the order in which
@@ -1327,6 +1356,21 @@ def _address(keys: tuple) -> str:
     return written
 
 
+def _no_record(folder: model.Folder, unread: Source | None = None) -> str:
+    """The words of a value tab of a stage shown without an occurrence's
+    record: `<file name> does not read` where the page's source `unread`
+    did not read, `NO_RECIPE` where the folder offers no source of a trellis
+    (`model_sources`), `NO_OCCURRENCE` where it offers one."""
+    if unread is not None:
+        return f"{Path(unread.path).name} does not read"
+    return NO_OCCURRENCE if model_sources(folder) else NO_RECIPE
+
+
+# the words of a tab of `kind` whose stage declares no name of it, after
+# the occurrence's key (`_declared_tab`)
+_NONE_DECLARED = {"calibration": "declares no parameters", "settings": "reads no settings"}
+
+
 def _no_source(kind: str, key: str | None) -> str:
     """The words of a tab whose occurrence's list of `kind` names no
     file."""
@@ -1448,7 +1492,15 @@ def _set_text(domain) -> str:
     return "" if domain is None else to_source(domain)
 
 
-def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, kind: str, declared_of) -> Tab:
+def _declared_tab(
+    folder: model.Folder,
+    record: dict | None,
+    key: str | None,
+    kind: str,
+    declared_of,
+    unread=None,
+    known=True,
+) -> Tab:
     """A tab of names a text declares, valued by the sources of one kind,
     which the Parameters tab and the Settings tab are: one `ValueRow` per
     triple that `declared_of`
@@ -1463,12 +1515,16 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
     `kind`, to which a value no file writes is added (`write_value`). Where
     the list names no file the rows are kept and the tab, its file None,
     takes no value and says `the recipe lists no <kind> source for <key>`;
-    where the stage is shown without a recipe, `record` None,
-    the rows have no value and the tab says `no recipe values them`. The
+    where the stage is shown without an occurrence, `record` None,
+    the rows have no value and the tab says so (`_no_record`, with the
+    source `unread` that did not read). Where the list names no file and
+    the stage declares no name of the tab, the tab says so in place of the
+    sentence on the recipe's sources (`_NONE_DECLARED`), unless `known` is
+    False, the names of the tab not yet read. The
     package's refusal of the stage's queries is the tab's sentence, nothing
     added, with no row, so that the tab is total."""
     if record is None:
-        file, sentence, sources = None, NO_RECIPE, []
+        file, sentence, sources = None, _no_record(folder, unread), []
     else:
         last = _last_file(record, kind)
         file = None if last is None else relative(folder, last)
@@ -1478,6 +1534,8 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
         declared = list(declared_of())
     except _REFUSALS + (NotImplementedError,) as error:
         return Tab((), file, _reason(error))
+    if not declared and record is not None and file is None and known:
+        return Tab((), None, f"{key} {_NONE_DECLARED[kind]}")
     rows = []
     for name, domain, describes in declared:
         found = _value_at(folder, sources, name)
@@ -1493,7 +1551,9 @@ def _declared_tab(folder: model.Folder, record: dict | None, key: str | None, ki
     return Tab(tuple(rows), file, sentence)
 
 
-def parameters_tab(folder: model.Folder, stage, record: dict | None, key: str | None) -> Tab:
+def parameters_tab(
+    folder: model.Folder, stage, record: dict | None, key: str | None, unread=None
+) -> Tab:
     """The Parameters tab of the BellmanType panel for a stage shown as the
     occurrence `key` that `record` binds: one row per
     parameter the stage declares, in declaration order
@@ -1501,7 +1561,8 @@ def parameters_tab(folder: model.Folder, stage, record: dict | None, key: str | 
     text writes it and the note its declaration line writes there
     (`model.declared_notes`), valued by the calibration sources the recipe
     lists for the occurrence (`_declared_tab`); a derived parameter, which
-    no calibration gives, has no row (`model.calibration_parameters`)."""
+    no calibration gives, has no row (`model.calibration_parameters`).
+    `unread` is the page's source where it did not read (`_no_record`)."""
 
     def rows():
         given = model.calibration_parameters(stage)
@@ -1512,10 +1573,12 @@ def parameters_tab(folder: model.Folder, stage, record: dict | None, key: str | 
             if row["name"] in given
         ]
 
-    return _declared_tab(folder, record, key, "calibration", rows)
+    return _declared_tab(folder, record, key, "calibration", rows, unread)
 
 
-def settings_tab(folder: model.Folder, stage, record: dict | None, key: str | None) -> Tab:
+def settings_tab(
+    folder: model.Folder, stage, record: dict | None, key: str | None, unread=None
+) -> Tab:
     """The Settings tab of the BellmanType panel for a stage shown as the
     occurrence `key` that `record` binds: one row per setting of the version,
     `stage.settings`, the
@@ -1527,16 +1590,23 @@ def settings_tab(folder: model.Folder, stage, record: dict | None, key: str | No
     judged by the package against that set when the loop binds the stage
     again (`write_value`). Where the stage waits for its parameter values
     and the record's settings source is not empty, the tab has no row and
-    no file, and says when the settings are bound (`_waiting`)."""
+    no file, and says when the settings are bound (`_waiting`). `unread` is
+    the page's source where it did not read (`_no_record`). The settings a
+    stage reads are known once its additions are read into it
+    (`holds_additions`), or where the recipe lists no methods for it; until
+    then a tab without a row does not say that the stage reads no settings."""
     waiting = _waiting(stage, record, key, "settings")
     if waiting is not None:
         return waiting
+    known = record is not None and (holds_additions(stage) or not _list_files(record, "methods"))
     return _declared_tab(
         folder,
         record,
         key,
         "settings",
         lambda: [(name, _set_text(held.domain), ()) for name, held in stage.settings.items()],
+        unread,
+        known,
     )
 
 
@@ -1592,7 +1662,9 @@ def _bound_word(held) -> str:
     return "handler only" if held.handler else held.parts[0]
 
 
-def methods_tab(folder: model.Folder, stage, record: dict | None, key: str | None) -> Tab:
+def methods_tab(
+    folder: model.Folder, stage, record: dict | None, key: str | None, unread=None
+) -> Tab:
     """The Methods tab of the BellmanType panel for a stage shown as the
     occurrence `key` that `record` binds: one row per
     place of the version at which a component is typed, read from the
@@ -1613,14 +1685,15 @@ def methods_tab(folder: model.Folder, stage, record: dict | None, key: str | Non
     the text unrecorded. The tab names the last addition of the
     occurrence's methods list. Where the list names no file the tab has no
     row and says `the recipe lists no methods source for <key>`; where no
-    record is given, `no recipe values them`. A refusal of the
+    record is given, the sentence of `_no_record`, with the page's source
+    `unread` where it did not read. A refusal of the
     union or of the typing stands under the error mark (`bind_occurrence`),
     and the stage then carries the components the stage file alone
     types. Where the stage waits for its parameter values and the record's
     methods source is not empty, the tab has no row and no file, and says
     when the methods are bound (`_waiting`)."""
     if record is None:
-        return Tab((), None, NO_RECIPE)
+        return Tab((), None, _no_record(folder, unread))
     last = _last_file(record, "methods")
     if last is None:
         return Tab((), None, _no_source("methods", key))
@@ -1740,7 +1813,7 @@ def write_value(
     `_rewrite` and `_add`; a refused write leaves the file as it was, and
     no typed text raises."""
     if record is None:
-        return Written(False, "", "", NO_RECIPE)
+        return Written(False, "", "", _no_record(folder))
     last = _last_file(record, kind)
     if last is None:
         return Written(False, "", "", _no_source(kind, key))
@@ -1906,7 +1979,7 @@ def write_method(
     cannot be read are refused in one sentence, as is a file that cannot
     be written (`_save`). A refused choice writes nothing."""
     if record is None:
-        return Written(False, "", "", NO_RECIPE)
+        return Written(False, "", "", _no_record(folder))
     last = _last_file(record, "methods")
     if last is None:
         return Written(False, "", "", _no_source("methods", key))

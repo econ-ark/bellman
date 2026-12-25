@@ -1,19 +1,23 @@
-"""The token of two colons in the editor's coloring of stage files, under Node.
+"""Two tokens in the editor's coloring of stage files: the two colons, and
+a call of a function of the language.
 
-The tokenizer `js/codemirror/src/bl_language.js` is read as text, with
-stand-ins in place of its two imports, and run over one line through a
-stand-in of CodeMirror's stream. Two colons before the brace of a block's
-body are punctuation and open no annotation; two colons after a statement
-open its annotation, which runs to the end of the line. The test is skipped
-when `node` is not on the PATH.
+The tokenizer `js/codemirror/src/bl_language.js` is read as text and run
+under Node over one line; a test that runs it is skipped when `node` is not
+on the PATH. The tokenizer and the VS Code grammar each hold one pattern of
+the names of `DERIVED_PARAMETER_CALLS`, the functions of the language.
 """
 
 from __future__ import annotations
 
+import json
+import re
+
 import pytest
-from workbench_support import WORKBENCH, node_output
+from bellman.typing.declarations import DERIVED_PARAMETER_CALLS
+from workbench_support import ROOT, WORKBENCH, node_output
 
 LANGUAGE = WORKBENCH / "js/codemirror/src/bl_language.js"
+GRAMMAR = ROOT / "editor/dynspec-vscode/syntaxes/dynspec.tmLanguage.json"
 
 # the Node module: reads {language, line} on standard input and prints the
 # tokens of the line, each as [text, token name]
@@ -104,3 +108,28 @@ def test_two_colons_open_an_annotation_unless_the_brace_of_a_body_follows(
     tokens = node_output(node, NODE_SCRIPT, {"language": str(LANGUAGE), "line": line})
     assert [name for text, name in tokens if text == "::"] == [colons]
     assert [text for text, name in tokens if name == "annotation"] == annotated
+
+
+def test_the_two_grammars_name_the_functions_of_the_language_as_the_package_does():
+    names = "|".join(DERIVED_PARAMETER_CALLS)
+    tokenizer = re.search(
+        r"^const BUILTIN_CALL = /\^\((.*?)\)", LANGUAGE.read_text(encoding="utf-8"), re.MULTILINE
+    )
+    grammar = json.loads(GRAMMAR.read_text(encoding="utf-8"))["repository"]["builtin-call"]
+    assert tokenizer.group(1) == names
+    assert grammar["match"] == rf"\b({names})\b(?=\s*\()"
+
+
+# each row: a line, and the token of the name `max` on it
+MAX_ROWS = [
+    pytest.param("q := max(β, R)", "builtinMath", id="a plain call of max"),
+    pytest.param("v = max_{c}(u)", "builtinOperator", id="max written with a subscript"),
+]
+
+
+@pytest.mark.parametrize(("line", "token"), MAX_ROWS)
+def test_a_plain_call_of_max_is_a_function_and_max_with_a_subscript_an_operator(
+    node, line, token
+):
+    tokens = node_output(node, NODE_SCRIPT, {"language": str(LANGUAGE), "line": line})
+    assert [name for text, name in tokens if text == "max"] == [token]

@@ -139,7 +139,7 @@ def test_two_pullbacks_share_the_constant_without_sharing_the_guard():
         .replace("a = m - c", "a = m - c + age[>]")
         .replace(
             "(W[>] : ℝ @ !vlu, c)",
-            "(W[>] : ℝ @ !vlu, B[>] : ℝ @ !vlu, age[>] : ℝ @ !vlu @ !cnst, c)",
+            "(W[>] : ℝ @ !vlu, B[>] : ℝ @ !vlu, age[>] : ℝ @ !aux @ !cnst, c)",
         )
         .replace("(W : ℝ @ !vlu) : !dcsn", "(W : ℝ @ !vlu, B : ℝ @ !vlu) : !dcsn")
         .replace("W = c + W[>]/2", "W = if m > 0 then W[>] else 0\n    B = B[>] + c")

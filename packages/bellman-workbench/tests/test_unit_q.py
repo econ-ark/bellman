@@ -1089,7 +1089,9 @@ def test_the_chrome_takes_three_line_values_and_one_mark_per_state(
             "inspector",
             "details",
         }, drawn["toggles"]
-        for toggle in [*drawn["toggles"], drawn["types"]]:
+        # with a recipe open, `Types` is disabled and carries no aria-pressed
+        assert drawn["types"] is None, drawn["types"]
+        for toggle in drawn["toggles"]:
             assert (toggle["ground"], toggle["ink"], toggle["line"]) == (
                 "rgba(0, 0, 0, 0)",
                 ink_1,
@@ -1144,7 +1146,8 @@ def test_the_chrome_takes_three_line_values_and_one_mark_per_state(
         details, _ = wait_until(lambda: tab.evaluate(DETAILS_MARKS_JS), 30.0, "Details of tenure")
         rows = {row["key"]: row for row in details["rows"]}
         assert all(row["value"] == ink_2 for row in rows.values()), rows
-        assert rows["fields"]["names"] and set(rows["fields"]["names"]) == {ink_1}, rows["fields"]
+        names = rows["variables"]["names"]
+        assert names and set(names) == {ink_1}, rows["variables"]
         assert (
             rows["from"]["names"]
             and set(rows["from"]["names"]) == {ink_1}
@@ -2376,12 +2379,14 @@ def test_the_path_the_status_line_the_lists_and_the_types_tables_take_their_face
             assert face.evaluate("(face) => getComputedStyle(face).color") == ink_1
         finally:
             session.detach()
+        # each table's rows on one grid of 24 px, since the tables stand one
+        # to a line, 24 px apart (amendment 1 of dev-spec 0.15, rule B4a)
         rows = tab.evaluate(TYPES_ROWS_JS)
-        origin = rows["tables"][0][0]
         assert len(rows["tables"]) == 3 and all(rows["tables"]), rows
+        first = rows["tables"][0][0]
         for table in rows["tables"]:
-            assert all((top - origin) % 24 == 0 for top in table), (origin, rows["tables"])
-        assert rows["placeholder"][:4] == ["New field", "Archivo", "11px", "500"], rows
+            assert all((top - first) % 24 == 0 for top in table), rows["tables"]
+        assert rows["placeholder"][:4] == ["New variable", "IBM Plex Mono", "11px", "400"], rows
         assert rows["placeholder"][4] == rows["ink"], rows
 
         open_trellis(tab, url, RECIPE_FILE)

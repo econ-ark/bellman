@@ -42,16 +42,16 @@
       "forward arvl_to_dcsn / Pushforward": "f8dc4d182b7db2d2",
       "forward dcsn_to_cntn": "df3d1e4ec948ccf0",
       "forward dcsn_to_cntn / Pushforward": "00895a99a5eb2100",
-      "initial backward cntn_to_dcsn": "3be7421e78b109ec",
-      "initial backward dcsn_to_arvl": "87a59008a621904c",
+      "initial backward cntn_to_dcsn": "b4ade40f3c64fd8e",
+      "initial backward dcsn_to_arvl": "5670f9c0f2ef8782",
       "initial backward policy": "5844149bebc61df3",
-      "initial forward arvl_to_dcsn": "742e3f7903e36589",
+      "initial forward arvl_to_dcsn": "ad6eef60226155ee",
       "initial forward dcsn_to_cntn": "85db828728d535e2",
       "policy.1": "8fbf24c0be3deb29",
       "stage": "c14eb461dd19633d"
     },
-    "own text": "6f16ddf24e66fc96",
-    "text": "87ed25e7d5a3e4fb"
+    "own text": "7fe24efc459d1e83",
+    "text": "7a106a8937ea09d7"
   },
   "bardoczy-shanker-velasquez-giraldo/draw.bl": {
     "cards": {
@@ -83,14 +83,14 @@
       "forward arvl_to_dcsn / ShockDraw:s_new": "e224a67bc7828c36",
       "forward dcsn_to_cntn": "fe2f74f7ce82623c",
       "forward dcsn_to_cntn / Pushforward": "e5b5d9426207a20a",
-      "initial backward cntn_to_dcsn": "89de00d516937fa0",
-      "initial backward dcsn_to_arvl": "95db13ef1b9a372e",
-      "initial forward arvl_to_dcsn": "af1b52a88e8eda33",
+      "initial backward cntn_to_dcsn": "a6c940daf58a2988",
+      "initial backward dcsn_to_arvl": "f8db66ec31cde3dc",
+      "initial forward arvl_to_dcsn": "f3296d7558c98002",
       "initial forward dcsn_to_cntn": "c49ed650438a2143",
       "stage": "464d98658ee69acd"
     },
-    "own text": "5fc23992ee4dd15c",
-    "text": "3070bfeda74e2717"
+    "own text": "bf0035c9e25ca1b8",
+    "text": "840d19f6687e74b6"
   },
   "bardoczy-shanker-velasquez-giraldo/entry.bl": {
     "cards": {
@@ -118,14 +118,14 @@
       "forward arvl_to_dcsn / Pushforward": "a5c41f18cef2b8d0",
       "forward dcsn_to_cntn": "ecd3b93c24142e2d",
       "forward dcsn_to_cntn / Pushforward": "aac712c4f6a5aa4f",
-      "initial backward cntn_to_dcsn": "6a4b5df6a7a767f0",
-      "initial backward dcsn_to_arvl": "531b02bba98b4db9",
+      "initial backward cntn_to_dcsn": "8e5487919afe8e15",
+      "initial backward dcsn_to_arvl": "e06219288fc678f0",
       "initial forward arvl_to_dcsn": "814f8340983a7647",
       "initial forward dcsn_to_cntn": "20aa01a84932def5",
       "stage": "289a1b5f1c85d653"
     },
-    "own text": "567e583cee0b0851",
-    "text": "8191641ccb176611"
+    "own text": "25c69f3573815389",
+    "text": "51c83ab49987b88d"
   },
   "bardoczy-shanker-velasquez-giraldo/mortality.bl": {
     "cards": {
@@ -150,11 +150,11 @@
       "forward dcsn_to_cntn": "103bac609c3ac4ae",
       "forward dcsn_to_cntn / Pushforward": "a4358c6b39df4af2",
       "forward dcsn_to_cntn / ShockDraw:fate": "3e82b51e007cda1d",
-      "initial backward cntn_to_dcsn": "f098a99bf62fd2c4",
-      "initial backward dcsn_to_arvl": "96db33881a8aad37",
+      "initial backward cntn_to_dcsn": "9f85f8aa183b659b",
+      "initial backward dcsn_to_arvl": "6a0808e2a691fdbc",
       "initial forward arvl_to_dcsn": "28bd4ddd588d2bcc",
-      "initial forward dcsn_to_cntn": "827e0666b6585881",
-      "initial forward dcsn_to_cntn / die": "e094ff51ed48ec39",
+      "initial forward dcsn_to_cntn": "82801b6bc3a468b3",
+      "initial forward dcsn_to_cntn / die": "80f907dcef675f7c",
       "initial forward dcsn_to_cntn / survive": "0a8fbce5ba955293",
       "mortality:G:cntn_to_dcsn": "e257c3beaac32e76",
       "mortality:G:dcsn_to_arvl": "ae888725a3c8a48d",
@@ -170,8 +170,8 @@
       "mortality:set:Lab": "4021cd386b747cb0",
       "stage": "9e1f868e1fd31aac"
     },
-    "own text": "8f181f69702fa1f2",
-    "text": "381f08690a757cb4"
+    "own text": "fcd41beda02d3a6c",
+    "text": "3a4aa77eb9006df4"
   },
   "bardoczy-shanker-velasquez-giraldo/terminal.bl": {
     "cards": {
@@ -193,8 +193,8 @@
       "forward arvl_to_dcsn / Pushforward": "30387431a15ed15c",
       "forward dcsn_to_cntn": "b07376b5df2cb86b",
       "forward dcsn_to_cntn / Pushforward": "d80049ae669da281",
-      "initial backward cntn_to_dcsn": "fb6995b036fbbba8",
-      "initial backward dcsn_to_arvl": "7656a0ee5651f3cd",
+      "initial backward cntn_to_dcsn": "cd04cf04d5cb8873",
+      "initial backward dcsn_to_arvl": "d4957ce4de47e70d",
       "initial forward arvl_to_dcsn": "92014d1afdc4291e",
       "initial forward dcsn_to_cntn": "f6d5ee2c5c52c683",
       "stage": "ca550a5f52c0afc8",
@@ -205,8 +205,8 @@
       "terminal:set:AgeNext": "ab0460a781539a87",
       "terminal:set:Lab": "e5e120e03f048d25"
     },
-    "own text": "be8a024681c69a73",
-    "text": "0fdbfccadcc4969a"
+    "own text": "1477f19953cb0a0c",
+    "text": "db8f6ade1447ae82"
   },
   "benhabib-2019/benhabib_bellman.bl": {
     "cards": {
@@ -241,14 +241,14 @@
       "dcsn_to_cntn.savings": "9786f910c829ce9e",
       "forward dcsn_to_cntn": "9c5172eb8820ee20",
       "forward dcsn_to_cntn / Pushforward": "48606498058b4ed9",
-      "initial backward cntn_to_dcsn": "b98f594cf11b55dd",
-      "initial backward policy": "eea2d6cea63a65f1",
-      "initial forward dcsn_to_cntn": "6903280ce21d707d",
+      "initial backward cntn_to_dcsn": "5abce0229ef68350",
+      "initial backward policy": "6743936647b3a6f5",
+      "initial forward dcsn_to_cntn": "40a68dc36f84f42d",
       "policy.optimality": "0ec4371a347bd5cb",
       "stage": "6224ed9e646b2308"
     },
-    "own text": "0b16449b380ae0a4",
-    "text": "fd9725b97c54a09a"
+    "own text": "b9299cae73995c23",
+    "text": "2d803a6f641e0e19"
   },
   "benhabib-2019/bequest.bl": {
     "cards": {
@@ -271,13 +271,13 @@
       "dcsn_to_arvl.value": "f24559b447834649",
       "forward arvl_to_dcsn": "34d739519d9c83c7",
       "forward arvl_to_dcsn / Pushforward": "11ec0161d184599c",
-      "initial backward cntn_to_dcsn": "bb908a79e13b1c48",
-      "initial backward dcsn_to_arvl": "f8707c980bead3d4",
+      "initial backward cntn_to_dcsn": "7c1498c75e677a3e",
+      "initial backward dcsn_to_arvl": "ebcc6eae89561bbc",
       "initial forward arvl_to_dcsn": "19c621ac7f5722f2",
       "stage": "13c6717236879ec0"
     },
-    "own text": "6a1df62930ef8c5a",
-    "text": "369d9d766bc29c3f"
+    "own text": "b696c65d11f95834",
+    "text": "1e4722ae67b61256"
   },
   "buffer-stock/artificial.bl": {
     "cards": {
@@ -378,9 +378,9 @@
       "forward arvl_to_dcsn / ShockDraw:ψ": "13e828b7860e0857",
       "forward dcsn_to_cntn": "c496651e9bdfe792",
       "forward dcsn_to_cntn / Pushforward": "cdc26401e38fd44e",
-      "initial backward cntn_to_dcsn": "3deee2013c0a2ba3",
-      "initial backward dcsn_to_arvl": "52a43084c4f9b84f",
-      "initial backward policy": "00818086ef53065f",
+      "initial backward cntn_to_dcsn": "242a782abbab883d",
+      "initial backward dcsn_to_arvl": "aa16133c686d08e7",
+      "initial backward policy": "71efd11bf2e11996",
       "initial forward arvl_to_dcsn": "ff9ecd104efbfe4f",
       "initial forward dcsn_to_cntn": "08bae28a42f8f1de",
       "natural:G:cntn_to_dcsn": "fdfb5906fe8d3cf3",
@@ -417,8 +417,8 @@
       "policy.optimality": "35d2cd57a16c08f8",
       "stage": "51a2c1b2475a3bac"
     },
-    "own text": "98073c21c7fbd7d4",
-    "text": "995b4f9b67e4a88f"
+    "own text": "bb8cd0050fba23cf",
+    "text": "e7ab4b57688409c7"
   },
   "buffer-stock/tractable.bl": {
     "cards": {
@@ -989,9 +989,9 @@
       "forward arvl_to_dcsn / Pushforward": "56e49a60bbe472ee",
       "forward dcsn_to_cntn": "53a96871e24480bf",
       "forward dcsn_to_cntn / Pushforward": "e54e36d4cb18faf1",
-      "initial backward cntn_to_dcsn": "25a5bad6cccd8fb9",
-      "initial backward dcsn_to_arvl": "239731e144dd1c93",
-      "initial backward policy": "178a3946680664ca",
+      "initial backward cntn_to_dcsn": "ef168a8787f0e5be",
+      "initial backward dcsn_to_arvl": "a8c1a8f306d221a4",
+      "initial backward policy": "d244f62a64a01604",
       "initial forward arvl_to_dcsn": "e14efef025693b7a",
       "initial forward dcsn_to_cntn": "e78dcbf2dbba43ca",
       "perfect_foresight:G:cntn_to_dcsn": "0e75d86657fa7929",
@@ -1011,8 +1011,8 @@
       "policy.optimality": "f40494a274f35810",
       "stage": "8f6f122a86af1081"
     },
-    "own text": "07af30f27f77730f",
-    "text": "42c5e193c0ff1da1"
+    "own text": "3083474fb1eb6d1b",
+    "text": "a2578d4bb4963535"
   },
   "durables/Port2.bl": {
     "cards": {
@@ -1086,14 +1086,14 @@
       "dcsn_to_cntn.savings": "7d7b17b9736eb1e6",
       "forward dcsn_to_cntn": "9d520d94e8f0db53",
       "forward dcsn_to_cntn / Pushforward": "cfa3be821afa6a32",
-      "initial backward cntn_to_dcsn": "38ebedc5de45581e",
+      "initial backward cntn_to_dcsn": "fc619f1f5a9ac4d5",
       "initial backward policy": "be508715a5e60aaa",
       "initial forward dcsn_to_cntn": "3f68fd2b00871448",
       "policy.optimality": "428240443d8850a8",
       "stage": "f71b72c2512f140a"
     },
-    "own text": "6a96b42b8799b12f",
-    "text": "70860eefdc4637f3"
+    "own text": "2eb8ffad86b65b71",
+    "text": "9b7efb18761d1ea5"
   },
   "durables/bequest.bl": {
     "cards": {
@@ -1120,13 +1120,13 @@
       "dcsn_to_arvl.value": "039a25ca6b77f9cb",
       "forward arvl_to_dcsn": "27e20b1f7b9f92bd",
       "forward arvl_to_dcsn / Pushforward": "a925342a48bed895",
-      "initial backward cntn_to_dcsn": "c026bfab168040da",
-      "initial backward dcsn_to_arvl": "7514596b091f9c03",
+      "initial backward cntn_to_dcsn": "f901ab54917e3357",
+      "initial backward dcsn_to_arvl": "71e97e8ce676065f",
       "initial forward arvl_to_dcsn": "9589c52711b5d388",
       "stage": "409a0bd6ada2aed4"
     },
-    "own text": "7d76bddbb0977c0d",
-    "text": "5afe47529ad81248"
+    "own text": "dbb9a8bfdf3a52b1",
+    "text": "9207d63d6bcffdbe"
   },
   "durables/disc.bl": {
     "cards": {
@@ -1166,7 +1166,7 @@
       "dcsn_to_cntn.savings": "1ba35124aec41e9c",
       "forward dcsn_to_cntn": "54711574f13155f6",
       "forward dcsn_to_cntn / Pushforward": "29af27c417d8bbeb",
-      "initial backward cntn_to_dcsn": "1134d3b3441b7507",
+      "initial backward cntn_to_dcsn": "bafd132399cdd343",
       "initial backward policy": "c7b1b84f47888d92",
       "initial forward dcsn_to_cntn": "fcbc896fcc41e532",
       "keeper_cons:G:cntn_to_dcsn": "f6ff924c9233d2e6",
@@ -1186,8 +1186,8 @@
       "policy.optimality": "4adcbcf83df2786c",
       "stage": "3bd315f185719096"
     },
-    "own text": "4d785933cf78a14e",
-    "text": "9ea4d8619710cca1"
+    "own text": "e99465ac7b6feca1",
+    "text": "caff1ad9e9abf7f1"
   },
   "durables/port.bl": {
     "cards": {
@@ -1607,7 +1607,7 @@
       "tenure_choice:G:dcsn_to_arvl": "8efa6e7bf6b136d0",
       "tenure_choice:G:policy": "e58283b0aceddc71",
       "tenure_choice:distribution:y": "5519e077efbf0501",
-      "tenure_choice:function:𝑇": "f805ddb06b733571",
+      "tenure_choice:function:𝑇": "33488f41dcbffc10",
       "tenure_choice:function:𝑑𝑇": "8f4f75f6f109365c",
       "tenure_choice:g:arvl_to_dcsn": "8fe953c66c5debdd",
       "tenure_choice:g:dcsn_to_cntn": "829d15b11bcdd277",
@@ -1619,7 +1619,7 @@
       "tenure_choice:parameter:τ_T": "15c316df96e03ffc"
     },
     "own text": "1a245640f7b9b10c",
-    "text": "6223a80bc18caca6"
+    "text": "c9213279fd29458f"
   },
   "life-cycle/consumption.bl": {
     "cards": {
@@ -1671,16 +1671,16 @@
       "forward arvl_to_dcsn / Pushforward": "9278948257ea694c",
       "forward dcsn_to_cntn": "4f83ae785b9e088d",
       "forward dcsn_to_cntn / Pushforward": "56d02b8f660fe906",
-      "initial backward cntn_to_dcsn": "5a967286e9c6fb41",
-      "initial backward dcsn_to_arvl": "601886e100b9f098",
+      "initial backward cntn_to_dcsn": "c55beea39ca9304c",
+      "initial backward dcsn_to_arvl": "9e363c4f286a6340",
       "initial backward policy": "6e5a230caa83663f",
-      "initial forward arvl_to_dcsn": "c7eca4056c9048b4",
+      "initial forward arvl_to_dcsn": "d5f5b8f93b3ebcee",
       "initial forward dcsn_to_cntn": "37e58d5cd4fafbad",
       "policy.optimality": "e3bc29894a5b408c",
       "stage": "82a26d17ef983499"
     },
-    "own text": "d28bbe8d2def0ebb",
-    "text": "88e4661bcebaa63b"
+    "own text": "608f063948063932",
+    "text": "d5d26770ab4452d1"
   },
   "life-cycle/draw.bl": {
     "cards": {
@@ -1717,14 +1717,14 @@
       "forward arvl_to_dcsn / ShockDraw:z": "8197f16e7a03407c",
       "forward dcsn_to_cntn": "14255734b8560f78",
       "forward dcsn_to_cntn / Pushforward": "376bc2bdf5acfd3a",
-      "initial backward cntn_to_dcsn": "538124bd8a0a911c",
-      "initial backward dcsn_to_arvl": "78035ac207809645",
-      "initial forward arvl_to_dcsn": "a616a0a349d88aad",
+      "initial backward cntn_to_dcsn": "20f2c7d2d8177832",
+      "initial backward dcsn_to_arvl": "cca4b5bd1b21528b",
+      "initial forward arvl_to_dcsn": "87a17b426afdf55d",
       "initial forward dcsn_to_cntn": "8a7543543bb45cd9",
       "stage": "2bcf7e6fa82b12bf"
     },
-    "own text": "69fbe645a5e3c6f4",
-    "text": "d452c5d6c821594a"
+    "own text": "a197a9539f5ddda9",
+    "text": "399f5bcc8d2cee49"
   },
   "life-cycle/entry.bl": {
     "cards": {
@@ -1756,14 +1756,14 @@
       "forward arvl_to_dcsn / Pushforward": "f0f4e780b9e8f98f",
       "forward dcsn_to_cntn": "e4224a6ba3ca7f82",
       "forward dcsn_to_cntn / Pushforward": "ffcdaa2bcb54311d",
-      "initial backward cntn_to_dcsn": "709e3cfc127c0c0b",
-      "initial backward dcsn_to_arvl": "387c5bab39b4eb26",
+      "initial backward cntn_to_dcsn": "b59f3d4f3b7a985c",
+      "initial backward dcsn_to_arvl": "1241830948a2e5e4",
       "initial forward arvl_to_dcsn": "8fb4135ff4f9a4ac",
       "initial forward dcsn_to_cntn": "d4169eb83d322c94",
       "stage": "60de668fcb9775e5"
     },
-    "own text": "75e5eefb65a9b885",
-    "text": "c8ebebabc20257c1"
+    "own text": "edc9bb83c9ae14b7",
+    "text": "5a9a5dd649b8ba95"
   },
   "life-cycle/mortality.bl": {
     "cards": {
@@ -1790,11 +1790,11 @@
       "forward dcsn_to_cntn": "7e91bb1d69ff2310",
       "forward dcsn_to_cntn / Pushforward": "cfdea542436770a8",
       "forward dcsn_to_cntn / ShockDraw:s": "2c01bc9ef329c063",
-      "initial backward cntn_to_dcsn": "c23338afa9044d37",
-      "initial backward dcsn_to_arvl": "ebe919625ae3fee8",
+      "initial backward cntn_to_dcsn": "f6695902e32a3ecf",
+      "initial backward dcsn_to_arvl": "a5af49e90e60de56",
       "initial forward arvl_to_dcsn": "61811477a286d8ac",
-      "initial forward dcsn_to_cntn": "40386e439f0cab0c",
-      "initial forward dcsn_to_cntn / die": "4b0d1869d4ca143d",
+      "initial forward dcsn_to_cntn": "fdd8b2e4ac045230",
+      "initial forward dcsn_to_cntn / die": "d5dd99d6c77d9806",
       "initial forward dcsn_to_cntn / survive": "6fe1230752a7801c",
       "mortality:G:cntn_to_dcsn": "35d69510a18286ed",
       "mortality:G:dcsn_to_arvl": "a54a41bb268b80f1",
@@ -1812,8 +1812,8 @@
       "mortality:set:Z": "98451951676d733a",
       "stage": "f37ade721a9b58ec"
     },
-    "own text": "4939bb636321efdf",
-    "text": "e6954454aea7c05c"
+    "own text": "c67979ad19ced42b",
+    "text": "61c513c9df0e258c"
   },
   "life-cycle/terminal.bl": {
     "cards": {
@@ -1837,8 +1837,8 @@
       "forward arvl_to_dcsn / Pushforward": "035d7edb8941f621",
       "forward dcsn_to_cntn": "9939bca6bd16abfa",
       "forward dcsn_to_cntn / Pushforward": "b557d3d91cd75b4d",
-      "initial backward cntn_to_dcsn": "1baba97aa433d119",
-      "initial backward dcsn_to_arvl": "2fcd595d21ad6e8a",
+      "initial backward cntn_to_dcsn": "ff5cdce0d1a8075a",
+      "initial backward dcsn_to_arvl": "d7e070e141482d54",
       "initial forward arvl_to_dcsn": "146fa0ceba417ee5",
       "initial forward dcsn_to_cntn": "37ecf38b5b1b5230",
       "stage": "8b00462139225e19",
@@ -1851,8 +1851,8 @@
       "terminal:set:Xa": "5670dfa761fa8467",
       "terminal:set:Z": "0314f3cdab64249d"
     },
-    "own text": "8b7ca6761897e2c4",
-    "text": "32b59dc4a987a6ae"
+    "own text": "0de28ddb808ed7f1",
+    "text": "0bbda17793d59160"
   },
   "pension-retirement/retire_choice.bl": {
     "cards": {

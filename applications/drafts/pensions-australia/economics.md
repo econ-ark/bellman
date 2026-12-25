@@ -341,14 +341,14 @@ s(_age) ~ Categorical((p_s[_age], 1 - p_s[_age])) :: ["surviving or dying, with 
     }
 }
 
-[id=cntn_to_dcsn, (V_sv[>] : [-inf, inf) @ !vlu, V[>] : ℝ @ !vlu, age_sv : Age @ !vlu @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
+[id=cntn_to_dcsn, (V_sv[>] : [-inf, inf) @ !vlu, V[>] : ℝ @ !vlu, age_sv : Age @ !aux @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
     V        = E_{s}((V_sv[>], V[>])[s])                   :: [id=value]
     D_{a_d}V = E_{s}((D_{a_sv}V_sv[>], D_{a_bq}V[>])[s])   :: [id=marginal_liquid]
     D_{h_d}V = E_{s}((D_{h_sv}V_sv[>], D_{h_bq}V[>])[s])   :: [id=marginal_housing]
     D_{m_d}V = E_{s}((D_{m_sv}V_sv[>], D_{m_bq}V[>])[s])   :: [id=marginal_mortgage]
 }
 
-[id=dcsn_to_arvl, (V, age_sv) : !dcsn -> (V[<] : [-inf, inf) @ !vlu, age[<] : Age @ !vlu @ !cnst) : !arvl] {
+[id=dcsn_to_arvl, (V, age_sv) : !dcsn -> (V[<] : [-inf, inf) @ !vlu, age[<] : Age @ !aux @ !cnst) : !arvl] {
     V[<] = V                                     :: [id=value]
     age[<] = age_sv :: [id=age]
 }
@@ -887,11 +887,11 @@ in the proposed file `period.retirement.yml`. Retiree earnings `y_sv` are zero b
 `{a_s: a_bq, adc_s: adc_bq, h_s: h_bq, m_s: m_bq, P_s: P_bq}`,
 
 and its remaining continuation coordinates leave the period unjoined in the same
-way. A connection first selects its state route, then pairs the value-type declarations on that route for the backward calculation. Equal base names after removing perch marks are the
+way. A connection first selects its state route, then pairs the variables sent backward on that route for the backward calculation. Equal base names after removing perch marks are the
 first candidates; inputs and outputs with different names require an explicit pairing.
 Here `survival`'s death input `V[>]` pairs with the bequest stage's arrival
 `V[<]` by that exact base name. The surviving route also carries its
-authored age pairing. Matching states alone does not pair arbitrary values.
+authored age pairing. Matching states alone does not pair arbitrary variables sent backward.
 [Periods](../../../docs/Bellman-Sym/06-period.md) gives the
 complete connection rules.
 

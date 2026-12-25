@@ -26,7 +26,7 @@ A stage can construct in one direction and have a refused graph in the other. Ch
 
 ## 3 Variable declarations
 
-In **Inspector → Fields**, choose the table for arrival, decision, or continuation. Select a variable name to find its declaration. Where a set or role is editable, enter the new set or choose a role. To add a variable, enter its name in the box labeled **New field** and its set in **Set**, choose its role, then select **+**. In a branching stage, use the table for the branch you intend to change.
+In **Inspector → Variables**, choose the table for arrival, decision, or continuation. Select a variable name to find its declaration. The column **Note** shows the note of each variable. Where a set or role is editable, enter the new set or choose a role. To add a variable, enter its name in the box labeled **New variable** and its set in **Set**, choose its role, then select **+**. In a branching stage, use the table for the branch you intend to change.
 
 These actions edit the source in the editor. Check **Problems**, then save the file to keep the change. See [Stages](../Bellman-Sym/01-stage.md#2-declarations-and-types) §2 for the declaration rules.
 

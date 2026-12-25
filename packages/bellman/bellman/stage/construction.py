@@ -41,6 +41,7 @@ from bellman.syntax.source import to_source
 from bellman.syntax.vocabulary import (
     ALIAS,
     ARRIVAL,
+    BACKWARD_ROLES,
     CONTINUATION,
     CONTROL,
     DECISION,
@@ -51,7 +52,6 @@ from bellman.syntax.vocabulary import (
     SHCK,
     STAGE_BUILDERS,
     STATE,
-    VALUE_ROLES,
 )
 from bellman.typing import ranges, sets
 from bellman.typing.category_codes import _listing
@@ -318,7 +318,8 @@ def _read_signatures(signatures, unread) -> dict:
     """The block signatures with the listings of `unread` left out of their
     input sides."""
     # so that the block, its builder and the kernels' formal arguments are the
-    # same whether or not the header lists a value input no line reads
+    # same whether or not the header lists an input sent backward that no line
+    # reads
     left_out = {block_id: {l.wire_type for l in listings} for block_id, listings in unread.items()}
     return {
         block_id: (tuple(i for i in inputs if i not in left_out.get(block_id, ())), outputs)
@@ -640,9 +641,9 @@ def _stage_hypergraph(
     roles = declarations.field_roles
     # a wire is a field some box's side holds: a multiplier a block body
     # declares stands in the fields table and on no side, and
-    # a value input a backward header lists and no line of the block reads is
-    # left out of its box's dom (`_read_signatures`; AAS, 17 October 2026),
-    # so neither is a wire
+    # an input sent backward that a backward header lists and no line of the
+    # block reads is left out of its box's dom (`_read_signatures`; AAS,
+    # 17 October 2026), so neither is a wire
     inputs = {ob.name for box in boxes for ob in box.dom.inside}
     outputs = {ob.name for box in boxes for ob in box.cod.inside}
     wired = {t: field for t, field in fields.items() if t in inputs or t in outputs}
@@ -651,10 +652,10 @@ def _stage_hypergraph(
     perch = lambda t: fields[t].perch
     role = lambda t: roles[fields[t].stem]
     dom_types = [
-        t for t in types if t in inputs and perch(t) == CONTINUATION and role(t) in VALUE_ROLES
+        t for t in types if t in inputs and perch(t) == CONTINUATION and role(t) in BACKWARD_ROLES
     ] + [t for t in types if t in inputs and perch(t) == ARRIVAL]
     cod_types = [
-        t for t in types if t in outputs and perch(t) == ARRIVAL and role(t) in VALUE_ROLES
+        t for t in types if t in outputs and perch(t) == ARRIVAL and role(t) in BACKWARD_ROLES
     ] + [t for t in types if t in outputs and perch(t) == CONTINUATION and role(t) == STATE]
     # Each box's wires are read from its own dom and cod, the products of the
     # two sides of its block; the annotation does not repeat those products.
@@ -671,8 +672,8 @@ def _stage_hypergraph(
     # by construction for inputs and outputs drawn from the side listings
     # and are checked on the wiring itself.
     consumed = {s for dom_wires, _ in box_wires for s in dom_wires}
-    # the listing of an unread value input counts as the consumption of its
-    # field, since the listing is admitted and not refused
+    # the listing of an unread input sent backward counts as the consumption
+    # of its field, since the listing is admitted and not refused
     consumed |= {
         index[listing.wire_type]
         for listings in unread.values()
@@ -741,7 +742,7 @@ def _check_fields_produced_and_consumed(
             and declarations.field_roles.get(field.stem) == STATE
             and _placed_by_a_forward_block(declarations, wire_type)
         ):
-            # a coordinate of the value function a backward block defines at
+            # a coordinate of the functions a backward block defines at
             # this perch, consumed by that block; a state only a block of the
             # backward direction writes is no coordinate and is read as before
             if index[wire_type] in produced or wire_type in dom_types:
@@ -754,8 +755,8 @@ def _check_fields_produced_and_consumed(
                 (
                     f"no block writes {field.stem!r} at the "
                     f"{field.perch} perch, and the stage does not receive it: the "
-                    f"stage receives the continuation values and the arrival "
-                    f"state, and a variable at the {field.perch} perch in this "
+                    f"stage receives the variables sent backward at continuation "
+                    f"and the arrival state, and a variable at the {field.perch} perch in this "
                     f"position is neither. Write it as the output of a block, or "
                     f"list it where the stage receives it"
                 ),
@@ -767,8 +768,8 @@ def _check_fields_produced_and_consumed(
                 (
                     f"no block reads {field.stem!r} at the "
                     f"{field.perch} perch, and the stage does not deliver it: the "
-                    f"stage delivers the arrival values and the post-decision "
-                    f"state, and a variable at the {field.perch} perch in this "
+                    f"stage delivers the variables sent backward at arrival and "
+                    f"the post-decision state, and a variable at the {field.perch} perch in this "
                     f"position is neither. Read it in a block, or drop it from "
                     f"the header that lists it"
                 ),

@@ -17,8 +17,8 @@ from bellman.trellis import derivative_missing, load_recipe, specify_trellis
 
 # the two backward blocks of the buffer-stock stage file
 BUFFER_STOCK_DECISION_BLOCK = (
-    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn"
-    " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
+    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn"
+    " -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {\n"
     "    V = 𝑢(c) + β*V[>]               :: [id=value]\n"
     "    D_{m}V = 𝑑𝑢(c)                  :: [id=marginal]\n"
     "    h_min = h_min[>]                 :: [id=minimum_human_wealth]\n"
@@ -27,7 +27,7 @@ BUFFER_STOCK_DECISION_BLOCK = (
 
 
 BUFFER_STOCK_ARRIVAL_BLOCK = (
-    "[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst)"
+    "[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst)"
     " : !arvl] {\n"
     "    V[<] = E_{ψ,ξ}((Γ*ψ)^(1-ρ) * V)     :: [id=value]\n"
     "    D_{k}V[<] = E_{ψ,ξ}(R * (Γ*ψ)^(-ρ) * D_{m}V)    :: [id=marginal]\n"
@@ -41,14 +41,14 @@ BUFFER_STOCK_ARRIVAL_BLOCK = (
 # the value. The remaining input is minimum human wealth, which the stage
 # carries from continuation to decision.
 VALUE_HEADER_WITH_THETA = (
-    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c)"
-    " : !cntn -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {\n"
+    "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, Θ[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c)"
+    " : !cntn -> (V : ℝ @ !vlu, Θ : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {\n"
 )
 
 
 ARRIVAL_HEADER_WITH_THETA = (
     "[id=dcsn_to_arvl, (V, Θ, h_min) : !dcsn"
-    " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {\n"
+    " -> (V[<] : ℝ @ !vlu, Θ[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {\n"
 )
 
 

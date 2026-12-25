@@ -34,7 +34,7 @@ from bellman.syntax.vocabulary import (
     spelled_name,
 )
 from bellman.typing import sets
-from bellman.typing.declarations import TOP_LEVEL
+from bellman.typing.declarations import DERIVED_PARAMETER_CALLS, TOP_LEVEL, names_in_words
 from bellman.typing.line_unknowns import derivative_left_side
 from bellman.typing.line_unknowns import (
     CALL_OPERATORS,
@@ -519,9 +519,9 @@ class TypingContext:
                 forms = (
                     "a definition without arguments defines a set, as `Xa := ℝ₊` does, or a "
                     "function of the stage, as `𝑑𝑢 := D_{c}(𝑢)` does, or a derived parameter, "
-                    "arithmetic of parameters and numbers whose only calls are log, exp, min "
-                    "and max, or a definition by cases of such arithmetic, as "
-                    "`h := 1/(1 - Γ/R)` does"
+                    "arithmetic of parameters and numbers whose only calls are "
+                    f"{names_in_words(DERIVED_PARAMETER_CALLS)}, or a definition by cases of such "
+                    "arithmetic, as `h := 1/(1 - Γ/R)` does"
                 )
                 raise self.declarations.error(
                     "not-constructed",
@@ -1044,17 +1044,35 @@ class TypingContext:
 
     def _check_derivative_binder(self, expr, name, template, address):
         """A derivative names a scalar formal argument, or for a field a state,
-        not discrete, of its branch for a branch value, else of its perch."""
+        not discrete, of its branch for a branch value, else of its perch. The
+        derivative of an auxiliary variable that a header lists at the perch is
+        refused."""
         perch = self._derivative_field_perch(expr, address)
         if perch is not None:
+            stem = expr.args[0].symbol.name
+            # `inputs` holds each variable that a header lists at a perch, and
+            # no local auxiliary variable
+            variable = self.inputs.get(
+                Identity("field", stage=self.declarations.stage, perch=perch, field=stem)
+            )
+            if variable is not None and variable.role == AUXILIARY:
+                raise self.declarations.error(
+                    "derivative-coordinate",
+                    address,
+                    (
+                        f"the line writes the derivative {to_source(expr)}, and {stem} is an "
+                        f"auxiliary variable, typed `!aux`; a derivative term is of a value "
+                        f"function"
+                    ),
+                    write=(
+                        f"Where {stem} is a value function, type {stem} `!vlu` in place of "
+                        f"`!aux`; otherwise write the line without {to_source(expr)}"
+                    ),
+                )
             field = to_source(expr.args[0])
             states = self._state_names_at(perch)
             where, read = f"the {perch} perch", f"at which {field} is read"
-            branch = (
-                self.declarations.branch_of_value(expr.args[0].symbol.name)
-                if perch == CONTINUATION
-                else None
-            )
+            branch = self.declarations.branch_of_value(stem) if perch == CONTINUATION else None
             if branch is not None:
                 label, states = branch
                 where = f"the branch {label!r} of the {perch} perch"

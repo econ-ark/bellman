@@ -46,7 +46,7 @@ import pytest
 import stage_ast
 from stage_ast import arvl, block, check, cntn, dom, one_minus, parsed, run_checks, sym
 from bellman.syntax.terms import (
-    Add, Annotation, Arrival, Assignment, At, Block, Call, Cartesian, Closed, Constancy, Constant,
+    Add, Annotation, Arrival, Assignment, At, Auxiliary, Block, Call, Cartesian, Closed, Constancy, Constant,
     Continuation, Control, Coordinate, CorrDef, Declaration, Declare, Decision,
     Div, Domain, Equation, FiniteSet, FuncDef, Functions, Grid, Handler, In, Inequality,
     Infoset, IntegerRange, Interval, Key, KeyValue, Keyword, Law, Le, Metadata, Method, Mul,
@@ -92,7 +92,7 @@ def value(space="ℝ"):
 
 
 AGE = Statement(Assignment(Constant("Age"), Space(IntegerRange(Number(20), Number(71)))), None)
-CONSTANT_AGE = [*value("Age"), Constancy()]
+CONSTANT_AGE = [dom("Age"), Role(Auxiliary()), Constancy()]
 
 
 def derivative(coordinate, field):

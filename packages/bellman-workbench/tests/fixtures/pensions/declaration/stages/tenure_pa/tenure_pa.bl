@@ -52,7 +52,7 @@ Plan := {DB, DC}
 }
 
 [id=cntn_to_dcsn, (V_rt[>] : [-inf, inf) @ !vlu, V_adj[>] : [-inf, inf) @ !vlu, V_kp[>] : [-inf, inf) @ !vlu, d,
-    age_rt[>] : Age @ !vlu @ !cnst, age_adj[>] : Age @ !vlu @ !cnst, age_kp[>] : Age @ !vlu @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv : Age @ !vlu @ !cnst) : !dcsn] {
+    age_rt[>] : Age @ !aux @ !cnst, age_adj[>] : Age @ !aux @ !cnst, age_kp[>] : Age @ !aux @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv : Age @ !aux @ !cnst) : !dcsn] {
     V        = (V_rt[>], V_adj[>], V_kp[>])[d]                                        :: [id=choice_value]
     D_{w_d}V = (D_{w_rt}V_rt[>], D_{w_adj}V_adj[>], D_{w_kp}V_kp[>])[d]               :: [id=marginal_cash]
     D_{h_d}V = (P_d*D_{w_rt}V_rt[>], P_d*D_{w_adj}V_adj[>], D_{h_kp}V_kp[>])[d]       :: [id=marginal_housing]

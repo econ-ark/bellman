@@ -22,6 +22,7 @@ import logging
 import shutil
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import ipyvue
@@ -246,7 +247,7 @@ def test_the_legend_of_an_initial_diagram_lists_each_role_with_its_fields(cons_t
     _, groups = app.legend_entries(collection, "backward initial diagram", None)
     assert [(entry.text, entry.swatch) for entry in groups["levels"]] == [
         ("perch", "perch"),
-        ("field", "field"),
+        ("variable", "field"),
         ("block", "block"),
     ]
     # cons.bl writes the derivative D_{m_d}V at line 22, a term of the wire
@@ -289,13 +290,13 @@ def test_b_the_status_line_of_a_trellis_names_its_file_its_bindings_and_its_coun
         f"{PORT_CONS_RECIPE} · trellis · calibrated, methodized, configured · loop {seconds}"
     )
     assert "".join(text for text, _ in rest) == (
-        " · 6 periods, 18 occurrences · 0 unjoined internal entry fields"
+        " · 6 periods, 18 occurrences · 0 unjoined internal entry variables"
     )
     assert all(term in app.TERMS for _, term in line + rest if term)
     narrow_line, narrow_rest = app.narrow_status_parts(line, rest)
     assert "".join(text for text, _ in narrow_line) == f"{PORT_CONS_RECIPE} · trellis · loop {seconds}"
     assert "".join(text for text, _ in narrow_rest) == (
-        " · calibrated, methodized, configured · 6 periods, 18 occurrences · 0 unjoined internal entry fields"
+        " · calibrated, methodized, configured · 6 periods, 18 occurrences · 0 unjoined internal entry variables"
     )
     refused = trellis.TrellisOutcome(None, model.diagnostic_of(ValueError("no")), None, 0.1, {})
     app.source.value = recipe.Source("trellis", "declaration/trellis.yml")
@@ -549,7 +550,7 @@ def test_b_a_first_reading_under_a_refused_restriction_draws_the_whole_trellis_w
     line, rest = app.trellis_status_parts(app.trellis_outcome.value, app.trellis_shown.value)
     assert "".join(text for text, _ in line + rest) == (
         f"{PORT_CONS_RECIPE} · trellis · calibrated, methodized, configured · loop "
-            f"{outcome.shown.seconds:.2f} s · 6 periods, 18 occurrences · 0 unjoined internal entry fields"
+            f"{outcome.shown.seconds:.2f} s · 6 periods, 18 occurrences · 0 unjoined internal entry variables"
     )
     assert app.trellis_seen.value and app.trellis_seen.value == outcome.shown.files
 
@@ -673,6 +674,47 @@ def test_r_details_holds_the_legend_folded_at_its_end_with_or_without_a_selectio
     )
 
 
+def test_r_the_title_line_of_details_names_a_variable_s_perch_by_the_inspector_s_word(cons):
+    collection = model.collection(cons)
+    graph = app.INITIAL_IDS["backward"]
+
+    def context(node: str) -> str:
+        return app.details_context(collection, {"nodeId": node, "graphId": graph})
+
+    # a variable's box: the perch as the row Perch and the Inspector name it
+    assert [context(node) for node in ("cons:arvl:V", "cons:dcsn:c", "cons:cntn:V")] == [
+        "V≺ · Arrival",
+        "c∼ · Decision",
+        "V≻ · Continuation",
+    ]
+    assert [app.PERCH_TEXTS[perch]["word"] for perch in ("arvl", "dcsn", "cntn")] == [
+        "Arrival",
+        "Decision",
+        "Continuation",
+    ]
+    # a block keeps its own words
+    assert context("cntn_to_dcsn") == "cntn_to_dcsn"
+
+
+def test_r_the_title_line_of_details_in_a_trellis_keeps_the_occurrence_of_a_variable_s_box(
+    open_in_app, consport_folder
+):
+    open_in_app(consport_folder)
+    app.show_source(recipe.Source("recipe", CONS_PORT_RECIPE))
+    app.view_mode.value = "trellis"
+    collection = trellis.with_initial_diagrams(app.run_trellis().shown).collection
+    heads = {
+        node["id"]: app.details_context(collection, {"nodeId": node["id"], "graphId": graph["id"]})
+        for graph in collection["graphs"]
+        for node in graph["nodes"]
+        if app._attribute(node, "kind") == "field"
+    }
+    # each variable's box names its period and stage before its perch
+    assert heads["periods[2]/cons/cons:dcsn:m"] == "m∼ · periods[2]/cons · Decision", heads
+    assert heads["periods[0]/port/port:cntn:w"] == "w≻ · periods[0]/port · Continuation"
+    assert heads["periods[1]/disc/disc:arvl:a"] == "a≺ · periods[1]/disc · Arrival"
+
+
 def test_b_a_new_stage_reaches_the_view_already_marked_as_drawing(open_in_app, model_folder):
     open_in_app(model_folder)
     marks = []
@@ -723,9 +765,7 @@ def test_b_the_head_names_the_source_that_holds_no_occurrence_of_the_open_stage_
     open_in_app(scratch_consport)
     app.source.value = recipe.Source("recipe", PORT_CONS_RECIPE)
     _, unheld = app.elaborate(extra, text, 1)
-    assert app.recipe_head(unheld, extra) == (
-        "declaration/spec.port-cons.yml holds no occurrence of this file"
-    )
+    assert app.recipe_head(unheld, extra) == "no occurrence of this file in spec.port-cons.yml"
     _, held = app.elaborate(SHARED_CONS, text, 1)
     assert app.recipe_head(held, SHARED_CONS) == "periods[0] / cons"
     app.source.value = None
@@ -734,8 +774,111 @@ def test_b_the_head_names_the_source_that_holds_no_occurrence_of_the_open_stage_
     _, unbound = app.elaborate(SHARED_CONS, text, 1)
     assert PORT_CONS_RECIPE in [found.path for found, positions in unbound.uses if positions]
     # where a source of the folder holds the file, the main bar names that
-    # source after `held by`, so the head is empty
+    # source after `found in`, so the head is empty
     assert app.recipe_head(unbound, SHARED_CONS) == ""
+
+
+def test_b_the_main_bar_names_sources_by_their_file_names_and_its_hover_by_their_paths(
+    open_in_app, scratch_consport
+):
+    text = (scratch_consport / SHARED_CONS).read_text(encoding="utf-8")
+    extra = "declaration/stages/extra/extra.bl"
+    (scratch_consport / extra).parent.mkdir(parents=True)
+    (scratch_consport / extra).write_text(text, encoding="utf-8")
+    open_in_app(scratch_consport)
+    app.view_mode.value = "stage"
+
+    def drawn(path: str):
+        # the remark, the holders with the words before them, and the hover
+        # of the whole element
+        _, current = app.elaborate(path, (scratch_consport / path).read_text(encoding="utf-8"), 1)
+        _, rendered = solara.render(app.PathOccurrence(current, path), handle_error=False)
+        try:
+            notes = rendered.find(v.Html, class_="bl-path-note bl-code-small").widgets
+            holders = rendered.find(v.Html, class_="bl-recipe-holder bl-code-small").widgets
+            spans = rendered.find(v.Html, class_="bl-path-holders").widgets
+            words = [each.children[0] for each in spans]
+            element = rendered.find(v.Html, class_="bl-path-occurrence").widget
+            return (
+                [note.children for note in notes],
+                [(each.children, each.attributes) for each in holders],
+                element.attributes.get("title", ""),
+                words,
+            )
+        finally:
+            rendered.close()
+
+    # the source shown holds no occurrence: its file name in the remark,
+    # so that a cut keeps the meaning, and its path in the hover
+    app.source.value = recipe.Source("recipe", PORT_CONS_RECIPE)
+    notes, _, title, _ = drawn(extra)
+    assert notes == [["no occurrence of this file in spec.port-cons.yml"]]
+    assert title.startswith(f"no occurrence of this file in {PORT_CONS_RECIPE}")
+    # each holder after `found in` by its file name, its path in its hover
+    app.source.value = None
+    notes, holders, title, words = drawn(SHARED_CONS)
+    assert notes == [] and holders and words == ["found in "]
+    assert all(shown == [Path(attributes["data-path"]).name] for shown, attributes in holders)
+    assert all(attributes["data-path"] in attributes["title"] for _, attributes in holders)
+    assert title == "found in " + ", ".join(attributes["data-path"] for _, attributes in holders)
+    # after a remark, the holders are a statement of their own past the
+    # separator, in the main bar and in its hover
+    unheld = "declaration/trellis.reference-cons-only.yml"
+    app.source.value = recipe.Source("trellis", unheld)
+    notes, holders, title, words = drawn("declaration/stages/port/port.bl")
+    remark = f"no occurrence of this file in {Path(unheld).name}"
+    assert (notes, words) == ([[remark]], [" · found in "])
+    paths = ", ".join(attributes["data-path"] for _, attributes in holders)
+    assert title == f"no occurrence of this file in {unheld} · found in {paths}"
+
+
+def test_b_a_stage_the_source_shown_does_not_hold_is_to_review_and_its_trellis_holds_it(
+    open_in_app, scratch_consport
+):
+    port = "declaration/stages/port/port.bl"
+    open_in_app(scratch_consport)
+    app.source.value = recipe.Source("trellis", "declaration/trellis.reference-cons-only.yml")
+    _, unheld = app.elaborate(port, (scratch_consport / port).read_text(encoding="utf-8"), 1)
+    app.open_path.value, app.shown.value = port, unheld
+    # the remark that the source holds no occurrence of the file is a line
+    # to review, not an error, since other recipes of the folder hold it
+    note = f"declaration/trellis.reference-cons-only.yml holds no occurrence of {port}"
+    assert unheld.notes == [note]
+    assert [(row.sentence, row.severity) for row in app.standing_refusals()] == [(note, "warning")]
+    # Operative builders waits, and its hover says that the recipe shown
+    # does not hold the stage, which other recipes hold
+    _, rendered = solara.render(app.LayersButton(unheld, "backward"), handle_error=False)
+    try:
+        (button,) = rendered.find(v.Html, tag="vscode-toolbar-button").widgets
+        assert button.attributes["title"] == "The recipe shown does not hold this stage"
+    finally:
+        rendered.close()
+    # the tab Trellis shows the first recipe that holds the file, its first
+    # position selected
+    app.choose_trellis()
+    assert (app.view_mode.value, app.source.value) == (
+        "trellis",
+        recipe.Source("recipe", CONS_PORT_RECIPE),
+    )
+    assert app.selected.value["nodeId"] == f"periods[0]/port{app.LAYER_ID_ENDING}"
+
+
+def test_b_operative_builders_names_the_recipe_shown_that_does_not_read(
+    open_in_app, scratch_consport
+):
+    (scratch_consport / CONS_PORT_RECIPE).write_text("stages: [\n  broken: {\n", encoding="utf-8")
+    open_in_app(scratch_consport)
+    app.source.value = recipe.Source("recipe", CONS_PORT_RECIPE)
+    text = (scratch_consport / SHARED_CONS).read_text(encoding="utf-8")
+    _, current = app.elaborate(SHARED_CONS, text, 1)
+    assert current.refusal is not None and current.declared is None
+    # the recipe holds the stage, but it does not read
+    _, rendered = solara.render(app.LayersButton(current, "backward"), handle_error=False)
+    try:
+        (button,) = rendered.find(v.Html, tag="vscode-toolbar-button").widgets
+        assert button.attributes["title"] == "spec.cons-port.yml does not read"
+    finally:
+        rendered.close()
 
 
 def test_k_the_switch_marks_the_graph_shown_and_disables_what_it_cannot_show(
@@ -1086,7 +1229,7 @@ def test_m_10_the_recipe_tab_draws_each_binding_of_the_recipe_as_a_control(
     _, rendered = solara.render(app.RecipeRegion(), handle_error=False)
     try:
         (section,) = rendered.find(v.Html, class_="bl-classification").widgets
-        assert section.attributes == {"aria-label": "recipe", "data-panel": "recipe"}
+        assert section.attributes == {"aria-label": "Inspector", "data-panel": "recipe"}
         assert rendered.find(v.Html, tag="h2").widgets == []
         assert rendered.find(v.Html, class_="bl-head bl-region-head").widgets == []
         strip = rendered.find(v.Html, class_="bl-inspector-strip").widget
@@ -1256,9 +1399,11 @@ def test_m_10_the_recipe_tab_draws_each_binding_of_the_recipe_as_a_control(
         # the recipe writes no settings for the portfolio stage
         (none,) = rendered.find(v.Html, class_="bl-recipe-none bl-code-small").widgets
         assert (drawn_text(none), none.attributes["title"]) == ("—", app.NONE_WRITTEN_HOVER)
+        # each trash names the recipe and every period it removes the stage from
         removes = rendered.find(v.Html, class_="bl-remove-stage").widgets
         assert [(b.attributes["data-stage"], b.attributes["title"]) for b in removes] == [
-            (key, f"Remove {key} from this recipe") for key in ("port", "cons", "disc")
+            (key, app.remove_stage_scope_hover(key, Path(RECIPE.path).name))
+            for key in ("port", "cons", "disc")
         ]
         assert [b.attributes["icon"] for b in removes] == ["trash"] * 3
         # no word `Replace` stands on the tab
@@ -1680,6 +1825,32 @@ def test_t_a_table_change_asks_the_editor_for_its_replacements(cons, cons_text):
     assert app.table_note.value["refused"]
 
 
+def test_t_a_refused_change_ends_the_wait_for_an_earlier_one(cons, cons_text):
+    held = {
+        "text": cons_text,
+        "revision": 1,
+        "digest": "",
+        "document": cons_text,
+        "document_revision": 1,
+    }
+    change = {"kind": "set", "group": "cntn/", "identity": "cons:cntn:V", "value": "ℝ"}
+    app.open_path.value = CONS
+    app.buffers.value = {CONS: held}
+    app.shown.value = shown_of(cons, cons_text, CONS)
+    app.on_table_change(change)
+    asked = app.table_request.value
+    assert asked is not None
+    # a refused change before the editor answers the first, whose answer
+    # then replaces no refusal
+    app.on_table_change({**change, "value": " "})
+    assert app.table_request.value is None
+    app.on_applied({"path": CONS, "n": asked["n"], "applied": True})
+    assert (app.table_note.value["sentence"], app.table_note.value["refused"]) == (
+        "the set of V[>] is empty",
+        True,
+    )
+
+
 def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
     current = shown_of(cons, cons_text, CONS)
     _, rendered = solara.render(app.BellmanTypeRegion(current, CONS, True), handle_error=False)
@@ -1705,12 +1876,16 @@ def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
         assert rendered.find(v.Html, class_="bl-region-close").widgets == []
         assert rendered.find(v.Html, class_="bl-class-state").widgets == []
         assert [(b.attributes["data-tab"], "bl-active" in b.class_.split()) for b in tabs()] == [
-            ("Fields", True),
+            ("Variables", True),
             ("Parameters", False),
             ("Settings", False),
             ("Methods", False),
         ]
-        assert (wide.class_, wide.attributes["icon"]) == ("bl-region-wide", "window")
+        # the button's accessible name is its hover, with no pressed state
+        assert (
+            wide.class_, wide.attributes["icon"], wide.attributes["label"],
+            wide.attributes.get("aria-pressed"),
+        ) == ("bl-region-wide", "window", "Open the Inspector in a wide panel", None)
         tables = rendered.find(ipyvue.VueTemplate).widget
         assert [
             (group["key"], [row["field"] for row in group["rows"]]) for group in tables.groups
@@ -1725,20 +1900,21 @@ def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
             "set": "ℝ₊₊",
             "role": "!ctrl",
             "line": 16,
+            "declared": None,
             "editable": True,
             "linked": True,
             "describes": [],
         }
-        assert tables.role_choices == ["state", "!ctrl", "!vlu"]
+        assert tables.role_choices == ["state", "!ctrl", "!vlu", "!aux"]
         # the titles' texts and the roles' hovers (unit L, Task 29; design
         # pass 6 §§3.1 and 3.7)
         assert tables.perch_texts["arvl"] == {
             "sign": "≺",
             "word": "Arrival",
             "hover": "The information set at which the stage begins.",
-            "add": "Add field at arrival",
+            "add": "Add variable at arrival",
         }
-        assert tables.role_hovers["!vlu"] == "Value"
+        assert (tables.role_hovers["!vlu"], tables.role_hovers["!aux"]) == ("Value", "Auxiliary")
         assert tables.completions[:3] == ["Xm", "Xa", "ℝ"]
         assert tables.shortcuts["\\StrictlyPositiveReals"] == "ℝ₊₊"
         assert tables.disabled is False
@@ -1755,7 +1931,7 @@ def test_t_the_region_holds_the_head_and_the_three_tables(cons, cons_text):
         assert (values.tab, values.file, values.sentence) == (
             "Parameters",
             None,
-            "no recipe values them",
+            "The trellis held by the page has no occurrence of this stage",
         )
         assert [(row["name"], row["detail"], row["value"]) for row in values.rows] == [
             ("ρ", "[1, inf)", "")
@@ -1864,7 +2040,7 @@ def test_another_folder_opened_in_the_tab_clears_the_open_file_s_state_as_a_chan
     open_in_app(tmp_path / "first")
     app.selected.value = {"nodeId": "policy:Evaluation", "graphId": "backward"}
     app.cursor_block.value, app.cursor_line.value, app.cursor_place.value = "policy", 16, (16, 1)
-    app.sheet_open.value = "fields"
+    app.sheet_open.value = "variables"
     app.switching.value = CONS
     app.open_model(tmp_path / "second")
     cleared = (
@@ -2372,16 +2548,136 @@ def test_on_applied_records_the_editors_answer(cons, cons_text):
     app.buffers.value = {CONS: held}
     app.shown.value = shown_of(cons, cons_text, CONS)
     app.on_table_change(change)
-    request, note, buffers = app.edit_request.value, app.table_note.value, app.buffers.value
+    request, buffers = app.edit_request.value, app.buffers.value
     assert request["n"] == 1 and len(request["edits"]) == 1
-    assert note["sentence"] == "@ !ctrl written to line 12" and not note["refused"]
+    # the sentence of what the change wrote waits for the editor's answer
+    assert app.table_note.value is None
     app.on_applied({"path": CONS, "revision": 1, "n": 1, "applied": True})
     assert app.edit_answer.value == {"path": CONS, "n": 1, "applied": True}
+    note = app.table_note.value
+    assert note["sentence"] == "@ !ctrl written to line 12" and not note["refused"]
     assert app.edit_request.value is request
-    assert app.table_note.value is note
     assert app.buffers.value is buffers
+    # an answer to another request leaves the table's note as it stands
     app.on_applied({"path": CONS, "revision": 1, "n": 2, "applied": False})
     assert app.edit_answer.value == {"path": CONS, "n": 2, "applied": False}
+    assert app.table_note.value is note
+
+
+def test_on_applied_records_the_refusal_where_the_editor_refuses_a_table_s_edit(cons, cons_text):
+    held = {
+        "text": cons_text,
+        "revision": 1,
+        "digest": "",
+        "document": cons_text,
+        "document_revision": 1,
+    }
+    add = {"kind": "add", "group": "dcsn/", "perch": "dcsn", "branch": None, "field": "q"}
+    app.open_path.value = CONS
+    app.buffers.value = {CONS: held}
+    app.shown.value = shown_of(cons, cons_text, CONS)
+    app.on_table_change({**add, "set": "ℝ₊", "role": "state"})
+    n = app.edit_request.value["n"]
+    assert app.table_note.value is None
+    # the editor's document is no longer the text the edit was computed
+    # against, so it answers false: no write is told, and the refusal stands
+    app.on_applied({"path": CONS, "revision": 1, "n": n, "applied": False})
+    note = app.table_note.value
+    assert (note["sentence"], note["refused"]) == (app.TABLE_TEXT_CHANGED, True)
+    assert note["sentence"] == "The text changed. Press + again."
+    assert (note["group"], note["kind"], note["path"]) == ("dcsn/", "add", CONS)
+    # a later answer of the same counter is no answer to the table
+    app.on_applied({"path": CONS, "revision": 1, "n": n, "applied": True})
+    assert app.table_note.value is note
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"kind": "set", "group": "cntn/", "identity": "cons:cntn:V", "value": "ℝ"},
+        {"kind": "role", "group": "dcsn/", "identity": "cons:dcsn:m_d", "value": "!ctrl"},
+    ],
+    ids=["set", "role"],
+)
+def test_the_refusal_of_a_set_or_a_role_asks_for_the_entry_again(cons, cons_text, change):
+    held = {"text": cons_text, "revision": 1, "digest": "", "document": cons_text,
+            "document_revision": 1}
+    app.open_path.value = CONS
+    app.buffers.value = {CONS: held}
+    app.shown.value = shown_of(cons, cons_text, CONS)
+    app.on_table_change(change)
+    n = app.edit_request.value["n"]
+    app.on_applied({"path": CONS, "revision": 1, "n": n, "applied": False})
+    # the sentence names the entry that failed, not the press of +
+    note = app.table_note.value
+    assert (note["sentence"], note["refused"], note["kind"]) == (
+        "The text changed. Enter it again.", True, change["kind"])
+    assert app.TABLE_ENTRY_CHANGED == "The text changed. Enter it again."
+
+
+# the addition of q at the decision perch that the editor refuses, its
+# text having changed since the buffer was read
+REFUSED_ADDITION = {
+    "kind": "add", "group": "dcsn/", "perch": "dcsn", "branch": None, "field": "q",
+    "set": "ℝ₊", "role": "state",
+}
+
+
+def refused_addition(cons, cons_text):
+    """The stage of cons.bl shown with its buffer, and the refusal of
+    REFUSED_ADDITION recorded (`on_applied`); answers the stage shown."""
+    held = {"text": cons_text, "revision": 1, "digest": "", "document": cons_text,
+            "document_revision": 1}
+    app.open_path.value = CONS
+    app.buffers.value = {CONS: held}
+    first = shown_of(cons, cons_text, CONS)
+    app.shown.value = first
+    app.on_table_change(REFUSED_ADDITION)
+    n = app.edit_request.value["n"]
+    app.on_applied({"path": CONS, "revision": 1, "n": n, "applied": False})
+    return first
+
+
+def test_the_refusal_of_an_addition_stands_under_its_table_after_a_new_reading_of_the_text(
+    cons, cons_text
+):
+    first = refused_addition(cons, cons_text)
+    note = app.table_note.value
+    assert (note["sentence"], note["lasting"]) == (app.TABLE_TEXT_CHANGED, True)
+    # the page reads the changed text: a new revision of the stage
+    later = dataclasses.replace(first, revision=first.revision + 1)
+    app.shown.value = later
+    assert app._standing_table_note(later) is note
+    # the sentence under the group's table, the box `add variable` marked
+    _, rendered = solara.render(app.BellmanTypeRegion(later, CONS, True), handle_error=False)
+    try:
+        tables = rendered.find(ipyvue.VueTemplate).widget
+        assert (tables.note, tables.refused) == (
+            {"group": "dcsn/", "sentence": app.TABLE_TEXT_CHANGED, "kind": "add",
+             "n": note["n"], "refused": True},
+            {"group": "dcsn/", "kind": "add", "identity": None},
+        )
+    finally:
+        rendered.close()
+    # an edit the editor did not take is no fault of the model: it is not
+    # listed under the error mark
+    assert app.TABLE_TEXT_CHANGED not in [each.sentence for each in app.standing_refusals()]
+
+
+def test_the_refusal_of_an_addition_ends_at_the_next_action_of_its_table(cons, cons_text):
+    refused_addition(cons, cons_text)
+    note = app.table_note.value
+    # a change of another group's entries leaves it; a change of the
+    # entries of its own group's box ends it
+    app.on_table_change({"kind": "entry", "group": "cntn/"})
+    assert app.table_note.value is note
+    app.on_table_change({"kind": "entry", "group": "dcsn/"})
+    assert app.table_note.value is None
+    # a new press of + ends it as well
+    refused_addition(cons, cons_text)
+    assert app.table_note.value["lasting"]
+    app.on_table_change(REFUSED_ADDITION)
+    assert app.table_note.value is None
 
 
 # --- unit J: the seven steps of a gesture ---
@@ -2773,6 +3069,27 @@ def test_j_a_gesture_of_several_files_edits_the_open_document_last(repository, o
 # the status line of the removal of the join within `periods[2]` of lesson
 # 05 (amendment 02, ruling 13)
 REMOVED_NOTE = "trellis.port-cons.yml, periods[0].connectors[0]: {w: m} removed, periods 0–5"
+
+
+def test_j_the_rename_form_waits_where_the_stage_file_also_declares_the_variable(
+    open_in_app, scratch_consport
+):
+    open_in_app(scratch_consport)
+    source = recipe.Source("recipe", CONS_PORT_RECIPE)
+    shown = trellis.show_trellis(app.tab_folder.value, source).shown
+    app.trellis_shown.value = shown
+    wires = {(wire["from"], wire["to"]): wire for wire in trellis.join_wires(shown)}
+    # disc.bl declares a[>] at its continuation apart from its arrival a
+    wire = wires["periods[2]/cons", "periods[2]/disc"]
+    _, rendered = solara.render(app.JoinDetails(wire), handle_error=False)
+    try:
+        button = rendered.find(v.Html, class_="bl-join-rename-button").widget
+        assert (button.attributes.get("aria-disabled"), button.attributes["title"]) == (
+            "true",
+            "disc.bl also declares a apart from the arrival variable",
+        )
+    finally:
+        rendered.close()
 
 
 def test_j_a_join_removed_from_details_goes_through_the_editor_and_opens_at_its_line(
@@ -3168,9 +3485,9 @@ def test_r_the_commands_of_goto_anything_follow_the_folder(
             }
         return [command["text"] for command in commands]
 
+    # no file open: Types and Notes are disabled, and so are their commands
     app.open_path.value, app.source.value, app.hide_types.value = None, None, False
     assert words() == [
-        "hide types",
         "fold folder",
         "fold Matsya",
         "high contrast",
@@ -3186,6 +3503,7 @@ def test_r_the_commands_of_goto_anything_follow_the_folder(
     assert words() == [
         "save",
         "show types",
+        "show notes",
         "fold folder",
         "high contrast",
         "notebook",
@@ -3199,10 +3517,14 @@ def test_r_the_commands_of_goto_anything_follow_the_folder(
     saves, contrasts = app.save_request.value, app.contrast_request.value
     app.run_command("save")
     app.run_command("show types")
+    app.run_command("show notes")
     app.run_command("fold folder")
     app.run_command("high contrast")
     assert app.save_request.value == saves + 1
-    assert app.hide_types.value is False
+    assert (app.hide_types.value, app.show_notes.value) == (False, True)
+    assert "hide notes" in words()
+    app.run_command("hide notes")
+    assert app.show_notes.value is False
     assert app.fold_request.value["region"] == "folder"
     assert app.contrast_request.value == contrasts + 1
     for word in ("new trellis", "new variant", "add stage", "add period"):
@@ -3225,16 +3547,71 @@ def test_r_the_commands_of_goto_anything_follow_the_folder(
 
 def test_r_each_term_carries_one_sentence_on_hover():
     assert app.TERMS["kind"] == (
-        "the kind of the box's operator, or block or field in an initial diagram"
+        "the kind of the box: its operator in a builders graph, or block or variable in an "
+        "initial diagram"
     )
     assert app.TERMS["period"] == (
-        "stages joined by their fields, at one position in the trellis"
+        "stages joined by their variables, at one position in the trellis"
     )
+    # no hover of a term holds a word the terminology retires, and none is
+    # garbled
+    assert (app.TERMS["box"], app.TERMS["card"]) == (
+        "one primitive operator, drawn as one box of the graph",
+        "copies the printed card of this piece",
+    )
+    assert app.TERMS["loop"] == "the seconds the last reading took, from the text to the graph"
+    assert app.HEADER_SELECT_HOVERS["graph"] == "The operator graph or the initial diagram"
+    assert app.POSITIONS_HOVER == "Bind this file at another of its positions in the recipe"
     assert [
         word
         for word, definition in app.TERMS.items()
         if ";" in definition or ". " in definition.rstrip(".")
     ] == []
+
+
+def test_r_the_hovers_name_each_panel_as_it_is_shown_and_count_in_the_singular():
+    def titles(element) -> list:
+        # each button's hover, where its accessible name is the same words
+        _, rendered = solara.render(element, handle_error=False)
+        try:
+            found = rendered.find(v.Html, tag="vscode-toolbar-button").widgets
+            return [
+                widget.attributes["title"]
+                for widget in found
+                if widget.attributes["label"] == widget.attributes["title"]
+            ]
+        finally:
+            rendered.close()
+
+    # the internal ids of the panels, types, details and recipe, are never
+    # printed
+    assert titles(app.WideButton("types")) == ["Open the Inspector in a wide panel"]
+    assert titles(app.WideButton("recipe")) == ["Open the Inspector in a wide panel"]
+    app.region_wide.value = "types"
+    assert titles(app.WideButton("types")) == ["Return the Inspector to its column"]
+    assert titles(app.WideButton("details")) + titles(app.CloseButton("details")) == [
+        "Open Details in a wide panel",
+        "Close Details",
+    ]
+    # one period is counted in the singular, several in the plural
+    words = [app.periods_word(runs) for runs in ("0", "0–2", "0, 2")]
+    assert words == ["period", "periods", "periods"]
+    counted = (app._counted(1, "period"), app._counted(3, "occurrence"))
+    assert counted == ("1 period", "3 occurrences")
+    assert app.remove_from_periods_words("3") == "Remove from period 3"
+    # a trellis's legend prints each name of a role once, in the order
+    # first met
+    nodes = [
+        {
+            "label": label,
+            "attrs": [{"key": "kind", "value": "field"}, {"key": "role", "value": role}],
+        }
+        for label, role in (("m_d∼", "state"), ("a∼", "state"), ("m_d∼", "state"), ("V≻", "value"))
+    ]
+    assert [entry.text for entry in app._legend_roles({"nodes": nodes})] == [
+        "state  m_d∼, a∼",
+        "value  V≻",
+    ]
 
 
 # --- unit K, Task 13: what the page says while a text is refused, and the
@@ -3640,6 +4017,7 @@ def test_l_the_note_and_the_selection_after_add_follow_the_declaration(cons, con
         app.buffers.value = {CONS: held}
         app.shown.value = shown_of(stage, text, CONS)
         app.on_table_change(change)
+        app.on_applied({"path": CONS, "n": app.edit_request.value["n"], "applied": True})
         edits = [(edit["line"], edit["text"]) for edit in app.edit_request.value["edits"]]
         goto = {key: value for key, value in app.goto_request.value.items() if key != "n"}
         return edits, app.table_note.value["sentence"], goto
@@ -3804,15 +4182,67 @@ def test_n_1_the_page_draws_no_rail_and_no_running_head_and_one_main_bar(
         assert problems.class_ == "bl-errors"
     finally:
         rendered.close()
+
+
+def toggles_of_the_tab_row():
+    """The toggles Types and Notes of the tab row over the file open, each as
+    `(disabled, hover, pressed)`; clicks both toggles."""
+    _, rendered = solara.render(app.FileRegion(None, None, set()), handle_error=False)
+    try:
+        toggles = rendered.find(v.Html, class_="bl-tab-actions").widget.children[:2]
+        found = [
+            tuple(each.attributes.get(key) for key in ("aria-disabled", "title", "aria-pressed"))
+            for each in toggles
+        ]
+        for each in toggles:
+            each.fire_event("click", {})
+        return found
+    finally:
+        rendered.close()
+
+
+def test_n_1_types_and_notes_wait_with_their_reason_over_a_file_that_holds_no_notes(
+    open_in_app, scratch_folder
+):
+    open_in_app(scratch_folder)
+    # over the recipe, which holds no notes, Types and Notes wait, with the
+    # reason as their hover and no pressed state, and their commands of Go
+    # to are neither offered nor run
+    app.open_path.value = RECIPE_FILE
+    assert toggles_of_the_tab_row() == [("true", app.NO_NOTES_FILE, None)] * 2
+    assert app.NO_NOTES_FILE == "No stage or methods file is open"
+    assert (app.hide_types.value, app.show_notes.value) == (False, False)
+    words = [command["text"] for command in app.goto_commands()]
+    assert not {"hide types", "show notes"} & set(words), words
+    app.run_command("show notes")
+    assert app.show_notes.value is False
+    # over a methods file, whose notes and types the editor draws, both act
+    app.open_path.value = "declaration/stages/cons/methods.bl"
+    assert toggles_of_the_tab_row() == [
+        (None, app.TYPES_TOGGLE[1], "true"),
+        (None, app.NOTES_TOGGLE[1], "false"),
+    ]
+    assert (app.hide_types.value, app.show_notes.value) == (True, True)
+    assert {"show types", "hide notes"} <= {each["text"] for each in app.goto_commands()}
+
+
+def test_n_1_the_toggles_types_and_notes_say_what_the_editor_draws_of_the_stage_file(
+    open_in_app, scratch_folder
+):
+    open_in_app(scratch_folder)
+    app.open_path.value = CONS
     _, rendered = solara.render(app.FileRegion(None, None, set()), handle_error=False)
     try:
         actions = rendered.find(v.Html, class_="bl-tab-actions").widget
         types, notes = actions.children[:2]
         assert (drawn_text(types), types.attributes["aria-pressed"]) == ("Types", "true")
-        assert types.attributes["title"] == "Show or hide the bracketed entries"
+        assert types.attributes["title"] == (
+            "Show or hide all but the names in the headers, labels and annotations of the open "
+            "file"
+        )
         assert (drawn_text(notes), notes.attributes["aria-pressed"]) == ("Notes", "false")
-        assert "aria-disabled" not in notes.attributes
-        assert notes.attributes["title"] == "Show or hide the notes"
+        assert "aria-disabled" not in types.attributes and "aria-disabled" not in notes.attributes
+        assert notes.attributes["title"] == "Show or hide the notes in the open file"
         types.fire_event("click", {})
         assert app.hide_types.value is True
         assert actions.children[0].attributes["aria-pressed"] == "false"
@@ -4294,7 +4724,7 @@ def test_l_21_the_status_line_and_problems_count_the_same_unjoined_fields(open_i
     assert {(each["key"], each["field"]) for each in found} == {("S", "x"), ("U", "z")}
     assert trellis.unjoined_count(held) == len(found) == 2
     _, rest = app.trellis_status_parts(outcome, held)
-    assert " · 2 unjoined internal entry fields" in "".join(text for text, _ in rest)
+    assert " · 2 unjoined internal entry variables" in "".join(text for text, _ in rest)
     items = app.lacking_items((), outcome, held, app.tab_folder.value)
     assert {item.label for item in items if item.kind == "unjoined"} == {"S · x unjoined", "U · z unjoined"}
 
@@ -4724,6 +5154,12 @@ def test_m_14_a_models_declaration_opened_by_itself_opens_the_model_folder(
     assert app.desktop_refusal.value is None
     assert app.desktop_pending.value["file"] == "declaration/stages/bequest/bequest.bl"
     assert app.pending_goto.value["path"] == "declaration/stages/bequest/bequest.bl"
+    # a request with no folder names its file from declaration/, which holds
+    # no README.md, though the model folder holds one
+    assert (durables / "README.md").is_file()
+    app.on_desktop_open({"file": "README.md", "line": 1})
+    sentence = app.desktop_refusal.value["sentence"]
+    assert "The requested file does not exist: declaration/README.md" in sentence
 
 
 def test_comp_problems_separate_native_errors_from_open_fields_and_keep_source_links(open_in_app, tmp_path):

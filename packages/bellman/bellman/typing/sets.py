@@ -682,7 +682,7 @@ def callable_set(setterm, definitions):
 
 def is_index_set(setterm, definitions) -> bool:
     """Whether a term denotes a finite index set a collection may be declared
-    on: a set of labels, an integer range, a listed set of numbers, or a
+    on: a set of labels, an integer range, a set of listed integers, or a
     product of these."""
     term = _defined_set(setterm, definitions)
     if isinstance(term, T.Product):

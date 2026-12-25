@@ -851,6 +851,16 @@ def test_a_bound_that_calls_log_is_valued_and_refused_where_log_has_no_value():
     ) in calibration_refusal_sentence(stage, {"β": 0.2, "R": 2.0})
 
 
+def test_a_bound_that_calls_a_function_of_the_stage_named_sqrt_is_not_valued_by_the_square_root():
+    stage = stage_from_text(
+        two_nodes_text_with_parameter_sets("sqrt(a : ℝ₊) := 2*a\nβ : (0, sqrt(R))")
+    )
+    # the square root of 4 is 2, and the function of the stage gives 8
+    assert undecided_memberships(stage.bind({"β": 3.0, "R": 4.0})) == [
+        "The value 3.0 of β must belong to (0, sqrt(R))."
+    ]
+
+
 def test_a_condition_that_reads_the_name_the_set_binds_stays_undecided_where_it_has_no_value():
     stage = stage_from_text(
         two_nodes_text_with_parameter_sets("Xb := {x : ℝ | log(x) < R}\nβ : Xb")

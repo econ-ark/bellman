@@ -545,7 +545,7 @@ def test_task_4_details_of_a_join_wire_are_labeled_rows_and_its_fields_a_table(
 ):
     between = ("periods[1]/adjuster_cons", "periods[0]/tenure")
     within = ("periods[0]/adjuster_cons", "periods[0]/bequest")
-    fields = '.bl-join-details .bl-details-row[data-key="fields"] tr.bl-details-line'
+    fields = '.bl-join-details .bl-details-row[data-key="variables"] tr.bl-details-line'
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(durables_folder), RECIPE_FILE)
@@ -1719,10 +1719,25 @@ STAGE_LIST_JS = """
   };
 }
 """
-# the hover of a `+ period` control (spec 0.4 §3.6) and of a period's
-# `+ stage` control (design pass 2, §2)
+# the hover of a `+ period` control (spec 0.4 §3.6)
 ADD_PERIOD_HOVER = "add a period"
-ADD_STAGE_HOVER = "add a stage to this period"
+
+
+def add_stage_hovers(folder, shown) -> dict:
+    """The hover of each period's `+ stage`, by the period's number: the file
+    of its list of stages and the periods the list writes (`stage_items`)."""
+    listed = trellis.stage_items(folder, shown)
+    hovers = {}
+    for periods, scope in zip(listed["entries"], listed["scopes"]):
+        for h in periods:
+            if scope is None:
+                hovers[h] = "Add a stage to this period"
+                continue
+            word = "periods" if "–" in scope[1] or "," in scope[1] else "period"
+            hovers[h] = f"Add a stage to {scope[0]}, which writes {word} {scope[1]}"
+    return hovers
+
+
 # the cons-port model's trellis file in which consumption comes first
 CONS_PORT = "declaration/trellis.cons-port.yml"
 # the four gestures of the page, each with the status line it prints, by
@@ -1788,7 +1803,10 @@ def test_task_15_the_trellis_s_controls_show_and_a_stage_occurrence_is_removed(
         words = tab.evaluate(CONTROL_WORDS_JS)
         assert words["period"] == [["+ period", ADD_PERIOD_HOVER]] * 6
         layers = [f"periods[{h}]{LAYER_ID_ENDING}" for h in range(6)]
-        assert sorted(words["stage"]) == [[layer, "+ stage", ADD_STAGE_HOVER] for layer in layers]
+        hovers = add_stage_hovers(folder, lesson)
+        assert sorted(words["stage"]) == [
+            [layer, "+ stage", hovers[h]] for h, layer in enumerate(layers)
+        ]
         assert len({tuple(face) for face in words["faces"]}) == 1, words["faces"]
         family = words["faces"][0][0]
         assert {tuple(face) for face in words["stageFaces"]} == {(family, "11px")}, words
@@ -2572,13 +2590,17 @@ def test_task_20_the_recipe_s_words_slots_and_select_say_what_they_are(
             button for found in opened.values() for button in found["buttons"]
         ]
         removes = [hover for name, hover in shown["buttons"] if name == "Remove stage"]
-        assert removes == [f"Remove {key} from this recipe" for key in DURABLES_KEYS]
+        assert removes == [
+            f"Removes {key} from spec.yml and every period, and deletes its files on save "
+            "unless another recipe names them"
+            for key in DURABLES_KEYS
+        ]
         writes = [hover for name, hover in buttons if name == "New file"]
         assert writes and all(hover.startswith("Write declaration/") for hover in writes)
         assert {name for name, _ in buttons} == {"Remove stage", "New file"}
         assert shown["words"] == [] and [found["words"] for found in opened.values()] == [[]] * 4
         periods = [hover for found in opened.values() for hover in found["periods"]]
-        assert periods == ["Listed in periods 0–50"] * 3 + ["Listed in periods 0"]
+        assert periods == ["Listed in periods 0–50"] * 3 + ["Listed in period 0"]
         assert shown["restPeriods"] == periods
         hovers = [
             shown["strip"][2],

@@ -86,9 +86,10 @@ from bellman.stage.places import is_methodized
 from bellman.stage.stage_answers import branches, entry_perch, variables
 from bellman.syntax.source import to_source
 from bellman.syntax.vocabulary import (
+    AUXILIARY,
+    BACKWARD_ROLES,
     PERCH_MARK,
     PERCHES,
-    VALUE,
     spelled_name,
 )
 from bellman.typing import typed_expressions as S
@@ -163,7 +164,7 @@ SVG_TEXT_SENTENCE = (
 TRELLIS_LABEL = "trellis"
 # the roles of the wires a join of a trellis carries in each direction
 # (the wire table gives a measure the role `measure`)
-JOINED_ROLES = {"backward": (VALUE,), "forward": ("measure",)}
+JOINED_ROLES = {"backward": BACKWARD_ROLES, "forward": ("measure",)}
 
 
 def _viewer_server():
@@ -2678,7 +2679,9 @@ def _unpaired_label(direction, undetermined):
     """The label of the node that states the refusal of a trellis graph whose
     joins leave wires unpaired, by the direction and the roles of the wires."""
     roles = dict.fromkeys(sort.role for _, unpaired in undetermined for sort in unpaired)
-    words = " and ".join(f"{role}s" for role in roles)
+    words = " and ".join(
+        "auxiliary variables" if role == AUXILIARY else f"{role}s" for role in roles
+    )
     return f"{direction} trellis graph refused (unpaired {words})"
 
 

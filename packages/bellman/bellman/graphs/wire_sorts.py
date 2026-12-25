@@ -35,10 +35,11 @@ from bellman.fold.stage_names import branches_of, lines_of
 from bellman.fold.wire_terms import wires_read
 from bellman.native.hypergraphs import BellmanHypergraph
 from bellman.native.identity import Identity, piece_identity
+from bellman.native.labels import function_field
 from bellman.native.records import Sort, with_identity
 from bellman.refusals import NotConstructed
 from bellman.syntax import terms as T
-from bellman.syntax.vocabulary import VALUE_ROLES
+from bellman.syntax.vocabulary import AUXILIARY, BACKWARD_ROLES, VALUE
 
 # --- the wire table ---
 
@@ -114,6 +115,18 @@ class WireTable:
             for op in rows:
                 for o in op.outputs:
                     self.produced.setdefault(o, op)
+        # the wire that an Evaluation writes from each of its inputs, at the
+        # place of that input
+        self.evaluated = {
+            read: written
+            for op in self.produced.values()
+            if op.kind == "Evaluation" and len(op.inputs) == len(op.outputs)
+            for read, written in zip(op.inputs, op.outputs)
+        }
+        # the wires that an Argmax reads as its objective
+        self.objectives = {
+            op.inputs[0] for op in self.produced.values() if op.kind == "Argmax" and op.inputs
+        }
         # the wires whose functions take a set of values at each point
         self.correspondences = correspondence_wires(table.primitive_rows)
 
@@ -188,12 +201,9 @@ class WireTable:
         """The sort of a function wire at a perch, with the role of the
         variable it carries and the declared set of the field it carries
         (`field_of`)."""
-        variable = Identity(
-            "field", stage=identity.stage, perch=identity.perch, field=identity.field
-        )
-        declared = self.ports.get(variable)
+        declared = self.ports.get(function_field(identity))
         field = declared or self.field_of(identity.stage, identity.perch, identity.field)
-        if declared is not None and declared.role in VALUE_ROLES and identity.mark is None:
+        if declared is not None and declared.role in BACKWARD_ROLES and identity.mark is None:
             arguments = declared.coordinates
         elif producer is None:
             arguments = self.perch_states(identity.perch)
@@ -259,23 +269,24 @@ class WireTable:
         return field
 
     def role_of(self, identity):
-        """The role of a produced function wire: the role of the field it
-        carries, or the role of the value inputs of the row that produces it,
-        read back to a field. A name a policy line defines at a perch that no
-        header declares, `c_save[>]`, carries no value role."""
+        """The role of a produced function wire: the role of the variable it
+        carries, or of the variable whose function an Evaluation writes from
+        it, or else the role of the wires that the row producing it reads,
+        read back to a variable: the value where it reads a value, else the
+        auxiliary where it reads one. An objective that reads either is a
+        value. A name a policy line defines at a perch that no header
+        declares, `c_save[>]`, carries no role, and the function of a local
+        auxiliary variable gives its role to no other wire."""
         if identity in self.roles:
             return self.roles[identity]
-        field = self.ports.get(identity)
+        field = self.ports.get(identity) or self._evaluated_variable(identity)
         named = False
         if field is None:
             if identity.kind in ("function", "choice") and identity.perch is not None:
                 named = True
-                variable = Identity(
-                    "field", stage=identity.stage, perch=identity.perch, field=identity.field
-                )
                 # the variable a line of a block writes at the perch has the
                 # role `aux`, whatever field of its name another perch holds
-                field = self.sorts.get(variable) or self.field_of(
+                field = self.sorts.get(function_field(identity)) or self.field_of(
                     identity.stage, identity.perch, identity.field
                 )
         producer = self.produced.get(identity)
@@ -286,13 +297,34 @@ class WireTable:
         else:
             self.roles[identity] = None  # a cycle reads as no role
             found = {
-                r
-                for r in (self.role_of(i) for i in self._value_reads(identity, producer))
-                if r in VALUE_ROLES
+                self.role_of(i)
+                for i in self._value_reads(identity, producer)
+                if not self._is_local_auxiliary(i)
             }
-            role = next(iter(found)) if len(found) == 1 else None
+            role = next((r for r in BACKWARD_ROLES if r in found), None)
+            if role is not None and identity in self.objectives:
+                role = VALUE
         self.roles[identity] = role
         return role
+
+    def _evaluated_variable(self, identity):
+        """The sort of the declared variable sent backward whose function an
+        Evaluation writes from the result `identity`; None for any other
+        wire."""
+        written = self.evaluated.get(identity)
+        declared = self.ports.get(function_field(written)) if written is not None else None
+        return declared if declared is not None and declared.role in BACKWARD_ROLES else None
+
+    def _is_local_auxiliary(self, identity):
+        """Whether `identity` is the function wire of a local auxiliary
+        variable, one that a line of a block defines at a perch and no header
+        lists: `c[>]` of the endogenous grid method. The result wire of an
+        operation is the function wire of no variable."""
+        variable = function_field(identity)
+        if variable == identity or variable in self.ports:
+            return False
+        sort = self.sorts.get(variable)
+        return sort is not None and sort.role == AUXILIARY
 
     def _value_reads(self, identity, producer):
         """The wires whose roles give the role of `identity`, a wire `producer`
@@ -304,23 +336,27 @@ class WireTable:
             and identity in producer.outputs
             and len(producer.maps) == len(producer.outputs)
         ):
-            # an aggregation on a value bundle has one map per component, and
-            # each component's role is the role of the value inputs its own
-            # map reads, not of every input of the box
+            # an aggregation has one map per output, and each output's role is
+            # the role of the wires its own map reads, not of every input of
+            # the box
             return wires_read(producer.maps[producer.outputs.index(identity)]) or reads
         if kind == "Pullback" and identity in producer.outputs and not producer.unknowns:
             position = producer.outputs.index(identity)
             return producer.inputs[position:position + 1]
         if kind in ("Expectation", "Evaluation") and identity in producer.outputs:
-            # one kernel applied to every component of a value bundle writes
-            # one result per component it reads, in the components' order, so
-            # a result's role is the role of the value input at its own place
-            # and not the union over the box's inputs; otherwise the merged box
-            # of the primitive grain would record no role for a wire the other
-            # grains carry with its own role
-            values = [wire for wire in producer.inputs if self.role_of(wire) in VALUE_ROLES]
-            if len(values) == len(producer.outputs):
-                return (values[producer.outputs.index(identity)],)
+            # one kernel applied to several functions writes one result for each
+            # function it reads, in the order of the functions, so a result's
+            # role is the role of the input at its own place and not the union
+            # over the box's inputs; otherwise the merged box of the primitive
+            # grain would record no role for a wire the other grains carry with
+            # its own role
+            functions = [
+                wire
+                for wire in producer.inputs
+                if self.role_of(wire) in BACKWARD_ROLES and not self._is_local_auxiliary(wire)
+            ]
+            if len(functions) == len(producer.outputs):
+                return (functions[producer.outputs.index(identity)],)
         return reads
 
     # --- the rows of a builder and its inputs and outputs ---
@@ -526,12 +562,12 @@ class WireTable:
         )
 
     def to_function(self, identity):
-        """The function wire at the perch of a value or control field, and
-        `identity` itself for any other wire."""
+        """The function wire at the perch of a variable sent backward or of a
+        control, and `identity` itself for any other wire."""
         port = self.ports.get(identity)
         if (
             port is not None
-            and port.role in VALUE_ROLES + ("control",)
+            and port.role in BACKWARD_ROLES + ("control",)
             and port.perch in ("cntn", "arvl", "dcsn")
         ):
             return Identity("function", stage=self.name, perch=port.perch, field=identity.field)

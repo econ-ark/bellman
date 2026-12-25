@@ -32,7 +32,7 @@ s(_age) ~ Categorical((ψ[_age], 1 - ψ[_age]))
     }
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Ages @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Ages @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = E_{s}((V[>], 𝜙(a_m))[s])   :: [id=value]
     D_{a_m}V = E_{s}((D_{a_2}V[>], b*(a_m + ξ)^(-ρ))[s])  :: [id=marginal_decision]
 }

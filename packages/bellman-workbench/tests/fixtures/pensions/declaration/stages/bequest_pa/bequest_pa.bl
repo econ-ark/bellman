@@ -11,7 +11,7 @@ k : ℝ₊           :: ["shift of the bequest utility, the extent to which bequ
 }
 
 # V[>] is the boundary datum zero, as in the durables bequest
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V      = θ*(B + k)^(1 - γ)/(1 - γ) + V[>]            :: [id=value]
     D_{B}V = θ*(B + k)^(-γ)                              :: [id=marginal_wealth]
 }

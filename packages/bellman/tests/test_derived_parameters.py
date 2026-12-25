@@ -43,6 +43,8 @@ from bellman.stage.binding_verbs import methodize
 from bellman.stage.sources import load_calibration
 from bellman.syntax.lower import parse_with_spans
 from bellman.syntax.source import to_source
+from bellman.typing.declarations import DERIVED_PARAMETER_CALLS
+from bellman.typing.primitive_definitions import is_unbound_function, primitive_definition
 
 # the definition of q without a declared set, in place of the line of the
 # stage file that begins `q : `
@@ -471,19 +473,19 @@ def test_two_definitions_that_read_each_other_are_refused_as_a_cycle():
     [
         # the advice of a value that reads a name: the forms of a definition
         pytest.param(
-            "sqrt(β)",
+            "cosh(β)",
             "defines no derived parameter",
             "Write the value of q from declared parameters, finite numbers and derived "
             "parameters, with signs, sums, differences, products, quotients, powers, log, exp, "
-            "min and max, or by cases with `if … then … else …`",
-            id="a call of sqrt",
+            "sqrt, abs, min and max, or by cases with `if … then … else …`",
+            id="a call of cosh",
         ),
         pytest.param(
             "𝑢",
             "defines no derived parameter",
             "Write the value of q from declared parameters, finite numbers and derived "
             "parameters, with signs, sums, differences, products, quotients, powers, log, exp, "
-            "min and max, or by cases with `if … then … else …`",
+            "sqrt, abs, min and max, or by cases with `if … then … else …`",
             id="a function",
         ),
         pytest.param(
@@ -540,12 +542,12 @@ def test_a_value_of_a_setting_is_judged_against_a_set_that_reads_q_at_the_value_
     assert "the condition tol < q of the declared set at q = 0.96" in refused.value.message
 
 
-def test_a_definition_may_call_min_max_log_and_exp_and_no_other_function(
+def test_a_definition_may_call_the_functions_of_the_language_and_no_other_function(
     min_and_max_stage, derived_parameter_stages
 ):
     assert all(min_and_max_stage.par[name].derived for name in ("x", "y", "z", "q"))
     with pytest.raises(ConstructionError) as refused:
-        derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, "h := 1/sqrt(R)"))
+        derived_parameter_stages.stage((HUMAN_WEALTH_DEFINITION, "h := 1/cosh(R)"))
     error = refused.value
     # the definition of h stands on line 8
     assert (error.rule, error.file, error.line) == (
@@ -554,13 +556,20 @@ def test_a_definition_may_call_min_max_log_and_exp_and_no_other_function(
         8,
     )
     words = (
-        "calls sqrt",
-        "none of log, exp, min and max",
+        "calls cosh",
+        "none of log, exp, sqrt, abs, min and max",
+        "the calls `log`, `exp`, `sqrt` and `abs`, each of one argument",
         "the calls `min` and `max`, each of one argument or more",
         "its right side may be a conditional, `if … then … else …`",
     )
     assert [word for word in words if word not in error.message] == [], error.message
     assert error.write
+
+
+def test_the_package_defines_each_function_that_a_definition_may_call_and_cosh_is_unbound():
+    assert [name for name in DERIVED_PARAMETER_CALLS if primitive_definition(name) is None] == []
+    unbound = [name for name in ("sqrt", "abs", "cosh") if is_unbound_function(name)]
+    assert unbound == ["cosh"]
 
 
 def test_a_parameter_declared_on_a_set_whose_bound_calls_min_is_no_derived_parameter(
@@ -923,8 +932,8 @@ DEFINITION_REFUSALS = [
     ),
     (
         "a call of another function in a branch",
-        "h := if Γ < R then 1/sqrt(R) else 2",
-        ("calls sqrt", "its right side may be a conditional"),
+        "h := if Γ < R then 1/cosh(R) else 2",
+        ("calls cosh", "its right side may be a conditional"),
     ),
     # an infinity is a whole branch and nothing else
     (
@@ -943,9 +952,9 @@ DEFINITION_REFUSALS = [
         "h : ℝ_{+∞} := if Γ < R then 1/(1 - Γ/R) else -inf",
         ("writes the branch `-inf`", "its declared set `ℝ_{+∞}` cannot hold -inf"),
     ),
-    # log, exp, min and max are the functions of the language: a stage that
-    # defines a function of one of those names calls none of that name in a
-    # derived parameter's definition
+    # log, exp, sqrt, abs, min and max are the functions of the language: a
+    # stage that defines a function of one of those names calls none of that
+    # name in a derived parameter's definition
     (
         "a call of min where the stage defines min",
         "h := min(Γ, R)\nmin(a : ℝ, b : ℝ) := a + b",
@@ -1151,6 +1160,15 @@ CALIBRATION_REFUSALS = [
         ("the argument `1 - Γ/R` of log is", "log is defined at positive numbers alone"),
     ),
     (
+        "a square root of a negative number",
+        "h := sqrt(R - 5)",
+        {"R": 4.0},
+        (
+            "the argument `R - 5` of sqrt is -1.0 at R = 4.0",
+            "sqrt is defined at nonnegative numbers alone",
+        ),
+    ),
+    (
         "a noninteger power of a negative base",
         "h := (1 - Γ/R)^(1/2)",
         {"Γ": 1.06},
@@ -1191,6 +1209,27 @@ CALIBRATION_REFUSALS = [
             "the test `exp(-800*R) = 0` reads `exp(-800*R)`, which is 0.0 by floating-point "
             "underflow",
             "such a zero decides no comparison",
+        ),
+    ),
+    # the absolute value of such a zero is such a zero
+    (
+        "an underflowed argument of abs in the test of a conditional",
+        "h := if abs(exp(-800*R)) = 0 then 1 else 2",
+        {},
+        (
+            "reads `abs(exp(-800*R))`, which is 0.0 by floating-point underflow",
+            "such a zero decides no comparison",
+        ),
+    ),
+    # such a zero does not say whether the argument of sqrt is negative
+    (
+        "an underflowed argument of sqrt",
+        "h := sqrt(-exp(-800*R))",
+        {},
+        (
+            "the argument `-exp(-800*R)` of sqrt is -0.0 by floating-point underflow",
+            "sqrt is defined at nonnegative numbers alone, which numeric underflow does not "
+            "supply",
         ),
     ),
     # every argument of min is evaluated, whichever is the least

@@ -25,7 +25,7 @@ Xa := ℝ₊
 [id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a_n : Xa) : !cntn] {
     a_n = m - c
 }
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, f : Xa → ℝ @ !vlu @ !cnst, c) : !cntn
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, f : Xa → ℝ @ !aux @ !cnst, c) : !cntn
     -> (V : ℝ @ !vlu, f) : !dcsn] {
     V = 𝑢(c) + β*V[>] + f(m - c)
 }
@@ -63,8 +63,8 @@ Y_tab : Age → ℝ
 [id=dcsn_to_cntn, (m : ℝ) : !dcsn -> (a : ℝ) : !cntn] {
     a = m
 }
-[id=cntn_to_dcsn, (age[>] : Next @ !vlu @ !cnst) : !cntn
-    -> (age : Age @ !vlu @ !cnst, pension : ℝ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (age[>] : Next @ !aux @ !cnst) : !cntn
+    -> (age : Age @ !aux @ !cnst, pension : ℝ @ !aux @ !cnst) : !dcsn] {
     age = age[>] - 1
     pension = Y_tab[age]
 }
@@ -93,7 +93,7 @@ def test_a_value_line_that_reads_a_shock_no_header_lists_is_refused(base, line):
     assert "y" in refusal.message
 
 
-def test_a_set_of_functions_on_a_continuous_set_types_a_variable_of_value_type_alone():
+def test_a_set_of_functions_on_a_continuous_set_types_a_variable_sent_backward_alone():
     stage = elaborate_text(_FUNCTION_CONSTANT, "probe.bl")
     assert {identity.perch for identity in stage.variables() if identity.field == "f"} == {
         "arvl",
@@ -105,7 +105,20 @@ def test_a_set_of_functions_on_a_continuous_set_types_a_variable_of_value_type_a
     ).replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = g(c)")
     refusal = _refusal(parameter)
     assert refusal.rule == "readable-form"
-    assert "no finite index set" in refusal.message
+    # the last clause of the message names the two places of such a function
+    assert [
+        phrase
+        for phrase in (
+            "no finite index set",
+            "a set of listed integers",
+            "a function on another set is defined in the stage file, as in `f(x : Xa) := x^2`",
+            "declared there with a formula that calls an unbound function, as in "
+            "`f(x : Xa) := f_sym(x)`",
+            "a function that the next stage or the terminal condition supplies is the value of "
+            "a constant sent backward, `f : Xa → ℝ @ !aux @ !cnst`",
+        )
+        if phrase not in refusal.message
+    ] == []
 
 
 def test_a_table_is_selected_with_brackets_and_is_not_called():
@@ -120,7 +133,7 @@ def test_an_output_that_no_line_defines_is_refused_as_such():
     # a marked name and a bare name are two variables, so a header that takes
     # in `L[>]` and lists `L` keeps no name
     text = KEPT_BOUND.replace(
-        "L : (-inf, 0] @ !vlu @ !cnst, c)", "L[>] : (-inf, 0] @ !vlu @ !cnst, c)"
+        "L : (-inf, 0] @ !aux @ !cnst, c)", "L[>] : (-inf, 0] @ !aux @ !cnst, c)"
     )
     refusal = _refusal(text)
     assert refusal.rule == "output-defined"
@@ -146,7 +159,7 @@ def test_a_table_key_written_bare_has_the_set_of_the_variable_listed_bare():
     elaborate_text(_AGE_TABLE, "pension.bl")
     later = (
         _AGE_TABLE.replace("age[>] : Next", "age[>] : Age")
-        .replace("(age : Age @ !vlu @ !cnst,", "(age : Next @ !vlu @ !cnst,")
+        .replace("(age : Age @ !aux @ !cnst,", "(age : Next @ !aux @ !cnst,")
         .replace("age = age[>] - 1", "age = age[>] + 1")
     )
     refusal = _refusal(later)
@@ -183,7 +196,7 @@ def test_a_forward_block_lists_no_variable_that_the_stage_sends_backward(block, 
 
 
 def test_the_word_cnst_on_a_state_is_refused_under_the_rule_of_constants():
-    # `!cnst` types a variable of value type alone
+    # `!cnst` types a variable sent backward alone
     refusal = _refusal(CONSUMPTION.replace("(k : ℝ) : !arvl", "(k : ℝ @ !cnst) : !arvl"))
     assert refusal.rule == "constant-dependence"
     assert "k carries !cnst" in refusal.message

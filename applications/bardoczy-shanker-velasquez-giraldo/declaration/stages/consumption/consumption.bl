@@ -31,7 +31,7 @@ z_tab : AgeNext × Lab → ℝ₊₊
     a_out = m - c
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age[>] : AgeNext @ !vlu @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age[>] : AgeNext @ !aux @ !cnst, c) : !cntn -> (V : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !dcsn] {
     # from: "Here $u(c)=c^{1-\rho}/(1-\rho)$ and $\phi(a)=b(a+\xi)^{1-\rho}/(1-\rho)$ [§ Preferences and numerical information]; $\beta$ applies once between years [§ Consumption and saving]."
     # from: "`consumption` has no shock: given the aggregate paths, next year's mortality and productivity risk already enter the continuation value [§ Consumption and saving]."
     # from: "`consumption` receives the next age and returns the current age, one less; `draw`, `mortality` and `entry` pass it back unchanged."

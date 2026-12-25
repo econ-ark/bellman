@@ -11,7 +11,14 @@ wiring, a spider, a swap, a cup or a cap, has no label and is not listed.
 from discopy import frobenius
 
 from bellman.native.identity import Identity, box_identity
-from bellman.syntax.vocabulary import ARRIVAL, CONTINUATION, CONTROL, PERCH_MARK, VALUE_ROLES
+from bellman.syntax.vocabulary import (
+    ARRIVAL,
+    BACKWARD_ROLES,
+    CONTINUATION,
+    CONTROL,
+    PERCH_MARK,
+    VALUE_ROLES,
+)
 
 
 def graph_text(graph) -> str:
@@ -46,9 +53,10 @@ def is_wiring(box) -> bool:
 
 def value_aggregations_of(graph) -> frozenset:
     """The identities of the aggregation boxes of `graph`, at every depth,
-    whose G yields value functions at a perch: an Evaluation box reads each
-    output of the aggregation, and every output of that Evaluation is a field
-    at a perch whose role is a value role. An aggregation writes its result at
+    whose G yields a value function at a perch, alone or beside auxiliary
+    variables: an Evaluation box reads each output of the aggregation, every
+    output of these Evaluations is a variable sent backward at a perch, and at
+    least one is a value. An aggregation writes its result at
     no perch and the Evaluation it feeds writes the field, so whether G yields
     a value function at a perch is read from that Evaluation. `graph` is a
     hypergraph or the diagram inside a bubble; the
@@ -61,24 +69,31 @@ def value_aggregations_of(graph) -> frozenset:
             readers.setdefault(ob.identity, []).append(box)
 
     def evaluated(ob):
-        evaluations = [
-            reader
+        """The wires written by the Evaluations that read the wire `ob`."""
+        return [
+            field
             for reader in readers.get(ob.identity, ())
             if operator_kind(reader) == "Evaluation"
+            for field in reader.cod.inside
         ]
-        return bool(evaluations) and all(
-            getattr(field, "perch", None) is not None
-            and getattr(field, "role", None) in VALUE_ROLES
-            for evaluation in evaluations
-            for field in evaluation.cod.inside
+
+    def yields_a_value(box):
+        written = [evaluated(ob) for ob in box.cod.inside]
+        fields = [field for fields in written for field in fields]
+        return (
+            all(written)
+            and all(
+                getattr(field, "perch", None) is not None
+                and getattr(field, "role", None) in BACKWARD_ROLES
+                for field in fields
+            )
+            and any(getattr(field, "role", None) in VALUE_ROLES for field in fields)
         )
 
     return frozenset(
         box_identity(box)
         for box in boxes
-        if operator_kind(box) == "Aggregation"
-        and box.cod.inside
-        and all(evaluated(ob) for ob in box.cod.inside)
+        if operator_kind(box) == "Aggregation" and yields_a_value(box)
     )
 
 

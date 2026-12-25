@@ -17,7 +17,7 @@ AgeNext := {0, …, 75}
     a_end = a_Td
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : AgeNext @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : AgeNext @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     # from: "It receives $(s,a)$, supplies zero future value and the integer 75, and adds no year [§ Age and the terminal condition]."
     # from: "Terminal condition: after age 74 the future value is zero and the next age is 75; with $\psi_{74}=0$, $V^{(1)}_{74,t}=\phi(a_{-1})$."
     V = V[>]

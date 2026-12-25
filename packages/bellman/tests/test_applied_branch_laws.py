@@ -27,7 +27,7 @@ s(_time) ~ Categorical((p[_time], 1 - p[_time]))
         death = s(age)
     }
 }
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Ages @ !vlu @ !cnst) : !cntn
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Ages @ !aux @ !cnst) : !cntn
     -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = E_{s}((V[>], -1/(a_m + 1))[s])
     D_{a_m}V = E_{s}((D_{a_2}V[>], 1/(a_m + 1)^2)[s]) :: [id=marginal]

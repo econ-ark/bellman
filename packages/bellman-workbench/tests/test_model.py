@@ -27,6 +27,7 @@ import hashlib
 import inspect
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -48,6 +49,7 @@ from workbench_support import (
 from bellman.display import drawing as drawing_module
 from bellman.stage import (
     ROLE_WORD,
+    Stage,
     box_attributes,
     elaborate_stage,
     elaborate_text,
@@ -70,6 +72,11 @@ SA_SAVINGS_PATH = (
 # the stage whose distributions of ψ and ξ read the parameters σ_ψ, σ_ξ, μ_ξ
 # and p_zero
 BUFFER_STOCK_PATH = "packages/bellman/tests/fixtures/buffer-stock/declaration/stages/buffer_stock/buffer_stock.bl"
+# the stage that sends the auxiliary variable h_min backward beside its value,
+# a calibration of it and its methods file of the endogenous grid method
+NATURAL_PATH = "applications/buffer-stock/declaration/stages/natural/natural.bl"
+NATURAL_CALIBRATION = "applications/buffer-stock/declaration/calibration/natural.baseline.yml"
+NATURAL_EGM_METHODS = "applications/buffer-stock/declaration/stages/natural/methods.egm.bl"
 # the stage whose policy declares the multiplier μ in a block body
 CONS_OBS_PATH = "applications/portfolio-choice/declaration/stages/cons_obs/cons_obs.bl"
 
@@ -290,7 +297,7 @@ def test_a1_item_2_refused_direction_is_total(entrepreneur_death):
     forward = next(g for g in model.collection(stage)["graphs"] if g["id"] == "forward")
     assert [node["id"] for node in forward["nodes"]] == ["forward:refused"]
     sheets = model.stage_sheets(stage)
-    assert set(sheets) == {"view", "definitions", "fields", "obligations", "diagnostics"}
+    assert set(sheets) == {"view", "definitions", "variables", "obligations", "diagnostics"}
     assert all(sheets.values())
     assert "ready_for_interpretation   False" in sheets["diagnostics"]
 
@@ -458,6 +465,24 @@ def test_folder_tree_roles_and_hidden_names(scratch_folder):
     assert ".hidden.yml" not in roles
     assert all(entry["children"] == [] for entry in entries.values() if entry["kind"] == "file")
     assert model.HIDDEN_NAMES == ("model-explorer", ".bellman", "__pycache__")
+
+
+def test_a_folder_that_cannot_be_listed_stands_in_the_tree_without_children(tmp_path):
+    shutil.copytree(ROOT / "applications/buffer-stock/declaration", tmp_path / "declaration")
+    (tmp_path / "tax return 2025.pdf").write_bytes(b"")
+    locked = tmp_path / "private"
+    locked.mkdir()
+    (locked / "letter.txt").write_text("", encoding="utf-8")
+    locked.chmod(0)
+    try:
+        # the folder cannot be listed, as macOS refuses to list some folders
+        with pytest.raises(PermissionError):
+            list(locked.iterdir())
+        entries = tree_entries(model.folder_tree(model.open_folder(tmp_path)))
+    finally:
+        locked.chmod(0o755)
+    assert (entries["private"]["kind"], entries["private"]["children"]) == ("folder", [])
+    assert {"declaration", "tax return 2025.pdf"} <= set(entries)
 
 
 def test_folder_roles_of_a_registry(pension_folder):
@@ -769,7 +794,7 @@ def test_stage_sheets_print_the_five_sheets(cons):
     sheets = model.stage_sheets(cons)
     assert sheets["view"] == str(cons.view())
     assert sheets["definitions"] == str(cons.definitions.list())
-    assert sheets["fields"] == str(cons.variables())
+    assert sheets["variables"] == str(cons.variables())
     assert sheets["obligations"] == str(cons.obligations())
     assert sheets["diagnostics"] == str(cons.diagnostics())
     assert "ready_for_interpretation   True" in sheets["diagnostics"]
@@ -805,6 +830,29 @@ def test_name_at_reads_the_word_under_the_cursor(cons_text):
     assert model.name_at(cons_text, 8, 1) == "𝑢"
     assert model.name_at(cons_text, 6, 6) is None
     assert model.name_at(cons_text, 2, 1) is None and model.name_at(cons_text, 99, 1) is None
+
+
+def test_name_at_answers_no_name_in_the_text_of_a_note_or_after_a_comment_sign():
+    line = '(b_k, b_d) :: [id=debt_note, "outstanding debt, b_k"]   # from: rent_cons'
+    text = f"@stage: keep\n{line}\n"
+
+    def at(word: str, after: int = 0) -> str | None:
+        return model.name_at(text, 2, line.index(word, after) + 1)
+
+    # the names of the subject and of the entry `id`, outside every quote
+    assert (at("b_k"), at("b_d"), at("debt_note")) == ("b_k", "b_d", "debt_note")
+    # the words of the note, a name of the model among them, and the words
+    # after `#`
+    assert (at("outstanding"), at("debt", line.index('"')), at("b_k", 2)) == (None,) * 3
+    assert (at("from"), at("rent_cons")) == (None, None)
+    # a quoted string of a line with no `::` is no note
+    assert model.name_at('[id=p, "method = egm"] {', 1, 10) == "method"
+    # an escaped quotation mark inside a note does not end it
+    escaped = '(b_k, b_d) :: ["the \\"risky\\" share of b_k"]'
+    words = [
+        model.name_at(escaped, 1, escaped.index(word) + 1) for word in ("risky", "share", "b_d")
+    ]
+    assert words == [None, None, "b_d"]
 
 
 def test_name_report_lists_the_occurrences_the_declaration_first_and_the_boxes_that_depend_on_it(
@@ -933,6 +981,21 @@ def test_t_item_1_the_three_tables_list_the_fields_of_cons(cons, cons_text):
     ] == [(16, "c", True, True), (20, "c", False, False), (29, "c", True, True)]
 
 
+def test_the_tables_list_an_auxiliary_variable_that_a_header_lists_and_no_local_one():
+    text = (ROOT / NATURAL_PATH).read_text(encoding="utf-8")
+    stage = Stage(load_stage(str(ROOT / NATURAL_PATH)))
+    stage.bind(str(ROOT / NATURAL_CALIBRATION)).bind([str(ROOT / NATURAL_EGM_METHODS)])
+    groups = model.classification(stage.methodized, source_spans(text, NATURAL_PATH))
+    # the endogenous grid method defines the local auxiliary variables c[>] and
+    # m[>], which no header lists
+    assert [
+        (group.perch, row.field, row.set)
+        for group in groups
+        for row in group.rows
+        if row.role == "!aux"
+    ] == [("arvl", "h_min[<]", "ℝ₊"), ("dcsn", "h_min", "ℝ₊"), ("cntn", "h_min[>]", "ℝ₊")]
+
+
 def test_t_the_side_that_takes_a_new_field_and_the_completions_of_cons(cons, cons_text):
     groups = model.classification(cons, source_spans(cons_text, CONS_PATH))
 
@@ -961,9 +1024,9 @@ def test_t_the_side_that_takes_a_new_field_and_the_completions_of_cons(cons, con
         },
     ]
     assert [model.add_roles(group) for group in groups] == [
-        ("state", "!vlu"),
-        ("state", "!ctrl", "!vlu"),
-        ("state", "!vlu"),
+        ("state", "!vlu", "!aux"),
+        ("state", "!ctrl", "!vlu", "!aux"),
+        ("state", "!vlu", "!aux"),
     ]
     assert model.set_completions(cons) == (
         "Xm",
@@ -978,7 +1041,7 @@ def test_t_the_side_that_takes_a_new_field_and_the_completions_of_cons(cons, con
         "ℝ_{-∞}",
         "ℝ_{±∞}",
     )
-    assert model.ROLE_CHOICES == ("state", "!ctrl", "!vlu")
+    assert model.ROLE_CHOICES == ("state", "!ctrl", "!vlu", "!aux")
     assert set(model.ROLE_CLASS) == set(ROLE_WORD) - {"shock"}
 
 
@@ -1256,11 +1319,11 @@ def test_t_the_changes_the_table_refuses(cons, cons_text):
         ({"kind": "role", "identity": "cons:cntn:V", "value": "!vl"}, "is no role word"),
         (
             {"kind": "add", "perch": "arvl", "branch": None, "field": "k", "role": "!ctrl"},
-            "no header of this stage takes a field of the role !ctrl",
+            "no header of this stage takes a variable of the role !ctrl",
         ),
         (
             {"kind": "add", "perch": "dcsn", "branch": None, "field": " ", "role": "state"},
-            "^the field's name is empty$",
+            "^the variable's name is empty$",
         ),
         ({"kind": "move"}, "no change of the kind"),
     ):
@@ -1312,9 +1375,9 @@ def test_t_item_4_the_continuation_table_of_ret_choice_has_one_group_per_branch(
         ("V_r[>]", 14),
     ]
     assert [model.add_roles(group) for group in groups[2:]] == [
-        ("state", "!vlu"),
-        ("state", "!vlu"),
-        ("state", "!vlu"),
+        ("state", "!vlu", "!aux"),
+        ("state", "!vlu", "!aux"),
+        ("state", "!vlu", "!aux"),
     ]
     change = {
         "kind": "add",
@@ -1361,9 +1424,9 @@ def test_t_a_branch_drawn_by_nature_groups_its_fields_and_offers_no_refused_side
     ]
     assert all(row.listings for group in groups for row in group.rows)
     assert [model.add_roles(group) for group in groups[2:]] == [
-        ("!vlu",),
-        ("!vlu",),
-        ("!vlu",),
+        ("!vlu", "!aux"),
+        ("!vlu", "!aux"),
+        ("!vlu", "!aux"),
     ]
     assert not any(row.stem == "s" for group in groups for row in group.rows)
 

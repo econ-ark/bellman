@@ -43,8 +43,8 @@ The examples are the stage `natural` of the application `buffer-stock`, the buff
 The stage file of the buffer-stock stage declares the value and the maximization:
 
 ```bl
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn
-    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn
+    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {
     V     = 𝑢(c) + β*ℒ*V[>]          :: [id=value]
     h_min = ξ_u + h_min[>]           :: [id=minimum_human_wealth, "the least income of the period, ξ_u, added"]
 }

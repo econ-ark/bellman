@@ -76,8 +76,9 @@ specifies; they are not the same kind of object.
 
 An implicit equation instead states a relation. For example, suppose the
 stage's law of motion is $a=w-c$ and a line of its policy block defines the
-continuation candidate $c_\succ=f(a)$, an auxiliary variable, which no
-header lists and which is not the control. The policy equation `c = c[>]` then gives
+continuation candidate $c_\succ=f(a)$, a
+[local auxiliary variable](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#5-variables-and-the-objects-of-a-stage)
+and not the control. The policy equation `c = c[>]` then gives
 $$
 \{(w,c):c=f(w-c),\ (w,c)\text{ is feasible}\}.
 $$
@@ -379,9 +380,9 @@ conditions and a constrained extension; the methods file
 inequality `c[>] <= 𝑑𝑢𝑖𝑛𝑣(D_{a}V[>]) ⟂ a >= 0`, whose clause states the
 borrowing constraint (Appendix C §4.5).
 
-The first two lines define two auxiliary variables at the continuation
-perch, the candidate `c[>]` and its decision coordinate `m_d[>]`; no
-header lists either, and the candidate is not the control `c`. The third
+The first two lines define two local auxiliary variables at the continuation
+perch, the candidate `c[>]` and its decision coordinate `m_d[>]`; the
+candidate is not the control `c`. The third
 identifies the decision control with the candidate. Read at the
 decision perch, it determines the control implicitly through the
 transition; rewritten at the continuation perch, through the coordinate

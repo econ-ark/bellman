@@ -729,6 +729,11 @@ class Value(role):
 
 
 @dataclass(frozen=True, slots=True)
+class Auxiliary(role):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
 class Shock(role):
     pass
 

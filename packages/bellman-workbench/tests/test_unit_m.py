@@ -172,23 +172,20 @@ def test_task_2_remove_stage_is_drawn_as_a_control_and_a_click_removes_the_stage
     rows = [line for line in recipe_text.splitlines(True) if line.startswith("  bequest:")]
     assert len(rows) == 1
     no_bequest = recipe_text.replace(rows[0], "")
+    # the Recipe tab's trash and Details' control name one reach of the removal
+    reach = (
+        "Removes bequest from spec.yml and every period, and deletes its files on save "
+        "unless another recipe names them"
+    )
     icon_button = {
         "tag": "VSCODE-TOOLBAR-BUTTON",
         "height": 24,
         "width": 24,
-        "title": "Remove bequest from this recipe",
+        "title": reach,
         "icon": "trash",
         "label": "Remove stage",
     }
-    control = {
-        "tag": "BUTTON",
-        "height": 26,
-        "title": (
-            "Removes bequest from spec.yml and every period; its files are deleted on save "
-            "unless another recipe names them"
-        ),
-        "text": "Remove stage",
-    }
+    control = {"tag": "BUTTON", "height": 26, "title": reach, "text": "Remove stage"}
     context, tab = new_tab(browser)
     try:
         open_trellis(tab, server_on(scratch_durables), RECIPE_FILE)
@@ -587,7 +584,7 @@ def test_task_4_the_main_bar_and_the_status_line_stand_in_the_system_of_design_p
             assert glyph["drawn"], (view, glyph)
             # the `add` glyph beside a word, `Stage` or `Period`, drawn as a bare Codicon, is 12 px on the word's
             # cap height since design pass 14 §8 (S-D15); every other Codicon keeps 16, the library's icon
-            # button `add` of the Fields tab among them
+            # button `add` of the Variables tab among them
             expected = 12 if glyph["name"] == "codicon-add" and not glyph["library"] else 16
             assert glyph["size"] == expected and glyph["face"] == "codicon", (view, glyph)
         for host in measured["toolbar"]:
@@ -825,14 +822,14 @@ def test_task_6_the_folder_column_the_editor_the_types_panel_and_the_forms_stand
         # the Types panel's tabs by the keyboard: the arrow keys move the
         # focus and Enter shows the tab focused, which the library then marks
         # selected, there and back (the delegated acceptance of unit M, D3)
-        tab.focus('.bl-class-tab[data-tab="Fields"]')
-        for key, name, index in (("ArrowRight", "Parameters", 1), ("ArrowLeft", "Fields", 0)):
+        tab.focus('.bl-class-tab[data-tab="Variables"]')
+        for key, name, index in (("ArrowRight", "Parameters", 1), ("ArrowLeft", "Variables", 0)):
             tab.keyboard.press(key)
             wait_until(
                 lambda name=name: tab.evaluate(FOCUSED_TAB_JS) == name, 5.0, f"the focus on {name}"
             )
             tab.keyboard.press("Enter")
-            shown = ".bl-class-tables" if name == "Fields" else f'.bl-values[data-tab="{name}"]'
+            shown = ".bl-class-tables" if name == "Variables" else f'.bl-values[data-tab="{name}"]'
             tab.wait_for_selector(f".bl-classification {shown}", state="visible", timeout=10_000)
             selected = {"index": index, "active": [name], "marked": [name]}
             wait_until(
@@ -1220,7 +1217,7 @@ def assert_task_7_measures(view: str, measured: dict, whole: bool) -> None:
     assert measured["lucide"] == [], (view, measured["lucide"])
     for glyph in measured["codicons"] + measured["glyphs"]:
         # the `add` glyph beside a word, drawn as a bare Codicon, is 12 px since design pass 14 §8 (S-D15); every
-        # other Codicon keeps 16, the library's icon button `add` of the Fields tab among them
+        # other Codicon keeps 16, the library's icon button `add` of the Variables tab among them
         expected = 12 if glyph["name"] == "codicon-add" and not glyph["library"] else 16
         assert glyph["drawn"] and glyph["size"] == expected and glyph["face"] == "codicon", (view, glyph)
     # the drawing's toggles, which the text measure leaves out with the
@@ -1966,7 +1963,7 @@ def test_task_10_the_recipe_is_a_tab_of_the_panel_under_the_editor_whose_changes
         tab.wait_for_selector(types, timeout=60_000)
         assert tab.locator(".bl-recipe-table").count() == 0
         tabs = tab.evaluate(RECIPE_TAB_JS)["tabs"]
-        assert tabs == ["Fields", "Parameters", "Settings", "Methods"], tabs
+        assert tabs == ["Variables", "Parameters", "Settings", "Methods"], tabs
         wait_until(lambda: recipe_head(tab).endswith("/ keeper_cons"), 30.0, "the occurrence")
         assert tab.evaluate(INSPECTOR_TOGGLE_JS) == opened
         tab.click(f'.bl-tab[data-path="{RECIPE_FILE}"]')

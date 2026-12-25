@@ -46,7 +46,20 @@ window.bellmanWelcome = {
       title.textContent = name;
       const location = document.createElement("span");
       location.className = "project-path";
-      location.textContent = path;
+      // The path reads left to right inside a line that is cut at its left end. Each folder
+      // name is isolated, so that right-to-left names keep the order of their folders.
+      const pathText = document.createElement("bdi");
+      pathText.dir = "ltr";
+      for (const part of path.split(/([\\/])/)) {
+        if (part === "/" || part === "\\") {
+          pathText.append(part);
+        } else if (part) {
+          const name = document.createElement("bdi");
+          name.textContent = part;
+          pathText.append(name);
+        }
+      }
+      location.append(pathText);
       details.append(title, location);
       button.append(icon, details);
       form.append(button);

@@ -45,7 +45,7 @@ u_p   : ℝ        :: ["the plan-switching cost u_p, equation (4)"]
     plan_a = plan_d
 }
 
-[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, π, age_sv : Age @ !vlu @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, π, age_sv : Age @ !aux @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
     V        = (-𝑢_π(adc_pre_d, age_sv), -𝑢_π(adc_pre_d, age_sv), -𝑢_π(adc_pre_d, age_sv), 0, -𝑢_π(adc_pre_d, age_sv), -𝑢_π(adc_pre_d, age_sv))[π] + V[>]   :: [id=value]
     D_{w_d}V = D_{w_a}V[>]                                                                                          :: [id=marginal_cash]
     D_{h_d}V = D_{h_a}V[>]                                                                                          :: [id=marginal_housing]

@@ -1584,10 +1584,24 @@ def _named_carrier(carrier, arguments, names, domain):
     return None
 
 
-def _named_maps(maps, arguments, names, domain):
-    """The `_Printed` of a set of maps with `arguments` named in its domain,
-    or in `domain` where the domain of `maps` is the empty product; None
-    where the domain is not one set for each argument."""
+def named_arguments_document(carrier, arguments, *, names=()):
+    """The document of the arguments of a function, each named in its set,
+    `(x : X)`, `(r : ℝ₊, n : ℤ)`: the part that `named_carrier_document`
+    writes before the arrow, for a function whose type holds no set of
+    values. `arguments` holds the printed name of each argument in order.
+    None where `carrier` is no set of maps whose domain is one set for each
+    argument."""
+    if not isinstance(carrier, (FunctionSet, MeasurableMapSet)):
+        return None
+    names = tuple(names.items()) if hasattr(names, "items") else tuple(names)
+    return _named_arguments(carrier, tuple(arguments), names, None)
+
+
+def _named_arguments(maps, arguments, names, domain):
+    """The document of `arguments`, each named in its set, `(x : X, z : Z)`,
+    read from the domain of the set of maps `maps`, or from `domain` where
+    the domain of `maps` is the empty product; None where the domain is not
+    one set for each argument."""
     held = maps.domain
     if domain is not None and isinstance(held, T.Product) and not held.factors:
         held = domain
@@ -1599,7 +1613,7 @@ def _named_maps(maps, arguments, names, domain):
         factors = held.factors if isinstance(held, T.Product) else ()
     if len(factors) != len(arguments):
         return None
-    named = _enclosed(
+    return _enclosed(
         "(",
         _listed(
             layout.concat(argument, " : ", _document_at(factor, names, SET_CHILD))
@@ -1607,6 +1621,15 @@ def _named_maps(maps, arguments, names, domain):
         ),
         ")",
     )
+
+
+def _named_maps(maps, arguments, names, domain):
+    """The `_Printed` of a set of maps with `arguments` named in its domain,
+    or in `domain` where the domain of `maps` is the empty product; None
+    where the domain is not one set for each argument."""
+    named = _named_arguments(maps, arguments, names, domain)
+    if named is None:
+        return None
     several = isinstance(maps.codomain, PowerSet)
     codomain = maps.codomain.domain if several else maps.codomain
     return _Printed(

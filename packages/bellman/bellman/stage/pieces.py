@@ -101,6 +101,7 @@ from bellman.stage.kernels import (
 )
 from bellman.stage.objects import Shocks, at_perch, perch_listing, perch_measure
 from bellman.stage.places import places_by_address
+from bellman.stage.representations import declared_functions
 from bellman.stage.results import supplied_matrix
 from bellman.stage.stage_answers import (
     UNBOUND,
@@ -260,10 +261,14 @@ class DefinitionHandle(_Handle):
     @property
     def sympy(self):
         """The supported equations of the record in declaration order, as
-        SymPy expressions.
+        SymPy expressions. A call of a function that the stage defines is an
+        undefined function, also under the name of a function of the language.
 
         See `docs/Bellman-Sym/API/stage/08-definitions.md` §3."""
-        return self.record.sympy
+        from bellman.typing.symbolic import expression
+
+        own = frozenset(declared_functions(self.version))
+        return tuple(expression(term, own) for term in self.record.equations)
 
     @property
     def math(self):

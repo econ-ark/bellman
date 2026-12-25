@@ -16,10 +16,12 @@ import time
 from collections import Counter
 from pathlib import Path
 
+import pytest
 from workbench_support import (
     CONTRIBUTION_JOIN_ROWS,
     ACTIVE_LINE_JS,
     CONS,
+    CONS_PORT_RECIPE,
     CONTRAST_EXCEPTIONS,
     DETAILS_ROWS_JS,
     DOCUMENT_JS,
@@ -48,9 +50,11 @@ from workbench_support import (
     TWO_STAGES,
     add_field,
     add_period_controls,
+    applications_copy,
     as_json,
     bound_as_the_recipe_binds,
     boxes,
+    breadcrumb,
     carried_functions,
     changed_lines,
     choose_option,
@@ -225,85 +229,300 @@ def test_task_3_the_stage_name_stands_on_the_first_line_at_the_pages_size(
 def test_task_4_the_fields_tabs_set_column_takes_its_contents_width(
     page, server_on, durables_folder
 ):
-    def set_column(table: dict) -> float:
-        # L-D4 and design pass 6 §3.5: the widest set with the cell's
-        # padding, at most a third of the table, and at least four
+    def set_column(tables: list[dict], table: dict) -> float:
+        # L-D4 and design pass 6 §3.5: the widest set of the tab with the
+        # cell's padding, at most a third of the table, and at least four
         # characters with that padding
-        widest = max((row["setText"] for row in table["rows"]), default=0)
+        widest = max((row["setText"] for each in tables for row in each["rows"]), default=0)
         four = table["six"] * 4 / 6
         return max(four + table["gap"], min(widest + table["gap"], table["width"] / 3))
 
-    def role_column(table: dict) -> float:
-        # design pass 6 §3.5: the widest role with the cell's padding, at
-        # least seven characters with that padding
-        widest = max((row["roleText"] for row in table["rows"]), default=0)
+    def role_column(tables: list[dict], table: dict) -> float:
+        # design pass 6 §3.5: the widest role of the tab with the cell's
+        # padding, at least seven characters with that padding
+        widest = max((row["roleText"] for each in tables for row in each["rows"]), default=0)
         return max(table["six"] * 7 / 6, widest) + table["gap"]
 
     def assert_widths(tables: list[dict]) -> None:
-        adds = {row["group"]: row["end"]["width"] for row in page.evaluate(ADD_ROWS_JS)}
+        # the columns of the name, the set, the role and `+` are one for every
+        # table of the tab, so that stacked tables keep common left edges, and
+        # `+` is 24 px
+        assert len({tuple(round(w, 1) for w in table["columns"][:4]) for table in tables}) == 1
         for table in tables:
-            add = adds[table["group"]]
-            field_width, set_width, role_width = table["columns"]
-            assert abs(add - 24) < 0.5, (table, add)
-            assert abs(set_width - set_column(table)) < 0.5, table
-            assert abs(role_width - role_column(table)) < 0.5, table
-            assert abs(field_width + set_width + role_width + add - table["width"]) < 0.5, table
+            name_width, set_width, role_width, add, _ = table["columns"]
+            assert abs(add - 24) < 0.5, table
+            assert abs(set_width - set_column(tables, table)) < 0.5, table
+            assert abs(role_width - role_column(tables, table)) < 0.5, table
+            assert abs(sum(table["columns"]) - table["width"]) < 0.5, table
             for row in table["rows"]:
                 assert abs(row["height"] - row["lineHeight"]) < 0.5, row
                 assert abs(row["setBox"] - (set_width - table["gap"] + 6)) < 0.5, row
                 assert abs(row["role"] - (role_width - table["gap"] + 3 + add)) < 0.5, row
 
+    def assert_sections(per_line: int) -> None:
+        # `per_line` tables to a line, 24 px apart beside one another and
+        # between lines (rule B4a)
+        sections = boxes(page, ".bl-class-perch")
+        for at, (before, after) in enumerate(zip(sections, sections[1:]), 1):
+            beside = at % per_line
+            gap = after["left"] - before["right"] if beside else after["top"] - before["bottom"]
+            assert abs(gap - 24) < 0.5, (per_line, sections)
+
+    def widen() -> None:
+        # the Inspector's button that widens its panel, or brings it back
+        wide = page.locator(".bl-classification.bl-wide").count() == 0
+        page.click('.bl-classification[data-panel="types"] .bl-region-wide')
+        state = ".bl-classification.bl-wide" if wide else ".bl-classification:not(.bl-wide)"
+        page.wait_for_selector(state, timeout=10_000)
+
     url = server_on(durables_folder)
     open_file(page, url, KEEPER_CONS)
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
-    sections = boxes(page, ".bl-class-perch")
-    assert len(sections) == 3 and {section["top"] for section in sections} == {sections[0]["top"]}
-    for before, after in zip(sections, sections[1:]):
-        assert abs(after["left"] - before["right"] - 12) < 0.5, (before, after)
+    # one table to a line in the panel as it opens (amendment 1 of dev-spec
+    # 0.15, rule B4)
+    assert_sections(1)
     titles = page.locator(".bl-class-perch-name").all_text_contents()
-    assert titles == ["≺ Arrival", "∼ Decision", "≻ Continuation"]
-    assert page.locator(".bl-class-table th").all_text_contents() == ["Field", "Set", "Role"] * 3
+    assert titles == ["∼ Decision", "≻ Continuation"]
+    heads = page.locator(".bl-class-table th").all_text_contents()
+    assert heads == ["Variable", "Set", "Role", "", "Note"] * 2, heads
     tables = field_tables(page)
-    assert [table["perch"] for table in tables] == ["arvl", "dcsn", "cntn"]
+    assert [table["perch"] for table in tables] == ["dcsn", "cntn"]
     assert_widths(tables)
     rows = [row for table in tables for row in table["rows"]]
     assert [row["field"] for row in rows if row["fieldCut"]] == []
     for row in rows:
         assert row["fieldHover"] == row["field"], row
         assert not row["setCut"] and row["setHover"] == row["set"], row
+    # the wide panel of 800 px keeps one table to a line, its tracks at
+    # least 480 px (rule B4a), and gives each note more room
+    widen()
+    assert_sections(1)
+    widened = field_tables(page)
+    assert widened[0]["columns"][4] > tables[0]["columns"][4] + 100, (widened, tables)
+    widen()
 
-    # a panel narrower than three tables: the third stands under the first,
-    # at 1220 px, where the frame stood at 1280 before design pass 13 §4 took
-    # the window's right margin of 60 px away (Q-D6)
-    page.set_viewport_size({"width": 1220, "height": 1000})
-    wait_until(lambda: tracks_near(page, FRAME_TRACKS[1220, False]), 5.0, "the frame at 1220")
-    first, second, third = boxes(page, ".bl-class-perch")
-    assert abs(first["top"] - second["top"]) < 0.5 and abs(third["left"] - first["left"]) < 0.5
-    assert third["top"] > max(first["bottom"], second["bottom"])
-    assert_widths(field_tables(page))
-
-    # a set and a name wider than their columns: cut, whole in the hover; at
-    # 1460 × 1000, since unit N's Task 1 took the window's left padding of 60
-    # px away with the rail (design pass 10 §2) and design pass 13 §4 its
-    # right margin of 60 px (Q-D6), which widened the text's column at 1600
-    # from 568 to 645 px, and `dV_w_adj[>]` then stands whole; at 1460 the
-    # column is 568 px again (FRAME_TRACKS)
+    # the widest set as wide as its text, short of a third of the table, and
+    # no name cut, at 1460 × 1000, where the text's column is 568 px
+    # (FRAME_TRACKS), in the panel as it opens and in the wide panel
     page.set_viewport_size({"width": 1460, "height": 1000})
     wait_until(lambda: tracks_near(page, FRAME_TRACKS[1460, False]), 5.0, "the frame at 1460")
     open_file(page, url, TENURE)
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
-    tables = field_tables(page)
-    assert_widths(tables)
-    (decision,) = [table for table in tables if table["perch"] == "dcsn"]
-    assert abs(decision["columns"][1] - decision["width"] / 3) < 0.5, decision
-    (d,) = [row for row in decision["rows"] if row["field"] == "d"]
-    assert (d["set"], d["setCut"], d["setOverflow"], d["setHover"]) == (
-        "{keep, adjust}", True, "ellipsis", "{keep, adjust}"
-    )
-    (adjust,) = [table for table in tables if table["group"] == "cntn/adjust"]
-    cut = [(row["field"], row["fieldOverflow"], row["fieldHover"]) for row in adjust["rows"]
-           if row["fieldCut"]]
-    assert cut == [("dV_w_adj[>]", "ellipsis", "dV_w_adj[>]")]
+    for wide in (False, True):
+        if wide:
+            widen()
+        assert_sections(1)
+        tables = field_tables(page)
+        assert_widths(tables)
+        (decision,) = [table for table in tables if table["perch"] == "dcsn"]
+        assert decision["columns"][1] < decision["width"] / 3, decision
+        (d,) = [row for row in decision["rows"] if row["field"] == "d"]
+        assert (d["set"], d["setHover"]) == ("{keep, adjust}", "{keep, adjust}"), d
+        assert [row["field"] for table in tables for row in table["rows"] if row["fieldCut"]] == []
+
+
+# a stage whose set `{entrepreneur, retiree}` is wider than a third of its
+# decision table at 1220 px, where the text's column is 464 px (FRAME_TRACKS)
+CAGETTI_DENARDI = ROOT / "applications" / "cagetti-denardi-2006"
+OLD_CHOICE = "declaration/stages/old_choice/old_choice.bl"
+# the set input of a row of the Variables tab, the selector naming it, as
+# drawn: its value, hover, text-overflow, the widths of its text area and of
+# its text, and the widths of its column's head and of its table
+SET_CUT_JS = r"""
+(selector) => {
+  const input = document.querySelector(selector);
+  const table = input.closest('table');
+  return {
+    set: input.value, hover: input.title, overflow: getComputedStyle(input).textOverflow,
+    inside: input.clientWidth, text: input.scrollWidth,
+    column: table.querySelector('thead th:nth-child(2)').getBoundingClientRect().width,
+    table: table.getBoundingClientRect().width,
+  };
+}
+"""
+# the role chevron of a row's role cell, the selector naming the cell: its
+# opacity and its left and right edges, and the edges of the fourth and the
+# fifth heads of the table
+CHEVRON_JS = r"""
+(selector) => {
+  const cell = document.querySelector(selector);
+  const drawn = getComputedStyle(cell, '::before');
+  const right = cell.getBoundingClientRect().right - parseFloat(drawn.right);
+  const edges = (head) => [head.getBoundingClientRect().left, head.getBoundingClientRect().right];
+  const heads = cell.closest('table').querySelectorAll('thead th');
+  return {opacity: drawn.opacity, chevron: [right - parseFloat(drawn.width), right],
+          plus: edges(heads[3]), note: edges(heads[4])};
+}
+"""
+
+
+def test_task_4_a_set_wider_than_its_cap_is_cut_and_a_role_chevron_stands_before_the_note(
+    page, server_on, tmp_path
+):
+    copy = repository_copy(CAGETTI_DENARDI, tmp_path / "cagetti-denardi-2006")
+    page.set_viewport_size({"width": 1460, "height": 1000})
+    open_file(page, server_on(copy), OLD_CHOICE, minimum=0)
+    page.set_viewport_size({"width": 1220, "height": 1000})
+    wait_until(lambda: tracks_near(page, FRAME_TRACKS[1220, False]), 5.0, "the frame at 1220")
+    page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
+    page.evaluate("() => document.fonts.ready.then(() => null)")
+    # the set column at its cap, a third of the table, and the set of d cut
+    # with an ellipsis, whole in its hover (L-D4; design pass 6 §3.4)
+    d = page.evaluate(SET_CUT_JS, '.bl-class-row[data-identity$=":dcsn:d"] .bl-class-set')
+    assert abs(d["column"] - d["table"] / 3) < 0.5, d
+    assert d["text"] > d["inside"] and d["overflow"] == "ellipsis", d
+    assert (d["set"], d["hover"]) == ("{entrepreneur, retiree}",) * 2, d
+    # a role's chevron shows under the pointer in the column of `+`, clear of
+    # the column `Note`, which every table holds after it (rule B4a)
+    cell = '.bl-class-group[data-group="arvl/"] tbody tr:first-child td:nth-child(3)'
+    assert page.evaluate(CHEVRON_JS, cell)["opacity"] == "0"
+    page.hover(cell)
+    drawn = page.evaluate(CHEVRON_JS, cell)
+    assert drawn["opacity"] == "1", drawn
+    (left, right), (start, end) = drawn["chevron"], drawn["plus"]
+    assert start - 0.5 <= left and right <= end + 0.5, drawn
+    assert abs(end - drawn["note"][0]) < 0.5, drawn
+
+
+# the stage of the pension model whose decision table holds fourteen rows
+KEEPER_CONS_PA = "declaration/stages/keeper_cons_pa/keeper_cons_pa.bl"
+# each row of the Variables tab, the box `add variable` among them, that a
+# hit test at its name finds covered once the row is scrolled into view, by
+# its identity; the number of rows; and how far each table's box scrolls
+COVERED_ROWS_JS = r"""
+async () => {
+  const covered = [];
+  for (const row of document.querySelectorAll('.bl-class-tables :is(tbody, tfoot) tr')) {
+    row.scrollIntoView({block: 'nearest'});
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const cell = row.querySelector('td').getBoundingClientRect();
+    const found = document.elementFromPoint(cell.left + 4, (cell.top + cell.bottom) / 2);
+    if (!found || found.closest('tr') !== row) covered.push(row.dataset.identity || 'add');
+  }
+  return {
+    covered, rows: document.querySelectorAll('.bl-class-tables tbody tr').length,
+    scrolls: Array.from(document.querySelectorAll('.bl-class-scroll'),
+      (box) => box.scrollHeight - box.clientHeight),
+  };
+}
+"""
+
+
+def test_task_4_every_row_of_a_table_longer_than_eight_rows_shows_in_either_panel(
+    browser, server_on, tmp_path
+):
+    copy = pensions_copy(tmp_path / "models" / "durables")
+    context, tab = new_tab(browser)
+    try:
+        open_file(tab, server_on(copy), KEEPER_CONS_PA, minimum=0)
+        tab.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=30_000)
+        widen = '.bl-classification[data-panel="types"] .bl-region-wide'
+        for width, height in ((1600, 1000), (1280, 720)):
+            tab.set_viewport_size({"width": width, "height": height})
+            for following in (".bl-wide", ":not(.bl-wide)"):
+                # no table scrolls its own rows: the tab's scroll carries the
+                # tables, and no row is hidden under a head row or the box
+                # `add variable`, in the panel as it opens and in the wide one
+                drawn = tab.evaluate(COVERED_ROWS_JS)
+                assert drawn["rows"] == 38 and drawn["covered"] == [], (width, following, drawn)
+                assert set(drawn["scrolls"]) == {0}, (width, following, drawn)
+                tab.click(widen)
+                tab.wait_for_selector(f".bl-classification{following}", timeout=10_000)
+    finally:
+        context.close()
+
+
+# the Variables tab scrolled from its top to its end in steps of `step`
+# pixels: at each position, each row that the box `add variable` of a table
+# covers, and each row of another table that a table's head row covers, by
+# the position and the row's identity; and how far the tab scrolls
+STANDING_ROWS_JS = r"""
+async (step) => {
+  const tab = document.querySelector('.bl-class-tables');
+  const rows = Array.from(tab.querySelectorAll('tbody tr'));
+  const meets = (a, b) => a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5
+    && a.left < b.right - 0.5 && b.left < a.right - 0.5;
+  // a row as its cells are drawn, a sticky cell standing apart from its row
+  const drawn = (row) => {
+    const at = Array.from(row.children, (cell) => cell.getBoundingClientRect());
+    return {top: Math.min(...at.map((box) => box.top)), bottom: Math.max(...at.map((box) => box.bottom)),
+            left: Math.min(...at.map((box) => box.left)), right: Math.max(...at.map((box) => box.right))};
+  };
+  const end = tab.scrollHeight - tab.clientHeight;
+  const covered = [];
+  for (let at = 0; ; at = Math.min(at + step, end)) {
+    tab.scrollTop = at;
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (const table of tab.querySelectorAll('.bl-class-table')) {
+      const head = drawn(table.querySelector('thead tr'));
+      const add = table.querySelector('tfoot tr');
+      for (const row of rows) {
+        const box = drawn(row);
+        if (add && meets(drawn(add), box)) covered.push(['add', at, row.dataset.identity]);
+        if (row.closest('table') !== table && meets(head, box)) covered.push(['head', at, row.dataset.identity]);
+      }
+    }
+    if (at >= end) break;
+  }
+  return {covered, end};
+}
+"""
+
+
+def test_task_4_the_box_add_variable_stands_after_its_table_s_last_row_as_the_tab_scrolls(
+    browser, server_on, tmp_path
+):
+    copy = pensions_copy(tmp_path / "models" / "durables")
+    context, tab = new_tab(browser)
+    try:
+        open_file(tab, server_on(copy), KEEPER_CONS_PA, minimum=0)
+        tab.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=30_000)
+        widen = '.bl-classification[data-panel="types"] .bl-region-wide'
+        for width, height in ((1600, 1000), (1280, 720)):
+            tab.set_viewport_size({"width": width, "height": height})
+            for following in (".bl-wide", ":not(.bl-wide)"):
+                # the box `add variable` covers no row at any position of the
+                # tab's scroll, and a head row covers no row of another table,
+                # in the panel as it opens and in the wide one
+                drawn = tab.evaluate(STANDING_ROWS_JS, 20)
+                assert drawn["end"] > 0 and drawn["covered"] == [], (width, following, drawn)
+                tab.click(widen)
+                tab.wait_for_selector(f".bl-classification{following}", timeout=10_000)
+    finally:
+        context.close()
+
+
+# the panels that the button `open wide` widens: each panel's selector and
+# the selector of its button
+WIDE_PANELS = (
+    (".bl-panel", '.bl-region-head[data-panel="details"] .bl-region-wide'),
+    (".bl-classification", '.bl-classification[data-panel="types"] .bl-region-wide'),
+)
+
+
+def test_task_12_a_wide_panel_is_never_narrower_than_the_panel_as_it_opens(page, server):
+    open_cons(page, server)
+    page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=30_000)
+    measured = {}
+    for width, height in ((1280, 720), (1600, 1000), (1920, 1200)):
+        page.set_viewport_size({"width": width, "height": height})
+        wait_until(lambda: page.evaluate("innerWidth") == width, 5.0, f"the window at {width}")
+        for panel, opener in WIDE_PANELS:
+            docked = boxes(page, panel)[0]["width"]
+            page.click(opener)
+            page.wait_for_selector(f"{panel}.bl-wide", timeout=10_000)
+            wide = boxes(page, panel)[0]
+            page.keyboard.press("Escape")
+            wait_until(lambda: page.locator(f"{panel}.bl-wide").count() == 0, 10.0, "Escape")
+            measured[width, panel] = (docked, wide["width"], wide["left"])
+    print(f"task 12: docked and wide widths and the wide left edge {measured}")
+    # each wide panel at least 760 px and at least its docked width, centred
+    # in the window with at least 16 px on each side
+    for (width, _), (docked, wide, left) in measured.items():
+        assert wide >= max(760, docked) - 0.5, measured
+        assert left >= 15.5 and abs(width - (left + wide) - left) < 0.5, measured
+    assert measured[1920, ".bl-classification"][1] > 760, measured
+    assert abs(measured[1600, ".bl-panel"][1] - 800) < 0.5, measured
 
 
 def test_task_5_the_note_and_the_selection_after_add_follow_the_declaration(
@@ -1442,7 +1661,7 @@ DURABLES_RECIPE_LINES = {
         for key in ("tenure", "keeper_cons", "adjuster_cons")
     },
     "bequest": (
-        "Listed in periods 0",
+        "Listed in period 0",
         {"calibration": ["durables", "$fill"], "settings": ["—"], "methods": ["methods.bl"]},
     ),
 }
@@ -1509,12 +1728,12 @@ def test_task_11_the_recipe_region_says_which_periods_each_binding_holds_for(
         rows, wider = opened_in_turn(tab)
         assert (rows, wider) == (DURABLES_RECIPE_LINES, [])
 
-        # the wide panel: the same rows, 760 px wide, nothing cut
+        # the wide panel: the same rows, 800 px wide, nothing cut
         opener = tab.locator(f"{RECIPE_TAB} .bl-region-wide")
-        assert opener.evaluate("(button) => button.label") == "Open wide"
+        assert opener.evaluate("(button) => button.label") == "Open the Inspector in a wide panel"
         opener.click()
         wait_until(
-            lambda: abs(tab.evaluate(RECIPE_LINES_JS, RECIPE_TAB)["width"] - 760) <= 0.5,
+            lambda: abs(tab.evaluate(RECIPE_LINES_JS, RECIPE_TAB)["width"] - 800) <= 0.5,
             10.0,
             "the wide panel",
         )
@@ -1704,7 +1923,8 @@ def test_task_12_the_two_panels_take_one_head_and_the_main_bar_s_toggles_open_an
         assert abs(head["box"]["height"] - 28) <= 0.5, head
         assert (head["ground"], head["border"]) == ("rgba(0, 0, 0, 0)", ["1px", "solid"]), head
         assert (head["icons"], head["name"]) == (0, HEAD_NAMES[head["panel"]]), head
-        assert head["close"] == [f"Close {head['panel']}", HEAD_FOLDS[head["panel"]]], head
+        closes = [f"Close {HEAD_NAMES[head['panel']]}", HEAD_FOLDS[head["panel"]]]
+        assert head["close"] == closes, head
     assert page.evaluate(OLD_CONTROLS_JS) == []
     assert contrast_faults(page, CONTRAST_EXCEPTIONS) == []
 
@@ -1769,12 +1989,12 @@ def test_task_12_the_two_panels_take_one_head_and_the_main_bar_s_toggles_open_an
     # the icon `open` of Details and of the BellmanType panel
     page.click('.bl-region-head[data-panel="details"] .bl-region-wide')
     page.wait_for_selector(".bl-panel.bl-wide", timeout=10_000)
-    assert abs(boxes(page, ".bl-panel")[0]["width"] - 760) <= 0.5
+    assert abs(boxes(page, ".bl-panel")[0]["width"] - 800) <= 0.5
     page.keyboard.press("Escape")
     wait_until(lambda: page.locator(".bl-panel.bl-wide").count() == 0, 10.0, "Escape closing it")
     page.click('.bl-classification[data-panel="types"] .bl-region-wide')
     page.wait_for_selector(".bl-classification.bl-wide", timeout=10_000)
-    assert abs(boxes(page, ".bl-classification")[0]["width"] - 760) <= 0.5
+    assert abs(boxes(page, ".bl-classification")[0]["width"] - 800) <= 0.5
     page.click(".bl-classification.bl-wide .bl-region-wide")
     wait_until(
         lambda: page.locator(".bl-classification.bl-wide").count() == 0,
@@ -2407,12 +2627,12 @@ def test_task_17_one_undo_per_gesture_in_every_file_and_new_stage_saved_and_pars
         )[0]
         assert "not parsed" not in status, status
         wait_until(
-            lambda: tab.locator('.bl-class-tab[data-tab="Fields"].bl-active').count() == 1
+            lambda: tab.locator('.bl-class-tab[data-tab="Variables"].bl-active').count() == 1
             and tab.locator(".bl-class-empty").count() == 0,
             30.0,
-            "the Fields tab of buyer.bl",
+            "the Variables tab of buyer.bl",
         )
-        # the box `add field` of the continuation table writes the stage's
+        # the box `add variable` of the continuation table writes the stage's
         # first field into the output side of dcsn_to_cntn
         stage_text = (copy / BUYER_STAGE_FILE).read_text(encoding="utf-8")
         assert tab.evaluate(DOCUMENT_JS) == stage_text
@@ -2638,7 +2858,7 @@ def test_task_19_a_drag_adds_to_the_pair_s_mapping_the_list_ticks_by_name_and_pe
             value=source["id"]
         )
         ticked = [row for row in cable_list(tab)["rows"] if row[1]]
-        assert cable_list(tab)["count"] == f"{len(ticked)} of 5 fields paired"
+        assert cable_list(tab)["count"] == f"{len(ticked)} of 5 variables paired"
         tab.click(".bl-view-host .bf-pair-join")
         (event,) = held_events(tab, "moved")
         assert event["cable"] is True and event["end"] == "reading", event
@@ -2729,7 +2949,8 @@ def test_task_19_a_drag_adds_to_the_pair_s_mapping_the_list_ticks_by_name_and_pe
         assert sorted(row[0].split(" : ")[0] for row in listed["rows"]) == ["a_bq", "h_bq", "z_bq"], listed
         assert all(row[3] == options for row in listed["rows"]), listed
         paired = sum(row[1] for row in listed["rows"])
-        assert listed["count"] == f"{paired} of 3 fields paired" and listed["join"] == (paired > 0), listed
+        counted = f"{paired} of 3 variables paired"
+        assert listed["count"] == counted and listed["join"] == (paired > 0), listed
         assert tab.locator(".bl-view-host .bf-pair-loses").text_content() == loses
         # a tick on a row with no field chosen puts the focus on its select
         # and holds `join`
@@ -2746,7 +2967,7 @@ def test_task_19_a_drag_adds_to_the_pair_s_mapping_the_list_ticks_by_name_and_pe
                 value=by_field[field]
             )
         drawn = cable_list(tab)
-        assert drawn["count"] == "3 of 3 fields paired" and drawn["join"], drawn
+        assert drawn["count"] == "3 of 3 variables paired" and drawn["join"], drawn
         tab.click(".bl-view-host .bf-pair-join")
         assert cable_list(tab) is None
         (held,) = held_events(tab, "moved")
@@ -2902,9 +3123,8 @@ SHOCKS_CALIBRATION_SLOT = "stages.shocks.calibration.all[0]"
 SHOCKS_NEW_FILE = (
     f'.bl-recipe-row[data-stage="shocks"] .bl-new-file[data-address="{SHOCKS_CALIBRATION_SLOT}"]'
 )
-# the count of the status line's part and that of the checklist's head
-STATUS_FIELDS = re.compile(r" · (\d+) unjoined internal entry fields?\b")
-HEAD_FIELDS = re.compile(r"(\d+) fields? unjoined\b")
+# the count of the status line's part
+STATUS_FIELDS = re.compile(r" · (\d+) unjoined internal entry variables?\b")
 # each row of a value tab whose input is marked, by its name, with the
 # input's hover
 MARKED_ROWS_JS = r"""
@@ -2915,7 +3135,7 @@ MARKED_ROWS_JS = r"""
 
 
 def unjoined_counts(tab) -> tuple[int, int] | None:
-    """The number of unjoined fields that the trellis's status line counts
+    """The number of unjoined variables that the trellis's status line counts
     and that the checklist's head counts, read at one moment once both
     print one; None before."""
     line = status_text(tab)
@@ -3036,9 +3256,9 @@ PERIOD_ALONE = "periods[40]"
 PERIOD_ALONE_LAYER = f"{PERIOD_ALONE}{LAYER_ID_ENDING}"
 SHOCKS_STAGE = "declaration/stages/shocks/shocks.bl"
 # the sets of shocks.bl that the record printed `[0…` and `(0…` in the
-# Fields tab with Matsya's column open at 1600 px (defect 25)
+# Variables tab with Matsya's column open at 1600 px (defect 25)
 UNIT_INTERVALS = {"[0, 1]", "(0, 1)"}
-# each set box of the Fields tab: its set, the widths of its text area and
+# each set box of the Variables tab: its set, the widths of its text area and
 # of its text, its hover and its text-overflow
 SET_BOXES_JS = r"""
 () => Array.from(document.querySelectorAll('.bl-class-tables .bl-class-set'), (box) => ({
@@ -4028,7 +4248,8 @@ def test_task_25_a_stage_a_period_and_a_file_are_removed_and_deleted_on_save(
     try:
         open_trellis(tab, server_on(copy), RECIPE_FILE)
         assert tab.locator(remove_bequest).get_attribute("title") == (
-            "Remove bequest from this recipe"
+            "Removes bequest from spec.yml and every period, and deletes its files on save "
+            "unless another recipe names them"
         )
         reveal_in_tree(tab, "declaration/stages/bequest/bequest.bl")
 
@@ -4258,13 +4479,14 @@ def test_task_26_the_stage_view_s_frames_and_boxes_stand_on_one_axis(
         context.close()
 
 
-# Each group's box `add field` as drawn (Task 27; AAS, L-D21): the edges of
-# its perch's section, of its table's column heads, of its three entries,
-# of its button `+` and of the button's cell; the padding before a cell
-# after the first; whether the box is its table's last row; its entries'
-# placeholders, the button's hover and the text the group draws.
+# Each group's box `add variable` as drawn (Task 27; L-D21), for each group
+# that holds one: the edges of its perch's section, of its table's column
+# heads, of its three entries, of its button `+` and of the button's cell; the
+# padding before a cell after the first; whether the box is its table's last
+# row; its entries' placeholders, the button's hover and the text the group
+# draws.
 ADD_ROWS_JS = r"""
-() => Array.from(document.querySelectorAll('.bl-class-group'), (group) => {
+() => Array.from(document.querySelectorAll('.bl-class-group:has(.bl-add-field)'), (group) => {
   const edges = (element) => {
     const box = element.getBoundingClientRect();
     return {left: box.left, top: box.top, right: box.right, width: box.width};
@@ -4303,12 +4525,14 @@ def test_task_27_every_set_prints_whole_and_the_box_add_field_stands_on_one_line
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
     page.evaluate("() => document.fonts.ready.then(() => null)")
     sets = page.evaluate(SET_BOXES_JS)
-    assert len(sets) == 19, sets
+    assert len(sets) == 11, sets
     for found in sets:
         assert found["text"] <= found["box"], found
 
+    # keeper_cons enters at its decision perch, so its arrival table holds
+    # no row and no box `add variable`
     rows = page.evaluate(ADD_ROWS_JS)
-    assert [row["group"] for row in rows] == ["arvl/", "dcsn/", "cntn/"]
+    assert [row["group"] for row in rows] == ["dcsn/", "cntn/"]
     for row in rows:
         field, kind, role = row["entries"]
         button, end, section = row["button"], row["end"], row["section"]
@@ -4322,12 +4546,12 @@ def test_task_27_every_set_prints_whole_and_the_box_add_field_stands_on_one_line
         assert abs(end["left"] - heads[2]["right"]) < 0.5, row
         assert abs(end["width"] - 24) < 0.5 and abs(button["width"] - 24) < 0.5, row
         assert role["right"] <= button["left"] + 3.5, row
-        assert abs(end["right"] - section["right"]) < 0.5, row
+        assert abs(end["right"] - heads[4]["left"]) < 0.5, row
         assert section["left"] - 3.5 <= field["left"], row
         assert button["right"] <= section["right"] + 0.5, row
-        assert row["placeholders"] == ["New field", "Set"], row
-        assert row["hover"] == "Add field", row
-        assert "add field" not in row["text"].lower(), row
+        assert row["placeholders"] == ["New variable", "Set"], row
+        assert row["hover"] == "Add variable", row
+        assert "add variable" not in row["text"].lower(), row
 
     line_15 = original.split("\n")[14].replace(
         "z_d : ℝ₊₊) : !dcsn]", "z_d : ℝ₊₊, q : ℝ₊) : !dcsn]"
@@ -4341,7 +4565,7 @@ def test_task_27_every_set_prints_whole_and_the_box_add_field_stands_on_one_line
     wait_until(lambda: page.evaluate(DOCUMENT_JS) == written, 5.0, "q on lines 15 and 21")
     assert (durables_folder / KEEPER_CONS).read_text(encoding="utf-8") == original
     print(
-        "task 27: the boxes `add field` at",
+        "task 27: the boxes `add variable` at",
         [round(row["section"]["right"] - row["section"]["left"], 1) for row in rows],
         "px, `+` at",
         [round(row["button"]["width"], 1) for row in rows],
@@ -4349,48 +4573,154 @@ def test_task_27_every_set_prints_whole_and_the_box_add_field_stands_on_one_line
     )
 
 
-# The note of a model's declaration/ opened by itself, and the words of the
-# button beside it (unit L, Task 28; AAS, L-D23)
-DECLARATION_NOTE = "this folder is the declaration/ of portfolio-choice; open portfolio-choice"
+# The words of the button beside the note of a model's declaration/ opened
+# by itself (unit L, Task 28; L-D23)
 ERROR_ACTION = ".bl-error-list .bl-error-line .bl-error-action"
+# a model whose declaration/ holds spec.yml, and one whose declaration/
+# holds none (dev-spec 0.16), each with the recipe the page opens first
+DECLARATION_FOLDERS = (("portfolio-choice", RECIPE_FILE), ("cons-port", CONS_PORT_RECIPE))
 
 
+@pytest.mark.parametrize(("name", "recipe"), DECLARATION_FOLDERS)
 def test_task_28_a_models_declaration_opened_by_itself_opens_the_model_folder(
-    browser, server_on, tmp_path
+    browser, server_on, tmp_path, name, recipe
 ):
-    copy = repository_copy(PORTFOLIO_CHOICE, tmp_path / "portfolio-choice")
+    if name == "cons-port":
+        copy = applications_copy(tmp_path)
+    else:
+        copy = repository_copy(PORTFOLIO_CHOICE, tmp_path / name)
     url = server_on(copy / "declaration")
     context, tab = new_tab(browser)
     try:
         open_workbench(tab, url)
-        wait_until(lambda: open_path_shown(tab) == RECIPE_FILE, 60.0, "the recipe open")
-        assert tab.locator(".bl-tree-root").text_content() == "portfolio-choice"
+        wait_until(lambda: open_path_shown(tab) == recipe, 60.0, "the recipe open")
+        assert tab.locator(".bl-tree-root").text_content() == name
         assert tab.locator('.bl-folder-row[data-path="declaration"]:not(.bl-closed)').count() == 1
-        assert tab.locator(f'.bl-tree-file[data-path="{RECIPE_FILE}"]').count() == 1
+        assert tab.locator(f'.bl-tree-file[data-path="{recipe}"]').count() == 1
         status, _ = wait_until(
-            lambda: trellis_settled(tab, RECIPE_FILE), 120.0, "the model folder's trellis"
+            lambda: trellis_settled(tab, recipe), 120.0, "the model folder's trellis"
         )
         assert " · loop " in status and not status.endswith(" · refused"), status
-        assert DECLARATION_NOTE not in [line[0] for line in error_lines(tab)]
+        assert breadcrumb(tab).startswith(f"{name} › "), breadcrumb(tab)
+        assert tab.title() == f"{name} · Bellman Workbench"
+        note = f"this folder is the declaration/ of {name}; open {name}"
+        assert note not in [line[0] for line in error_lines(tab)]
         assert tab.locator(ERROR_ACTION).count() == 0
     finally:
         context.close()
 
 
-# The Fields tab as design pass 6 measures it (Task 29; AAS, L-D24): for
-# each group, the boxes of its section, its table and its title; the
-# title's text and hover, the computed type of its sign and of its word,
-# and the word's left edge; each column head's text, hover, box, computed
-# type and shadow; the box of the head row; for each field row its box,
-# its cells' borders and shadows, its name, set and role as printed, the
-# computed type of each, whether each holds its text whole, the hovers of
-# the set and the role, and the border's color and the ground of each at
-# rest; and the add row: whether it is the table's last row, its box, its
-# cells' shadows, the boxes of its three entries, their placeholders and
-# the placeholder's computed type, the box, hover, accessible name and text
-# of `+`, the box of its cell, and the Codicon it names; the glyph it draws
-# stands in the toolbar button's own tree, which ADD_GLYPHS_JS reads
-# through Playwright's selectors (design pass 8 §4; unit M, Task 6).
+# the names of the Inspector's tabs
+INSPECTOR_TABS_JS = (
+    "() => Array.from(document.querySelectorAll('.bl-class-tab'), (tab) => tab.textContent.trim())"
+)
+# cons-port's second recipe requested in the page's address, from a server on
+# the model folder and from one on its declaration/, as the desktop shell's
+# Open File and a bellman:// link request it (dev-spec 0.16, rule B2)
+SECOND_RECIPE_REQUESTS = (
+    ("", "declaration/spec.port-cons.yml"),
+    ("declaration", "spec.port-cons.yml"),
+)
+
+
+@pytest.mark.parametrize(("served", "requested"), SECOND_RECIPE_REQUESTS)
+def test_task_28b_a_requested_recipe_becomes_the_source_shown_as_a_click_in_the_tree_makes_it(
+    browser, server_on, consport_folder, served, requested
+):
+    recipe = "declaration/spec.port-cons.yml"
+    url = server_on(consport_folder / served if served else consport_folder)
+    context, tab = new_tab(browser)
+    try:
+        open_workbench(tab, f"{url}?file={requested}&line=1")
+        wait_until(lambda: open_path_shown(tab) == recipe, 60.0, "the requested recipe open")
+        status, _ = wait_until(
+            lambda: trellis_settled(tab, recipe), 120.0, f"the trellis of {recipe}"
+        )
+        assert " 6 periods" in status and not status.endswith(" · refused"), status
+        assert breadcrumb(tab).startswith("cons-port › spec.port-cons.yml"), breadcrumb(tab)
+        wait_until(lambda: tab.evaluate(INSPECTOR_TABS_JS) == ["Recipe"], 30.0, "the Recipe tab")
+    finally:
+        context.close()
+
+
+def test_task_28c_a_file_requested_from_declaration_opens_there_beside_a_namesake_above(
+    browser, server_on, tmp_path
+):
+    copy = applications_copy(tmp_path)
+    (copy / "README.md").write_text("# The model folder's README\n", encoding="utf-8")
+    first = "# The README of the declaration folder"
+    (copy / "declaration/README.md").write_text(f"{first}\n", encoding="utf-8")
+    url = server_on(copy / "declaration")
+    context, tab = new_tab(browser)
+    try:
+        open_workbench(tab, f"{url}?file=README.md&line=1")
+        wait_until(
+            lambda: open_path_shown(tab) == "declaration/README.md", 60.0, "declaration/README.md"
+        )
+        wait_until(lambda: line_text(tab, 1) == first, 10.0, "the first line of declaration/README.md")
+    finally:
+        context.close()
+
+
+# the refusal of README.md requested from cons-port's declaration/, which
+# holds none, beside the model folder's own README.md (dev-spec 0.16, rule A5)
+MISSING_FROM_DECLARATION = (
+    "Opening the requested file failed: "
+    "The requested file does not exist: declaration/README.md\n"
+    "Check the requested model folder and file, then open it again."
+)
+
+
+def test_task_28d_a_file_requested_from_declaration_and_missing_there_is_refused(
+    browser, server_on, tmp_path
+):
+    copy = applications_copy(tmp_path)
+    (copy / "README.md").write_text("# The model folder's README\n", encoding="utf-8")
+    assert not (copy / "declaration/README.md").exists()
+    url = server_on(copy / "declaration")
+    context, tab = new_tab(browser)
+    try:
+        open_workbench(tab, f"{url}?file=README.md&line=1")
+        wait_until(
+            lambda: MISSING_FROM_DECLARATION in [line[0] for line in error_lines(tab)],
+            60.0,
+            "the refusal of declaration/README.md",
+        )
+        wait_until(lambda: open_path_shown(tab) == CONS_PORT_RECIPE, 60.0, "the recipe open")
+        assert tab.locator('.bl-tab[data-path="README.md"]').count() == 0
+    finally:
+        context.close()
+
+
+def test_task_28e_a_file_requested_by_its_path_from_the_model_folder_opens_as_the_page_prints_it(
+    browser, server_on, tmp_path
+):
+    copy = applications_copy(tmp_path)
+    stage = "declaration/stages/cons/cons.bl"
+    assert (copy / stage).is_file() and not (copy / "declaration" / stage).exists()
+    url = server_on(copy / "declaration")
+    context, tab = new_tab(browser)
+    try:
+        open_workbench(tab, f"{url}?file={stage}&line=5")
+        wait_until(lambda: open_path_shown(tab) == stage, 60.0, stage)
+    finally:
+        context.close()
+
+
+# The Variables tab as design pass 6 measures it (Task 29; L-D24): for each
+# group that holds the box `add variable`, the boxes of its section, its table
+# and its title; the title's text and hover, the computed type of its sign and
+# of its word, and the word's left edge; each column head's text, hover, box,
+# computed type and shadow; the box of the head row; for each variable's row
+# its box, its cells' borders and shadows, its name, set and role as printed,
+# the computed type of each, whether each holds its text whole, the hovers of
+# the set and the role, and the border's color and the ground of each at rest;
+# and the add row: whether it is the table's last row, its box, its cells'
+# shadows, the boxes of its three entries, their placeholders and the
+# placeholder's computed type, the box, hover, accessible name and text of `+`,
+# the box of its cell, and the Codicon it names; the glyph it draws stands in
+# the toolbar button's own tree, which ADD_GLYPHS_JS reads through Playwright's
+# selectors (design pass 8 §4; unit M, Task 6).
 FIELDS_TAB_JS = r"""
 () => {
   const box = (element) => {
@@ -4427,7 +4757,7 @@ FIELDS_TAB_JS = r"""
     const style = getComputedStyle(element);
     return [style.borderTopColor, style.backgroundColor];
   };
-  return Array.from(document.querySelectorAll('.bl-class-group'), (group) => {
+  return Array.from(document.querySelectorAll('.bl-class-group:has(.bl-add-field)'), (group) => {
     const section = group.closest('.bl-class-perch');
     const title = section.querySelector('.bl-class-perch-name');
     const word = title.querySelector('.bl-class-perch-word');
@@ -4492,7 +4822,7 @@ FIELDS_TAB_JS = r"""
   });
 }
 """
-# A set input or a role select of the Fields tab, the selector naming it,
+# A set input or a role select of the Variables tab, the selector naming it,
 # as drawn: its box, its top border's width and color, the radius of its
 # top left corner, its ground, the box
 # of its table cell and that cell's left padding, the left edge of its
@@ -4552,22 +4882,25 @@ ADD_GLYPHS_JS = """
   return [style.fontSize, style.fontFamily, style.color];
 })
 """
-# the hover of each column head of the Fields tab, in the columns' order
+# the hover of each column head of the Variables tab, in the columns' order
 FIELDS_HEAD_HOVERS = [
-    "The field's name, as the stage file writes it.",
-    "The set in which the field takes its values.",
-    "Whether the field is a state, a control or a value.",
+    "The variable's name, as the stage file writes it.",
+    "The set in which the variable takes its values.",
+    "Whether the variable is a state, a control, a value or an auxiliary variable.",
+    "",
+    "The note the stage file writes for the variable.",
 ]
 # the words in which the hover of a role tag names the role (§3.7)
 ROLE_HOVERS = {
     "state": "State",
     "!ctrl": "Control",
     "!vlu": "Value",
+    "!aux": "Auxiliary",
 }
 # the heads of the columns of the tabs Parameters, Settings and Methods
-# (§3.1)
+# (§3.1), the column Note in Parameters alone
 VALUE_HEADS = {
-    "Parameters": ["Parameter", "Set", "Value"],
+    "Parameters": ["Parameter", "Set", "Value", "Note"],
     "Settings": ["Setting", "Set", "Value"],
     "Methods": ["Task", "Method", "Bound"],
 }
@@ -4584,6 +4917,7 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
             (row.field, row.set, row.role) for row in group.rows
         ]
         for group in model.classification(stage, source_spans(original, KEEPER_CONS))
+        if group.rows
     }
     open_file(page, url, KEEPER_CONS)
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
@@ -4600,12 +4934,12 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
     unspaced = {"face": "Archivo", "spacing": "normal", "transform": "none"}
 
     groups = page.evaluate(FIELDS_TAB_JS)
-    assert [group["group"] for group in groups] == list(expected) == ["arvl/", "dcsn/", "cntn/"]
+    assert [group["group"] for group in groups] == list(expected) == ["dcsn/", "cntn/"]
     glyphs = page.locator(".bl-class-group .bl-add-button .codicon").evaluate_all(ADD_GLYPHS_JS)
     assert len(glyphs) == len(groups), glyphs
     for group, glyph in zip(groups, glyphs):
         group["add"]["icon"] = [group["add"]["icon"], *glyph]
-    assert len({round(group["table"]["top"], 1) for group in groups}) == 1, groups
+    assert len({round(group["table"]["left"], 1) for group in groups}) == 1, groups
     for group in groups:
         title, heads, rows, add = group["title"], group["heads"], group["rows"], group["add"]
         widest = max(row["fieldWidth"] for row in rows)
@@ -4616,19 +4950,20 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
         assert (title["word"]["weight"], title["word"]["color"]) == ("600", ice), title
         assert (title["sign"]["weight"], title["sign"]["color"]) == ("400", ice_3), title
         assert abs(title["wordLeft"] - group["table"]["left"] - 14) <= 0.5, title
-        assert [head["text"] for head in heads] == ["Field", "Set", "Role"], heads
+        assert [head["text"] for head in heads] == ["Variable", "Set", "Role", "", "Note"], heads
         assert [head["hover"] for head in heads] == FIELDS_HEAD_HOVERS, heads
         for head in heads:
             drawn = head["type"]
             assert {key: drawn[key] for key in unspaced} == unspaced, head
             assert (drawn["size"], drawn["weight"], drawn["color"]) == ("11px", "500", ice_3)
         word = FIELDS_TITLES[group["perch"]][0].split(" ")[1].lower()
-        assert add["placeholders"] == ["New field", "Set"], add
-        named = ("Add field", f"Add field at {word}", "")
+        assert add["placeholders"] == ["New variable", "Set"], add
+        named = ("Add variable", f"Add variable at {word}", "")
         assert (add["hover"], add["label"], add["text"]) == named, add
         assert add["icon"] == ["add", "16px", "codicon", ice_2], add
         drawn = add["placeholderType"]
-        assert (drawn["face"], drawn["size"], drawn["color"]) == ("Archivo", "11px", placeholder)
+        code_small = ("IBM Plex Mono", "11px", placeholder)
+        assert (drawn["face"], drawn["size"], drawn["color"]) == code_small, add
         # 2, the file's words
         printed = [(row["field"], row["set"], row["role"]) for row in rows]
         assert printed == expected[group["group"]], rows
@@ -4656,11 +4991,10 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
         button, end = add["button"], add["end"]
         assert abs(button["width"] - 24) <= 0.5 and abs(button["height"] - 24) <= 0.5, add
         assert end["left"] - 0.5 <= button["left"] and button["right"] <= end["right"] + 0.5
-        assert abs(end["right"] - group["table"]["right"]) <= 0.5, add
-        # 5, nothing cut at the opening size
-        # each table was 176 px wide until the window lost its left padding,
-        # and then took a third of the 39 px that the text column gained
-        assert abs(group["table"]["width"] - 189) <= 1, group["table"]
+        assert abs(end["right"] - heads[4]["box"]["left"]) <= 0.5, add
+        # 5, nothing cut at the opening size, at which each table takes a
+        # line of the panel's 624 px (amendment 1 of dev-spec 0.15, rule B4)
+        assert abs(group["table"]["width"] - 624) <= 1, group["table"]
         for row in rows:
             assert row["fieldWhole"] and row["setWhole"] and row["roleWhole"], row
         # 6, cells at rest
@@ -4668,7 +5002,7 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
             assert row["setRest"] == row["roleRest"] == [transparent, transparent], row
 
     # 6, a set under the pointer and focused, and a role under the pointer
-    first = '.bl-class-group[data-group="arvl/"] tbody tr:first-child'
+    first = '.bl-class-group[data-group="dcsn/"] tbody tr:first-child'
     page.hover(f"{first} .bl-class-set")
     found = page.evaluate(FIELDS_CELL_JS, f"{first} .bl-class-set")
     assert (found["border"], found["ground"]) == (["1px", control], fill), found
@@ -4681,7 +5015,7 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
     found = page.evaluate(FIELDS_CELL_JS, f"{first} .bl-class-role")
     assert (found["border"], found["ground"]) == (["1px", control], fill), found
     assert found["radius"] == "4px", found
-    assert abs(found["box"]["right"] - found["table"]["right"]) <= 0.5, found
+    assert abs(found["box"]["right"] - found["holder"]["right"] - 24) <= 0.5, found
     assert found["chevron"], found
     page.mouse.move(0, 0)
     page.focus(f"{first} .bl-class-set")
@@ -4699,7 +5033,7 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
         shown = f'.bl-values[data-tab="{tab}"] .bl-values-table th'
         page.wait_for_selector(shown, timeout=10_000)
         assert page.locator(shown).all_text_contents() == heads, tab
-    page.click('.bl-class-tab[data-tab="Fields"]')
+    page.click('.bl-class-tab[data-tab="Variables"]')
     page.wait_for_selector(".bl-class-tables:not(.bl-stale)", timeout=8_000)
 
     # §3.6: Escape empties the add row, and Enter adds the field as `+` does
@@ -4711,7 +5045,9 @@ def test_task_29_the_fields_tab_takes_the_capitals_and_the_faces_of_design_pass_
     kind.fill("ℝ")
     role.select_option("!vlu")
     field.press("Escape")
-    assert [field.input_value(), kind.input_value(), role.input_value()] == ["", "", "state"]
+    # `!ctrl`, the first role the box offers, since no block of keeper_cons
+    # writes a state at its decision perch (`model.add_roles`)
+    assert [field.input_value(), kind.input_value(), role.input_value()] == ["", "", "!ctrl"]
     line_15 = original.split("\n")[14].replace(
         "z_d : ℝ₊₊) : !dcsn]", "z_d : ℝ₊₊, q : ℝ₊) : !dcsn]"
     )
@@ -5215,24 +5551,21 @@ def test_fix_item_11_a_panel_folded_while_it_stands_wide_leaves_no_ground(page, 
     assert page.locator(".bl-classification.bl-wide").count() == 0
 
 
-# For each group of the Fields tab whose table holds the box `add field`,
-# the right edge of its last head's box and of what that head draws before
-# it, its ground and its hairline over `+`'s column, null where it draws
-# nothing, and the right edge of the table.
+# For each group of the Variables tab whose table holds the box `add variable`,
+# the left and right edges of each head of its table, which the column of
+# `+` holds as its fourth, the shadow that draws each head's hairline, and the
+# right edge of the table.
 HEAD_RULE_JS = """
 () => Array.from(document.querySelectorAll('.bl-class-scroll'))
   .filter((scroll) => scroll.querySelector('tfoot'))
   .map((scroll) => {
     const table = scroll.querySelector('.bl-class-table');
-    const head = table.querySelector('th:last-child');
-    const drawn = getComputedStyle(head, '::before');
-    const right = head.getBoundingClientRect().right;
-    return {
-      head: right,
-      rule: drawn.content === 'none' ? null : right + parseFloat(drawn.width),
-      shadow: drawn.boxShadow,
-      table: table.getBoundingClientRect().right,
-    };
+    const heads = Array.from(table.querySelectorAll('thead th'), (head) => {
+      const box = head.getBoundingClientRect();
+      return {text: head.textContent, left: box.left, right: box.right,
+              shadow: getComputedStyle(head).boxShadow};
+    });
+    return {heads, table: table.getBoundingClientRect().right};
   })
 """
 
@@ -5240,13 +5573,21 @@ HEAD_RULE_JS = """
 def test_fix_item_12_the_head_row_s_hairline_runs_across_the_column_of_plus(page, server):
     open_cons(page, server)
     page.wait_for_selector(".bl-class-tables tfoot", timeout=30_000)
-    heads = page.evaluate(HEAD_RULE_JS)
-    assert len(heads) == 3, heads
-    for head in heads:
-        # the column of `+`, which no head names, follows the last head
-        assert head["table"] - head["head"] > 20, head
-        assert head["rule"] is not None and abs(head["rule"] - head["table"]) < 0.5, head
-        assert head["shadow"] != "none", head
+    hairline = property_color(page, "--bl-hairline")
+    tables = page.evaluate(HEAD_RULE_JS)
+    assert len(tables) == 3, tables
+    for table in tables:
+        heads = table["heads"]
+        # the column of `+`, which no head names, is the fourth head, 24 px
+        # between the role and the note; the heads tile the table, each with
+        # its hairline, so that the rule runs across the column of `+`
+        assert [head["text"] for head in heads] == ["Variable", "Set", "Role", "", "Note"], heads
+        assert abs(heads[3]["right"] - heads[3]["left"] - 24) < 0.5, heads
+        edges = [(before["right"], after["left"]) for before, after in zip(heads, heads[1:])]
+        assert all(abs(right - left) < 0.5 for right, left in edges), heads
+        assert abs(heads[-1]["right"] - table["table"]) < 0.5, table
+        shadow = f"{hairline} 0px -1px 0px 0px inset"
+        assert {head["shadow"] for head in heads} == {shadow}, heads
 
 
 def test_fix_item_12_the_list_of_a_move_takes_the_page_s_primary_modifier_alone(

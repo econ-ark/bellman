@@ -31,7 +31,7 @@ A **stage** has three **perches**, the nodes for arrival ($\prec$), decision ($\
 
 On a compatible probability space $(\Omega,\mathcal F,\mathbb P)$, let $\mathcal F_p$ denote the information in the individual’s history at perch $p$. These histories grow within the stage: $\mathcal F_\prec\subseteq\mathcal F_\sim\subseteq\mathcal F_\succ$. The current state $X_p$ records information $\sigma(X_p)\subseteq\mathcal F_p$. A transition can omit an earlier observation from its output state, even though that observation remains in the individual’s history. [Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §3.
 
-In a compatible realization, an economic **variable** at perch $p$ takes values in its declared set and is measurable with respect to $\mathcal F_p$: a state coordinate and a control by the definition of a realization, and a value under the conditions of [Kinds and sorts](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §7, P12. The calculus states no such result yet for a multiplier or an auxiliary variable. A derivative has its own syntax. A line reads `D_{a}V[>]`, the derivative of the
+In a compatible realization, an economic **variable** at perch $p$ takes values in its declared set and is measurable with respect to $\mathcal F_p$: a state coordinate and a control by the definition of a realization, and a variable sent backward under the conditions of [Kinds and sorts](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md) §7, P12. The calculus states no such result yet for a multiplier or a [local auxiliary variable](../../bellman-calculus/APPX-D-KINDS-AND-SORTS.md#5-variables-and-the-objects-of-a-stage). A derivative has its own syntax. A line reads `D_{a}V[>]`, the derivative of the
 continuation value in the continuation coordinate `a` (§1.5, R8). A
 **parameter** is classified as such by the complete context, including the
 block headers;
@@ -237,11 +237,12 @@ calibration supplies that number. The set that a definition declares is a
 set of numbers, and any other set there is refused under
 `derived-parameter`.
 
-The definition of a derived parameter may call `log` and `exp`, each of one
-argument, and `min` and `max`, each of one argument or more; a call of any
-other function, or of `log` or `exp` with several arguments, is refused
-under `derived-parameter`, or under `not-constructed` where a call of
-another function is the whole right side. The definition may also be
+The definition of a derived parameter may call `log`, `exp`, `sqrt` and
+`abs`, each of one argument, and `min` and `max`, each of one argument or
+more; a call of any other function, or of `log`, `exp`, `sqrt` or `abs`
+with several arguments, is refused under `derived-parameter`, or under
+`not-constructed` where a call of another function is the whole right
+side. The definition may also be
 written by cases, with or without a declared set:
 `h := if Γ < R then 1/(1 - Γ/R) else 0` and
 `q : (0, 3) := if β < R then 1 else 2` are both read
@@ -254,9 +255,9 @@ The words `if`, `then` and `else` are no names: a file that writes one of
 them as a name, in a declaration, a definition, a binder, a block header or
 a formula, is refused under `syntax`. The package does not yet refuse one
 written as the id of a line's annotation, `:: [id=if]` (§5.3). In a derived
-parameter's definition `log`, `exp`, `min` and `max` are the functions of
-the language, and a definition that calls one of them where the stage
-defines a function of that name is refused under `derived-parameter`. A
+parameter's definition `log`, `exp`, `sqrt`, `abs`, `min` and `max` are the
+functions of the language, and a definition that calls one of them where the
+stage defines a function of that name is refused under `derived-parameter`. A
 test reads what a branch reads, parameters, derived parameters and finite
 numbers: a set, a variable or a function written there is refused under
 `derived-parameter`, and a label of a finite set under `well-typed`, as a
@@ -321,11 +322,13 @@ of a derived parameter valued at an infinity is read as that infinity,
 whatever supplies the value. With `T : ℝ̄` calibrated at `inf`, the set
 `[0, T)` is $[0, \infty)$, and so is the set of `debt : ℝ₊ @ [0, h)` where
 the definition of `h` above, declared on `ℝ_{+∞}`, gives `h` the value
-`inf`. A bound of a parameter's set may call `log`, `exp`, `min` and `max`,
-which parameterization evaluates as in a derived parameter's definition. A bound
+`inf`. A bound of a parameter's set may call `log`, `exp`, `sqrt`, `abs`,
+`min` and `max`, which parameterization evaluates as in a derived parameter's
+definition. A bound
 that calls another function is not decided, also where it computes with an
 infinity: parameterization binds the value, and `stage.obligations()` lists its
-membership in the set as required. A bound that parameterization evaluates and
+membership in the set as required. A function that the stage file defines
+under one of the six names is such another function. A bound that parameterization evaluates and
 whose arithmetic has no value at the calibration, `1/(R-2)` at `R = 2`,
 refuses the calibration, and so does one that computes with a name valued
 at an infinity, as `2*T` and `-T` do at `T = inf`, or with the written
@@ -386,7 +389,7 @@ The elaboration records the factorization as an assumption.
 
 ### 2.2 Blocks and their headers
 
-A backward header gives the value inputs and outputs taken in and sent back. Continuation inputs may include constants as well as a continuation value. The policy maximizes a decision objective. `!vlu @ !cnst` marks a variable whose value and declared domain are independent of states, shocks and choices. A repeated bare name on the two sides can keep the variable without a defining equation. A marked and a bare name are different variables. A forward header lists an incoming constant where its law of motion or a shock law reads it.
+A backward header gives the variables sent backward that the block takes in and writes, a value marked `!vlu` and any other `!aux`. Continuation inputs may include constants as well as a continuation value. The policy maximizes a decision objective. `!cnst` beside either word marks a variable whose value and declared domain are independent of states, shocks and choices. A repeated bare name on the two sides can keep the variable without a defining equation. A marked and a bare name are different variables. A forward header lists an incoming constant where its law of motion or a shock law reads it.
 
 A block is a bracketed header followed by statements:
 
@@ -569,16 +572,16 @@ header and the roles of its outputs, never from its identifier:
 |---|---|---|
 | a state at $\prec$, possibly with a shock, to a state at $\sim$ | forward transition | $g_\prec$, and the forward operator $\mathbb M_\prec$ (R9) |
 | a state at $\sim$ with controls, possibly with a shock, to a state at $\succ$ | forward transition | $g_\succ$, and $\mathbb M_{\succ,\pi}$ (R9) |
-| values at $\succ$ (with controls) to values at $\sim$; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion | backward block | the builder at a policy $\mathbb T_{\succ,\pi}$, which carries the continuation value function to the decision value function, $(\mathbb T_{\succ,\pi}v_\succ)(x) = Q(x, \pi(x))$, where $Q = B_\succ(v_\succ)$ is the choice value that the induced aggregator $B_\succ$ gives on state and control; the block's lines are read at the control that the policy gives, and where the policy block writes a maximization, the choice value on state and control is its objective ([Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §2; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md) §6; R5, R7, R8) |
-| values at $\sim$ to values at $\prec$; a state at $\prec$ is a coordinate, while a state at $\sim$ or $\succ$ is reached through the law of motion | backward block | the arrival aggregator $B_\prec$ (R5, R7) |
-| values at $\succ$ to controls at $\sim$; the lines read the derivatives of those values by derivative terms such as `D_{a}V[>]`, which the header does not list; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion, apart from candidate lines indexed by continuation state | policy block | the policy $\pi$ (R8, R10) |
+| variables sent backward at $\succ$ (with controls) to those at $\sim$; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion | backward block | the builder at a policy $\mathbb T_{\succ,\pi}$, which carries the continuation value function to the decision value function, $(\mathbb T_{\succ,\pi}v_\succ)(x) = Q(x, \pi(x))$, where $Q = B_\succ(v_\succ)$ is the choice value that the induced aggregator $B_\succ$ gives on state and control; the block's lines are read at the control that the policy gives, and where the policy block writes a maximization, the choice value on state and control is its objective ([Stages and perches](../../bellman-calculus/03-Stages%20and%20perches.md) §2; [Operators and builders](../../bellman-calculus/05-Operators%20and%20builders.md) §6; R5, R7, R8) |
+| variables sent backward at $\sim$ to those at $\prec$; a state at $\prec$ is a coordinate, while a state at $\sim$ or $\succ$ is reached through the law of motion | backward block | the arrival aggregator $B_\prec$ (R5, R7) |
+| variables sent backward at $\succ$ to controls at $\sim$; the lines read the derivatives of a value by derivative terms such as `D_{a}V[>]`, which the header does not list; a state at $\sim$ is a coordinate, while a state at $\succ$ is reached through the law of motion, apart from candidate lines indexed by continuation state | policy block | the policy $\pi$ (R8, R10) |
 
 A header is the rank of the symbol its block adds to the stage signature, its
 input sorts and its output sort ([The stage
 term](../../bellman-calculus/APPX-C-STAGE-TERM.md#c1-the-signature-named) §1).
-The backward symbols have ranks over the value-function sorts alone, so a
-backward header lists the values it reads and writes, with the controls
-at which its lines are read, and no state: the derivative of a value is
+The backward symbols have ranks over the sorts of representing functions alone, so a
+backward header lists the variables sent backward that it reads and
+writes, with the controls at which its lines are read, and no state: the derivative of a value is
 read by the term `D_{a}V[>]` and is no variable of a header. A shock may also
 be listed, as on any side (§2.2). The listing adds no input to the block's
 builder. It lets a line read, outside an expectation, a shock drawn on the
@@ -589,7 +592,7 @@ stands is a coordinate of the output function and is not listed; a state of
 its input perch is reached only through the law of motion (R5, R7). The
 reason is the one [Variables, functions and
 types](../../bellman-calculus/04-fields,%20functions%20and%20types.md)
-§1.2 gives: a value variable at a perch is measurable with respect to that
+§1.2 gives: a variable sent backward at a perch is measurable with respect to that
 perch's state, so every coordinate of the state is already an argument of the
 output, and a state of another perch is not. A header that lists a state
 writes a rank the signature has no symbol for, and the term algebra holds only
@@ -630,8 +633,8 @@ solution, an authored evaluation or envelope) retains that operation within
 its expression. A method may address the occurrence without thereby
 introducing another authored node.
 
-The stage as a whole has as inputs the continuation values and the
-arrival state, and as outputs the arrival values and the continuation
+The stage as a whole has as inputs the variables sent backward at continuation and the
+arrival state, and as outputs the variables sent backward at arrival and the continuation
 state. Its backward operator $\mathbb T$ carries the continuation value
 functions to the arrival value functions, and its forward operator
 $\mathbb M_\pi$ carries the law of the arrival state to the law of the
@@ -644,7 +647,7 @@ its policy only by the line that identifies the control with the candidate
 yet check this (§5.3). A second block between the same two perches whose
 output side lists a variable that another block writes is an error
 (`one-builder-per-output`), and so is a second forward block, or a second
-block that writes values, between the same two perches, even where it
+block that writes variables sent backward, between the same two perches, even where it
 writes another variable (`forward-composite`). A coordinate whose set is declared
 nowhere is an error (§2.4). The package does not yet check this (§5.3). A
 multiplier is declared only in the body of a policy block. The package does
@@ -939,7 +942,8 @@ fifth finds blocks that determine less than they promise.
    outside the declared set. A restriction that reads a state, a control
    or the argument of a function stays required and is not checked.
 2. **Role.** A name has at most one role. A control is at the decision
-   perch. A value variable carries `!vlu`; the derivative of a value is read
+   perch. A value carries `!vlu`, and any other variable sent backward
+   carries `!aux`; the derivative of a value is read
    by a derivative term and has no role. A shock has a law or the word
    `!shck`.
 3. **Information.** Apply the local rules of R4 and R7 to explicit
@@ -951,14 +955,22 @@ fifth finds blocks that determine less than they promise.
    or a binder. A bare name that resolves to none of them is refused under
    `name-in-scope`. A call of a function that the file does not declare,
    such as `log(c)` or the misspelling `𝑢𝑢(c)` beside a declared `𝑢`, is not
-   refused: it is read as a function supplied from outside the file, the
-   stage records the conditions `external-callable-signature-and-provider`
-   and `external-callable-result-domain`, and the stage's diagnostics,
-   `stage.diagnostics()`, list the call under `external_calls`. On a
+   refused: it is read as a function supplied from outside the file, and
+   the stage's diagnostics, `stage.diagnostics()`, list the call under
+   `external_calls`. The stage records the condition
+   `external-callable-signature-and-provider` where the call stands in a
+   line of a block, and the condition `external-callable-result-domain`
+   where the name is none of `exp`, `log`, `sqrt` and `abs`. The two calls
+   differ in their meaning. The package holds a
+   definition of `log` ([Expression forms](../reference/forms.md) §1), so
+   `log(c)` denotes the logarithm of `c`. The package holds no definition
+   of `𝑢𝑢`, so that name is an
+   [unbound function](../../wiki/unbound_function.md): the call denotes
+   nothing until the stage file writes the formula of the name. On a
    backward line the bare name of a decision state resolves to that state,
    also where a state at another perch has the same name (§1.1). A variable that a
    forward block reads is listed in its header or defined earlier in the
-   block. So is a value variable or a control that a backward block reads, and
+   block. So is a variable sent backward or a control that a backward block reads, and
    a shock that it reads outside an expectation over that shock. A backward
    block lists no state: it reads a state of the perch of its output without
    a listing, and a state of its input perch only through the law of motion
@@ -991,10 +1003,13 @@ solution in an `Aggregation` (R8, R10).
 
 **Application.** Arithmetic and the application of a function, `𝑢(c)`,
 `log(c)`, act pointwise and preserve the perch of their arguments. A
-function that the file does not declare, such as `log`, is read as a
-function supplied from outside the file, under the conditions that R6
-names. `D_{c}(𝑢)` denotes the derivative of the declared function with
-respect to its named argument and assumes differentiability. The package
+function that the file does not declare is read as a function supplied
+from outside the file, under the conditions that R6 names: the package
+holds the definition of `log`, and a name without a definition in the
+package, such as a misspelled name, is an
+[unbound function](../../wiki/unbound_function.md). `D_{c}(𝑢)` denotes
+the derivative of the declared function with respect to its named argument
+and assumes differentiability. The package
 does not yet check that the subscript names an argument of the function
 (§2.1, §5.3). It does not yet record the assumption of differentiability
 as a condition of the stage (§5.3). `Inv(𝑑𝑢)`

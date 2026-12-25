@@ -2,6 +2,7 @@
 
 import math
 import re
+import warnings
 
 import numpy as np
 import pytest
@@ -19,10 +20,15 @@ from stage_texts import (
 )
 
 from bellman.refusals import ConstructionError
-from bellman.stage import elaborate_text
+from bellman.stage import elaborate_stage, elaborate_text
 from bellman.stage.binding_verbs import methodize
 from bellman.syntax.source import to_source
-from bellman.trellis import connection_report, elaborate_trellis
+from bellman.trellis import (
+    calibrate_trellis,
+    connection_report,
+    elaborate_trellis,
+    methodize_trellis,
+)
 
 
 def test_a_kept_state_keeps_its_value_through_the_forward_block():
@@ -50,6 +56,22 @@ def test_a_kept_bound_keeps_its_value_through_the_backward_block():
     assert values == {"W∼": 3, "L∼": -2}
 
 
+def test_a_line_of_a_value_function_reads_a_value_and_an_auxiliary_variable_together():
+    text = (
+        KEPT_BOUND.replace("W = c + W[>]/2", "W = c + W[>]/2 + L")
+        .replace("[id=policy, (W[>])", "[id=policy, (W[>], L)")
+        .replace("cp + W[>]/2", "cp + W[>]/2 + L")
+    )
+    stage = elaborate_text(text, "consumption.bl")
+    values = kernel_outputs(
+        stage.builder["cntn", "dcsn"].kernels(),
+        "Aggregation",
+        **{"W≻": 4, "L≻": -2, "m": 3, "c": 1},
+    )
+    # W = 1 + 4/2 - 2
+    assert values == {"W∼": 1, "L∼": -2}
+
+
 def test_a_variable_that_reads_an_arrival_state_keeps_its_value_back_to_arrival():
     stage = elaborate_text(VARIABLE_KNOWN_AT_ARRIVAL, "consumption.bl")
     values = kernel_outputs(
@@ -64,13 +86,151 @@ def test_a_variable_that_reads_an_arrival_state_keeps_its_value_back_to_arrival(
 
 
 def test_a_constant_that_depends_on_the_choice_is_refused():
-    text = SECOND_VARIABLE.replace("B : ℝ @ !vlu", "B : ℝ @ !vlu @ !cnst").replace(
-        "W = c + W[>]/2", "W = c + W[>]/2\n    B = c"
+    text = (
+        SECOND_VARIABLE.replace("B : ℝ @ !vlu", "B : ℝ @ !aux @ !cnst")
+        .replace("B[<] : ℝ @ !vlu", "B[<] : ℝ @ !aux @ !cnst")
+        .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = c")
     )
     with pytest.raises(
         ConstructionError, match=r"(?is)(?=.*\bB\b)(?=.*\b(?:choice|control)\b).*constant"
     ):
         elaborate_text(text, "consumption.bl")
+
+
+# `CONSUMPTION` with two constants sent backward, a bound L and an age n, whose
+# listings write the role word of a value function
+CONSTANTS_TYPED_AS_VALUES = (
+    CONSUMPTION.replace(
+        "(W[>] : ℝ @ !vlu, c) : !cntn -> (W : ℝ @ !vlu)",
+        "(W[>] : ℝ @ !vlu, L[>] : (-inf, 0] @ !vlu @ !cnst,\n    n[>] : ℝ @ !vlu @ !cnst, c)"
+        " : !cntn -> (W : ℝ @ !vlu, L : (-inf, 0] @ !vlu @ !cnst, n : ℝ @ !vlu @ !cnst)",
+    )
+    .replace("W = c + W[>]/2", "W = c + W[>]/2\n    L = L[>]\n    n = n[>] - 1")
+    .replace(
+        "(W) : !dcsn -> (W[<] : ℝ @ !vlu)",
+        "(W, L, n) : !dcsn -> (W[<] : ℝ @ !vlu, L[<] : (-inf, 0] @ !vlu @ !cnst,"
+        " n[<] : ℝ @ !vlu @ !cnst)",
+    )
+    .replace("W[<] = W", "W[<] = W\n    L[<] = L\n    n[<] = n")
+)
+
+
+def test_each_constant_typed_by_the_word_of_a_value_function_warns_once_with_the_line_to_write():
+    with pytest.warns(FutureWarning) as warned:
+        elaborate_text(CONSTANTS_TYPED_AS_VALUES, "consumption.bl")
+    first, second = (str(warning.message) for warning in warned)
+    assert "stage 'consumption', variable 'L'" in first
+    assert "`!vlu` types a value function" in first
+    # `L[>]` is the first listing of L, on line 10 of the text
+    assert "consumption.bl:10:37-10:68 (address 'cntn_to_dcsn.in.L[>]')" in first
+    assert first.endswith("write: `L[>] : (-inf, 0] @ !aux @ !cnst`")
+    assert "stage 'consumption', variable 'n'" in second
+    assert "consumption.bl:11:5-" in second
+    assert second.endswith("write: `n[>] : ℝ @ !aux @ !cnst`")
+
+
+def test_the_warning_of_a_constant_in_one_tuple_with_a_value_function_takes_it_out_of_the_tuple():
+    # the declaration at file level says that L is a constant, and one tuple
+    # of a header types W and L `!vlu`
+    text = (
+        KEPT_BOUND.replace("@stage: consumption", "@stage: consumption\nL : ℝ @ !cnst")
+        .replace("W[>] : ℝ @ !vlu, L : (-inf, 0] @ !aux @ !cnst", "(W[>], L) : ℝ × ℝ @ !vlu")
+        .replace("L[<] : (-inf, 0] @ !aux @ !cnst", "L[<]")
+    )
+    with pytest.warns(FutureWarning) as warned:
+        elaborate_text(text, "consumption.bl")
+    (message,) = (str(warning.message) for warning in warned)
+    assert message.endswith(
+        "write: Type L outside the tuple `(W[>], L)`, with `!aux` in place of `!vlu`"
+    )
+
+
+def _methodized_in_the_steps_of_a_trellis(record):
+    """The trellis of one period with the stage of `record`, after the steps
+    of its calibration and its methods."""
+    one_period = {"stages": {"consumption": record}, "connectors": []}
+    syntactic = {"periods": [one_period], "inter_connectors": []}
+    return methodize_trellis(calibrate_trellis(elaborate_trellis(syntactic), syntactic), syntactic)
+
+
+@pytest.mark.parametrize(
+    "construct",
+    [
+        pytest.param(elaborate_stage, id="in one call"),
+        pytest.param(
+            lambda record: methodize(elaborate_stage(record, bind=False), record["methods"]),
+            id="in two steps",
+        ),
+        pytest.param(_methodized_in_the_steps_of_a_trellis, id="in the steps of a trellis"),
+    ],
+)
+def test_the_construction_of_a_stage_with_its_methods_file_warns_of_each_constant_once(construct):
+    record = {
+        "stage": {"text": CONSTANTS_TYPED_AS_VALUES, "origin": "consumption.bl"},
+        "calibration": {},
+        "methods": [{"text": EGM, "origin": "methods.bl"}],
+        "settings": {},
+    }
+    with pytest.warns(FutureWarning) as warned:
+        construct(record)
+    names = [re.search("variable '(.*?)'", str(warning.message))[1] for warning in warned]
+    assert names == ["L", "n"]
+
+
+# `CONSUMPTION` with an auxiliary variable B = c/2 that the block
+# `cntn_to_dcsn` writes and the block `dcsn_to_arvl` reads
+AUXILIARY_AT_DECISION = (
+    CONSUMPTION.replace("(W : ℝ @ !vlu) : !dcsn", "(W : ℝ @ !vlu, B : ℝ @ !aux) : !dcsn")
+    .replace("W = c + W[>]/2", "W = c + W[>]/2\n    B = c/2")
+    .replace("(W) : !dcsn", "(W, B) : !dcsn")
+    .replace("W[<] = W", "W[<] = W + B")
+)
+
+
+@pytest.mark.parametrize(
+    ("line", "with_a_derivative"),
+    [
+        pytest.param("W[<] = W + B", "W[<] = W + D_{m}B", id="a term of a line"),
+        pytest.param("B = c/2", "B = c/2\n    D_{m}B = 1/2", id="the left side of a line"),
+        pytest.param(
+            "(W[>] : ℝ @ !vlu, c) : !cntn -> (W : ℝ @ !vlu, B : ℝ @ !aux) : !dcsn] {\n"
+            "    W = c + W[>]/2\n    B = c/2",
+            "(W[>] : ℝ @ !vlu, B[>] : ℝ @ !aux, c) : !cntn"
+            " -> (W : ℝ @ !vlu, B : ℝ @ !aux) : !dcsn] {\n"
+            "    W = c + W[>]/2\n    B = D_{a}B[>]",
+            id="a term at continuation",
+        ),
+    ],
+)
+def test_a_derivative_of_an_auxiliary_variable_that_a_header_lists_is_refused(
+    line, with_a_derivative
+):
+    with pytest.raises(ConstructionError) as refusal:
+        elaborate_text(AUXILIARY_AT_DECISION.replace(line, with_a_derivative), "consumption.bl")
+    assert refusal.value.rule == "derivative-coordinate"
+    assert "B is an auxiliary variable" in refusal.value.message
+    assert "a derivative term is of a value function" in refusal.value.message
+    assert "Where B is a value function, type B `!vlu`" in refusal.value.write
+
+
+def test_a_derivative_of_a_candidate_under_the_name_of_an_auxiliary_variable_is_admitted():
+    # the header lists the auxiliary variable B at decision alone; B[>] is the
+    # value candidate of the upper envelope, which a line of the methods file
+    # defines
+    methods = (
+        EGM.replace("extra_grid", "m_bar")
+        .replace(
+            "policy.method : !egm", "policy.method : !egm | upper_env.method : !FUES(m_bar=m_bar)"
+        )
+        .replace("[id=InvEuler]\n", "[id=InvEuler]\n    B[>] = c[>] + W[>]/2 :: [id=candidate]\n")
+        .replace("a + c[>] ", "a + c[>] + 0*D_{a}B[>] ")
+        .replace("c[~] = c[>]", "c = upper_env(m[>], c[>], B[>])")
+    )
+    stage = methodize(
+        elaborate_text(AUXILIARY_AT_DECISION, "consumption.bl"),
+        {"text": methods, "origin": "methods.bl"},
+    )
+    assert (stage.dcsn["B"].sort.role, "B" in stage.cntn.list()) == ("aux", True)
 
 
 def test_a_first_order_condition_that_reads_an_unintegrated_shock_is_refused():
@@ -112,6 +272,26 @@ ONE_OBJECTIVE = _text_with_line_of_b("c/2")
 EXPLICIT_POLICY = ONE_OBJECTIVE.replace("argmax_{cp : Γ_c(m)}(cp + W[>]/2)", "m/2")
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param(ONE_OBJECTIVE, id="a second value function, typed without `!cnst`"),
+        pytest.param(
+            CONSUMPTION.replace("W[>] : ℝ @ !vlu", "W[>] : ℝ @ !vlu @ !cnst"),
+            id="a value function that is a constant at one perch",
+        ),
+        pytest.param(
+            AUXILIARY_AT_DECISION.replace("!aux", "!aux @ !cnst").replace("B = c/2", "B = 1"),
+            id="a constant typed `!aux`",
+        ),
+    ],
+)
+def test_a_header_without_a_constant_typed_as_a_value_function_warns_of_nothing(text):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        elaborate_text(text, "consumption.bl")
+
+
 def test_a_feasible_set_that_reads_a_value_variable_set_by_the_choice_is_refused():
     text = ONE_OBJECTIVE.replace(
         "Γ_c(x : ℝ) := [0, x]", "Γ_c(x : ℝ) := {cp : ℝ₊ | cp <= x - B}"
@@ -136,6 +316,11 @@ def test_a_feasible_set_that_reads_a_value_variable_set_by_the_choice_is_refused
             _text_with_line_of_b("c + W[>]/2"),
             r"(?s)(?=.*\bW\b)(?=.*\bB\b).*objective",
             id="duplicate-objective",
+        ),
+        pytest.param(
+            CONSUMPTION.replace("!vlu", "!aux"),
+            r"(?s)the objective is the right side of W, typed `!aux`.*type W `!vlu`",
+            id="objective-of-an-auxiliary-variable",
         ),
     ],
 )
@@ -221,7 +406,7 @@ SHOCK_DISTRIBUTION_BY_AGE = (
     CONSUMPTION.replace("@stage: consumption", "@stage: consumption\ny : ℝ\ny(_age) ~ N(_age, 1)")
     .replace("(k : ℝ) : !arvl", "(k : ℝ, y, age) : !arvl")
     .replace("m = k + 1", "m = k + y(age) + y[age]")
-    .replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, age : ℝ @ !vlu @ !cnst, c)")
+    .replace("(W[>] : ℝ @ !vlu, c)", "(W[>] : ℝ @ !vlu, age : ℝ @ !aux @ !cnst, c)")
     .replace("W[<] = W", "W[<] = E_{y}(W)")
 )
 
@@ -229,11 +414,11 @@ SHOCK_DISTRIBUTION_BY_AGE = (
 def test_selecting_a_function_valued_variable_by_cases_does_not_call_it():
     text = (
         FUNCTION_VALUE.replace(
-            "f : F @ !vlu @ !cnst, c",
-            "f : F @ !vlu @ !cnst, g : F @ !vlu @ !cnst, L : ℝ @ !vlu @ !cnst, c",
+            "f : F @ !aux @ !cnst, c",
+            "f : F @ !aux @ !cnst, g : F @ !aux @ !cnst, L : ℝ @ !aux @ !cnst, c",
         )
-        .replace("B : ℝ @ !vlu", "B : F @ !vlu @ !cnst")
-        .replace("B[<] : ℝ @ !vlu", "B[<] : F @ !vlu @ !cnst")
+        .replace("B : ℝ @ !vlu", "B : F @ !aux @ !cnst")
+        .replace("B[<] : ℝ @ !vlu", "B[<] : F @ !aux @ !cnst")
         .replace("B = f(c)", "B = if L > 0 then f else g")
     )
     stage = elaborate_text(text, "functions.bl")
@@ -291,8 +476,8 @@ def test_a_shock_probability_distribution_applied_at_two_different_constants_is_
         SHOCK_DISTRIBUTION_BY_AGE.replace("y[age]", "y[other_age]")
         .replace("(k : ℝ, y, age)", "(k : ℝ, y, age, other_age)")
         .replace(
-            "age : ℝ @ !vlu @ !cnst, c)",
-            "age : ℝ @ !vlu @ !cnst, other_age : ℝ @ !vlu @ !cnst, c)",
+            "age : ℝ @ !aux @ !cnst, c)",
+            "age : ℝ @ !aux @ !cnst, other_age : ℝ @ !aux @ !cnst, c)",
         )
     )
     with pytest.raises(
@@ -429,6 +614,58 @@ def test_a_connector_pairs_a_kept_constant_by_its_name_or_by_an_explicit_entry(
     assert (bound.supplied.rsplit(":", 1)[-1] if bound.supplied else None) == expected
 
 
+@pytest.mark.filterwarnings("ignore:.*the file types the variable:FutureWarning")
+@pytest.mark.parametrize(
+    ("later_listing", "connector", "supplied"),
+    [
+        pytest.param("L[<]", {"a": "k"}, "L", id="a pair by equal names"),
+        pytest.param("M[<]", {"a": "k", "L": "M"}, "M", id="an explicit pair"),
+    ],
+)
+def test_a_connection_of_a_value_function_and_an_auxiliary_variable_is_reported_as_one_pair(
+    later_listing, connector, supplied
+):
+    later_stage = KEPT_BOUND.replace("!aux", "!vlu").replace("L[<]", later_listing)
+    trellis = elaborate_trellis(
+        {
+            "periods": [
+                period({"consumption": later_stage}),
+                period({"consumption": KEPT_BOUND}),
+            ],
+            "inter_connectors": [connector],
+        }
+    )
+    report = connection_report(trellis)
+    (route,) = report.routes
+    (fault,) = (component for component in route.components if component.status != "compatible")
+    assert (route.status, fault.status) == ("uncertified", "incompatible")
+    assert (fault.required, fault.supplied) == (
+        "consumption:function:cntn:L",
+        f"consumption:function:arvl:{supplied}",
+    )
+    assert "periods[1].consumption types L[>] `!aux`" in fault.reason
+    assert f"periods[0].consumption types {supplied}[<] `!vlu`" in fault.reason
+    assert [item.rule for item in report.diagnostics] == ["route-incompatible"]
+
+
+def test_a_pair_of_auxiliary_variables_without_a_state_route_is_reported_as_no_value_pair():
+    trellis = elaborate_trellis(
+        {
+            "periods": [
+                period({"consumption": KEPT_BOUND.replace("L[<]", "M[<]")}),
+                period({"consumption": KEPT_BOUND}),
+            ],
+            "inter_connectors": [{"L": "M"}],
+        }
+    )
+    (diagnostic,) = connection_report(trellis).diagnostics
+    assert diagnostic.rule == "route-not-established"
+    assert diagnostic.message.startswith(
+        "the pair of variables sent backward periods[1].consumption.L → periods[0].consumption.M"
+        " has no state route"
+    )
+
+
 def _text_with_utility(text):
     """`text` with the choice c in ℝ₊₊, the utility 𝑢(c) = -1/c in its value
     and its objective, and the feasible set (0, x)."""
@@ -494,12 +731,12 @@ R : ℝ₊₊
 [id=dcsn_to_cntn, (m, c : ℝ₊₊ @ !ctrl) : !dcsn -> (a : ℝ) : !cntn] {
     a = m - c
 }
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn
-    -> (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn
+    -> (V : ℝ @ !vlu, h : ℝ₊ @ !aux @ !cnst) : !dcsn] {
     V = 𝑢(c) + β*V[>]
     h = 1 + h[>]
 }
-[id=dcsn_to_arvl, (V, h) : !dcsn -> (V[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {
+[id=dcsn_to_arvl, (V, h) : !dcsn -> (V[<] : ℝ @ !vlu, h[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {
     V[<] = Γ^(1-ρ) * V
     h[<] = h*Γ/R
 }
@@ -507,6 +744,19 @@ R : ℝ₊₊
     c = argmax_{cp : Γ_c(m)}(𝑢(cp) + β*V[>])
 }
 """
+
+
+@pytest.mark.filterwarnings("ignore:.*the file types the variable:FutureWarning")
+def test_a_stage_gives_the_same_equations_with_its_constant_typed_as_an_auxiliary_variable():
+    typed_as_value = HUMAN_WEALTH_TEXT.replace("!aux @ !cnst", "!vlu @ !cnst")
+    as_value, as_auxiliary = (
+        elaborate_text(text, "perfect_foresight.bl").builder
+        for text in (typed_as_value, HUMAN_WEALTH_TEXT)
+    )
+    assert str(as_auxiliary.bwd.math) == str(as_value.bwd.math)
+    assert str(as_auxiliary.fwd.math) == str(as_value.fwd.math)
+    for block in ("cntn_to_dcsn", "dcsn_to_arvl", "policy"):
+        assert str(as_auxiliary[block].kernels()) == str(as_value[block].kernels())
 
 
 def _discounted_income(remaining):

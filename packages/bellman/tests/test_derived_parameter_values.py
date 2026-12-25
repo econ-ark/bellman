@@ -187,6 +187,8 @@ def versions_of_human_wealth_by_cases(human_wealth_stage):
         pytest.param(MAX_OF_INTEGERS, {}, 0.5, id="max of two integers"),
         pytest.param(MIN_OF_INTEGERS, {}, 0.25, id="min of two integers"),
         pytest.param(INTEGERS, {"N": 2, "M": 4}, 0.25, id="max of two integer parameters"),
+        pytest.param("h := sqrt(R)", {"R": 4.0}, 2.0, id="the square root"),
+        pytest.param("h := abs(R - 5)", {"R": 4.0}, 1.0, id="the absolute value"),
     ],
 )
 def test_parameterization_computes_human_wealth_from_its_definition_and_keeps_no_value_of_it(
@@ -890,6 +892,8 @@ def test_the_kernel_of_the_explicit_policy_takes_the_declared_parameters_alone(
         pytest.param(
             MIN_OF_INTEGERS, "    h = np.minimum(1.0*2, 4)**(-2)\n", id="min of two integers"
         ),
+        # the argument of abs is a float where it is not surely one
+        pytest.param("h := abs(2)^(-1)", "    h = np.abs(1.0*2)**(-1)\n", id="abs of an integer"),
         pytest.param(
             INTEGER_BRANCHES,
             "    h0 = by_cases(Γ < R, lambda: 2, lambda: 3)\n",

@@ -42,6 +42,8 @@ from bellman.syntax.lower import item_addresses
 from bellman.syntax.walk import children, nodes
 from bellman.syntax.vocabulary import (
     ARRIVAL,
+    AUXILIARY,
+    BACKWARD_ROLES,
     CONTINUATION,
     CONTROL,
     DECISION,
@@ -56,7 +58,6 @@ from bellman.syntax.vocabulary import (
     SHOCK,
     STATE,
     VALUE,
-    VALUE_ROLES,
     WRITTEN_MARK,
 )
 from bellman.typing import sets
@@ -288,18 +289,26 @@ _STANDARD_FORMS = (
 
 # --- the derived parameters ---
 
-# the functions a derived parameter's definition may call:
-# `typing/primitive_definitions.py` defines the four, `log` and `exp` of one
-# argument and `min` and `max` of one argument or more, the least and the
-# greatest of the arguments
-DERIVED_PARAMETER_ELEMENTARY = ("log", "exp")
+# the functions a derived parameter's definition may call, the functions of
+# the language: `typing/primitive_definitions.py` defines the six, `log`,
+# `exp`, `sqrt` and `abs` of one argument and `min` and `max` of one argument
+# or more, the least and the greatest of the arguments
+DERIVED_PARAMETER_ELEMENTARY = ("log", "exp", "sqrt", "abs")
 DERIVED_PARAMETER_EXTREMA = ("min", "max")
 DERIVED_PARAMETER_CALLS = DERIVED_PARAMETER_ELEMENTARY + DERIVED_PARAMETER_EXTREMA
 
 
+def names_in_words(names, quoted=False) -> str:
+    """The names of a tuple as a sentence lists them, `log, exp and min`, each
+    between backticks where `quoted`."""
+    written = [f"`{name}`" if quoted else name for name in names]
+    return " and ".join(filter(None, (", ".join(written[:-1]), written[-1])))
+
+
 def derived_parameter_call(term) -> bool:
-    """Whether `term` is a call a derived parameter's definition admits: `log`
-    or `exp` of one argument, or `min` or `max` of one argument or more."""
+    """Whether `term` is a call a derived parameter's definition admits: `log`,
+    `exp`, `sqrt` or `abs` of one argument, or `min` or `max` of one argument
+    or more."""
     if not isinstance(term, terms.Call):
         return False
     if term.fun in DERIVED_PARAMETER_ELEMENTARY:
@@ -312,9 +321,9 @@ def derived_parameter_body(body, bodies, defined, active=frozenset()) -> bool:
     the definition a derived parameter, a constant of the stage defined from
     its parameters, `h := 1/(1 - Γ/R)`: an arithmetic expression, whose
     outermost form is a number, a sign, a sum, a difference, a product, a
-    quotient, a power, a call of `log`, `exp`, `min` or `max`, a conditional
-    `if … then … else …`, or a name the stage defines as neither a set nor a
-    function. `bodies` holds the right
+    quotient, a power, a call of `log`, `exp`, `sqrt`, `abs`, `min` or `max`,
+    a conditional `if … then … else …`, or a name the stage defines as neither
+    a set nor a function. `bodies` holds the right
     side of each definition without arguments by its name, through which a
     name such a definition writes is followed to the definition it names;
     `defined` holds the names of the sets and of the functions and
@@ -419,7 +428,8 @@ def derived_parameter_declaration(declaration):
 _DERIVED_PARAMETER_FORMS = (
     "a derived parameter's definition reads declared parameters, finite numbers and other "
     "derived parameters, and is formed by signs, sums, differences, products, quotients, "
-    "powers, the calls `log` and `exp`, each of one argument, and the calls `min` and `max`, "
+    f"powers, the calls {names_in_words(DERIVED_PARAMETER_ELEMENTARY, quoted=True)}, each of "
+    f"one argument, and the calls {names_in_words(DERIVED_PARAMETER_EXTREMA, quoted=True)}, "
     "each of one argument or more; its right side may be a conditional, `if … then … else …`, "
     "whose test compares two such formulas and whose branches are such formulas, further "
     "conditionals, or `inf` or `-inf` where the definition declares a set that holds that "
@@ -449,8 +459,8 @@ def _calibration_spelling(value: str) -> str:
 # (`derived_parameter_fault`) and of a definition with a declared set whose
 # value defines none (`Declarations.declared_value_refusal`)
 _DERIVED_PARAMETER_WRITTEN = (
-    "signs, sums, differences, products, quotients, powers, log, exp, min and max, or by "
-    "cases with `if … then … else …`"
+    "signs, sums, differences, products, quotients, powers, "
+    f"{names_in_words(DERIVED_PARAMETER_CALLS)}, or by cases with `if … then … else …`"
 )
 
 
@@ -473,22 +483,22 @@ def derived_parameter_fault(name, term, parameters, derived, kinds):
     and writes what a derived parameter's definition admits: names among
     `parameters`, the declared parameters, and `derived`, the derived
     parameters; finite numbers; signs, sums, differences, products, quotients
-    and powers; the calls `log` and `exp` of one argument; the calls `min`
-    and `max` of one argument or more; and, as the whole right side, a
-    conditional whose test compares two such formulas and whose branches are
-    such formulas, further conditionals, `inf` or `-inf`. `kinds` maps
-    each other name the stage declares to its kind, `setting`, `set`,
+    and powers; the calls `log`, `exp`, `sqrt` and `abs` of one argument; the
+    calls `min` and `max` of one argument or more; and, as the whole right
+    side, a conditional whose test compares two such formulas and whose
+    branches are such formulas, further conditionals, `inf` or `-inf`. `kinds`
+    maps each other name the stage declares to its kind, `setting`, `set`,
     `function`, `correspondence`, `shock` or `multiplier`, which the sentence
     that names it states; a name it does not map is a field of the stage. The
     declaration pass and the fold (`fold.derived_parameters.derived_order`)
     both read this one check.
 
-    In a derived parameter's definition `log`, `exp`, `min` and `max` are the
-    functions of the language. A definition that calls one of them where the
-    stage defines a function or a correspondence of that name is refused,
-    with the advice to rename the stage's function: a compiled kernel that
-    reads the derived parameter beside a line that calls the stage's
-    function would give the one name two meanings."""
+    In a derived parameter's definition `log`, `exp`, `sqrt`, `abs`, `min`
+    and `max` are the functions of the language. A definition that calls one
+    of them where the stage defines a function or a correspondence of that
+    name is refused, with the advice to rename the stage's function: a
+    compiled kernel that reads the derived parameter beside a line that calls
+    the stage's function would give the one name two meanings."""
     for node in nodes(term):
         if (
             isinstance(node, terms.Call)
@@ -498,8 +508,9 @@ def derived_parameter_fault(name, term, parameters, derived, kinds):
             return (
                 f"the derived parameter {name}, defined as `{to_source(term)}`, calls "
                 f"{node.fun}, `{to_source(node)}`, and the stage defines a {kinds[node.fun]} "
-                f"named {node.fun}; in a derived parameter's definition `log`, `exp`, `min` and "
-                "`max` are the functions of the language, and a kernel that reads "
+                f"named {node.fun}; in a derived parameter's definition "
+                f"{names_in_words(DERIVED_PARAMETER_CALLS, quoted=True)} are the functions of "
+                "the language, and a kernel that reads "
                 f"{name} beside a line that calls the stage's {node.fun} would give the one "
                 "name two meanings",
                 f"Give the stage's {kinds[node.fun]} {node.fun} another name",
@@ -659,7 +670,10 @@ def _derived_parameter_fault(node, parameters, derived, meanings):
             return f"calls {node.fun} with {len(node.args)} arguments, `{to_source(node)}`"
         parts = node.args
     elif isinstance(node, terms.Call):
-        return f"calls {node.fun}, `{to_source(node)}`, which is none of log, exp, min and max"
+        return (
+            f"calls {node.fun}, `{to_source(node)}`, which is none of "
+            f"{names_in_words(DERIVED_PARAMETER_CALLS)}"
+        )
     else:
         return f"writes `{to_source(node)}`, a form no derived parameter's definition admits"
     for part in parts:
@@ -1095,7 +1109,7 @@ class Declarations:
         2 then 1 else 2`, and the sentence says that a definition by cases
         reads a parameter. With `defined`, the declaration has the shape of
         a definition with a declared set and its value reads a name
-        (`declared_definition`), `q : (0,1) := sqrt(β)`, and the sentence
+        (`declared_definition`), `q : (0,1) := cosh(β)`, and the sentence
         states instead the forms a derived parameter's definition takes."""
         if defined:
             return self.error(
@@ -2087,10 +2101,10 @@ class Declarations:
         declaration whose name no block header lists is a parameter, a
         number that calibration binds. The conflict is a declaration that
         says "field" while no block header lists the name: a role word
-        (`!state`, `!ctrl`, `!vlu`) belongs to a field, and a field is a
-        name a block reads or writes, so the file must either list the name
-        on a side or drop the role word and leave it a parameter (`roles`,
-        below). One ambiguity remains: a shock declared without its
+        (`!state`, `!ctrl`, `!vlu`, `!aux`) belongs to a field, and a field
+        is a name a block reads or writes, so the file must either list the
+        name on a side or drop the role word and leave it a parameter
+        (`roles`, below). One ambiguity remains: a shock declared without its
         distribution and listed nowhere is read as a parameter, and no check
         can tell the two apart."""
         first_listing = {}
@@ -2649,10 +2663,11 @@ class Declarations:
             or (listing.stem in self.scalars and self.scalars[listing.stem].constant)
         }
         for wire in self.constants:
-            if roles[wire.field] not in VALUE_ROLES:
+            if roles[wire.field] not in BACKWARD_ROLES:
                 raise self.error(
                     "constant-dependence", self.first_listing_address(wire),
-                    f"{wire.field} carries !cnst, which types a constant value field",
+                    f"{wire.field} carries !cnst, which types a variable sent backward alone, "
+                    "beside !vlu or !aux",
                 )
         self.check_function_sets(roles)
         self.check_forward_value_inputs(roles)
@@ -2708,11 +2723,12 @@ class Declarations:
                 )
 
     def check_forward_value_inputs(self, roles) -> None:
-        """A forward block lists no value-type field that a backward block
-        of the same stage writes: the builder that writes the field pulls
-        its inputs back along the forward block's law, and would read the
-        field it writes. Of the fields sent backward, a forward line reads
-        a constant that the stage takes in (`incoming_constants`)."""
+        """A forward block lists no variable sent backward that a backward
+        block of the same stage writes: the builder that writes the variable
+        pulls its inputs back along the forward block's law, and would read
+        the variable it writes. Of the variables sent backward, a forward
+        line reads a constant that the stage takes in
+        (`incoming_constants`)."""
         written = {
             listing.wire_type
             for listing in self.listings
@@ -2721,7 +2737,7 @@ class Declarations:
         for listing in self.listings:
             if (
                 listing.side == INPUT
-                and roles.get(listing.stem) in VALUE_ROLES
+                and roles.get(listing.stem) in BACKWARD_ROLES
                 and not self.block_is_backward(listing.block_id)
                 and listing.wire_type in written
             ):
@@ -2739,16 +2755,20 @@ class Declarations:
 
     def check_function_sets(self, roles) -> None:
         """A set of functions on a set that is no finite index set, `Xa → ℝ`,
-        is the declared set of a value-type field alone, the constant whose
-        value is a function. Declared for a parameter, a setting, a state, a
-        control or a shock, it is refused under `readable-form`: such a
-        quantity is a collection on a finite index set."""
+        is the declared set of a variable sent backward alone, the constant
+        whose value is a function. Declared for a parameter, a setting, a
+        state, a control or a shock, it is refused under `readable-form`:
+        such a quantity is a collection on a finite index set. The message
+        names the two places of a function on another set: a definition of
+        the stage file, whose formula may call an unbound function where the
+        model gives no formula, and a constant sent backward for a function
+        that the next stage or the terminal condition supplies."""
         declared = (
             *((stem, held.domain_term, held.address) for stem, held in self.scalars.items()),
             *((listing.stem, listing.domain_term, listing.address) for listing in self.listings),
         )
         for stem, term, address in declared:
-            if term is None or roles.get(stem) in VALUE_ROLES:
+            if term is None or roles.get(stem) in BACKWARD_ROLES:
                 continue
             function = sets.callable_set(term, self.space_terms)
             if function is not None:
@@ -2758,10 +2778,14 @@ class Declarations:
                     (
                         f"the set {to_source(function)} declares functions on "
                         f"{to_source(function.domain)}, which is no finite index set; a "
-                        "collection is declared on a set of labels, an integer range, a listed "
-                        "set of numbers or a product of these, `δ : L_J → ℝ` with "
-                        "`L_J := {1, …, J}`; a function on another set is the value of a "
-                        "value-type field alone, `f : Xa → ℝ @ !vlu @ !cnst`"
+                        "collection is declared on a set of labels, an integer range, a set of "
+                        "listed integers or a product of these, `δ : L_J → ℝ` with "
+                        "`L_J := {1, …, J}`; a function on another set is defined in the stage "
+                        "file, as in `f(x : Xa) := x^2`, or, where the model gives no formula, "
+                        "declared there with a formula that calls an unbound function, as in "
+                        "`f(x : Xa) := f_sym(x)`; a function that the next stage or the terminal "
+                        "condition supplies is the value of a constant sent backward, "
+                        "`f : Xa → ℝ @ !aux @ !cnst`"
                     ),
                 )
 
@@ -2782,7 +2806,8 @@ class Declarations:
         }
 
     def classify_kept_fields(self, fields):
-        """Collect the identical declarations of states and values a block keeps."""
+        """Collect the identical declarations of the states and the variables
+        sent backward that a block keeps."""
         pairs = tuple(
             (block, address, source, target)
             for block, address in self.blocks
@@ -2790,11 +2815,11 @@ class Declarations:
         )
         for block, address, source, target in pairs:
             role = self.field_roles[source.field]
-            if role not in (STATE, *VALUE_ROLES):
+            if role not in (STATE, *BACKWARD_ROLES):
                 raise self.error(
                     "output-defined", address,
                     f"block {block!r} lists {source.field} on both sides without a line; "
-                    "only states and value fields can be kept",
+                    "only states and variables sent backward can be kept",
                 )
         changed = True
         while changed:
@@ -2848,10 +2873,10 @@ class Declarations:
                 )
 
     def check_header_coordinate(self, listing) -> None:
-        """A backward block's header lists the values it reads and
-        writes and the controls at which its lines are read, and no state
-        (AAS, 12 October 2026, extending the policy block's rule to every
-        backward block). A state listed on the input side of a
+        """A backward block's header lists the variables sent backward that it
+        reads and writes and the controls at which its lines are read, and no
+        state (AAS, 12 October 2026, extending the policy block's rule to
+        every backward block). A state listed on the input side of a
         backward block is refused under `header-coordinate` before `perch_of`
         places it, so that a listing without a perch word meets this rule and
         not `field-perch`. The refusal names the field, the perch its
@@ -2878,8 +2903,9 @@ class Declarations:
                 listing.address,
                 (
                     f"the header of backward block {block_id!r} lists {listing.text} on its "
-                    f"output side, but a backward block writes values or controls, not "
-                    f"a state; {listing.text} is a state of the {actual or 'unplaced'} perch. "
+                    f"output side, but a backward block writes variables sent backward or "
+                    f"controls, not a state; {listing.text} is a state of the "
+                    f"{actual or 'unplaced'} perch. "
                     f"Remove the state output, `{header}`"
                 ),
                 write=f"Remove {listing.text} from the header: `{header}`",
@@ -2892,9 +2918,9 @@ class Declarations:
             )
         elif actual is not None and actual == perch_in:
             reason = (
-                f"{listing.text} is a state of the {actual} perch, the perch the block reads "
-                f"its value fields at, and a backward block reaches a state of its input "
-                f"perch through the forward law of motion alone"
+                f"{listing.text} is a state of the {actual} perch, the perch at which the "
+                f"block reads variables sent backward, and a backward block reaches a state of "
+                f"its input perch through the forward law of motion alone"
             )
         elif actual is not None:
             reason = (
@@ -2911,9 +2937,9 @@ class Declarations:
             listing.address,
             (
                 f"the header of block {block_id!r} lists {listing.text} on its input side, "
-                f"and the block is a backward block, whose header lists the values it "
-                f"reads and writes and the controls at which its lines are read, and no "
-                f"state (rule header-coordinate). {reason}. Remove the listing, "
+                f"and the block is a backward block, whose header lists the variables sent "
+                f"backward that it reads and writes and the controls at which its lines are "
+                f"read, and no state (rule header-coordinate). {reason}. Remove the listing, "
                 f"`{header}`; a line of the block may still mention a state of the "
                 f"{perch_out or 'output'} perch, which is a coordinate of what it defines"
             ),
@@ -2923,16 +2949,16 @@ class Declarations:
     def block_is_backward(self, block_id: str) -> bool:
         """Whether a block is a backward block, `cntn_to_dcsn`, `dcsn_to_arvl`
         or a policy block. A backward direction identifies one even if its
-        output side incorrectly mixes a state with value fields or controls;
-        an output value field or control identifies one when the input header
-        gives no perch. The header check refuses the mixed state output
-        (AAS, 12 October 2026)."""
+        output side incorrectly mixes a state with variables sent backward or
+        controls; an output variable sent backward or an output control
+        identifies one when the input header gives no perch. The header check
+        refuses the mixed state output (AAS, 12 October 2026)."""
         outputs = self.side_entries(block_id, OUTPUT)
         perch_in, perch_out = self.backward_perches(block_id)
         return bool(outputs) and (
             (perch_in in PERCHES and perch_out in PERCHES and _precedes(perch_out, perch_in))
             or any(
-                self.field_roles.get(l.stem) in VALUE_ROLES
+                self.field_roles.get(l.stem) in BACKWARD_ROLES
                 or self.field_roles.get(l.stem) == CONTROL
                 for l in outputs
             )
@@ -2941,10 +2967,10 @@ class Declarations:
     def backward_perches(self, block_id: str) -> tuple:
         """The input perch and the output perch of a backward block as its
         header writes them: a side's perch word; else the perch a mark on a
-        value field of the side names; else, for an output side of controls
-        alone, the decision perch; None where the side determines none. Read
-        before the perches of the listings are placed, so it reads no wire
-        type."""
+        variable sent backward of the side names; else, for an output side of
+        controls alone, the decision perch; None where the side determines
+        none. Read before the perches of the listings are placed, so it reads
+        no wire type."""
         written = self.written_perches[block_id]
 
         def side(entries, word):
@@ -2953,7 +2979,7 @@ class Declarations:
             marks = {
                 l.mark
                 for l in entries
-                if l.mark is not None and self.field_roles.get(l.stem) in VALUE_ROLES
+                if l.mark is not None and self.field_roles.get(l.stem) in BACKWARD_ROLES
             }
             if len(marks) == 1:
                 return next(iter(marks))
@@ -3017,7 +3043,7 @@ class Declarations:
             if declaration.constant and stem not in field_names:
                 raise self.error(
                     "parameter-or-field", address,
-                    f"{stem} carries !cnst; list the constant value field in a block header",
+                    f"{stem} carries !cnst; list the constant in a block header",
                 )
             if role is not None:
                 if stem not in field_names and role != SHOCK:
@@ -3098,10 +3124,11 @@ class Declarations:
         if explicit is not None:
             if listing.side_perch is not None and listing.side_perch != explicit:
                 # the side's perch word moves every field of the side, and
-                # holds where the block writes value fields, a backward block
-                # whose sides stand at the perches of its value fields
-                writes_values = any(
-                    roles.get(output.stem) in VALUE_ROLES
+                # holds where the block writes variables sent backward, a
+                # backward block whose sides stand at the perches of those
+                # variables
+                writes_backward = any(
+                    roles.get(output.stem) in BACKWARD_ROLES
                     for output in self.side_entries(listing.block_id, OUTPUT)
                 )
                 side_word = f"write `: !{explicit}` on the {listing.side} side"
@@ -3137,9 +3164,9 @@ class Declarations:
                     (
                         f"{placed}, and the {listing.side} side of block "
                         f"{listing.block_id!r} is marked `: !{listing.side_perch}`; "
-                        f"{agrees}: {advice}" + (f", or {side_word}" if writes_values else "")
+                        f"{agrees}: {advice}" + (f", or {side_word}" if writes_backward else "")
                     ),
-                    write=write + (f", or {side_word}" if writes_values else ""),
+                    write=write + (f", or {side_word}" if writes_backward else ""),
                 )
             return explicit
         return listing.side_perch
@@ -3461,11 +3488,11 @@ class Declarations:
     def check_derived_parameters(self) -> None:
         """Each derived parameter's definition reads declared parameters,
         finite numbers and other derived parameters, and is formed by signs,
-        sums, differences, products, quotients, powers, the calls `log` and
-        `exp` of one argument and the calls `min` and `max` of one argument
-        or more, or is written by cases (`derived_parameter_fault`); any
-        other name, call or form is refused under `derived-parameter` at the
-        definition.
+        sums, differences, products, quotients, powers, the calls `log`,
+        `exp`, `sqrt` and `abs` of one argument and the calls `min` and `max`
+        of one argument or more, or is written by cases
+        (`derived_parameter_fault`); any other name, call or form is refused
+        under `derived-parameter` at the definition.
         The check is made here, before any line is read, since the check of a
         line follows the definitions it reads into their bodies and would
         otherwise refuse a derived parameter that reads a field at a line that
@@ -3640,12 +3667,12 @@ class Declarations:
                     ),
                 )
 
-        # in a derived parameter's definition `log`, `exp`, `min` and `max`
-        # are the functions of the language, so the arguments of a call of
-        # one are not counted against a function of that name that the stage
-        # defines: `check_derived_parameters` refuses the call under
-        # `derived-parameter`, whatever number of arguments that function
-        # takes
+        # in a derived parameter's definition `log`, `exp`, `sqrt`, `abs`,
+        # `min` and `max` are the functions of the language, so the arguments
+        # of a call of one are not counted against a function of that name
+        # that the stage defines: `check_derived_parameters` refuses the call
+        # under `derived-parameter`, whatever number of arguments that
+        # function takes
         check_selections_and_calls(
             definition.body,
             address,
@@ -3814,8 +3841,9 @@ class Declarations:
         drawn label has a distribution giving each label one probability
         (`check_draw`) and is read under the expectation over it
         (`check_expectations`); a chosen one is selected and maximized over
-        one tuple (`check_branch_selection`); each branch value stands at one
-        position of the tuples (`check_positions`)."""
+        one tuple (`check_branch_selection`); each nonconstant continuation
+        variable sent backward stands at one position of the tuples
+        (`check_positions`)."""
         for block_id, labels in self.branch_labels.items():
             address = next(a for b, a in self.blocks if b == block_id)
             inputs = self.side_entries(block_id, INPUT)
@@ -3923,8 +3951,9 @@ class Declarations:
 
     def check_positions(self, key, labels) -> None:
         """Every tuple indexed by `key` has one entry for each label, and
-        each continuation value stands at one position of those tuples, the
-        position of its branch."""
+        each continuation variable sent backward stands at one position of
+        those tuples, the position of its branch; a constant may stand at
+        none."""
         for b, _ in self.blocks:
             for _, a, item in self.bodies[b]:
                 for items in selection_tuples(item.core, key):
@@ -3948,7 +3977,7 @@ class Declarations:
                 wire
                 if wire is not None
                 and wire.perch == CONTINUATION
-                and self.field_roles.get(name) in VALUE_ROLES
+                and self.field_roles.get(name) in BACKWARD_ROLES
                 else None
             )
 
@@ -3960,7 +3989,7 @@ class Declarations:
             if (
                 wire is None
                 or wire.perch != CONTINUATION
-                or self.field_roles.get(listing.stem) not in VALUE_ROLES
+                or self.field_roles.get(listing.stem) not in BACKWARD_ROLES
             ):
                 continue
             held = positions.get(wire, [])
@@ -3971,9 +4000,9 @@ class Declarations:
                     next(a for p, a in held if p == places[1]),
                     (
                         f"{listing.stem}[>] is read at the position of {labels[places[0]]!r} and "
-                        f"at the position of {labels[places[1]]!r}; a branch value stands at one "
-                        f"position in every tuple, the position of its branch; write each branch "
-                        f"value at its own branch's position alone"
+                        f"at the position of {labels[places[1]]!r}; a continuation variable "
+                        f"stands at one position in every tuple, the position of its branch; "
+                        f"write each at its own branch's position alone"
                     ),
                 )
             if not places and wire in self.constants:
@@ -4055,8 +4084,8 @@ class Declarations:
                     yield b, a, item.core
 
     def _is_value_line(self, b, a, core):
-        """Whether the equation `core` at `a` writes a value field in block
-        `b`, a block from the continuation to the decision perch."""
+        """Whether the equation `core` at `a` writes a value function in
+        block `b`, a block from the continuation to the decision perch."""
         return (
             self.side_perches[b] == (CONTINUATION, DECISION)
             and names_fields(core.lhs)
@@ -4208,7 +4237,8 @@ class Declarations:
     # -- 9. the statements of every block --
 
     def field_dependences(self, fields) -> None:
-        """Derive a value field's state coordinates from its line and declared set."""
+        """Derive the state coordinates of each variable sent backward from
+        its line and its declared set."""
         self.states = {
             perch: tuple(wire for wire in fields if wire.perch == perch
                          and self.field_roles[wire.field] == STATE)
@@ -4254,7 +4284,7 @@ class Declarations:
                             f"the declared set of state {wire.field} reads {read} "
                             "and a declared state set reads no field",
                         )
-            if role not in VALUE_ROLES:
+            if role not in BACKWARD_ROLES:
                 continue
             reads = self.value_dependencies(wire)
             if wire in self.constants and reads:
@@ -4273,7 +4303,7 @@ class Declarations:
             self.dependence[wire] = tuple(state for state in self.states[wire.perch] if state in reads)
 
         for target, source in self.kept_sources.items():
-            if self.field_roles[target.field] not in VALUE_ROLES:
+            if self.field_roles[target.field] not in BACKWARD_ROLES:
                 continue
             required = self.dependence[source]
             kept_states = {
@@ -4283,8 +4313,8 @@ class Declarations:
             if source not in self.constants and not kept_states:
                 raise self.error(
                     "output-defined", self.first_listing_address(target),
-                    f"only a constant value field can be kept where the forward block "
-                    f"keeps no state; declare {target.field} with !cnst or write its equation",
+                    f"only a constant can be kept where the forward block keeps no state; "
+                    f"declare {target.field} with !cnst or write its equation",
                 )
             for state in required:
                 previous = self.kept_sources.get(state)
@@ -4372,7 +4402,7 @@ class Declarations:
             if held is None:
                 continue
             role = self.field_roles.get(held.field, SHOCK)
-            if role in VALUE_ROLES:
+            if role in BACKWARD_ROLES:
                 reads = self.value_dependencies(held, active)
                 # Earlier evaluations may affect the policy defining feasibility.
                 # At an earlier perch the evaluated function depends on its state.
@@ -4415,11 +4445,14 @@ class Declarations:
 
     def check_policy_objective(self):
         """Check the maximized field and the information used by feasibility."""
-        decision_lines = {
-            wire: (address, term, aliases)
-            for wire, (_, address, term, aliases) in self.field_lines.items()
-            if wire.perch == DECISION and self.field_roles.get(wire.field) in VALUE_ROLES
-        }
+        decision_lines, auxiliary_lines = (
+            {
+                wire: (address, term, aliases)
+                for wire, (_, address, term, aliases) in self.field_lines.items()
+                if wire.perch == DECISION and self.field_roles.get(wire.field) == role
+            }
+            for role in (VALUE, AUXILIARY)
+        )
         for block, _ in self.blocks:
             outputs = self.side_entries(block, OUTPUT)
             if not any(self.field_roles[listing.stem] == CONTROL for listing in outputs):
@@ -4449,7 +4482,7 @@ class Declarations:
                         held = self.dependency_identity(spelling, block, DECISION)
                         if held is None:
                             continue
-                        if self.field_roles.get(held.field) in VALUE_ROLES:
+                        if self.field_roles.get(held.field) in BACKWARD_ROLES:
                             inputs = self.value_dependencies(held)
                         else:
                             inputs = (held,)
@@ -4470,12 +4503,24 @@ class Declarations:
                     continue
                 control = next((listing.wire_type for listing in outputs if listing.stem in controls), None)
                 policy_aliases = self.field_lines[control][3] if control in self.field_lines else {}
-                matches = policy_objective_fields(
-                    choice, controls, policy_aliases,
-                    ((wire.field, term, aliases) for wire, (_, term, aliases) in decision_lines.items()),
+                matches, auxiliaries = (
+                    policy_objective_fields(
+                        choice, controls, policy_aliases,
+                        ((wire.field, term, aliases) for wire, (_, term, aliases) in lines.items()),
+                    )
+                    for lines in (decision_lines, auxiliary_lines)
                 )
                 if len(matches) == 1:
                     continue
+                if auxiliaries and not matches:
+                    name = auxiliaries[0]
+                    raise self.error(
+                        "policy-objective", address,
+                        "the argmax objective must equal the right side of one decision value; "
+                        f"the objective is the right side of {name}, typed `!aux`, and the "
+                        "objective of a policy block is a value function",
+                        write=f"Where {name} is a value function, type {name} `!vlu` in place of `!aux`",
+                    )
                 fields = ", ".join(matches) if matches else ", ".join(wire.field for wire in decision_lines)
                 problem = (
                     f"the decision values {fields} share its right side"
@@ -4497,23 +4542,24 @@ class Declarations:
             self.check_block(block_id)
 
     def unread_value_inputs(self) -> dict:
-        """The input listings of each backward block that list a value field
-        no line of the block reads, by block id and in header order (AAS, 17
-        October 2026): the inputs the block's box and its builder leave out,
-        which the stage records as diagnostics under `unread-input`. A line
-        reads the names of its right side, of its clause after `⟂` and of a
-        left side that names no field, as `check_names_in_scope` reads them,
-        a `!doc` line and a property line among the lines. A line also reads
-        the value fields that the feasible set of its maximization reads
-        (`feasible_set_reads`), so a listed value that the body of `Γ_c`
-        names is an input of the block whose line writes
+        """The input listings of each backward block that list a variable
+        sent backward that no line of the block reads, by block id and in
+        header order (AAS, 17 October 2026): the inputs the block's box and
+        its builder leave out, which the stage records as diagnostics under
+        `unread-input`. A line reads the names of its right side, of its
+        clause after `⟂` and of a left side that names no field, as
+        `check_names_in_scope` reads them, a `!doc` line and a property line
+        among the lines. A line also reads the variables that the feasible
+        set of its maximization reads (`feasible_set_reads`), so a listed
+        variable that the body of `Γ_c` names is an input of the block whose
+        line writes
         `argmax_{cp : Γ_c(m)}(…)`. `signature-complete` requires none of the
         listings answered here. It does not require the listing of a field
         that a feasible set alone reads either: `check_definition_name`
         requires that some header of the stage list such a field. A constant
         read by a forward transition or shock law is also a stage input. A
-        block whose lines read no listed value input keeps its
-        listings, since the kernel of a statement with no value dependency
+        block whose lines read no listed variable sent backward keeps its
+        listings, since the kernel of a statement with no such dependency
         takes one as its formal input (rule `value-input-role`), and is not
         in the answer. Called after `check_statements`, so every line has
         been read under the scope rules."""
@@ -4544,7 +4590,7 @@ class Declarations:
             if not self.block_is_backward(block_id):
                 continue
             listings = self.side_entries(block_id, INPUT)
-            values = [l for l in listings if self.field_roles.get(l.stem) in VALUE_ROLES]
+            values = [l for l in listings if self.field_roles.get(l.stem) in BACKWARD_ROLES]
             if not values:
                 continue
             read = set(self.kept_fields(block_id)) | forward_constants
@@ -4773,8 +4819,9 @@ class Declarations:
         return perch
 
     def check_defines_no_name_by_itself(self, block_id, equation, address) -> None:
-        """An operative equation of a backward block that writes values
-        (`backward_block_edge`) whose two sides are one bare name, `L = L`,
+        """An operative equation of a backward block that writes variables
+        sent backward (`backward_block_edge`) whose two sides are one bare
+        name, `L = L`,
         defines the name by itself and is refused under `definition-order`,
         as the same line of a forward block is. The sentence names the two
         marked spellings, `L = L[>]` for a line that reads the continuation
@@ -5126,16 +5173,18 @@ class Declarations:
         and such a field needs no listing. The name then resolves to the
         stage field a forward block's side places, with any set a preamble
         declaration gives it, and whether the line may read it at its perch
-        is `check_known_at_perch`'s question. A value field a backward line
-        reads is listed as before, so the correction a backward block
-        receives names value fields alone. Listing a name does not make a
+        is `check_known_at_perch`'s question. A variable sent backward that a
+        backward line reads is listed as before, so the correction a backward
+        block receives names such variables alone. Listing a name does not make a
         shock known at an earlier perch; `check_known_at_perch` asks that
         separately. A call to a name the stage does not declare is admitted:
-        the language declares no built-in functions, so `log(x)` names a
-        function the realization supplies. A bare name that nothing in the
-        file declares, such as a misspelled field or a parameter the file
-        forgot to declare, is refused under `name-in-scope`, positioned at the
-        first place `line`, the line's term, writes the name."""
+        `log(x)` calls a function of the language, which
+        `typing/primitive_definitions.py` defines, and `f_sym(x)` calls an
+        unbound function, a name without a definition. A bare name that
+        nothing in the file declares, such as a misspelled field or a
+        parameter the file forgot to declare, is refused under
+        `name-in-scope`, positioned at the first place `line`, the line's
+        term, writes the name."""
         for spelling in free_names(rhs, address, self):
             stem, _ = spelling
             if (
@@ -5158,7 +5207,8 @@ class Declarations:
             if declared in ("field", "shock"):
                 kind = "backward" if self.block_is_backward(block_id) else "forward"
                 lists = (
-                    "the values its lines read, with the controls at which they are read"
+                    "the variables sent backward that its lines read, with the controls at "
+                    "which they are read"
                     if self.block_is_backward(block_id)
                     else "every variable its lines read"
                 )
@@ -5325,7 +5375,7 @@ class Declarations:
         field, that word written on each listing it placed instead. A state a
         backward line reads never reaches this correction, since
         `check_names_in_scope` reads it as a coordinate; the correction of a
-        backward header therefore adds a value field alone."""
+        backward header therefore adds a variable sent backward alone."""
         stem, mark = spelling
         wire = listed_identity(spelling, self.listings, self)
         perch = mark or (wire.perch if wire else None)
@@ -5712,7 +5762,7 @@ class Declarations:
             return
         held = Identity("field", stage=self.stage, perch=perch, field=spelling.stem)
         role = self.field_roles[spelling.stem]
-        if role in VALUE_ROLES:
+        if role in BACKWARD_ROLES:
             reads = self.value_dependencies(held)
             if any(self.field_roles.get(item.field) == CONTROL for item in reads):
                 reads |= set(self.states[DECISION])
@@ -5759,9 +5809,9 @@ class Declarations:
 
     def backward_block_edge(self, block_id):
         """The (source perch, target perch) of the edge a backward block
-        that writes values integrates over — its output perch, then its
-        input perch — or None for any other block. The fold checks the
-        shocks of that edge."""
+        that writes variables sent backward integrates over — its output
+        perch, then its input perch — or None for any other block. The fold
+        checks the shocks of that edge."""
         perch_from, perch_to = self.side_perches[block_id]
         outputs = self.side_entries(block_id, OUTPUT)
         if (
@@ -5769,7 +5819,7 @@ class Declarations:
             and perch_to in PERCHES
             and _precedes(perch_to, perch_from)
             and outputs
-            and all(self.field_roles.get(l.stem) in VALUE_ROLES for l in outputs)
+            and all(self.field_roles.get(l.stem) in BACKWARD_ROLES for l in outputs)
         ):
             return (perch_to, perch_from)
         return None
@@ -5864,9 +5914,10 @@ class Declarations:
 
     def block_between(self, perch_from: str, perch_to: str) -> str | None:
         """The one block from `perch_from` to `perch_to` that writes a state,
-        going forward, or a value, going backward; None where there is none.
+        going forward, or a variable sent backward, going backward; None where
+        there is none.
 
-        A policy block whose outputs are controls alone writes no value, so it
+        A policy block whose outputs are controls alone writes neither, so it
         is not one. Several such blocks are refused under `forward-composite`:
         the construction never chooses one by its place in the file.
         """
@@ -5883,7 +5934,7 @@ class Declarations:
     def blocks_between(self, perch_from, perch_to):
         """Builders with the requested direction and output role, in source
         order."""
-        roles = (STATE,) if _precedes(perch_from, perch_to) else VALUE_ROLES
+        roles = (STATE,) if _precedes(perch_from, perch_to) else BACKWARD_ROLES
         return [
             block_id
             for block_id, _ in self.blocks

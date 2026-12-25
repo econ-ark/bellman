@@ -24,7 +24,15 @@ from bellman.native.versions import stored
 from bellman.refusals import ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import CONTROL, DOC, SHOCK, VALUE_ROLES, spelled_name
+from bellman.syntax.vocabulary import (
+    AUXILIARY,
+    BACKWARD_ROLES,
+    CONTROL,
+    DOC,
+    SHOCK,
+    VALUE_ROLES,
+    spelled_name,
+)
 
 __all__ = (
     "CHOICES",
@@ -72,9 +80,11 @@ def _spelled(identity):
 
 def _forward_fault(ctx, block, outputs):
     """The fault of a builder whose outputs are neither a policy nor a
-    value, a forward builder; None for a policy or backward value builder."""
+    variable sent backward, a forward builder; None for a policy or backward
+    value builder."""
     if any(
-        ctx.role(identity) in VALUE_ROLES or ctx.role(identity) == CONTROL for identity in outputs
+        ctx.role(identity) in BACKWARD_ROLES or ctx.role(identity) == CONTROL
+        for identity in outputs
     ):
         return None
     return (
@@ -232,8 +242,9 @@ def _defining_fault(ctx, block, perch, core, where):
 
 
 def _reading_fault(ctx, block, perch, inputs, rhs, where, local):
-    """The fault of a right side that reads a control input, a value, a field
-    at another perch or an undefined name, or applies an operator; or None."""
+    """The fault of a right side that reads a control input, a variable sent
+    backward, a field at another perch or an undefined name, or applies an
+    operator; or None."""
     # a derived parameter is admitted with the functions, among which
     # `StageNames.function_names` holds it
     functions = ctx.function_names
@@ -259,6 +270,15 @@ def _reading_fault(ctx, block, perch, inputs, rhs, where, local):
                 + (" input of the builder" if identity in inputs else "")
                 + ", or a derivative of it; an explicit solution reads no value input, since a "
                 "line that reads one is an update of the solution; write the line under "
+                f"{SOLVING_METHODS}",
+                f"Write the output as an expression that does not read {spelled}",
+            )
+        if role == AUXILIARY:
+            return (
+                f"{where} reads {spelled}, an auxiliary variable"
+                + (" that the builder's header lists" if identity in inputs else "")
+                + "; an explicit solution reads no variable sent backward, since a line that "
+                "reads one is an update of the solution; write the line under "
                 f"{SOLVING_METHODS}",
                 f"Write the output as an expression that does not read {spelled}",
             )

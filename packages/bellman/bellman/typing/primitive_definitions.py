@@ -73,9 +73,9 @@ references only; it does not apply the resulting Lambda. The parent can
 replace bound input references in its body and bind the complete stage
 input tuple, retaining unused inputs without evaluating them.
 
-The named functions and distributions are limited to real exp and log,
-extrema of nonempty finite real families, real partial differentiation on an
-open real coordinate C with remaining coordinates Y, inverses of specified
+The named functions and distributions are limited to real exp, log, sqrt and
+abs, extrema of nonempty finite real families, real partial differentiation on
+an open real coordinate C with remaining coordinates Y, inverses of specified
 real bijections X -> Y, scalar N(m,v) with variance v >= 0, LogNormal(m,s)
 with logarithmic standard deviation s >= 0, Uniform(a,b) on [a,b] with
 a < b, TruncatedNormal(m,s,l,u), the normal law of mean m and standard
@@ -136,6 +136,7 @@ from bellman.native.identity import Identity
 from bellman.native.records import Condition, Definition, ResolvedName
 from bellman.syntax import terms as T
 from bellman.typing import typed_expressions as S
+from bellman.typing.line_unknowns import CALL_OPERATORS
 
 # --- the lookups ---
 
@@ -144,6 +145,14 @@ def primitive_definition(name) -> Definition | None:
     """The primitive definition `name` names, or None where it names none; a
     stage file is accepted or refused the same either way."""
     return PRIMITIVE_DEFINITIONS["definitions"].get(name)
+
+
+def is_unbound_function(name):
+    """Whether `name`, the name of a call that no file declares, is an
+    unbound function: this module holds no definition of the name, and the
+    name is none of the call operators `evaluate` and `upper_env`. `f_sym`
+    and `cosh` are unbound functions; `log` and `max` are not."""
+    return primitive_definition(name) is None and name not in CALL_OPERATORS
 
 
 def instantiated_definition(name, replacements):
@@ -459,7 +468,16 @@ def _elementary():
     logarithm = _definition(
         "log", S.Lambda((x,), S.Sup((t.variable, inverse), _sym(t.variable))), output=_REAL
     )
-    return exponential, logarithm
+    x, t = bound_variable("sqrt", "x", _NONNEGATIVE), bound_variable("sqrt", "t", _NONNEGATIVE)
+    square = T.Mul(_sym(t.variable), _sym(t.variable))
+    below = _subset(t, P.Compare(square, "<=", _sym(x.variable)))
+    root = _definition(
+        "sqrt", S.Lambda((x,), S.Sup((t.variable, below), _sym(t.variable))), output=_NONNEGATIVE
+    )
+    x = bound_variable("abs", "x", _REAL)
+    t = bound_variable("abs", "t", T.FiniteSet((_sym(x.variable), T.Neg(_sym(x.variable)))))
+    absolute = _definition("abs", S.Lambda((x,), S.Sup(t, _sym(t.variable))), output=_NONNEGATIVE)
+    return exponential, logarithm, root, absolute
 
 
 def _extremum(name):

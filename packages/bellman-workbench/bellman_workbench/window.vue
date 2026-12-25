@@ -100,6 +100,12 @@
 // read in the capture phase wherever the focus stands, asks Python to open
 // the palette, the browser's printing prevented.
 //
+// The key of saving: S with the primary modifier, read in the capture
+// phase wherever the focus stands outside the editor's text, presses the
+// button Save, `.bl-save`, where it is present and enabled, the browser's
+// own saving of the page prevented; in the editor's text, `.cm-content`,
+// the editor's own binding saves, once.
+//
 // The key Escape of a wide panel (AAS, L-D11): while the property
 // `wide_panel` holds, a region's wide panel standing over the window, or
 // while a panel is drawn wide, `.bl-wide`, Escape, read in the capture
@@ -150,6 +156,7 @@
 //                     `folded`, asked by a command; `n` makes each request
 //                     new
 //   open_path         the open file, whose changes show Source in a narrow window
+//                     and bring the file's tab into the tab strip's view
 //   work_area_request {pane, n}: a named work area to show in a narrow window
 //   contrast_request  a count, which Python raises to turn the
 //                     high-contrast setting on where it is off and off
@@ -280,6 +287,7 @@ module.exports = {
       ["resize", () => this.resized()],
       ["keydown", (event) => this.step(event)],
       ["keydown", (event) => this.palette(event)],
+      ["keydown", (event) => this.saveKey(event)],
       ["keydown", (event) => this.closeProblems(event)],
       ["pointerdown", (event) => this.outsideProblems(event)],
       ["keydown", (event) => this.closeRecipeRow(event)],
@@ -313,6 +321,7 @@ module.exports = {
     for (const [type, listener] of this.listeners) window.removeEventListener(type, listener, true);
     this.viewObserver.disconnect();
     this.problemsObserver?.disconnect();
+    cancelAnimationFrame(this.revealing);
     this.drag = null;
   },
   watch: {
@@ -320,8 +329,9 @@ module.exports = {
       this.compactPane = "file";
       this.applyLayout();
     },
-    open_path() {
+    open_path(path) {
       this.selectCompact("file");
+      this.revealTab(path);
     },
     work_area_request(request) {
       if (request) this.selectCompact(request.pane);
@@ -574,6 +584,27 @@ module.exports = {
         }
       }
     },
+    // The open file's tab scrolled into the tab strip's view, where the
+    // strip is wider than the text; the tab drawn in a later message from
+    // Python than the property is looked for in each of the next frames,
+    // ten at most.
+    revealTab(path, frames = 10) {
+      cancelAnimationFrame(this.revealing);
+      this.revealing = requestAnimationFrame(() => {
+        const frame = this.frame();
+        const tab = path && frame?.querySelector(`.bl-tabs .bl-tab.bl-active[data-path="${CSS.escape(path)}"]`);
+        if (!tab) {
+          if (frames > 1) this.revealTab(path, frames - 1);
+          return;
+        }
+        const strip = tab.closest(".bl-tabs");
+        const item = tab.closest(".bl-tab-item") || tab;
+        const box = strip.getBoundingClientRect();
+        const place = item.getBoundingClientRect();
+        if (place.left < box.left) strip.scrollLeft -= box.left - place.left;
+        else if (place.right > box.right) strip.scrollLeft += place.right - box.right;
+      });
+    },
     selectCompact(name) {
       const frame = this.frame();
       if (!frame || !("compactPane" in frame.dataset)) return;
@@ -817,6 +848,20 @@ module.exports = {
       event.preventDefault();
       this.goto();
     },
+    // S with the primary modifier, with no other modifier, presses the
+    // button Save where it is present and enabled, wherever the focus
+    // stands, the browser's own saving of the page prevented; in the
+    // editor's text, the editor's own binding saves.
+    saveKey(event) {
+      const mac = navigator.platform.startsWith("Mac");
+      const primary = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+      if (!primary || event.altKey || event.shiftKey) return;
+      if (event.key !== "s" && event.key !== "S") return;
+      if (event.composedPath().some((item) => item.classList?.contains("cm-content"))) return;
+      event.preventDefault();
+      const button = document.querySelector(".bl-save");
+      if (button && !button.hasAttribute("disabled")) button.click();
+    },
     // Escape closes Problems before other panels and returns focus to its button.
     closeProblems(event) {
       if (event.key !== "Escape") return;
@@ -859,9 +904,14 @@ module.exports = {
     },
     // Escape while a region's wide panel stands over the window asks Python
     // to close it (AAS, L-D11): while `wide_panel` holds, or while a panel
-    // is drawn wide, whose class can come before the property.
+    // is drawn wide, whose class can come before the property. While a
+    // note's band stands over a table, Escape closes the band alone
+    // (classification.vue, values.vue), and Escape in an entry, a cell or a
+    // select of a table acts on that control alone.
     closePanel(event) {
       if (event.key !== "Escape") return;
+      if (document.querySelector(".bl-row-note")) return;
+      if (event.composedPath().some((item) => item.matches?.(".bl-class-table :is(input, select)"))) return;
       if (!this.wide_panel && document.querySelector(".bl-wide") === null) return;
       event.preventDefault();
       this.escape();

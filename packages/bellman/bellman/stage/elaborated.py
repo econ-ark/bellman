@@ -59,6 +59,7 @@ from bellman.stage.places import (
     places,
     tasks,
     typings,
+    warn_of_constants_typed_as_values,
     warn_of_former_names,
     warn_of_nested_handlers,
 )
@@ -380,23 +381,27 @@ def make_sem_ontology(term, spans):
     types a component twice, omits a keyword its row requires or writes a
     grid the task does not admit is refused where the stage is made. A
     handler entry inside the task of another handler is bound with a warning
-    (`places.warn_of_nested_handlers`), and so is a method entry that writes a
-    former name (`places.warn_of_former_names`)."""
+    (`places.warn_of_nested_handlers`), and so are a method entry that writes a
+    former name (`places.warn_of_former_names`) and a constant that a header
+    types `!vlu` (`places.warn_of_constants_typed_as_values`)."""
     return checked_stage(term, spans, pending_settings=False)
 
 
-def checked_stage(term, spans, *, pending_settings):
+def checked_stage(term, spans, *, pending_settings, warned=()):
     """Construct the level and check its entries at the given step. With
     `pending_settings`, a setting that a grid, a method entry or a handler
     entry reads may still be declared by a methods file, unless the stage
     file already uses its name, and the methods step checks it. A handler
     entry inside the task of another handler is bound with a warning, once
-    for each construction (`places.warn_of_nested_handlers`), and so is a
-    method entry that writes a former name (`places.warn_of_former_names`)."""
+    for each construction (`places.warn_of_nested_handlers`), and so are a
+    method entry that writes a former name (`places.warn_of_former_names`)
+    and a constant that a header types `!vlu`, except the names in `warned`
+    (`places.warn_of_constants_typed_as_values`)."""
     stage = ElaboratedStage(**construct(ElaboratedStage, term, spans))
     entries = typings(stage, spans)
     warn_of_nested_handlers(stage, entries, spans)
     warn_of_former_names(stage, entries, spans)
+    warn_of_constants_typed_as_values(stage, term, spans, warned=warned)
     occupied_names = None
     if pending_settings and any(
         entry.component in ("grid", "method", "handler") for entry in entries

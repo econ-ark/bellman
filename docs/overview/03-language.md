@@ -107,19 +107,19 @@ A perch name on one side of a header applies to the states there. The shocks `ψ
 The `id` names a block or an equation within it. A methods file can refer to a block by its name, such as `dcsn_to_arvl`, or to a particular equation within the block. The marks `[<]`, `[~]` and `[>]` identify arrival, decision and continuation within the same stage at any date. The decision mark is usually omitted in the file, and the package prints it, `𝑉∼` and `𝑐∼`.
 
 ```bl
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn
-    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !vlu @ !cnst) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h_min[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn
+    -> (V : ℝ @ !vlu, h_min : ℝ₊ @ !aux @ !cnst) : !dcsn] {
     V     = 𝑢(c) + β*ℒ*V[>]          :: [id=value]
     h_min = ξ_u + h_min[>]           :: [id=minimum_human_wealth, "the least income of the period, ξ_u, added"]
 }
 
-[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !vlu @ !cnst) : !arvl] {
+[id=dcsn_to_arvl, (V, h_min) : !dcsn -> (V[<] : ℝ @ !vlu, h_min[<] : ℝ₊ @ !aux @ !cnst) : !arvl] {
     V[<]     = E_{ψ,ξ}((𝒢*ψ)^(1-ϱ) * V)               :: [id=value]
     h_min[<] = (𝒢*ψ_min/R)*h_min                      :: [id=minimum_human_wealth, "on the path of lowest ψ"]
 }
 ```
 
-A backward value header lists the values read and written and any control at which its equations are evaluated. The state at the output perch is the argument of the resulting value function and is omitted from the header. At decision the individual receives current utility plus continuation value, discounted by `β` and by the probability of survival `ℒ`. At arrival the stage averages decision value over the two shocks. Value is measured in units of permanent income raised to $1-\varrho$, hence the factor `(𝒢*ψ)^(1-ϱ)`. The decision block adds the income while unemployed, the least income of the period, to minimum human wealth at continuation. The arrival block discounts it along the path of the lowest permanent shock, by the factor `𝒢*ψ_min/R`.
+A backward header lists the values (`!vlu`), any other variables sent backward (`!aux`) and any control at which its equations are evaluated. The state at the output perch is the argument of the resulting value function and is omitted from the header. At decision the individual receives current utility plus continuation value, discounted by `β` and by the probability of survival `ℒ`. At arrival the stage averages decision value over the two shocks. Value is measured in units of permanent income raised to $1-\varrho$, hence the factor `(𝒢*ψ)^(1-ϱ)`. The decision block adds the income while unemployed, the least income of the period, to minimum human wealth at continuation. The arrival block discounts it along the path of the lowest permanent shock, by the factor `𝒢*ψ_min/R`.
 
 ```bl
 [id=policy, (V[>] : ℝ @ !vlu, h_min[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn] {

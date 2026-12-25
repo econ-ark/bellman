@@ -109,14 +109,16 @@ from bellman.stage.term_operations import (
 )
 from bellman.syntax import layout
 from bellman.syntax import terms as T
-from bellman.syntax.vocabulary import CONTINUATION, PERCH_MARK, SHCK, VALUE_ROLES
+from bellman.syntax.vocabulary import BACKWARD_ROLES, CONTINUATION, PERCH_MARK, SHCK, VALUE_ROLES
 from bellman.syntax.walk import nodes
 from bellman.typing import typed_expressions as S
+from bellman.typing.declarations import DERIVED_PARAMETER_ELEMENTARY, DERIVED_PARAMETER_EXTREMA
 from bellman.typing.line_unknowns import maximand
 from bellman.typing.primitive_definitions import (
     bound_variable,
     exponential_law,
     instantiated_definition,
+    is_unbound_function,
     measurable_sets,
     point_mass,
     primitive_definition,
@@ -2987,13 +2989,15 @@ def _resolved_symbol(ctx, term, block, local):
 
 def _resolved_call(ctx, term, owner, block, local, *, active, declared):
     """A call resolved: its function or rule applied, `max`, `min` and a
-    mixture in finite form, a declared law that no rule defines as written."""
+    mixture in finite form, a declared law that no rule defines as written,
+    and a call of an unbound function in the formula of a function or of a
+    correspondence as the application of its name."""
     arguments = tuple(
         term_by_reference(ctx, a, owner, block, local, active=active, declared=declared)
         for a in term.args
     )
     identity = term.fun if isinstance(term.fun, Identity) else ctx.resolve(term.fun, block)
-    if ctx.role(identity) in VALUE_ROLES or identity.kind == "function":
+    if ctx.role(identity) in BACKWARD_ROLES or identity.kind == "function":
         wire = ctx.function_wire(identity) if identity.kind == "field" else identity
         function = local.get(identity, local.get(wire, reference_term(wire)))
         return S.Apply(function, arguments)
@@ -3008,10 +3012,15 @@ def _resolved_call(ctx, term, owner, block, local, *, active, declared):
         # file writes it, under the convention of its family
         return T.Call(term.fun, arguments)
     if rule is None:
-        return S.Unresolved(Identity("external", field=term.fun), "mathematical definition")
-    if term.fun in ("exp", "log") and len(arguments) != 1:
+        called = Identity("external", field=term.fun)
+        if is_unbound_function(term.fun) and _is_function_or_correspondence(owner):
+            # the formula of a function or of a correspondence holds a call
+            # of an unbound function as the file writes it, `f_sym(x)`
+            return S.Apply(reference_term(called), arguments)
+        return S.Unresolved(called, "mathematical definition")
+    if term.fun in DERIVED_PARAMETER_ELEMENTARY and len(arguments) != 1:
         return S.Unresolved(owner, "one argument for " + term.fun)
-    if term.fun in ("max", "min"):
+    if term.fun in DERIVED_PARAMETER_EXTREMA:
         if len(term.args) == 1:
             original = term.args[0]
             if isinstance(original, T.Tuple):
@@ -3046,6 +3055,14 @@ def _resolved_call(ctx, term, owner, block, local, *, active, declared):
     if term.fun == "Inv":
         return S.Unresolved(owner, "inverse function domain and image")
     return S.Apply(reference_term(rule.identity), arguments)
+
+
+def _is_function_or_correspondence(owner):
+    """Whether `owner`, the definition whose term is resolved, is a function
+    or a correspondence that the stage declares, so that the term is its
+    formula; a line of a block, a law of motion, a value aggregator and the
+    law of a shock are none."""
+    return isinstance(owner, Identity) and owner.kind in ("function", "correspondence")
 
 
 def _resolved_operator(ctx, term, owner, block, local, *, active, declared):

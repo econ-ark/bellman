@@ -46,6 +46,7 @@ from bellman.stage.calibration_requirements import (
     calibration_requirements,
     collection_values,
     declared_set_terms,
+    functions_defined,
     judged,
     predicate_value,
 )
@@ -61,7 +62,13 @@ from bellman.stage.levels import (
     names_additions,
     source_texts,
 )
-from bellman.stage.places import typings, warn_of_former_names, warn_of_nested_handlers
+from bellman.stage.places import (
+    constants_typed_as_values,
+    typings,
+    warn_of_constants_typed_as_values,
+    warn_of_former_names,
+    warn_of_nested_handlers,
+)
 from bellman.stage.sources import (
     LAYERS,
     TRELLIS_FUNCTIONS,
@@ -316,6 +323,10 @@ def methodize(stage, additions):
     resolved = typings(fresh, unioned.spans)
     warn_of_nested_handlers(fresh, resolved, unioned.spans)
     warn_of_former_names(fresh, resolved, unioned.spans)
+    # the construction of `stage` warned of its own constants
+    warn_of_constants_typed_as_values(
+        fresh, unioned.term, unioned.spans, warned=constants_typed_as_values(stage)
+    )
     check_components(fresh)
     return methodized_on(stage, fresh, read)
 
@@ -574,6 +585,7 @@ def calibrated_obligations(stage, obligations, values):
         name: values[name] for name in (*parameter_sets(stage), *derived) if name in values
     }
     set_terms = declared_set_terms(stage)
+    own_functions = functions_defined(stored(stage, "definitions"))
     scopes = {}
     for recorded in construction_table(stage).obligations:
         if len(recorded) > 3:
@@ -608,6 +620,7 @@ def calibrated_obligations(stage, obligations, values):
                     predicate,
                     {name: value for name, value in parameters.items() if name not in local},
                     set_terms,
+                    own_functions,
                 ),
             )
             for local in local_scopes

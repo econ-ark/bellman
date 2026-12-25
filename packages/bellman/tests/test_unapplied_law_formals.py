@@ -32,7 +32,7 @@ def test_applied_law_uses_the_supplied_constant_domain_and_value():
         .replace("a = m - c", "a = m - c + y(location[>])")
         .replace(
             "(W[>] : ℝ @ !vlu, c)",
-            "(W[>] : ℝ @ !vlu, location[>] : ℝ₊ @ !vlu @ !cnst, c)",
+            "(W[>] : ℝ @ !vlu, location[>] : ℝ₊ @ !aux @ !cnst, c)",
         )
         .replace("W = c + W[>]/2", "W = c + E_{y}(W[>])/2")
         .replace("cp + W[>]/2", "cp + E_{y}(W[>])/2")

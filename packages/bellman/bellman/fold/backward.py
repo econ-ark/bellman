@@ -2,7 +2,8 @@
 
 The block is constructed in slices, one for each `!node` statement and then
 the block-level slice of its outputs. A slice holds its own pullback of each
-value input by the law of motion g of the associated forward builder, each
+variable sent backward that the block reads, a value function or an auxiliary
+variable, by the law of motion g of the associated forward builder, each
 resolved occurrence E_S(t) once, and a finish. Each folded result carries its
 active shocks, its integrated shocks and the shocks integrated on each of its
 paths. The construction rules of a line and of a term stand after the fold of
@@ -47,7 +48,7 @@ from bellman.native.identity import Identity, piece_identity
 from bellman.refusals import METHOD_CONDITIONS, ConstructionError
 from bellman.syntax import terms as T
 from bellman.syntax.source import to_source
-from bellman.syntax.vocabulary import DOC, NODE, VALUE_ROLES, spelled_name
+from bellman.syntax.vocabulary import BACKWARD_ROLES, DOC, NODE, VALUE_ROLES, spelled_name
 
 # --- the fold of one backward block, slice by slice ---
 
@@ -88,12 +89,12 @@ def fold_backward_block(plan, block, records, dom, cod, obligations) -> BlockRow
 def backward_block(plan, name, dom, cod, lines, by_spelling, seeds) -> BackwardBlock:
     """The construction environment of one block, built once before the fold
     from the plan, the block's header and its lines: the law of motion g of
-    the forward builder that produces the perch of its value inputs, the
+    the forward builder that produces the perch of its inputs, the
     argument domain of its block-level slice, the coordinates its functions
     are written in, and the owners of the slices that fold each line."""
     ctx = plan.ctx
     dom, cod = tuple(dom), tuple(cod)
-    perch_in = next((i.perch for i in dom if ctx.role(i) in VALUE_ROLES), None)
+    perch_in = next((i.perch for i in dom if ctx.role(i) in BACKWARD_ROLES), None)
     perch_out = next((i.perch for i in cod), None)
     source = plan.forward_by_target.get(perch_in)
     g = plan.law_of_motion(source) if source else None
@@ -140,7 +141,7 @@ def backward_block(plan, name, dom, cod, lines, by_spelling, seeds) -> BackwardB
         Gid=Identity("G", stage=ctx.stage_name, address=name),
         domain=domain,
         states_out=states,
-        inputs=tuple(i for i in dom if ctx.role(i) in VALUE_ROLES),
+        inputs=tuple(i for i in dom if ctx.role(i) in BACKWARD_ROLES),
         controls=controls,
         readers=_slices_of_lines(ctx, name, lines, by_spelling, cod, seeds),
         written_controls=written_controls,
@@ -208,8 +209,8 @@ class BackwardBlock:
     `by_spelling` the line each spelling on a left side defines; `perch_out`
     the perch of its outputs; `Gid` the identity of its G; `domain` the
     argument domain of its block-level slice; `states_out` the states of the
-    perch of its outputs; `inputs` the value inputs its header lists and its
-    lines read, a listed value input no line reads being no input of the
+    perch of its outputs; `inputs` the variables sent backward that its header
+    lists and its lines read, a listed one no line reads being no input of the
     block's box (`construction._read_signatures`; AAS, 17 October 2026);
     `controls` the controls its statements and its domain read; `readers` the
     owners of the slices that fold each line.
@@ -217,7 +218,7 @@ class BackwardBlock:
     `written_controls` are the controls its header declares as outputs. A
     backward block that writes a control is the policy builder, which
     has rules of its own — several argument domains, and
-    kernels that need no formal value input — and the steps read that fact
+    kernels that need no formal input — and the steps read that fact
     from the block's roles here, as `block_rows_of` reads it to choose between
     the two folds. No argument selects a mode and no block identifier selects
     a rule.
@@ -276,7 +277,7 @@ class WorkingRows:
     step it calls and reads at its end.
 
     `rows` are the rows of the block in the order the steps append them;
-    `roles` the value role of each wire; `wires` the wire carrying the
+    `roles` the role of each wire, value or auxiliary; `wires` the wire carrying the
     function each perch-marked field of a policy line defines; `node_results`
     and `node_domains` the output and the argument domain of each `!node`
     line; `grids` the argument domain of each perch at which a policy line
@@ -296,7 +297,7 @@ class WorkingRows:
 class Slice:
     """The construction environment of one slice: the address
     of the node whose output it constructs, or the block for the block-level
-    slice; its argument domain; the substituted block value inputs, the
+    slice; its argument domain; the substituted block inputs, the
     results of the resolved occurrences and the folds of the lines, each made
     once in the slice; the lines being folded. Exists during one fold."""
 
@@ -312,7 +313,7 @@ def sub_builder_rows(block, env, acc, address, core):
     identity evaluation that creates its output. In the policy builder the
     output of a node defining a perch-marked field is that field's
     function on the states of its perch, with the field's own role; a
-    node computing from coordinates alone reads no formal value input."""
+    node computing from coordinates alone reads no formal input."""
     ctx = block.ctx
     defined = defined_field(ctx, block.name, core)
     domain = env.domain
@@ -344,13 +345,14 @@ def sub_builder_rows(block, env, acc, address, core):
             block,
             "value-input-role",
             address,
-            f"the node {address} defines {name} from no value input, and {name} has "
-            f"no declared role; `!node` gives no value role to a line, so its kernel has "
-            f"no value or marginal value to act on; read a value input in the line, or "
-            f"define an output of the block whose header declares its role",
+            f"the node {address} defines {name} from no value input and no auxiliary "
+            f"variable, and {name} has no declared role; `!node` gives no role to a line, so "
+            f"its kernel has no variable sent backward to act on; read a value function or an "
+            f"auxiliary variable in the line, or define an output of the block whose header "
+            f"declares its role",
             write=(
-                f"Read a value input on line {address}, or define an output of block "
-                f"{block.name!r} whose header declares its role"
+                f"Read a value function or an auxiliary variable on line {address}, or define "
+                f"an output of block {block.name!r} whose header declares its role"
             ),
         )
     if is_wire_symbol(folded.term):
@@ -662,7 +664,7 @@ def reduced_term(block, env, acc, term, address, order, *, guards=()):
         return dataclasses.replace(folded, term=selector)
     if (
         isinstance(term, T.Call)
-        and block.ctx.role(block.ctx.resolve(term.fun, block.name)) in VALUE_ROLES
+        and block.ctx.role(block.ctx.resolve(term.fun, block.name)) in BACKWARD_ROLES
     ):
         called = _reduced_name(block, env, acc, T.Sym(T.Constant(term.fun)), address)
         arguments = tuple(
@@ -691,7 +693,7 @@ def reduced_term(block, env, acc, term, address, order, *, guards=()):
 class _ReducedTerm:
     """The fold of one expression inside a slice: its
     pending scalar term, with a wire symbol for each result it reads; the
-    shock names active through its value inputs (`active`) and the shocks it
+    shock names active through its block inputs (`active`) and the shocks it
     reads explicitly outside every expectation, with the address of each read
     (`read`); the shocks already integrated on its producing paths, with the
     occurrence that integrated each (`history`). A constant has none of
@@ -709,7 +711,7 @@ class _ReducedTerm:
 
 
 def _reduced_name(block, env, acc, term, address):
-    """Rules 1 and 2: the fold of a name, pending arithmetic, a value input's
+    """Rules 1 and 2: the fold of a name, pending arithmetic, a block input's
     pullback along g, a node's wire, a policy function or a line's fold."""
     ctx = block.ctx
     name = term.symbol.name
@@ -758,7 +760,7 @@ def _reduced_name(block, env, acc, term, address):
             else _transition_shocks(ctx, domain.g, ctx.dependencies(identity))
         )
         return _ReducedTerm(wire_symbol(wire), active=frozenset(shocks))
-    if role in VALUE_ROLES:
+    if role in BACKWARD_ROLES:
         wire = ctx.function_wire(identity)
         acc.roles.setdefault(wire, role)
         return _ReducedTerm(wire_symbol(wire))
@@ -1094,7 +1096,7 @@ def aggregation_row(
 
 
 def pullback_wire(block, env, acc, identity):
-    """A block value input, or a function a policy line defines at the
+    """A block input, or a function a policy line defines at the
     target perch, composed with the law of motion g of the slice's
     domain, made once in a slice; the function itself on a domain without
     g, where it is read at its own coordinates."""
@@ -1103,7 +1105,7 @@ def pullback_wire(block, env, acc, identity):
     ctx = block.ctx
     g = env.domain.g
     function = ctx.function_wire(identity)
-    if ctx.role(identity) in VALUE_ROLES:
+    if ctx.role(identity) in BACKWARD_ROLES:
         acc.roles.setdefault(function, ctx.role(identity))
     if g is None or (identity in ctx.ports and ctx.ports[identity].constant):
         env.pullbacks[identity] = function
@@ -1117,13 +1119,13 @@ def pullback_wire(block, env, acc, identity):
     for core in g.equations:
         for defined in ctx.defined(core, g.identity.address):
             by_output[defined] = right_side(core)
-    # a branch value is pulled back along its section, at no policy and on the
-    # decision states without the label control, since the section fixes the
-    # label
+    # a variable sent backward at a branch is pulled back along the section of
+    # the branch, at no policy and on the decision states without the label
+    # control, since the section fixes the label
     base = block.plan.bases.get(identity)
     coordinates = (
         ctx.dependencies(identity)
-        if ctx.role(identity) in VALUE_ROLES
+        if ctx.role(identity) in BACKWARD_ROLES
         else tuple(o for o in g.outputs if ctx.role(o) == "state")
     )
     if base is not None:
@@ -1158,7 +1160,7 @@ def pullback_wire(block, env, acc, identity):
             **placed,
         )
     )
-    if ctx.role(identity) in VALUE_ROLES:
+    if ctx.role(identity) in BACKWARD_ROLES:
         acc.roles[wire] = ctx.role(identity)
     env.pullbacks[identity] = wire
     return wire
@@ -1188,20 +1190,21 @@ def _constant_arguments(ctx, law, terms):
 
 
 def _formal(block, env, acc, role, address):
-    """The value input an aggregation with no value dependency uses formally,
-    substituted in the slice: the first of role `role`, else the first one."""
+    """The input that an aggregation reading no variable sent backward uses
+    formally, substituted in the slice: the first of role `role`, else the
+    first one."""
     if not block.inputs:
         refuse_backward_block(
             block,
             "value-input-role",
             address,
-            f"the line {address} reads no value input, and the header of block "
-            f"{block.name!r} lists none; a line of a backward block acts on a value or a "
-            f"marginal value that its header lists; list a value input in the header and "
-            f"read it on the line",
+            f"the line {address} reads no value input and no auxiliary variable, and the "
+            f"header of block {block.name!r} lists none; a line of a backward block acts on a "
+            f"value function or an auxiliary variable that its header lists; list one in the "
+            f"header and read it on the line",
             write=(
-                f"List a value input in the header of block {block.name!r} and read it on "
-                f"line {address}"
+                f"List a value function or an auxiliary variable in the header of block "
+                f"{block.name!r} and read it on line {address}"
             ),
         )
     chosen = next((i for i in block.inputs if block.ctx.role(i) == role), block.inputs[0])
@@ -1295,10 +1298,11 @@ def check_value_roles(block, acc, address, term):
 
 
 def value_role_of(acc, term):
-    """The one value role of the wires a term reads, or None where it reads
-    none or several."""
-    found = {acc.roles[w] for w in wires_read(term) if acc.roles.get(w) in VALUE_ROLES}
-    return next(iter(found)) if len(found) == 1 else None
+    """The role of the variables sent backward that a term reads: the value
+    where it reads a value, else the auxiliary where it reads one, else
+    None."""
+    found = {acc.roles[w] for w in wires_read(term) if acc.roles.get(w) in BACKWARD_ROLES}
+    return next((role for role in BACKWARD_ROLES if role in found), None)
 
 
 def refuse_backward_block(block, rule, address, message, *, write=None):

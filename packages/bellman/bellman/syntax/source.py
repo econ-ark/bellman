@@ -84,10 +84,10 @@ def to_source(term) -> str:
 
 def typing_text(domain=None, role=None, *, constant=False, perch=None) -> str:
     """The typing of a name as a block header writes it after the colon,
-    `ℝ @ !vlu @ !cnst @ !cntn`: the set as written, the role word, `!cnst`
+    `ℝ @ !aux @ !cnst @ !cntn`: the set as written, the role word, `!cnst`
     for a constant and the perch word, each where given, joined by `@`; the
     empty string where none is given. A role that has no word in the
-    language is written as its name, `!aux`."""
+    language is written as its name, `!multiplier`."""
     parts = [domain] if domain is not None else []
     if role is not None:
         parts.append("!" + ROLE_WORD.get(role, role))

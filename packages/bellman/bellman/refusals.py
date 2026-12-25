@@ -43,7 +43,8 @@ class Location(NamedTuple):
     pair, `authored law` for the forward law a backward line reaches a state
     through, `dependency` for an item of a cycle, `rejected setting` for the
     key of a settings file, `settings source` for the settings file itself,
-    and `inner entry` and `outer entry` for the two handler entries that a
+    `inner entry` and `outer entry` for the two handler entries that a
+    warning names, and `first listing` for the listing of a variable that a
     warning names;
     the `file`; the range `line`, `column`, `end_line` and `end_column`,
     counted as `ConstructionError` counts them, each None where the place has
@@ -138,8 +139,8 @@ RULES = (
     # stops, and names the forms admitted at that place.
     "syntax",
     # The roles `!mrgnvl` and `!sndmrgnvl` are retired from the language: a
-    # backward header lists values and controls, and a derivative of a
-    # value is the term `D_{x}V`.
+    # backward header lists variables sent backward and controls, and a
+    # derivative of a value is the term `D_{x}V`.
     "marginal-role-retired",
     # The file names itself once: exactly one `@stage` line, with a name.
     "stage-name",
@@ -183,9 +184,9 @@ RULES = (
     # A statement's perch has observed every shock the statement's right side
     # depends on; otherwise the statement asks for an expectation.
     "shock-observed",
-    # The word !cnst types a value alone, and a variable typed !cnst
-    # has no state, shock or control dependence in its value or declared
-    # domain.
+    # The word !cnst types a variable sent backward alone, beside !vlu or
+    # !aux, and a variable typed !cnst has no state, shock or control
+    # dependence in its value or declared domain.
     "constant-dependence",
     # A maximization has exactly one decision value whose defining expression
     # is its objective, after renaming the bound candidate.
@@ -228,7 +229,8 @@ RULES = (
     "derivative-scalar-coordinate",
     # A derivative of a value, `D_{a}V[>]`, names a state coordinate of the
     # perch at which the variable is read, and not a discrete one; for the value
-    # of a branch, `D_{a_w}V_w[>]`, a state the branch writes.
+    # of a branch, `D_{a_w}V_w[>]`, a state the branch writes. An auxiliary
+    # variable that a header lists has no derivative term.
     "derivative-coordinate",
     # Every variable is produced and consumed: a block writes it or the stage
     # receives it, and a block reads it or the stage delivers it.
@@ -384,23 +386,23 @@ RULES = (
     # a top-level named set, and a variable declared on a set with category
     # codes names that set at every site that names a set.
     "category-codes",
-    # A statement of a backward block reads values or marginal values, not
-    # both: its kernel acts on one role and its output has that role.
+    # A line of a backward block acts on a value function or an auxiliary
+    # variable that the block's header lists.
     "value-input-role",
     # A forward block's header lists every variable its lines read that no earlier
-    # line of the block defines. A backward block's header lists the value
-    # variables its lines read and the controls at which they are read, but no
-    # state; a state of its output perch is a coordinate. A value a
-    # backward header lists and no line of the block reads is admitted: it is
-    # left out of the block's builder and recorded as a diagnostic,
-    # `unread-input`, in place of a refusal.
+    # line of the block defines. A backward block's header lists the variables
+    # sent backward that its lines read and the controls at which they are
+    # read, but no state; a state of its output perch is a coordinate. A
+    # variable sent backward that a backward header lists and no line of the
+    # block reads is admitted: it is left out of the block's builder and
+    # recorded as a diagnostic, `unread-input`, in place of a refusal.
     "signature-complete",
-    # A backward block's header lists the values it reads and writes
-    # and the controls at which its lines are read, and no state: a state of
-    # the perch at which its output stands is a coordinate of the output
-    # function, and a state of its input perch is reached through the law of
-    # motion. A forward block's header lists no variable that a backward block
-    # of the same stage writes.
+    # A backward block's header lists the variables sent backward that it reads
+    # and writes and the controls at which its lines are read, and no state: a
+    # state of the perch at which its output stands is a coordinate of the
+    # output function, and a state of its input perch is reached through the
+    # law of motion. A forward block's header lists no variable that a backward
+    # block of the same stage writes.
     "header-coordinate",
     # A backward line reads a state of its input or a later perch only through
     # the law of motion. A direct read is refused, including in a relation or
@@ -435,12 +437,12 @@ RULES = (
     # A derived parameter's definition, `h := 1/(1 - Γ/R)`, reads declared
     # parameters, finite numbers and other derived parameters, and is formed
     # by signs, sums, differences, products, quotients, powers, the calls
-    # `log` and `exp` of one argument and the calls `min` and `max` of one
-    # argument or more, or by cases, `if … then … else …`; where the stage
-    # defines a function of one of those four names, the definition calls
-    # none of that name. The calibration supplies no value for it, and at the
-    # calibration values every operation it evaluates is defined and its
-    # value is a finite real number, or the infinity a branch of its
+    # `log`, `exp`, `sqrt` and `abs` of one argument and the calls `min` and
+    # `max` of one argument or more, or by cases, `if … then … else …`; where
+    # the stage defines a function of one of those six names, the definition
+    # calls none of that name. The calibration supplies no value for it, and
+    # at the calibration values every operation it evaluates is defined and
+    # its value is a finite real number, or the infinity a branch of its
     # conditional writes. The set a definition declares, `q : (0,1) :=
     # (β*R)^(1/ρ)/R`, is a set of numbers and reads no setting, and it holds
     # each infinity that a branch writes: a definition that declares no set
@@ -464,9 +466,10 @@ RULES = (
     # order; a branch a shock selects is read under the expectation over the
     # shock alone.
     "branch-tuple-mismatch",
-    # A nonconstant continuation value has one branch association established
-    # by a selection tuple; it may also be read outside that tuple. A constant
-    # read only outside tuples receives its supplier from the connection.
+    # A nonconstant continuation variable has one branch association
+    # established by a selection tuple; it may also be read outside that tuple.
+    # A constant read only outside tuples receives its supplier from the
+    # connection.
     "branch-value-position",
     # The law of a label shock gives one probability to each label in the
     # order of the labels, `Categorical((p₁, …, pₙ))` or `Bernoulli(p)` over
@@ -913,9 +916,10 @@ class Diagnostic(NamedTuple):
     cycles remain on a draft, while an operation requiring order refuses them.
 
     A stage records one under `unread-input` (`stage_answers.diagnostics`):
-    its `address` is a backward block whose header lists a value input no
-    line of the block reads, its one candidate that input's identity, and
-    the block's builder leaves the input out (AAS, 17 October 2026).
+    its `address` is a backward block whose header lists a variable sent
+    backward that no line of the block reads, its one candidate that input's
+    identity, and the block's builder leaves the input out (AAS, 17 October
+    2026).
 
     `depends_on` is the address of the diagnostic this one rests on, set on a
     route diagnostic whose route is uncertified because an authored cycle or

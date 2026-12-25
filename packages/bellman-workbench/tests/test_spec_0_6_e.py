@@ -440,5 +440,8 @@ def test_the_layers_button_is_a_toggle_of_the_page_and_off_at_the_start():
         "Show operative builders",
         "Show declared builders",
         "No method adds operations",
+        "No recipe binds methods to this stage",
+        "The recipe shown does not hold this stage",
+        "Waits for parameter values",
         "Applies to the builders graph",
     }

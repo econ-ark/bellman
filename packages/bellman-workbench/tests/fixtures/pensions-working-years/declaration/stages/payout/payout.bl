@@ -37,7 +37,7 @@ Y_63  : ℝ₊       :: ["deterministic earnings level at 63"]
     plan_a = plan_d
 }
 
-[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, age_sv : Age @ !vlu @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : [-inf, inf) @ !vlu, age_sv : Age @ !aux @ !cnst) : !cntn -> (V : [-inf, inf) @ !vlu, age_sv) : !dcsn] {
     V        = V[>]                              :: [id=value]
     D_{a_d}V = D_{w_a}V[>]                       :: [id=marginal_liquid]
     D_{h_d}V = D_{h_a}V[>]                       :: [id=marginal_housing]

@@ -65,7 +65,7 @@ OBJECTS = (
         written=(
             "`ℝ₊₊ @ !ctrl` for `c`: a set and a role word. The word `!dcsn` after the side "
             "gives the perch. A variable listed with a set and no role word, `a : Xa`, is a state. "
-            "For a value, `!vlu @ !cnst` specifies independence from states, "
+            "For an auxiliary variable, `!aux @ !cnst` specifies independence from states, "
             "shocks and choices."
         ),
         record=_SORT,
@@ -142,8 +142,8 @@ OBJECTS = (
             "the measures, at one perch to those at another."
         ),
         line=(
-            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !vlu @ !cnst, c) : !cntn "
-            "-> (V : ℝ @ !vlu, h : ℝ₊ @ !vlu @ !cnst) : !dcsn] {"
+            "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, h[>] : ℝ₊ @ !aux @ !cnst, c) : !cntn "
+            "-> (V : ℝ @ !vlu, h : ℝ₊ @ !aux @ !cnst) : !dcsn] {"
         ),
         file=_STAGE_FILE,
         written=(
@@ -435,8 +435,8 @@ LIMITS = (
             "chooses or as its whole right side, has no value at that calibration, and neither "
             "has a bound of a declared set that computes with such a name; a bound that "
             "computes with the written `inf`, `(0, 2*inf)`, has none at any calibration; a "
-            "bound that calls a function other than `log`, `exp`, `min` and `max` is not "
-            "decided, whatever it computes with."
+            "bound that calls a function other than `log`, `exp`, `sqrt`, `abs`, `min` and "
+            "`max` is not decided, whatever it computes with."
         ),
         line="x := 2*inf",
         rule="derived-parameter",

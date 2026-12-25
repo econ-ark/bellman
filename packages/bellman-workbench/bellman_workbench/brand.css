@@ -746,30 +746,39 @@ body:has(.bl-window) #loader-container {
 }
 /* The wide panel of the panel under the editor or of Details (L-D12; design
    pass 3 §2; design pass 9 §2): the panel itself stands over the window,
-   760 px wide and never wider than the window less 16 px on each side, 84
+   centered, as wide as the widest of 760 px, half the window and
+   its own column, so that it is never narrower than the panel in its
+   column, and never wider than the window less 16 px on each side, 84
    px below its top, as high as its content and at most the window's
    height less 168 px, its body scrolling within it, in the panel form of
    the forms (L-D8, below), over the ground of the forms, the chrome at 70
    percent, a press on which closes it. Its column keeps its place, the
    editor or the graph taking the panel's height. The BellmanType panel's
-   column heads and boxes `add field` stand on the panel's lit ground. */
+   column heads and boxes `add variable` stand on the panel's lit ground. */
 .bl-wide-ground {
   position: fixed;
   inset: 0;
   z-index: 900;
   background: color-mix(in srgb, var(--bl-chrome) 70%, transparent);
 }
+.bl-classification.bl-wide {
+  --bl-wide-column: var(--bl-file-width, 0px);
+}
+.bl-panel.bl-wide {
+  --bl-wide-column: var(--bl-view-width, 0px);
+}
 .bl-classification.bl-wide, .bl-panel.bl-wide {
+  --bl-wide-width: min(max(760px, 50%, var(--bl-wide-column)), calc(100% - 32px));
   position: fixed;
   top: 84px;
-  left: max(16px, calc(50% - 380px));
+  left: calc((100% - var(--bl-wide-width)) / 2);
   z-index: 901;
   box-sizing: border-box;
-  width: min(760px, calc(100% - 32px));
+  width: var(--bl-wide-width);
   height: auto;
   max-height: calc(100vh - 168px);
 }
-.bl-classification.bl-wide .bl-class-table :is(th, tfoot td) {
+.bl-classification.bl-wide :is(.bl-class-table :is(th, tfoot td), .bl-class-perch-name, .bl-class-branch) {
   background: var(--bl-navy);
 }
 
@@ -874,16 +883,24 @@ body:has(.bl-window) #loader-container {
   width: var(--bl-control-h);
   height: var(--bl-control-h);
 }
+/* The path and the remark after it keep to their part of the bar, which
+   clips them at its sides and never runs under the icons at its end. */
 .bl-main-path {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
   gap: var(--bl-s2);
   min-width: 0;
+  overflow-x: clip;
+  overflow-clip-margin: 2px;
 }
+/* The path keeps its width before the remark after it gives up any, and is
+   cut at its left only where it is wider than the bar, so that the open
+   file's crumb stays in view. */
 .bl-crumbs {
   display: block;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
+  max-width: 100%;
   min-width: 0;
   overflow: hidden;
   direction: rtl;
@@ -893,14 +910,25 @@ body:has(.bl-window) #loader-container {
   font: var(--bl-t-label);
   color: var(--bl-ink-3);
 }
+/* The path's words, the model folder's name among them, take the face's
+   stack without the mathematics face, so that letters outside Archivo's
+   Latin set come from a sans face. */
 .bl-crumbs-text {
   direction: ltr;
   unicode-bidi: isolate;
+  font-family: "Archivo", Helvetica, Arial, sans-serif;
 }
 .bl-crumb {
   color: var(--bl-ink-1);
 }
+/* The model folder's crumb is at most 16em wide, a longer name cut at its
+   end with an ellipsis, before the path gives up the crumb whole. */
 .bl-crumb.bl-folder-crumb {
+  max-width: 16em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
   color: var(--bl-ink-3);
 }
 .bl-crumb-separator {
@@ -937,17 +965,38 @@ button.bl-crumb:focus-visible {
    file's positions in the recipe,
    or the recipes that hold the file, each a link; it holds nothing while
    the path names the occurrence, and then takes no width (unit K,
-   K-D30). */
+   K-D30). It takes the width the path leaves, and its texts are cut at
+   their end with an ellipsis where they are wider: the recipes after
+   `found in` give up their width first, and the note, whose first words
+   then stay in view, gives up the rest. */
 .bl-path-occurrence {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: var(--bl-s2);
   white-space: nowrap;
   color: var(--bl-ink-1);
 }
+.bl-path-occurrence > :is(.bl-path-note, .bl-path-holders) {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 2px;
+  text-overflow: ellipsis;
+}
+.bl-path-occurrence > .bl-path-note:has(+ .bl-path-holders) {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 .bl-path-occurrence:empty {
   display: none;
+}
+/* The recipes after a note start with the separator ` · `, which keeps a
+   space on each side: they stand at the note with no gap of the row. */
+.bl-path-occurrence > .bl-path-note + .bl-path-holders {
+  margin-left: calc(-1 * var(--bl-s2));
+  white-space: pre;
 }
 /* The select of the positions after the path, `51 positions`, its words in
    Label in ink-2 at rest and in ink-1 under the pointer, with the focus
@@ -1145,7 +1194,7 @@ button.bl-crumb:focus-visible {
 
 /* The mark a thing refused keeps while its refusal stands, its sentence in
    the list under the error mark: a cell's input or
-   select, a row's input or select, and the entries of the box `add field`,
+   select, a row's input or select, and the entries of the box `add variable`,
    a table's last row (unit L, L-D21), in an orange border; a text button
    in orange. */
 .bl-window input.bl-refusal-mark, .bl-window select.bl-refusal-mark,
@@ -1676,10 +1725,20 @@ a.bl-term:hover {
   overflow: auto;
   padding: var(--bl-s1) 0 2px;
 }
+/* The root row's name in the face's stack without the mathematics face,
+   so that letters outside Archivo's Latin set come from a sans face; a
+   name wider than the row is cut at its end with an ellipsis. */
 .bl-tree-root {
   font: var(--bl-t-head);
+  font-family: "Archivo", Helvetica, Arial, sans-serif;
   color: var(--bl-ink-1);
   cursor: default;
+}
+.bl-tree-root-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .bl-tree-root:hover {
   background: none;
@@ -2194,17 +2253,17 @@ a.bl-term:hover {
 /* The BellmanType panel under the editor: its strip
    (.bl-inspector-strip, below; design pass 10 §4), which holds the
    buttons of the four tabs and the open file's name, then the tab shown:
-   the three tables of Fields, or the rows of Parameters, Settings or Methods; the
+   the three tables of Variables, or the rows of Parameters, Settings or Methods; the
    names and the sets in the mono face; on the chrome, the inputs and
    selects of Parameters, Settings and Methods on the raised surface and
-   those of Fields printed as text at rest (design pass 6 §3.4, below); no
+   those of Variables printed as text at rest (design pass 6 §3.4, below); no
    radius and no shadow; dimmed while the
    shown stage is not the one the loop elaborated from the buffer's
    current revision. It keeps one height on every tab, and the tab's
    content scrolls inside it (R-D51): the height is
    --bl-classification-height, which window.vue sets from its handle, or,
-   unset, 20rem, which holds the strip and a perch section of Fields with
-   its title, its header, eight rows and its box `add field` (spec 0.4
+   unset, 20rem, which holds the strip and a perch section of Variables with
+   its title, its header, eight rows and its box `add variable` (spec 0.4
    §5.5), at most 45% of the column; unset, 320 px, so that its strip
    stands on the line the lower panels share, 320 px above the status line
    (design pass 8 §5.2). Folded, by the main bar's toggle `Inspector`, it
@@ -2278,21 +2337,21 @@ vscode-tab-header {
   letter-spacing: normal;
   text-transform: none;
 }
-/* The tab's content in a padding of --bl-class-pad on its left, so that
-   the tables' first column stands on the column's text edge, under the
-   head's name (design pass 8 §5.2), and of 4 px on its right, so that
-   each of the three tables keeps the 176 px of design pass 6 §3.5. */
+/* The tab's content in a padding of --bl-class-pad above, below and on its
+   left, so that the tables' first column stands on the column's text edge,
+   under the head's name (design pass 8 §5.2), and on its right of 4 px and
+   the rest that the next rule adds. */
 .bl-class-tables, .bl-values {
   flex: 1;
   min-height: 0;
   overflow: auto;
   padding: var(--bl-class-pad) var(--bl-s1) var(--bl-class-pad) var(--bl-class-pad);
 }
-/* The Fields tab's right padding takes the rest of its content's width
+/* The right padding of every tab takes the rest of its content's width
    over a multiple of 6 px, so that one, two or three perch tables a line
-   share whole pixels and every table's edge stands on a whole pixel (the
-   fix wave Q3b, item 18; D29). */
-.bl-class-tables {
+   share whole pixels, every table's edge stands on a whole pixel, and the
+   tables of every tab end on one edge (the fix wave Q3b, item 18; D29). */
+.bl-class-tables, .bl-values {
   padding-right: calc(var(--bl-s1) + mod(100% - var(--bl-class-pad) - var(--bl-s1), 6px));
 }
 /* The tables of a construction that is not the buffer's, dimmed to 50
@@ -2305,7 +2364,8 @@ vscode-tab-header {
    a branching perch's rows stand on the rows of the tables beside it (the
    fix wave Q3b, item 19; C22). */
 .bl-class-branch {
-  margin: var(--bl-s1) 0;
+  margin: 0;
+  padding: var(--bl-s1) 0;
   font: var(--bl-t-code-small);
   color: var(--bl-ink-3);
 }
@@ -2347,6 +2407,21 @@ vscode-tab-header {
   white-space: nowrap;
   cursor: pointer;
 }
+/* A name that holds the focus from the keyboard shows the ring of a tab:
+   the name of a variable or a parameter, a link or the text of a name with
+   a note (rule C1), 2 px clear of its letters; a band opened by the focus
+   draws the ring on its copy of the name. */
+.bl-class-field:focus-visible, .bl-values-name :is(button, span[tabindex]):focus-visible,
+.bl-row-note.bl-row-note-focused > .bl-row-note-name {
+  outline: 1px solid var(--bl-accent);
+  outline-offset: 2px;
+}
+/* While a band opened by the focus stands, its copy of the name draws the
+   ring, and the name under the band draws none. */
+:is(.bl-class-tables, .bl-values):has(> .bl-row-note-focused)
+  :is(.bl-class-field, .bl-values-name :is(button, span[tabindex])):focus-visible {
+  outline: none;
+}
 /* The selected row's 3 px bar stands left of the table, where it covers no
    letter (design pass 6 §3.3). */
 .bl-class-row.bl-selected > td:first-child {
@@ -2358,7 +2433,7 @@ vscode-tab-header {
   background: var(--bl-navy-2);
   padding: 0 .25rem;
 }
-/* `+` of the box `add field`, VSCode Elements' icon button of the Codicon
+/* `+` of the box `add variable`, VSCode Elements' icon button of the Codicon
    `add` (design pass 8 §3), its 24 px target the fourth cell, --bl-class-add
    square; while the tables are dimmed it does not act (design pass 6
    §3.6). */
@@ -2375,11 +2450,15 @@ vscode-tab-header {
 /* The tabs Parameters, Settings and Methods (values.vue): the note
    `writes <file>` in the face of the panel's other notes, the file alone
    in Code small, which values.vue marks (the delegated acceptance of unit
-   M, D6); a row's set, kind or method bound, or the stage's refusal at a
-   target, in ice-3. */
+   M, D6); a row's method bound, or the stage's refusal at a target, in
+   ice-3, and the set of a parameter or a setting in ice-2, the ink of a
+   set in Variables. */
 .bl-values-detail {
   font: var(--bl-t-code-small);
   color: var(--bl-ink-3);
+}
+.bl-values:is([data-tab="Parameters"], [data-tab="Settings"]) td.bl-values-detail {
+  color: var(--bl-ink-2);
 }
 /* A value or a method of Parameters, Settings and Methods is a cell of
    the Types tables (design pass 8 §5.3, pass 6 §3.4 extended to all four
@@ -2405,35 +2484,38 @@ vscode-tab-header {
   border-color: var(--bl-accent);
   outline: none;
 }
-/* Unit R: the Fields tab's tables in the form of spec 0.4 §5.5 and Design
-   brief 7 §10 (brief rule 6; review 13), as design pass 6 gives them (unit
-   L, Task 29; AAS, L-D24). The three perch sections stand side by side,
-   --bl-class-table-gap apart, each at least 160 px wide, so that at frame
-   7b's text width of 568 px, less the tab's padding, each table is 176 px
-   wide, and they wrap where the text is narrower; the groups of a
-   branching perch stack within their section. A section's title is a line
-   of --bl-class-title-row; a row and the column headers' row are 24 px,
-   the panels' row (AAS, L-D12; design pass 3 §2), and a table's rows
-   scroll past the eighth between its headers and its last row, the box
-   `add field`, which stay in place on the chrome, its section's title
-   above it. The columns stand --bl-class-gap apart: the set, as wide as
-   the group's widest set as the browser draws it, at least
+/* Unit R: the Variables tab's tables in the form of spec 0.4 §5.5 and
+   Design brief 7 §10 (brief rule 6; review 13), as design pass 6 gives
+   them (unit L, Task 29; L-D24), with the column `Note` of model
+   interface dev-spec 0.15 and its amendment 1 (rules B1, B4 and B4a). The
+   three perch sections stand in equal tracks of at least 480 px, one, two
+   or three to a line as the panel's width allows, --bl-class-table-gap
+   apart between lines and side by side; the groups of a branching perch
+   stack within their section. A section's title is a line of
+   --bl-class-title-row; a row and the column headers' row are 24 px, the
+   panels' row (L-D12; design pass 3 §2); every row of a table shows,
+   its headers stay in place on the chrome while the tab scrolls its rows
+   past them, and its last row, the box `add variable`, stands after its
+   last variable. The columns
+   stand --bl-class-gap apart: the variable, as wide as the widest name of
+   the tab, the head and the placeholder of the box `add variable`; the
+   set, as wide as the tab's widest set as the browser draws it, at least
    --bl-class-set-min and at most a third of the table; the role, as wide
-   as the group's widest role, at least --bl-class-role-min; and the field,
-   which takes the rest, a name wider than it cut with an ellipsis (unit L,
-   L-D4 and L-D21; design pass 6 §3.5). A table with the box `add field`
-   has a fourth column, `+`'s, --bl-class-add wide. */
+   as the tab's widest role, at least --bl-class-role-min (unit L, L-D4
+   and L-D21; design pass 6
+   §3.5); the fourth column, `+`'s, --bl-class-add wide in every table; and
+   the column `Note`, which takes the rest. */
 .bl-classification {
   --bl-class-row: 24px;
   --bl-class-head-row: 24px;
   --bl-class-title-row: 24px;
   --bl-class-pad: 12px;
-  --bl-class-table-gap: 12px;
+  --bl-class-table-gap: var(--bl-s6);
   --bl-class-gap: 6px;
   --bl-class-sign: 14px;
   --bl-class-set-min: 4ch;
   --bl-class-role-min: 7ch;
-  --bl-class-add: 0px;
+  --bl-class-add: 24px;
   --bl-class-reach: 3px;
   --bl-class-title-weight: 600;
   --bl-class-head-weight: 500;
@@ -2441,22 +2523,30 @@ vscode-tab-header {
   --bl-class-cell-fill: color-mix(in srgb, var(--bl-ice) 7%, transparent);
   --bl-class-row-hover: var(--bl-hover);
 }
+/* The columns of a table of Variables stand --bl-s3 apart, so that a set
+   printed whole and the role after it read as two entries (rule B4a). A
+   row brought into view, by the focus among others, stands clear of its
+   table's perch title and head row, which stay in view. */
 .bl-class-tables {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  align-content: flex-start;
-  gap: .5rem var(--bl-class-table-gap);
-}
-.bl-class-perch {
-  flex: 1 1 160px;
+  --bl-class-gap: var(--bl-s3);
+  scroll-padding: calc(var(--bl-class-title-row) + var(--bl-class-head-row)) 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr));
+  align-content: start;
+  gap: var(--bl-class-table-gap);
 }
 /* A section's title on a line of --bl-class-title-row in Label: the
    perch's sign in ink-3, in a box of --bl-class-sign, so that every perch
    word starts as far from the table's edge, then the word in Head, ink-1
    at --bl-class-title-weight (design pass 6 §§3.2 and 3.3; design pass 13
-   §3). */
+   §3). While the tab scrolls, the title stays at the tab's top edge above
+   its tables' head rows, on the ground of the head rows, until its section
+   has passed. */
 .bl-class-perch-name {
+  position: sticky;
+  top: calc(-1 * var(--bl-class-pad));
+  z-index: 2;
+  background: var(--bl-chrome);
   margin: 0;
   height: var(--bl-class-title-row);
   white-space: nowrap;
@@ -2472,23 +2562,19 @@ vscode-tab-header {
   font-weight: var(--bl-class-title-weight);
   color: var(--bl-ice);
 }
-/* The box that holds a table and scrolls its rows is the container whose
-   width, 100cqi, the table's, bounds the set column. It shows the
-   headers, eight rows and the box `add field` before it scrolls; where its
-   table holds the box, `+`'s column is 24 px, the target of spec 0.4
-   §5.8. It reaches --bl-class-reach left of the table, where the selected
-   row's bar and the left edge of the box `add field`'s field entry stand,
-   so that neither is clipped. */
+/* The box that holds a table is the container whose width, 100cqi, the
+   table's, bounds the set column. It shows every row of its table, and
+   the tab's own scroll carries the tables, the head row of a table
+   staying in view while its rows pass; `+`'s
+   column is 24 px, the target of spec 0.4 §5.8, in every table, so that
+   the columns of every table stand alike (rule B4a). It reaches
+   --bl-class-reach left of the table, where the selected row's bar and
+   the left edge of the box `add variable`'s name entry stand, so that
+   neither is clipped. */
 .bl-class-scroll {
-  max-height: calc(var(--bl-class-head-row) + 8 * var(--bl-class-row));
-  overflow-y: auto;
   container-type: inline-size;
   margin-left: calc(-1 * var(--bl-class-reach));
   padding-left: var(--bl-class-reach);
-}
-.bl-class-scroll:has(tfoot) {
-  --bl-class-add: 24px;
-  max-height: calc(var(--bl-class-head-row) + 9 * var(--bl-class-row));
 }
 .bl-class-table thead tr {
   height: var(--bl-class-head-row);
@@ -2502,14 +2588,48 @@ vscode-tab-header {
   z-index: 1;
   background: var(--bl-chrome);
 }
-/* The box `add field` stays at the foot of the table's area, a hairline
-   above it setting it apart from the fields (design pass 6 §3.3). */
+/* The box `add variable` stands after the table's last variable, a
+   hairline above it setting it apart from the variables (design pass 6
+   §3.3). Each of its cells holds the boxes that it draws, the select's
+   arrow among them. */
 .bl-class-table tfoot td {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
+  position: relative;
   background: var(--bl-chrome);
   box-shadow: inset 0 1px 0 var(--bl-hairline);
+}
+/* In every tab, whose own scroll carries its tables, a table's head row
+   stays at the tab's top edge, over its padding, so that no row shows
+   above it; in Variables it stays under its perch's title. */
+:is(.bl-class-tables, .bl-values) .bl-class-table th {
+  top: calc(-1 * var(--bl-class-pad));
+}
+.bl-class-tables .bl-class-table th {
+  top: calc(var(--bl-class-title-row) - var(--bl-class-pad));
+}
+/* In Variables a branch's heading stays under its perch's title while the
+   rows of its group pass, on the ground of the head rows, and the head row
+   of its table then stays under the heading; a row brought into view
+   stands clear of the three. */
+.bl-class-tables .bl-class-branch {
+  position: sticky;
+  top: calc(var(--bl-class-title-row) - var(--bl-class-pad));
+  z-index: 2;
+  background: var(--bl-chrome);
+}
+.bl-class-tables .bl-class-group:has(> .bl-class-branch) .bl-class-table th {
+  top: calc(2 * var(--bl-class-title-row) - var(--bl-class-pad));
+}
+.bl-class-tables:has(.bl-class-branch) {
+  scroll-padding-top: calc(2 * var(--bl-class-title-row) + var(--bl-class-head-row));
+}
+/* A branch's group stands a row under the table of the group above it. */
+.bl-class-group + .bl-class-group {
+  margin-top: var(--bl-class-row);
+}
+/* In Parameters, Settings and Methods a row brought into view stands clear
+   of its table's head row, which stays in view. */
+.bl-values {
+  scroll-padding-top: var(--bl-class-head-row);
 }
 .bl-class-table th, .bl-class-table td {
   padding: 0;
@@ -2521,26 +2641,58 @@ vscode-tab-header {
   box-sizing: border-box;
   height: calc(var(--bl-class-row) - 2px);
 }
-/* A row under the pointer takes the page's hover wash (design pass 6
-   §3.3; design pass 13 §5, E17). */
-.bl-class-tables tbody tr:hover {
+/* A row of Variables or Parameters under the pointer takes the page's
+   hover wash (design pass 6 §3.3; design pass 13 §5, E17), except while
+   the tables are dimmed. */
+:is(.bl-class-tables, .bl-values[data-tab="Parameters"]):not(.bl-stale) tbody tr:hover {
   background: var(--bl-class-row-hover);
 }
-/* In the Fields tab's tables (and not in values.vue's, which share
-   .bl-class-table), the field column takes the width the set, the role
-   and `+`'s columns leave. */
-.bl-class-tables :is(th, td):first-child {
-  width: 100%;
+/* The name column as wide as the widest name of the tab's tables, the
+   head `Variable` and the placeholder of the box `add variable`, so that the
+   columns of every table stand at the same places and none of the three
+   is cut (rule B4a): the head of each name column generates after its word
+   a box that holds every name of the tab, one to a line (`data-names`), in
+   the face of a name, with 2 px to spare, as the approved design measures
+   the widest name, and before its word a box that holds the placeholder
+   (`data-placeholder`), in the placeholder's face, with 2 px to spare,
+   since the entry's text stands on the column's edges; neither has a
+   height or is seen, as a set cell measures its set. */
+.bl-class-tables th:first-child::before,
+.bl-class-tables th:first-child::after {
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  white-space: pre;
+}
+.bl-class-tables th:first-child::before {
+  content: attr(data-placeholder);
+  padding-right: 2px;
+  font: var(--bl-t-code-small);
+}
+.bl-class-tables th:first-child::after {
+  content: attr(data-names);
+  padding-right: 2px;
+  font: var(--bl-t-code-small);
+}
+/* The column of `+`, --bl-class-add wide in every table, with no gap
+   before it in any row (rule B4a). */
+.bl-class-tables :is(th, td):nth-child(4) {
+  width: var(--bl-class-add);
+  min-width: var(--bl-class-add);
+  padding-left: 0;
 }
 /* The set column and the role column are each as wide as the widest box
    generated after their cells' contents: each box holds a copy of its
    cell's set (`data-set`) or role (`data-role`) in the face of the cell's
    text, has no height and is not seen, so that its width is the text's as
-   the browser draws it (L-D21; design pass 6 §3.5); the header's cells and
-   the box `add field` carry neither, so that their boxes give the least
-   widths. The set's text is at least --bl-class-set-min wide and the
-   column, with its gap, at most a third of the table; the role's text is
-   at least --bl-class-role-min wide. */
+   the browser draws it (L-D21; design pass 6 §3.5). The head of each set
+   column carries every set of the tab, and the head of each role column
+   every role, one to a line, so that the columns of stacked tables stand
+   on common edges; the box `add variable` carries neither. The set's text
+   is at least --bl-class-set-min wide and the column, with its gap, at
+   most a third of the table; the role's text is at least
+   --bl-class-role-min wide. */
 .bl-class-tables :is(th, td):is(:nth-child(2), :nth-child(3))::after {
   display: block;
   height: 0;
@@ -2558,16 +2710,14 @@ vscode-tab-header {
   content: attr(data-role);
   min-width: var(--bl-class-role-min);
 }
-/* A name adds no width to its column and fills it; a name wider than its
-   column is cut with an ellipsis. */
+/* A name adds no width to its column, which the head measures, and fills
+   it. */
 .bl-class-table .bl-class-field {
   display: block;
   width: 0;
   min-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-/* A set, a role and the entries of the box `add field` print as text at
+/* A set, a role and the entries of the box `add variable` print as text at
    rest: the input or the select stays, so that one click edits, with a
    transparent border and ground, in the mono face, a set and a role in
    ice-2 and the field entry in ice. Each adds no width to its column and
@@ -2597,7 +2747,7 @@ vscode-tab-header {
   color: var(--bl-ice);
 }
 .bl-class-tables input::placeholder {
-  font: var(--bl-t-small);
+  font: var(--bl-t-code-small);
   color: var(--bl-class-placeholder);
   opacity: 1;
 }
@@ -2613,19 +2763,21 @@ vscode-tab-header {
   border-color: var(--bl-ultramarine-light);
   background: var(--bl-class-cell-fill);
 }
-/* A refused cell, and the entries of a refused box `add field`, keep the
+/* A refused cell, and the entries of a refused box `add variable`, keep the
    refusal's orange border at rest, under the pointer and focused (spec 0.4
    §5.7; R-D57). */
 .bl-class-tables .bl-class-table :is(input, select).bl-refusal-mark,
 .bl-class-tables .bl-class-table .bl-add-field.bl-refusal-mark :is(input, select) {
   border-color: var(--bl-orange);
 }
-/* A role's box runs over the fourth column, where its chevron, the
-   Codicon `chevron-down` at 16 px in ice-3, stands centered while the box
-   is drawn, so that the chevron covers no letter; in the box `add field`,
+/* A role's box runs over the fourth column, which every table holds, where
+   its chevron, the Codicon `chevron-down` at 16 px in ice-3, stands
+   centered while the box is drawn, so that the chevron covers no letter;
+   in the box `add variable`,
    whose fourth cell holds `+`, the role select keeps to its column and
-   shows its chevron at the column's right end at rest (design pass 6
-   §§3.4 and 3.6). */
+   shows its chevron at rest at the right end of the select's box, which
+   reaches --bl-class-reach beyond the column, so that the chevron clears
+   the role's word (design pass 6 §§3.4 and 3.6). */
 .bl-class-tables .bl-class-role {
   min-width: calc(100% + var(--bl-class-reach) + var(--bl-class-add));
   margin-right: calc(-1 * var(--bl-class-add));
@@ -2650,36 +2802,15 @@ vscode-tab-header {
   opacity: 1;
 }
 .bl-class-tables tfoot td:nth-child(3)::before {
-  right: 0;
-}
-/* A table with no box `add field` has no fourth column for the chevron to
-   stand in, so its roles draw none, which would otherwise stand across the
-   cell's right edge over the widest role (unit L's final judgment, §6 item
-   12; Task 29's review, Minor 4). */
-.bl-class-scroll:not(:has(tfoot)) td:nth-child(3)::before {
-  display: none;
-}
-/* In a table with the box `add field`, the head row has no cell over
-   `+`'s column, so the last head carries its ground and its hairline on
-   across that column to the table's right edge (unit L's final judgment,
-   §6 item 12; Task 27's review, Minor 2). */
-.bl-class-scroll:has(tfoot) th:last-child::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: var(--bl-class-add);
-  background: inherit;
-  box-shadow: inherit;
+  right: calc(-1 * var(--bl-class-reach));
 }
 /* A set box offers the file's sets as a list (classification.vue), for
    which Chrome keeps room for an arrow at the box's right end, 14 px at
-   the Fields tab's size, whether or not the arrow is drawn; the box keeps
+   the Variables tab's size, whether or not the arrow is drawn; the box keeps
    none, so that a set prints whole where its column holds it, as Firefox
    prints it, and the list still opens as one types (unit L, Task 22;
    defect 25 of the UX simulation); so does the set entry of the box `add
-   field` (L-D21). The rule is marked important, since Chrome's own
+   variable` (L-D21). The rule is marked important, since Chrome's own
    stylesheet marks the arrow's display so. */
 .bl-class-tables .bl-class-set::-webkit-calendar-picker-indicator,
 .bl-add-field [data-entry="set"]::-webkit-calendar-picker-indicator {
@@ -2687,10 +2818,6 @@ vscode-tab-header {
 }
 .bl-class-field:disabled {
   cursor: default;
-}
-/* The fourth cell of the box `add field`, `+`'s, takes no gap before it. */
-.bl-class-table .bl-add-field td:last-child {
-  padding-left: 0;
 }
 /* Unit R, R-D57: a field the last construction holds no box of is text,
    and the field of a row a refusal names is drawn in orange while the
@@ -2702,78 +2829,49 @@ span.bl-class-field {
   color: var(--bl-orange);
 }
 
-/* The notes of the fields and the parameters (model interface dev-spec
-   0.15, rules B and C; classification.vue, values.vue). A note's text, in
-   the column `Note` and in a band, is set in Small text, Archivo 400 at
-   11/16 px in ink-2, the weight and the ink of a set and a role, so that
-   the name leads its row; its mathematics in KaTeX's faces at 1.1em, its
-   code in Code small in ink-1, marked important, since Vuetify's rule
-   `.v-application code` sets its own size as important, and its strong
-   emphasis at 600 (rule B3). The head `Note` is set as the other heads. */
-.bl-classification :is(td.bl-note-column, .bl-row-note-text) {
+/* The notes of the variables and the parameters (model interface dev-spec
+   0.15 and its amendment 1, rules B and C; classification.vue,
+   values.vue). A note's text, in the column `Note` and in a band, is set
+   in Small text, Archivo 400 at 11/16 px in ink-2, the weight and the ink
+   of a set and a role, so that the name leads its row; its mathematics in
+   KaTeX's faces at 1.1em, its code in Code small in ink-1, marked
+   important, since Vuetify's rule `.v-application code` sets its own size
+   as important, and its strong emphasis at 600 (rule B3). The note of the
+   row `Note` of Details (note_text.vue) is set alike. The head `Note` is
+   set as the other heads. */
+.bl-classification :is(td.bl-note-column, .bl-row-note-text),
+span.bl-note-text {
   font: var(--bl-t-small-text);
   color: var(--bl-ink-2);
 }
-.bl-classification :is(td.bl-note-column, .bl-row-note-text) .katex {
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) .katex,
+span.bl-note-text .katex {
   font-size: 1.1em;
 }
-.bl-classification :is(td.bl-note-column, .bl-row-note-text) code {
+/* In a cell of the column `Note` and in the band, a formula stays within
+   its line of 16 px, a taller one cut at the line's height, so that every
+   row is 24 px and the band's lines hold; the row `Note` of Details shows
+   it whole. */
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) .katex {
+  display: inline-block;
+  max-height: 16px;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) code,
+span.bl-note-text code {
   font: var(--bl-t-code-small) !important;
   color: var(--bl-ink-1);
   background: none;
   padding: 0;
 }
-.bl-classification :is(td.bl-note-column, .bl-row-note-text) strong {
+.bl-classification :is(td.bl-note-column, .bl-row-note-text) strong,
+span.bl-note-text strong {
   font-weight: 600;
 }
-/* While `Notes` is pressed, the columns of a table stand --bl-s3 apart,
-   so that a set printed whole and the role after it read as two entries
-   (rules B4 and B5). */
-.bl-class-tables.bl-notes-shown, .bl-values.bl-notes-shown {
-  --bl-class-gap: var(--bl-s3);
-}
-/* The tab Fields while `Notes` is pressed: its tables in equal tracks of
-   at least 360 px, one, two or three to a line as the panel's width allows
-   (rule B4). */
-.bl-class-tables.bl-notes-shown {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  align-content: start;
-  gap: .5rem var(--bl-class-table-gap);
-}
-/* The name column as wide as the widest name of the tab's tables, so that
-   the columns of every table stand at the same places: the head of each
-   name column generates after its word a box that holds every name of the
-   tab, one to a line (`data-names`), in the face of a name, with 2 px to
-   spare, as the approved design measures the widest name, with no height
-   and not seen, as a set cell measures its set (rule B4). */
-.bl-class-tables.bl-notes-shown :is(th, td):first-child {
-  width: auto;
-}
-.bl-class-tables.bl-notes-shown th:first-child::after {
-  content: attr(data-names);
-  display: block;
-  height: 0;
-  padding-right: 2px;
-  overflow: hidden;
-  visibility: hidden;
-  white-space: pre;
-  font: var(--bl-t-code-small);
-}
-/* The column of `+`, 24 px in every table, with no gap before it in any
-   row; the last head, now `Note`'s, carries its ground no further than the
-   table (rule B4). */
-.bl-class-tables.bl-notes-shown :is(th, td):nth-child(4) {
-  width: 24px;
-  min-width: 24px;
-  padding-left: 0;
-}
-.bl-class-tables.bl-notes-shown .bl-class-scroll:has(tfoot) th:last-child::before {
-  display: none;
-}
 /* The column `Note` takes the rest of the table; a note wider than it is
-   cut with an ellipsis (rules B2, B4 and B5). */
-.bl-notes-shown :is(th, td).bl-note-column {
+   cut with an ellipsis (rules B2, B4a and B5). */
+.bl-classification :is(th, td).bl-note-column {
   width: 100%;
   max-width: 0;
 }
@@ -2782,16 +2880,61 @@ span.bl-class-field {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The tab Parameters while `Notes` is pressed: the set and the value as
-   wide as their contents, the value at least 8ch, as the value cell
+/* A cut note that holds mathematics, whose typeset parts the ellipsis of
+   text-overflow does not cut (`bl-cut`, set by classification.vue and
+   values.vue), is clipped at the cell's edge, and its ellipsis stands
+   last, over the clipped end, on the row's ground, so that no part of a
+   formula shows past it (rule B2). */
+.bl-classification td.bl-note-column.bl-cut {
+  --bl-cut-ground: var(--bl-chrome);
+  --bl-cut-wash: transparent;
+  position: relative;
+  text-overflow: clip;
+}
+.bl-classification.bl-wide td.bl-note-column.bl-cut {
+  --bl-cut-ground: var(--bl-raised);
+}
+:is(.bl-class-tables, .bl-values[data-tab="Parameters"]):not(.bl-stale) tbody tr:hover > td.bl-note-column.bl-cut {
+  --bl-cut-wash: var(--bl-class-row-hover);
+}
+.bl-classification td.bl-note-column.bl-cut::after {
+  content: "\2026";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding-left: 2ch;
+  line-height: var(--bl-class-row);
+  background:
+    linear-gradient(to right, transparent, var(--bl-cut-wash) 2ch),
+    linear-gradient(to right, transparent, var(--bl-cut-ground) 2ch);
+}
+/* The tab Parameters: its columns --bl-s3 apart, so that a set printed
+   whole and the value after it read as two entries; the set and the value
+   as wide as their contents, the value at least 8ch, as the value cell
    generates after its input a box that holds its value (`data-value`), in
    the face of the value with the input's padding and border, with no
-   height and not seen; the input adds no width and fills its cell (rule
-   B5). */
-.bl-values.bl-notes-shown :is(th, td) {
+   height and not seen; the input adds no width and fills its cell, reaching
+   left by its padding and border, so that its text stands on the edge of
+   the head `Value` (rule B5). The set and the value, each with its gap,
+   are at most a third of the table, which is the container whose width,
+   100cqi, bounds them, a longer one cut with an ellipsis, the whole value
+   shown in its input while the input holds the focus, so that the column
+   `Note` stays in the table (rule B1). The tabs Settings and Methods keep
+   their own table. */
+.bl-values[data-tab="Parameters"] {
+  --bl-class-gap: var(--bl-s3);
+  container-type: inline-size;
+}
+.bl-values[data-tab="Parameters"] :is(th, td) {
   white-space: nowrap;
 }
-.bl-values.bl-notes-shown td[data-value]::after {
+.bl-values[data-tab="Parameters"] td.bl-values-detail {
+  max-width: calc(100cqi / 3 - var(--bl-class-gap));
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bl-values[data-tab="Parameters"] td[data-value]::after {
   content: attr(data-value);
   display: block;
   height: 0;
@@ -2800,17 +2943,51 @@ span.bl-class-field {
   white-space: pre;
   font: var(--bl-t-code-small);
   min-width: 8ch;
+  max-width: calc(100cqi / 3 - var(--bl-class-gap) - 10px);
   padding: 0 5px;
 }
-.bl-values.bl-notes-shown td[data-value] input {
+.bl-values[data-tab="Parameters"] td[data-value] input {
   display: block;
   width: 0;
-  min-width: 100%;
+  min-width: calc(100% + 5px);
+  margin-left: -5px;
+  text-overflow: ellipsis;
 }
-/* The band, while `Notes` is released, over the row of a name under the
-   pointer (rules C4 to C6): fixed, outside every table's scroll box and
-   above its sticky head and foot rows, and in the wide panel above the
-   wide panel's ground. It runs --bl-class-reach beyond its table on each
+/* A name of Parameters fills its cell, so that the whole cell is the
+   target that opens the band, as in Variables. */
+.bl-values[data-tab="Parameters"] td.bl-values-name > :is(button, span) {
+  display: block;
+  min-width: 100%;
+  text-align: left;
+}
+/* A name of Parameters takes at most a third of the table, as the set and
+   the value do, a longer one cut with an ellipsis; the band prints it
+   whole. */
+.bl-values[data-tab="Parameters"] td.bl-values-name {
+  max-width: calc(100cqi / 3 - var(--bl-class-gap));
+}
+.bl-values[data-tab="Parameters"] td.bl-values-name > :is(button, span) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A name with a note and no line is as tall as its row, as a name with a
+   line is, so that a name brought into view stands clear of the head row
+   with its row. */
+.bl-values[data-tab="Parameters"] td.bl-values-name > span {
+  height: var(--bl-row-h);
+  line-height: var(--bl-row-h);
+}
+/* The value of Settings and the method of Methods reach left by their
+   padding and border, so that their text stands on the edge of the head,
+   as in Parameters. */
+.bl-values:is([data-tab="Settings"], [data-tab="Methods"]) :is(.bl-values-value, .bl-values-method) {
+  margin-left: -5px;
+}
+/* The band over the row of a name or a note under the pointer whose note
+   the column cuts (rules C1 and C4 to C6): fixed, outside every table's
+   scroll box and above its sticky head row, and in the wide
+   panel above the wide panel's ground. It runs --bl-class-reach beyond its table on each
    side, from the top of the name's row. It prints the name whole, where it
    stood, in Code small in ink-1, then its note from the left edge of the
    second column, on lines of 16 px, at most 340 px wide and, by the
@@ -2857,6 +3034,17 @@ span.bl-class-field {
   font: var(--bl-t-code-small);
   color: var(--bl-ink-1);
   white-space: nowrap;
+}
+/* The copy of a name that holds the focus keeps the name's ring on its own
+   line, 1 px clear of its letters, so that the ring stands inside the
+   band, and as wide as the name in the tables of Variables and
+   Parameters, where a name fills its column. */
+.bl-row-note.bl-row-note-focused > .bl-row-note-name {
+  align-self: start;
+  outline-offset: 1px;
+}
+:is(.bl-class-tables, .bl-values[data-tab="Parameters"]) > .bl-row-note.bl-row-note-focused > .bl-row-note-name {
+  min-width: calc(var(--bl-row-note-name) - var(--bl-class-gap));
 }
 /* A whole name wider than its column takes the band's first line alone,
    and the note starts on the second line, on the same edge (rule C4). */
@@ -3420,6 +3608,16 @@ span.bl-class-field {
 .bl-legend-group[data-group="marks"] .bl-legend-text {
   color: var(--bl-ink-1);
 }
+/* The names of a role wrap inside the legend, the two spaces after the
+   role kept. */
+.bl-legend-group[data-group="roles"] .bl-legend-item {
+  white-space: normal;
+}
+.bl-legend-group[data-group="roles"] .bl-legend-text {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 /* The sentence after a mark wraps where the legend is narrow. */
 .bl-legend-sentence {
   white-space: normal;
@@ -3640,7 +3838,7 @@ span.bl-class-field {
 .bl-details-head {
   color: var(--bl-ink-2);
 }
-.bl-details-row[data-key="fields"] .bl-details-head {
+.bl-details-row[data-key="variables"] .bl-details-head {
   color: var(--bl-ink-3);
 }
 .bl-details-row[data-key="wires"] .bl-details-head {
@@ -4052,7 +4250,7 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
   margin-bottom: var(--bl-s1);
 }
 /* The rename of a join by equal names under the rows of a join wire: the
-   select `Field`, the text field `New name` and the secondary button
+   select `Variable`, the text field `New name` and the secondary button
    `Rename`, the fields of the forms (design pass 8 §§4 and 6), one under
    the other, 240 px wide. */
 .bl-join-rename {
@@ -4906,7 +5104,7 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
   padding: var(--bl-s3) 16px 0;
   border-top: 1px solid var(--bl-hairline);
 }
-.bl-form-buttons > vscode-button[disabled] {
+.bl-form-buttons > vscode-button[disabled], vscode-button.bl-join-rename-button[disabled] {
   pointer-events: auto;
 }
 /* A list in a form (design pass 4 §2): within the control border and a
@@ -5656,8 +5854,8 @@ details[open] > .bl-fold-summary > .bl-closed-twistie {
    leaves, `periods[0]/bequest_pa loses a_s: a_bq` (unit L, Task 19): one
    line in the mono face in ice-2, cut with an ellipsis and whole in its
    hover. */
-/* The count of the destination's fields paired, in a cable's list, `2 of 3
-   fields paired`, before the foot (design pass 10 §7). */
+/* The count of the destination's variables paired, in a cable's list, `2 of 3
+   variables paired`, before the foot (design pass 10 §7). */
 .bl-view-host .bf-pair-count {
   padding: 4px 9px 0;
   color: var(--bl-ink-3);

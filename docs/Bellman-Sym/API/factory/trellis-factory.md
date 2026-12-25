@@ -161,7 +161,7 @@ for condition in report.obligations:
 view = to_model_explorer(trellis, periods=(0, 1), selection=report.selection)
 ```
 
-`connection_report(trellis, *, periods=None, stages=None, selection=None)` returns pairs of resolved variable uses, complete-state routes, diagnostics, rejected automatic candidates, unjoined variables, effective bindings, operation counts, the selected result and the source file. A **route** is one source stage's ordered continuation state on a branch mapped to one destination stage's ordered arrival state. A certified route has established the state map, joint law and required backward value components; a visible pair alone does not establish those claims.
+`connection_report(trellis, *, periods=None, stages=None, selection=None)` returns pairs of resolved variable uses, complete-state routes, diagnostics, rejected automatic candidates, unjoined variables, effective bindings, operation counts, the selected result and the source file. A **route** is one source stage's ordered continuation state on a branch mapped to one destination stage's ordered arrival state. A certified route has established the state map, joint law and required variables sent backward; a visible pair alone does not establish those claims.
 
 Each pair identifies both period indices, stage keys, local variables and perches, whether it was authored or inferred, and its compatibility judgment. An authored pair also records `source_address`, `source_key` and `source_value`: the expanded mapping address and exact written endpoints. `written_at(file, pair.source_address)` finds the physical mapping, including a shared period template. Inferred pairs have no authored source entry. The original `address` continues to name the connector group.
 

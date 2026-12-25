@@ -35,7 +35,7 @@ const METADATA_NAME = /^@[A-Za-z_]\w*(?=:)/;
 const SUBSCRIPTED_NAME = /^[A-Za-z_]\w*(?=_\{)/;
 const SUBSCRIPT_OPEN = /^_\{/;
 const BOUND_NAME = /^[A-Za-z_]\w*/;
-const OPERATOR_HEAD = /^(E|argmax|max|evaluate|upper_env|solve|Inv|D)\b(?=\s*\()/;
+const OPERATOR_HEAD = /^(E|argmax|evaluate|upper_env|solve|Inv|D)\b(?=\s*\()/;
 const SPACE_CONSTRUCTOR =
   /^(interval|labels|product|linspace|N|Mixture|LogNormal|Normal|UNormal|Bernoulli|MarkovChain|DiscreteMarkov|Uniform|TruncatedNormal|TruncatedLogNormal|TypeIExtremeValue|Categorical)\b(?=\s*\()/;
 const CLASSIFIER = /^@(in|dist|arvl|dcsn|cntn|control|marginal|state|value)\b/;
@@ -49,7 +49,7 @@ const SET_GLYPH = /^(ℝ_\{[+\-±]∞\}|ℝ̄|ℝ₊₊|ℝ₊|ℝ|ℕ|ℤ|R\+\+
 const SET_GLYPH_LATIN = /^R\+/;
 const SELECTION_BRACKET = /^\[[^[\]\r\n]{1,12}\]/;
 const SELECTION_BEFORE = /[\w)\]]$/;
-const BUILTIN_CALL = /^(exp|log|sqrt|abs)\b(?=\s*\()/;
+const BUILTIN_CALL = /^(log|exp|sqrt|abs|min|max)\b(?=\s*\()/;
 const CALL_HEAD = /^[\p{L}][\p{L}\p{Nd}_]*(?=\s*\()/u;
 const OPERATOR = /^(->|:=|<-|∈|⟂|×|≤|≥|<=|>=|=)/;
 // the two colons before the brace of a block's body, with no character but

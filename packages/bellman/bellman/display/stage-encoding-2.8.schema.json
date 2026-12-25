@@ -1227,6 +1227,7 @@
             "terms.Arrival",
             "terms.Assignment",
             "terms.At",
+            "terms.Auxiliary",
             "terms.Between",
             "terms.Block",
             "terms.Call",
@@ -1906,6 +1907,7 @@
     "terms.Value": [
       "order"
     ],
+    "terms.Auxiliary": [],
     "terms.Shock": [],
     "terms.Parameter": [],
     "terms.Node": [],

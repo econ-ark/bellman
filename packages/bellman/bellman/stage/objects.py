@@ -42,6 +42,7 @@ from bellman.syntax.vocabulary import (
     PERCH_MARK,
     PERCH_WORD,
     PERCHES,
+    ROLE_IN_LISTING,
     SHCK,
     SHOCK,
     STATE,
@@ -52,10 +53,6 @@ from bellman.syntax.vocabulary import (
 from bellman.typing import typed_expressions as S
 from bellman.typing.declarations import without_decision_marks
 from bellman.typing.primitive_definitions import bound_variable, measurable_sets
-
-# the word of a role in the listing of a perch, where it differs from the
-# role that a sort holds
-ROLE_IN_LISTING = {AUXILIARY: "auxiliary"}
 
 
 def _wires(stage, level, direction, grain="builder"):
@@ -212,14 +209,14 @@ def variable_names(stage):
 
     A variable that a block header lists has the name of each listing, with
     the mark that the header writes: `V[>]`, `a`. A variable that no header
-    lists, an auxiliary variable or a multiplier, has its name with the mark
+    lists, a local auxiliary variable or a multiplier, has its name with the mark
     of its perch, and with none at decision, as its defining line writes it:
     `c[>]`. Every variable also has its name with the mark of its perch:
     `V[~]`, `c[~]`, `a[>]`. The listings are read by the declaration pass
     from the parsed text of the version
     (`bellman.stage.stage_answers.parsed_source`); on a stage that retains
-    no text, a variable other than an auxiliary variable or a multiplier has
-    its name without a mark. Computed once per version and kept for it
+    no text, a variable other than a local auxiliary variable or a multiplier
+    has its name without a mark. Computed once per version and kept for it
     (`kept_answer`); the stage gains no stored attribute."""
     return _names_and_kept(stage)[0]
 
@@ -256,10 +253,11 @@ def _names_and_kept(stage):
                     mark = WRITTEN_MARK[listing.mark] if listing.mark else ""
                     add(listing.stem + mark, identity)
                     listed.add(identity)
+        headers = header_wire_sorts(stage)
         for identity, sort in fields.items():
             if identity.perch not in WRITTEN_MARK:
                 continue
-            if sort.role in (AUXILIARY, MULTIPLIER):
+            if sort.role == MULTIPLIER or (sort.role == AUXILIARY and identity not in headers):
                 add(spelled_name(identity.field, identity.perch), identity)
             elif identity not in listed:
                 add(identity.field, identity)
@@ -875,9 +873,10 @@ def _function_sort(stage, identity):
         function = Identity(
             "function", stage=identity.stage, perch=identity.perch, field=identity.field
         )
-        # the function of an auxiliary variable is a wire inside the builder
-        # whose lines write it
-        grain = "node" if role == AUXILIARY else "builder"
+        # the function of a local auxiliary variable, which no header lists, is
+        # a wire inside the builder whose lines write it
+        local = role == AUXILIARY and identity not in header_wire_sorts(stage)
+        grain = "node" if local else "builder"
         for sort in _wires(stage, "builders", "backward", grain):
             if sort.identity == function:
                 return sort

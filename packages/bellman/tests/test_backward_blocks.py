@@ -583,7 +583,8 @@ LISTED_STATES = [
         ((KEEPER_VALUE_HEADER, "(V[>] : ℝ @ !vlu, c, h_nxt_kp : !cntn) ->"),),
         "cntn_to_dcsn",
         [
-            "h_nxt_kp is a state of the cntn perch, the perch the block reads its value fields at",
+            "h_nxt_kp is a state of the cntn perch, the perch at which the block reads "
+            "variables sent backward",
             "through the forward law of motion",
         ],
         ["h_nxt_kp is a state of the dcsn perch"],
@@ -620,7 +621,10 @@ LISTED_STATES = [
         "disc.bl",
         ((DISCOUNTING_VALUE_HEADER, "[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, a[>]) : !cntn ->"),),
         "cntn_to_dcsn",
-        ["a[>] is a state of the cntn perch, the perch the block reads its value fields at"],
+        [
+            "a[>] is a state of the cntn perch, the perch at which the block reads "
+            "variables sent backward"
+        ],
         [],
         id="the continuation state a[>]",
     ),
@@ -656,7 +660,7 @@ UNLISTED_VARIABLE_READINGS = [
         "cntn_to_dcsn.value",
         [
             "reads V[>]",
-            "the values its lines read",
+            "the variables sent backward that its lines read",
             "`(c, V[>]) -> (V : ℝ @ !vlu) : !dcsn`",
         ],
         ["w_d", "h_d", "z_d"],
@@ -668,7 +672,7 @@ UNLISTED_VARIABLE_READINGS = [
         "policy.optimality",
         [
             "reads V[>]",
-            "the values its lines read",
+            "the variables sent backward that its lines read",
             "`(V[>]) : !cntn -> (c : ℝ₊₊ @ !ctrl) : !dcsn`",
         ],
         [],

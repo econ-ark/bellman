@@ -27,10 +27,10 @@ from bellman.syntax.vocabulary import (
     NODE,
     PERCH_OF_SIDE,
     PERCHES,
+    ROLE_OF_TERM,
     SHCK,
     SHOCK,
     STATE,
-    VALUE_ROLES,
     WRITTEN_MARK,
     spelled_name,
 )
@@ -193,8 +193,9 @@ def check_selections_and_calls(
     expression, under the local typed names: a selection is checked by
     `_check_family_selection` and a call by `_check_call`. `language_calls`
     names the functions of the language that the expression calls, `log`,
-    `exp`, `min` and `max` in a derived parameter's definition. `law_fields`
-    maps each local argument of a shock law to its supplied field, if any."""
+    `exp`, `sqrt`, `abs`, `min` and `max` in a derived parameter's
+    definition. `law_fields` maps each local argument of a shock law to its
+    supplied field, if any."""
     local_values = {} if local_values is None else local_values
     law_fields = {} if law_fields is None else law_fields
 
@@ -1484,18 +1485,10 @@ def spelling_text(spelling) -> str:
 
 
 def role_word(kind) -> str | None:
-    """The role a role constructor names: "state", "control", "value" or
-    "shock"; None for a constructor no word of the lowering's vocabulary
+    """The role a role constructor names: "state", "control", "value", "aux"
+    or "shock"; None for a constructor no word of the lowering's vocabulary
     produces, `Parameter` or a `Value` of an order above zero."""
-    if isinstance(kind, terms.Control):
-        return CONTROL
-    if isinstance(kind, terms.Value):
-        return VALUE_ROLES[kind.order] if kind.order in range(len(VALUE_ROLES)) else None
-    if isinstance(kind, terms.Shock):
-        return SHOCK
-    if isinstance(kind, terms.State):
-        return STATE
-    return None
+    return ROLE_OF_TERM.get(kind)
 
 
 def coordinate_text(c) -> str:

@@ -359,7 +359,10 @@ def test_item_3_an_internal_failure_a_dependent_finding_and_the_entries_of_a_cyc
                       if row.diagnostic is not None
                       and row.diagnostic.operation == "open desktop link"]
     assert desktop_row.diagnostic.kind == "application" and desktop_row.rule is None
-    assert desktop_row.line is None and "open the link again" in desktop_row.diagnostic.write
+    # the refusal names the requested file, whether a desktop link or the
+    # page's address asked for it
+    assert desktop_row.line is None and "open it again" in desktop_row.diagnostic.write
+    assert desktop_row.sentence.startswith("Opening the requested file failed: ")
     app.on_desktop_open({"file": CONS, "line": 1})
     assert app.desktop_refusal.value is None
     with monkeypatch.context() as patch:

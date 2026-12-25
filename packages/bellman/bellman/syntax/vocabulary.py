@@ -77,22 +77,45 @@ def spelled_name(stem, perch):
 # The role a field carries in the fields table. The subject of a distribution
 # declaration (`~`) has the role "shock"; a field that carries no role word
 # has the role "state"; a multiplier a block body declares has the role
-# "multiplier"; a variable that a line of a block defines, that no header
-# lists and that no declaration introduces has the role "aux", printed `!aux`.
+# "multiplier".
 STATE, CONTROL, VALUE, SHOCK = ("state", "control", "value", "shock")
 MULTIPLIER = "multiplier"
+# The role of an auxiliary variable, of which there are two kinds. An
+# auxiliary variable sent backward is one that a backward header lists with
+# the word `!aux`, such as an age or a borrowing bound. A local auxiliary
+# variable is one that a line of a block defines, that no header lists and
+# that no declaration introduces, such as the candidate `c[>]` of the
+# endogenous grid method. The tables of the variables that the headers list,
+# `header_wire_sorts` and `Declarations.field_roles`, hold no local auxiliary
+# variable: a variable that one of them holds under this role is sent backward.
 AUXILIARY = "aux"
-# the roles of the values a backward builder's G yields, in the order n of the
-# lowering's `Value(n)`: the value alone, since the language retired the
-# marginal roles; a derivative of a value is the term `D_{x}V`
+# the role of a value function, the one variable sent backward that has a
+# derivative term, `D_{x}V`, that a policy maximizes and that stands in a
+# value bundle
 VALUE_ROLES = (VALUE,)
+# the roles of a variable sent backward, which a backward header lists beside
+# its controls: a value function or an auxiliary variable
+BACKWARD_ROLES = (VALUE, AUXILIARY)
 # the word of each role as a header writes it after `!`: `c : !ctrl`
 ROLE_WORD = {
     STATE: "state",
     CONTROL: "ctrl",
     VALUE: "vlu",
+    AUXILIARY: "aux",
     SHOCK: "shck",
 }
+# the role that each role term of a typing names. The table holds no
+# `Parameter` and no `Value` of an order above zero, which no role word names.
+ROLE_OF_TERM = {
+    terms.State(): STATE,
+    terms.Control(): CONTROL,
+    terms.Value(0): VALUE,
+    terms.Auxiliary(): AUXILIARY,
+    terms.Shock(): SHOCK,
+}
+# the word of a role in the listing of a perch, where it differs from the
+# role that a sort holds
+ROLE_IN_LISTING = {AUXILIARY: "auxiliary"}
 CONSTANCY_WORD = "cnst"
 
 # the retired role words, which a header may not write: a

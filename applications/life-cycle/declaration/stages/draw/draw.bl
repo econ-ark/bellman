@@ -22,7 +22,7 @@ z(_age) ~ MarkovChain(Π[_age], Z, z_2)
     a_3 = a_d
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Ages @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Ages @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     V = V[>]                       :: [id=value]
     D_{a_d}V = D_{a_3}V[>]  :: [id=marginal_decision]
 }

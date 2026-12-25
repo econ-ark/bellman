@@ -223,7 +223,7 @@ RENAMED_ROWS = {"evaluate": "PolicyInsertion", "Function evaluation": "Evaluatio
 
 # the anchors of the rows of the forms page whose object Appendix E.3 does not
 # define, which link no section of it; every other row of that page links one
-FORMS_WITHOUT_A_DENOTES_LINK = ("exp", "log", "min", "inv", "arithmetic", "laws")
+FORMS_WITHOUT_A_DENOTES_LINK = ("exp", "log", "sqrt", "abs", "min", "inv", "arithmetic", "laws")
 
 
 # the six tables of the package whose entries stand in the reference rows,

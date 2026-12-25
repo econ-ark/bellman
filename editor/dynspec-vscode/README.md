@@ -94,10 +94,13 @@ hue; every scope is a standard TextMate name, so the active theme
 4. **The mathematical vocabulary** coheres: reserved set glyphs
    (ℝ, ℝ₊, ℝ₊₊, ℕ, ℤ, `R+`, `R++`) take the builtin-type colour;
    `->`, `:=`, `<-`, `∈`, `×`, `≤`, `≥`, `=` the symbol-operator
-   colour. The **operators** — `E`, `argmax`, `max`, `evaluate`,
-   subscripted or bare — take the builtin-function colour, the hue
-   themes give Python's `len` and `print`: an `evaluate(…)` must
-   never look like an ordinary call. The **space constructors**
+   colour. The **operators** — `E`, `argmax`, `evaluate`, and a
+   name written with a subscript, such as `max_{c}` — take the
+   builtin-function colour, the hue themes give Python's `len` and
+   `print`: an `evaluate(…)` must never look like an ordinary call.
+   A plain call of one of the six **functions of the language** —
+   `log`, `exp`, `sqrt`, `abs`, `min`, `max` — takes the scope
+   `support.function.builtin.math.dynspec`. The **space constructors**
    (`interval`, `labels`, `product`) and **distribution families**
    (`N`) are not operators — they build sets and laws — so their
    calls take the builtin-type colour, joining the glyphs in the

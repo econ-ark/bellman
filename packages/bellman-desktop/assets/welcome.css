@@ -105,7 +105,8 @@ button:disabled { opacity: .5; cursor: wait; }
 .recent-project .folder-icon { color: var(--secondary); }
 .project-details { display: block; min-width: 0; }
 .project-name, .project-path { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.project-path { margin-top: 3px; color: var(--secondary); font: 400 10px/1.5 var(--mono); }
+/* A long path is cut at its left end, so that the model folder's name stays in view. */
+.project-path { margin-top: 3px; color: var(--secondary); font: 400 10px/1.5 var(--mono); direction: rtl; text-align: left; }
 #open-status { margin: 12px 0 0; color: #c5e5f1; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 #open-status:empty { margin: 0; }
 #external-workbench { margin: 12px 0 0; color: var(--secondary); font: 400 11px/1.6 var(--mono); overflow-wrap: anywhere; }

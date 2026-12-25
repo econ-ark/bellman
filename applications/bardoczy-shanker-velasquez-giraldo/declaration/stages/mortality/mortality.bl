@@ -36,7 +36,7 @@ fate(_age) ~ Categorical((ψ_tab[_age], 1 - ψ_tab[_age]))
     }
 }
 
-[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !vlu @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
+[id=cntn_to_dcsn, (V[>] : ℝ @ !vlu, age : Age @ !aux @ !cnst) : !cntn -> (V : ℝ @ !vlu, age) : !dcsn] {
     # from: "In `mortality` the household survives with probability $\psi_j$ and dies with probability $1-\psi_j$, a two-label law with probabilities $(\psi_j,1-\psi_j)$ read from a supplied table at current age [§ Mortality and bequests]; $\psi_{74}=0$ [§ Age and the terminal condition]."
     # from: "The survive branch continues with $(s_{-1},a_{-1})$; the die branch records the bequeathed assets $a_{-1}$, pays the warm-glow utility $\phi(a_{-1})$ and ends the problem [§ Mortality and bequests]."
     # from: "Here $u(c)=c^{1-\rho}/(1-\rho)$ and $\phi(a)=b(a+\xi)^{1-\rho}/(1-\rho)$ [§ Preferences and numerical information]; $\beta$ applies once between years [§ Consumption and saving]."
